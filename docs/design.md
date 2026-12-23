@@ -123,6 +123,27 @@ Voxel-style art is still possible, because voxel-style models can be rendered as
 
 The spells themselves have not been designed yet.
 
+## Weapons and melee
+
+**Decided**
+
+- Wizards can carry melee weapons, not only staffs. Gandalf with a sword and Elric are the inspirations.
+
+**Proposed**
+
+- Melee attacks cost movement points and a little energy, and have no cool-off.
+- Moving away from an enemy in melee reach risks a free attack, so closing in and breaking away both matter.
+- Weapons shape how a wizard plays. A staff favours casting, a sword favours fighting up close.
+- A few rare weapons have a power and a price, such as an Elric-style blade that restores energy on a kill but harms its wielder.
+
+## Pacing
+
+**Decided**
+
+- Enemy AI and level design keep the squad moving, not extra limits on energy recovery.
+- Enemies put pressure on a squad that sits and rests.
+- Levels can use time pressure to push the squad towards its goal.
+
 ## Visual effects
 
 **Decided**
@@ -161,5 +182,6 @@ It should show whether performance is acceptable, whether multi-floor buildings 
 2. **Which art style?** Low-poly or voxel-style meshes.
 3. **How much camera tilt?** Free, limited or fixed.
 4. **How do turns and combat work in detail?** Turn order, reactions, hit chances, damage and injury.
-5. **How do energy and cool-offs work in detail?** Costs, recovery rate, and how to stop players waiting around to recover before each fight.
-6. **What does a wizard do when not casting a major spell?** This decides how much minor magic exists.
+5. **How do energy and cool-offs work in detail?** Costs, recovery rate and cool-off lengths.
+6. **How much minor magic is there?** Wizards can fight with weapons between major spells, but cheap utility spells are undecided.
+7. **How do wizards differ from each other?** Fixed classes, schools of magic, or free choice of spells and weapons.
