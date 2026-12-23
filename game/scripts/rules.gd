@@ -1,0 +1,69 @@
+class_name Rules
+extends RefCounted
+## Game numbers and pure calculations. Nothing here touches the scene, so
+## balance changes stay in one place.
+
+const MOVE_POINTS := 12.0
+const MAX_ENERGY := 10.0
+const ENERGY_PER_TURN := 1.5
+## Sprinting halves the movement cost of each metre but spends energy.
+const SPRINT_MOVE_FACTOR := 0.5
+const SPRINT_ENERGY_PER_METRE := 0.3
+const FALL_DAMAGE_PER_METRE := 1.5
+const SAFE_FALL := 1.0
+const MELEE_CHANCE := 0.85
+
+## kind: attack, blast, raise, heal, push or drain.
+const ABILITIES := {
+	"strike": {"name": "Strike", "kind": "attack", "melee": true, "mp": 4.0, "energy": 0.5, "cooldown": 0, "range": 1.7, "damage": 4},
+	"firebolt": {"name": "Firebolt", "kind": "attack", "mp": 4.0, "energy": 1.0, "cooldown": 0, "range": 18.0, "damage": 4},
+	"staff_bolt": {"name": "Staff bolt", "kind": "attack", "mp": 4.0, "energy": 0.5, "cooldown": 0, "range": 14.0, "damage": 2},
+	"fireball": {"name": "Fireball", "kind": "blast", "mp": 6.0, "energy": 5.0, "cooldown": 3, "range": 20.0, "damage": 9, "radius": 3.0, "structure_damage": 40},
+	"raise_earth": {"name": "Raise earth", "kind": "raise", "mp": 5.0, "energy": 4.0, "cooldown": 2, "range": 14.0, "radius": 1.5, "height": 2.0},
+	"mend": {"name": "Mend", "kind": "heal", "mp": 4.0, "energy": 3.0, "cooldown": 0, "range": 8.0, "damage": 5},
+	"gust": {"name": "Gust", "kind": "push", "mp": 4.0, "energy": 2.0, "cooldown": 1, "range": 12.0, "damage": 1, "distance": 4.0},
+	"drain": {"name": "Drain", "kind": "drain", "mp": 5.0, "energy": 0.0, "cooldown": 2, "range": 10.0, "damage": 3, "gain": 3.0},
+	"sword": {"name": "Sword", "kind": "attack", "melee": true, "mp": 4.0, "energy": 0.0, "cooldown": 0, "range": 1.7, "damage": 4},
+	"bow": {"name": "Bow", "kind": "attack", "mp": 6.0, "energy": 0.0, "cooldown": 0, "range": 20.0, "damage": 3},
+}
+
+const CLASSES := {
+	"magus": {"title": "Magus", "weapon": "staff", "hp": 12, "colour": Color("b5402e"), "abilities": ["strike", "firebolt", "fireball"]},
+	"druid": {"title": "Druid", "weapon": "staff", "hp": 14, "colour": Color("5c7a3a"), "abilities": ["strike", "staff_bolt", "raise_earth"]},
+	"sea_witch": {"title": "Sea Witch", "weapon": "staff", "hp": 12, "colour": Color("2f6f82"), "abilities": ["strike", "staff_bolt", "mend"]},
+	"augur": {"title": "Augur", "weapon": "staff", "hp": 10, "colour": Color("b9b48f"), "abilities": ["strike", "staff_bolt", "gust"]},
+	"warlock": {"title": "Warlock", "weapon": "staff", "hp": 12, "colour": Color("5b3a73"), "abilities": ["strike", "staff_bolt", "drain"]},
+	"brute": {"title": "Bandit", "weapon": "sword", "hp": 9, "colour": Color("5a4636"), "abilities": ["sword"]},
+	"archer": {"title": "Archer", "weapon": "bow", "hp": 7, "colour": Color("6e6248"), "abilities": ["bow"]},
+}
+
+
+## exposure is the share of the target's body the attacker can see, 0 to 1.
+static func hit_chance(ability: Dictionary, distance: float, exposure: float) -> float:
+	if exposure <= 0.0 or distance > ability["range"]:
+		return 0.0
+	if ability.get("melee", false):
+		return MELEE_CHANCE
+	return clampf(lerpf(0.95, 0.6, distance / ability["range"]) * exposure, 0.05, 0.95)
+
+
+static func blast_damage(base: float, distance: float, radius: float, exposure: float) -> int:
+	if distance >= radius or exposure <= 0.0:
+		return 0
+	return maxi(1, roundi(base * lerpf(1.0, 0.4, distance / radius) * lerpf(0.4, 1.0, exposure)))
+
+
+static func fall_damage(drop: float) -> int:
+	return maxi(0, ceili((drop - SAFE_FALL) * FALL_DAMAGE_PER_METRE))
+
+
+static func move_cost(metres: float, sprint: bool) -> Vector2:
+	if sprint:
+		return Vector2(metres * SPRINT_MOVE_FACTOR, metres * SPRINT_ENERGY_PER_METRE)
+	return Vector2(metres, 0.0)
+
+
+static func max_distance(mp: float, energy: float, sprint: bool) -> float:
+	if sprint:
+		return minf(mp / SPRINT_MOVE_FACTOR, energy / SPRINT_ENERGY_PER_METRE)
+	return mp

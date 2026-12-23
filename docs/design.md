@@ -1,11 +1,12 @@
 # Battle Wizards: design document
 
-Status: early design. No code or art exists yet.
+Status: early design, with a first [grey-box prototype](../game/README.md). No art exists yet.
 Last updated: 2026-12-23
 
 Each point is marked by how settled it is:
 
 - **Decided**: agreed, and only changed deliberately.
+- **Leaning**: the current preference, still being explored.
 - **Proposed**: a recommendation that has not been agreed yet.
 - **Open**: still needs a decision (see [Open questions](#open-questions)).
 
@@ -17,17 +18,86 @@ Each point is marked by how settled it is:
 - The player controls a squad of wizards who move and fight across a map.
 - Maps cover a wide variety of terrain, both urban and natural. Units can enter buildings and move between floors.
 
+## Tone
+
+**Decided**
+
+- Grim, with room for anti-hero tropes and darker magic. Elric is a reference point.
+
+## Story and enemies
+
+**Decided**
+
+- The theme is holding back the dark.
+- The enemy behind everything is the Foe: unknown, ethereal, and in the mould of a Lord of the Dark.
+- Early levels are against outlaws and bandits under the Foe's influence. The player does not yet know that anything connects them.
+- As the plot unfolds, a single controlling evil becomes clear, and the enemies grow more powerful: possessed individuals, minor wizards, demons and so on.
+
+**Proposed**
+
+- Each stage of enemy teaches the player something new:
+
+| Stage | Enemies | What they add |
+|---|---|---|
+| 1. Bandits | Outlaws with blades and bows | Movement, cover, melee and basic spells. Small signs that something is wrong |
+| 2. Possessed | Villagers, soldiers and former bandits | They feel no fear or pain. The squad can kill them or try to free them |
+| 3. Wizards | Minor wizards serving the Foe | Enemy magic, wards and counterspells |
+| 4. Demons | Lesser, then greater demons | Creatures that ignore normal rules, such as cover or walls |
+| 5. The Foe | Its chosen servants, and finally the Foe | Everything combined |
+
+- The Foe learns. It has watched the squad through its servants, so later enemies respond to the tactics the player relies on.
+- The demons that Warlocks summon come from the same darkness as the Foe, so using them has a story cost as well as an energy cost.
+
+## Campaign
+
+**Decided**
+
+- The campaign is played on a world map, in the style of Total War. Battles take place on separate tactical maps.
+- Tactical maps are procedurally generated.
+- A college of magic is the squad's base and home. Its model is the Cueva de Salamanca, and emphatically not Hogwarts.
+- The wizards are characters who develop over the campaign. The player chooses a squad from them for each mission.
+- Injured wizards need time to recover after a mission.
+- Learning new spells means staying at the college and missing missions.
+- The strategy side (world map, college, recovery and learning) is built after the tactical game.
+
+**Proposed**
+
+- The place on the world map sets the battle map: its terrain, buildings, weather, time of day and how far the Foe's influence has spread.
+- Maps are generated from a stored seed, and lasting changes are saved with it. Returning to a place shows the same map, including what was burnt or knocked down.
+- Buildings and landmarks are hand-designed templates placed by the generator, so interiors make tactical sense.
+- Major story battles use a hand-designed centrepiece inside generated surroundings.
+- Every generated map is checked before use: the goal can be reached, both sides have cover, and nobody starts exposed.
+- The world map is turn-based. One squad is out at a time, and the Foe's forces move and spread while it travels.
+- The roster is about 12 to 16 wizards, so that injuries and study force real choices about who goes.
+- The first strategy version is only a mission list, a roster, injuries and study. The world map comes after that works.
+
+### The college
+
+The legend of the Cueva de Salamanca is that the devil taught black magic to seven students in a crypt for seven years, and kept one of them as payment. The Marquis of Villena escaped, but lost his shadow.
+
+**Proposed**
+
+- The college is hidden, old and underground. It is a place of bargains and secrets, not a cheerful school.
+- Power has a price. Wizards can take a dangerous shortcut to a spell and be marked by it, for example by losing their shadow.
+
+**Open**
+
+- The college's backstory, deliberately left for later. One idea is that it was founded on a bargain with the Foe, and the debt is now due.
+
+
 ## Platform and technology
 
 **Decided**
 
 - Engine: Godot.
 - Models are created in Blender.
-- The game must run on relatively low-end hardware. The reference machine has a GTX 1650 Ti.
+- The low end of the hardware target is the reference machine, a laptop with a GTX 1650 Ti. No extra margin is needed beyond what it can manage.
+- Rendering uses Vulkan on the graphics card from the start of development. The project does not fall back to another renderer, so a problem shows up at once.
 
 **Proposed**
 
-- Start with Godot's Forward+ renderer, which handles many small lights well. Leave costly features such as SDFGI and volumetric fog off.
+- The performance target is a steady 60 frames per second at 1920 x 1080 on that machine.
+- Use Godot's Forward+ renderer, which handles many small lights well. Leave costly features such as SDFGI and volumetric fog off.
 
 ## Visual approach
 
@@ -44,6 +114,7 @@ Voxel-style art is still possible, because voxel-style models can be rendered as
 **Proposed**
 
 - A stylised look that is quick to produce: either low-poly or voxel-style.
+- A budget of about 20,000 triangles for each character, including clothes and equipment, thinned automatically with distance.
 - One humanoid skeleton and animation set shared by all humanoid characters, with swappable hats, robes and staffs.
 - Robes animated with a few extra bones instead of cloth simulation.
 
@@ -61,23 +132,137 @@ Voxel-style art is still possible, because voxel-style models can be rendered as
 
 **Decided**
 
-- Hex grid with pointy-top hexes.
+- No grid for units. They stand and move anywhere there is room (see [Movement](#movement)). This replaces the original idea of a hex grid, which didn't fit straight walls and rectangular rooms.
+- Buildings can be any shape and sit at any angle.
 - Finer height steps and smoother transitions between levels than the original X-Com.
 
 **Proposed**
 
-- Height steps of about 0.25 m, with several walkable surfaces allowed in one hex column. Stairs, slopes, ledges and upper floors then all use one system.
-- Terrain and buildings assembled from a modular kit of pieces.
+- Height steps of about 0.25 m, with walkable surfaces allowed above one another. Stairs, slopes, ledges and upper floors then all use one system.
+- Terrain and buildings assembled from a modular kit of pieces. The pieces snap to a square grid in the map editor, which players never see.
+- A hidden fine grid tracks spreading effects such as fire, smoke and gas.
 - Building pieces tagged by floor, so the roof and upper storeys can be hidden depending on the camera or selected wizard.
 
-## Movement and animation
+## Squad
 
 **Decided**
 
+- A squad has 4 to 8 wizards. Six is the normal size, and up to eight gives more flexibility.
+
+## Turns
+
+**Proposed**
+
+- Each side moves all its units in its own turn, as in the original X-Com.
+- Movement points also pay for casting and other actions, and unspent points can pay for reactions in the enemy's turn.
+
+## Movement
+
+**Decided**
+
+- Each wizard has their own pool of movement points, as in X-Com. Points are not shared across the squad.
+
+- Movement is freeform, and distances and ranges are measured directly instead of counted in cells.
 - When a squad member moves, the player watches an animation of the movement.
 - Few things move at once, because the game is turn-based.
 
-## Magic and visual effects
+**Proposed**
+
+- Movement points are spent by distance in metres.
+- Each unit occupies a small circle, so units can't overlap and can block doorways.
+- Before the player commits, the game previews the reachable area, path, cover, line of sight and the targets a spell will hit.
+- Destinations snap to good cover spots, and range edges are forgiving, so players don't have to hunt for the perfect position.
+- Enemy AI generates and scores a limited set of candidate positions.
+
+## Cover and line of sight
+
+**Proposed**
+
+- Cover depends on how much of the target's body the attacker can see, found by tracing several lines between them.
+
+## Magic
+
+**Decided**
+
+- Magic should feel powerful and purposeful. The game must not reward simply spamming fireballs at enemies.
+
+**Leaning**
+
+- Energy combined with spell cool-offs, in preference to mana points.
+- Each wizard's energy pays for spells and for physical effort such as fast movement and climbing.
+
+**Proposed**
+
+- Movement points refill every turn. Energy carries over between turns and recovers slowly.
+- Only major spells have cool-offs. Minor spells are limited by energy alone.
+- The most powerful spells take time to cast: they start on one turn and land on the next, and can be interrupted.
+
+## Schools of magic
+
+**Decided**
+
+- There are five schools: Earth, Air, Fire, Water and Spirit.
+- Each wizard has one strong primary school, and can learn some spells from the others.
+- The spells a wizard knows are a lasting part of that character. They learn more as the game progresses.
+- Earth changes the landscape by building or levelling terrain, grows plants and controls wild animals.
+- Fire is raw attack and defence, including fireballs and magical barriers.
+- Air gives flight to the caster or others, scries distant areas and summons illusions.
+- Water is primarily healing, with some attack and defence that is weaker than Fire's.
+- Spirit's main skill is summoning demons, to spy or to attack. It also helps with energy and morale, and can possess enemies.
+- Class names: Druid for Earth, Magus for Fire and Sea Witch for Water. Classes are not named after individuals from mythology.
+
+**Leaning**
+
+- Spells from outside the primary school cost more to learn.
+- Class names: Augur for Air, with Clairvoyant as the alternative, and Warlock for Spirit in place of Shaman.
+
+**Proposed**
+
+- Water's darker side is drowning, floods and healing that has a price. The Breton and British folklore of sea and weather witches is a source to draw on.
+- Spirit also counters magic and speaks to the dead.
+- A summoned demon costs its Warlock energy every turn, and each Warlock can hold only one at a time.
+- If the Warlock is knocked out or runs out of energy, the demon breaks free and attacks whoever is nearest.
+- The most powerful spells of each school can only be learned by its own wizards.
+- Sample spells for each school:
+
+| School | Class | Minor spells | Standard spells | Major spells | Weakness |
+|---|---|---|---|---|---|
+| Earth | Druid | Entangling roots, calm animal | Raise a wall or ramp, grow a thicket, command a beast | Earthquake, open a chasm | Slow; less to work with indoors |
+| Fire | Magus | Firebolt, light or douse flames | Fireball, wall of flame, ward against missiles | Firestorm | Endangers allies and buildings |
+| Air | Augur (leaning) | Gust that pushes, feather fall | Fly, scry, illusory double | Storm that grounds flyers and blocks missiles, squad-wide illusion | Little direct damage |
+| Water | Sea Witch | Mend a wound, douse | Healing mist, ice patch, fog bank | Flood, bring back a fallen ally | Weak attack |
+| Spirit | Warlock (leaning) | Summon an imp to spy, unsettle | Give or drain energy, dispel, summon a lesser demon | Summon a greater demon, possess an enemy | Demons drain energy and can break free |
+
+- Schools interact through the world. Fire burns thickets, wind spreads fire, water on fire makes steam that blocks sight, and cold freezes standing water.
+- Similar effects have different jobs. An earth wall is solid and lasts, a fire barrier harms whoever crosses it and fades, and fog only blocks sight.
+
+**Open**
+
+- Whether the class names stay a mix of traditions or the game takes on a stronger single theme. Proposed: keep the mix.
+- Whether players choose a set of spells before each level or have all known spells available. A chosen set could be explained as spells needing particular artifacts or ingredients.
+
+## Weapons and melee
+
+**Decided**
+
+- Wizards can carry melee weapons, not only staffs. Gandalf with a sword and Elric are the inspirations.
+
+**Proposed**
+
+- Melee attacks cost movement points and a little energy, and have no cool-off.
+- Moving away from an enemy in melee reach risks a free attack, so closing in and breaking away both matter.
+- Weapons shape how a wizard plays. A staff favours casting, a sword favours fighting up close.
+- A few rare weapons have a power and a price, such as an Elric-style blade that restores energy on a kill but harms its wielder.
+
+## Pacing
+
+**Decided**
+
+- Enemy AI and level design keep the squad moving, not extra limits on energy recovery.
+- Enemies put pressure on a squad that sits and rests.
+- Levels can use time pressure to push the squad towards its goal.
+
+## Visual effects
 
 **Decided**
 
@@ -85,34 +270,46 @@ Voxel-style art is still possible, because voxel-style models can be rendered as
 
 **Proposed**
 
+- Spell areas use true shapes, such as circles, cones and lines.
 - Spells light their surroundings and cast shadows, and leave marks such as scorching as decals.
-
-The spells themselves, and the rules for casting them, have not been designed yet.
 
 ## Performance
 
-Many models will be on screen at once: squad, enemies and terrain. The expected limits, none of them measured yet, are:
+Many models will be on screen at once: squad, enemies and terrain.
+
+Characters were tested on the reference machine at 1,000 to 50,000 triangles each. Thirty animated people took 4.2 ms of graphics time a frame at 8,000 triangles, 5.0 ms at 20,000 and 6.7 ms at 50,000. With distance thinning on, 20,000 took 4.2 ms. Sixty people at 50,000 with no thinning still ran at 95 frames per second. Triangle count is therefore not the main limit. These figures had no textures, and the camera was at normal game distance.
+
+The grey-box battle was measured on the reference machine on 2026-12-23. With 30 placeholder figures it averaged about 237 frames per second, and 159 with four explosions at once. The graphics card needed at most 5.7 ms on average of the 16.7 ms available for each frame. Those figures were simple shapes without skeletons.
+
+The expected limits are:
 
 - **Draw calls**: use shared materials, a texture atlas and instanced terrain, split into chunks by area and floor.
 - **Shadow-casting lights**: allow only a few at once.
 - **Transparent particles**: large overlapping spell effects are the likeliest cause of frame drops.
 
-## First prototype
+## Prototypes
 
-**Proposed**: a grey-box test, built before making much art and run on the reference machine. It would contain:
+**Built, and fast enough on the reference machine**: a [grey-box battle](../game/README.md), built before making much art and meant to run on the reference machine. It contains:
 
-- one two-storey building on sloped hex terrain
+- one two-storey building on sloped terrain
 - about 30 animated placeholder units
 - a free camera
+- freeform movement, with previews of reach and cover
 - one large fireball effect
+- one patch of ground that can be raised, and one wall that can be destroyed, to time how long walkable areas take to rebuild
 
-It should show whether performance is acceptable, whether multi-floor buildings are readable, and how buildings sit on the hex grid.
+Performance is acceptable, and walkable areas rebuild in about 9 ms after a wall falls. Playing it should show whether multi-floor buildings are readable, and whether moving and taking cover feel clear without a grid.
+
+**Proposed second**: a map generator test using the same grey-box pieces. It should show whether generated maps are varied, fair and fun to fight on.
 
 ## Open questions
 
-1. **How do buildings fit the hex grid?** Straight walls and rectangular rooms don't line up neatly with hexes. This affects movement, cover and the whole building kit.
-2. **How destructible is the world?** Mostly static, X-Com style (walls and floors break piece by piece), or fully carvable. Proposed: X-Com style, with intact, damaged and destroyed versions of each piece.
-3. **Which art style?** Low-poly or voxel-style meshes.
-4. **How much camera tilt?** Free, limited or fixed.
-5. **How do turns, actions and combat work?** Not discussed yet.
-6. **How does magic work?** Not discussed yet.
+1. **How destructible and changeable is the world?** Earth magic now requires terrain that can be raised and levelled during a level. Mostly static, X-Com style (walls and floors break piece by piece), or fully carvable. Proposed: X-Com style, with intact, damaged and destroyed versions of each piece.
+2. **Which art style?** Low-poly or voxel-style meshes.
+3. **How much camera tilt?** Free, limited or fixed.
+4. **How do turns and combat work in detail?** Turn order, reactions, hit chances, damage and injury.
+5. **How do energy and cool-offs work in detail?** Costs, recovery rate and cool-off lengths.
+6. **How much minor magic is there?** Wizards can fight with weapons between major spells, but cheap utility spells are undecided.
+7. **What is the college's backstory?** Deliberately left for later.
+8. **Can wizards die permanently?**
+9. **Are spells chosen before each level?** Or are all known spells always available.

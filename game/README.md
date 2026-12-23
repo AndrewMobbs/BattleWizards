@@ -1,0 +1,56 @@
+# Grey-box prototype
+
+A small playable battle that tests the riskiest ideas in the [design document](../docs/design.md): freeform movement, multi-floor buildings, destruction and performance. The scenery is made of placeholder shapes. The people are first rigged models, built by [art/human](../art/human/README.md).
+
+## Run it
+
+1. Install [Godot 4.8](https://godotengine.org/download) (the standard version, not .NET).
+2. In Godot's project manager, choose Import and pick `game/project.godot`.
+3. Press F5.
+
+Controls are shown at the top of the screen. Six wizards face ten bandits, two of them upstairs in the house.
+
+## What to look at
+
+- **Performance:** frame rate and draw calls are at the top right. Press P to bring the map up to 30 animated figures, then throw a fireball.
+- **Clarity without a grid:** hover to see the path, its cost and how exposed you would be there.
+- **Floors:** floors above the selected wizard are hidden. Use [ and ] to choose for yourself.
+- **Destruction:** a fireball breaks walls and trees. "Walkable area rebuilt" shows how long the game took to work out the new routes.
+
+## Measure performance
+
+This plays a scripted battle for about a minute, then saves a report and pictures:
+
+```
+godot --path game res://scenes/demo.tscn -- --out=C:/some/folder
+```
+
+Add `--figures` after the `--` to compare crowds of 16, 30 and 60 animated people at 1,000 to 50,000 triangles each.
+
+Leave the window in front while it runs. Frame rate is uncapped, so the report shows how much headroom there is.
+
+## Not in it yet
+
+Reactions in the enemy's turn, free attacks when leaving melee, snapping to cover, hidden enemies, wind-up spells, demons and sound.
+
+## Tests
+
+```
+godot --headless --path game --import
+godot --headless --path game --script res://tests/run_tests.gd
+```
+
+Add `-- test_name` to run only some of them, using the names at the top of `tests/run_tests.gd`.
+
+## Code
+
+| Script | Purpose |
+|---|---|
+| `rules.gd` | Every balance number, class and ability |
+| `battle.gd` | Turns, orders, spells, input and previews |
+| `battle_map.gd`, `piece.gd` | Ground, house, scenery and damage |
+| `nav_field.gd` | Hidden fine grid for finding paths |
+| `foe_ai.gd` | Bandit decisions |
+| `demo.gd` | The scripted performance demo |
+| `figure.gd` | The animated people, and how detailed they are |
+| `unit.gd`, `effects.gd`, `camera_rig.gd`, `hud.gd` | Figures, spell visuals, camera and interface |

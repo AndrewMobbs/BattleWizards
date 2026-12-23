@@ -1,0 +1,761 @@
+class_name Battle
+extends Node3D
+## Runs a battle: turns, orders, spells and the previews shown before the
+## player commits to anything.
+
+const BLAST_COLOUR := Color(1.0, 0.45, 0.15, 0.35)
+const REACH_COLOUR := Color(0.35, 0.65, 1.0, 0.28)
+
+var map := BattleMap.new()
+var nav: NavField
+var fx := Effects.new()
+var rig := CameraRig.new()
+var hud := Hud.new()
+var rng := RandomNumberGenerator.new()
+
+var units: Array[Unit] = []
+var crowd: Array[Unit] = []
+var selected: Unit
+var ability := ""
+var sprint := false
+var turn := 1
+var player_turn := true
+var busy := true
+var over := false
+var view_level := 2
+var auto_view := true
+
+var _reach: NavField.Reach
+var _reach_view := MeshInstance3D.new()
+var _path_view := MeshInstance3D.new()
+var _area_view := MeshInstance3D.new()
+var _ring := MeshInstance3D.new()
+var _hover_key := ""
+var _hover_path := PackedVector3Array()
+
+
+func _ready() -> void:
+	rng.seed = 20261223
+	add_child(map)
+	add_child(fx)
+	add_child(rig)
+	add_child(hud)
+	_light()
+	map.build()
+	await _physics_settled()
+	nav = NavField.new(get_world_3d().direct_space_state, BattleMap.HALF_SIZE)
+	_make_overlays()
+	_spawn_all()
+	hud.ability_pressed.connect(choose_ability)
+	hud.end_turn_pressed.connect(end_turn)
+	hud.sprint_toggled.connect(toggle_sprint)
+	await _physics_settled()
+	await _prepare_effects()
+	busy = false
+	select(units[0])
+	hud.say("Drive the bandits off")
+
+
+func _light() -> void:
+	var sun := DirectionalLight3D.new()
+	sun.rotation = Vector3(-0.85, 0.7, 0)
+	sun.light_color = Color("ffe6c4")
+	sun.light_energy = 1.1
+	sun.shadow_enabled = true
+	sun.directional_shadow_max_distance = 70.0
+	add_child(sun)
+	var environment := Environment.new()
+	environment.background_mode = Environment.BG_COLOR
+	environment.background_color = Color("5c6670")
+	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	environment.ambient_light_color = Color("a9b6c9")
+	environment.ambient_light_energy = 0.55
+	environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	environment.glow_enabled = true
+	environment.glow_intensity = 0.4
+	var world := WorldEnvironment.new()
+	world.environment = environment
+	add_child(world)
+
+
+## Changes to scenery are only visible to queries after a physics step.
+func _physics_settled() -> void:
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+
+
+## Shows every kind of effect once behind a loading screen. The graphics driver
+## prepares each on first use, which would otherwise freeze the first fireball.
+func _prepare_effects() -> void:
+	hud.set_loading(true)
+	rig.look_at_point(units[0].global_position)
+	await get_tree().process_frame
+	var rehearsal := Effects.new()
+	add_child(rehearsal)
+	fx.kept_ready = rehearsal.rehearse(units[0].global_position + Vector3.UP)
+	await get_tree().create_timer(0.3).timeout
+	rehearsal.queue_free()
+	hud.set_loading(false)
+
+
+# --- Units ---
+
+func _spawn_all() -> void:
+	var squad := ["magus", "druid", "sea_witch", "augur", "warlock", "magus"]
+	for i in squad.size():
+		_spawn(squad[i], Unit.Team.WIZARDS, Vector3(-5.0 + i * 2.0, 0, 20.0 + (i % 2) * 1.2))
+	var foes := {
+		"archer": [Vector3(-14, 0, -12), Vector3(14, 0, -9), Vector3(16, 0, 1), Vector3(-17, 0, 1)],
+		"brute": [Vector3(-12, 0, -4), Vector3(11, 0, -13), Vector3(14, 0, -3), Vector3(-15, 0, -8)],
+	}
+	for id: String in foes:
+		for at: Vector3 in foes[id]:
+			_spawn(id, Unit.Team.FOE, at)
+	# Two archers start on the upper floor of the house.
+	for at: Vector3 in [Vector3(3, 3.1, 6.5), Vector3(10, 3.1, 6.5)]:
+		_spawn("archer", Unit.Team.FOE, map.house * at, true)
+
+
+func _spawn(id: String, team: Unit.Team, at: Vector3, exact_height := false) -> Unit:
+	var unit := Unit.new()
+	unit.setup(id, team)
+	add_child(unit)
+	units.append(unit)
+	unit.global_position = _free_spot(at, exact_height)
+	unit.face(Vector3.ZERO)
+	return unit
+
+
+## The nearest clear place to stand.
+func _free_spot(at: Vector3, exact_height: bool) -> Vector3:
+	if not exact_height:
+		at.y = map.ground_height(at)
+	var blocked := nav.blocked_by(positions_except(null))
+	for ring in 12:
+		for step in maxi(1, ring * 8):
+			var angle := TAU * step / maxi(1, ring * 8)
+			var p := at + Vector3(cos(angle), 0, sin(angle)) * ring * 0.5
+			if not exact_height:
+				p.y = map.ground_height(p)
+			var id := nav.node_at(p)
+			if id >= 0 and not blocked.has(id):
+				return nav.ground_below(nav.position_of(id))
+	return at
+
+
+func living(team: Unit.Team) -> Array[Unit]:
+	return units.filter(func(u: Unit) -> bool: return u.alive and u.team == team)
+
+
+func positions_except(unit: Unit) -> Array[Vector3]:
+	var positions: Array[Vector3] = []
+	for other in units:
+		if other != unit and other.alive and other.is_inside_tree():
+			positions.append(other.global_position)
+	return positions
+
+
+# --- Sight ---
+
+## Share of a unit's body visible from a point, 0 to 1, from nine traced lines.
+func exposure(from: Vector3, feet: Vector3) -> float:
+	var space := get_world_3d().direct_space_state
+	var side := (feet - from).cross(Vector3.UP).normalized() * Unit.RADIUS * 0.75
+	var seen := 0
+	for height: float in [0.3, 0.9, 1.5]:
+		for offset: float in [-1.0, 0.0, 1.0]:
+			var ray := PhysicsRayQueryParameters3D.create(from, feet + Vector3.UP * height + side * offset, 1)
+			if space.intersect_ray(ray).is_empty():
+				seen += 1
+	return seen / 9.0
+
+
+func chance_to_hit(attacker: Unit, id: String, target: Unit) -> float:
+	var distance := attacker.global_position.distance_to(target.global_position)
+	return Rules.hit_chance(Rules.ABILITIES[id], distance, exposure(attacker.eye(), target.global_position))
+
+
+## Where a thrown spell really lands: the first thing it meets on the way.
+func impact_point(from: Vector3, to: Vector3) -> Vector3:
+	var aim := to + Vector3.UP * 0.3
+	var hit := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(from, aim, 1))
+	if hit.is_empty():
+		return aim
+	return hit.position + hit.normal * 0.15
+
+
+# --- Orders ---
+
+func select(unit: Unit) -> void:
+	if is_instance_valid(selected):
+		selected.named = false
+	selected = unit
+	if unit:
+		unit.named = true
+	ability = ""
+	if unit:
+		rig.follow(unit)
+	refresh()
+
+
+func choose_ability(id: String) -> void:
+	if busy or selected == null:
+		return
+	var reason := selected.why_not(id)
+	if reason:
+		hud.say("%s: %s" % [Rules.ABILITIES[id]["name"], reason])
+		return
+	ability = "" if ability == id else id
+	refresh()
+
+
+func toggle_sprint() -> void:
+	sprint = not sprint
+	refresh()
+
+
+## Recalculates what the selected unit can do and redraws the previews.
+func refresh() -> void:
+	_hover_key = ""
+	_hover_path = PackedVector3Array()
+	_path_view.mesh = null
+	_area_view.visible = false
+	_reach_view.mesh = null
+	_reach = null
+	var names := "Turn %d: %s" % [turn, "your wizards" if player_turn else "the bandits"]
+	hud.set_turn(names, player_turn and not busy and not over)
+	var active := selected if player_turn and is_instance_valid(selected) and selected.alive else null
+	hud.show_unit(active, ability, sprint)
+	_ring.visible = active != null
+	_update_view_level()
+	if active == null:
+		return
+	_ring.global_position = active.global_position + Vector3.UP * 0.05
+	if not busy and ability == "":
+		var distance := Rules.max_distance(active.mp, active.energy, sprint)
+		_reach = nav.flood(active.global_position, distance, positions_except(active))
+		_draw_reach()
+
+
+func order_move(destination: Vector3) -> bool:
+	if busy or selected == null or _reach == null:
+		return false
+	var path := nav.path_to(_reach, destination)
+	if path.is_empty():
+		return false
+	var cost := Rules.move_cost(NavField.length_of(path), sprint)
+	busy = true
+	var unit := selected
+	unit.mp = maxf(0.0, unit.mp - cost.x)
+	unit.energy = maxf(0.0, unit.energy - cost.y)
+	refresh()
+	_ring.visible = false
+	await unit.walk(path)
+	busy = false
+	refresh()
+	return true
+
+
+## Casts or attacks. Returns false if it isn't allowed.
+func use_ability(unit: Unit, id: String, point: Vector3, target: Unit) -> bool:
+	if busy and player_turn:
+		return false
+	var data: Dictionary = Rules.ABILITIES[id]
+	var problem := _target_problem(unit, id, point, target)
+	if problem:
+		hud.say(problem)
+		return false
+	busy = true
+	unit.pay(id)
+	unit.face(target.global_position if target else point)
+	refresh()
+	await unit.perform(id)
+	match data["kind"]:
+		"attack", "drain", "push":
+			await _attack(unit, data, target)
+		"blast":
+			await _blast(unit, data, point)
+		"raise":
+			await _raise(data, point)
+		"heal":
+			fx.burst(target.global_position + Vector3.UP, Color(0.4, 0.8, 0.9), 25, 2.5, 0.2, 0.8)
+			fx.floating_text(target.eye(), "+%d" % mini(data["damage"], target.max_hp - target.hp), Color("9ff0c0"))
+			target.change_hp(data["damage"])
+	busy = false
+	ability = ""
+	_check_over()
+	if player_turn:
+		refresh()
+	return true
+
+
+## Why this can't be targeted, or empty if it can.
+func _target_problem(unit: Unit, id: String, point: Vector3, target: Unit) -> String:
+	var data: Dictionary = Rules.ABILITIES[id]
+	var reason := unit.why_not(id)
+	if reason:
+		return reason.capitalize()
+	var kind: String = data["kind"]
+	if kind in ["blast", "raise"]:
+		if unit.global_position.distance_to(point) > data["range"]:
+			return "Out of range"
+		if kind == "raise" and not map.can_raise(point, data["radius"]):
+			return "The ground can't be raised here"
+		return ""
+	if target == null or not target.alive:
+		return "Choose a target"
+	if (target.team == unit.team) != (kind == "heal"):
+		return "Choose an ally" if kind == "heal" else "Choose an enemy"
+	if unit.global_position.distance_to(target.global_position) > data["range"]:
+		return "Out of range"
+	if kind == "heal":
+		return "Already at full health" if target.hp == target.max_hp else ""
+	if chance_to_hit(unit, id, target) <= 0.0:
+		return "No line of sight"
+	return ""
+
+
+func _attack(unit: Unit, data: Dictionary, target: Unit) -> void:
+	var melee: bool = data.get("melee", false)
+	var distance := unit.global_position.distance_to(target.global_position)
+	var chance := Rules.hit_chance(data, distance, exposure(unit.eye(), target.global_position))
+	var hit := rng.randf() < chance
+	var chest := target.global_position + Vector3.UP * 1.1
+	if not melee:
+		var aim := chest if hit else chest + Vector3(rng.randf_range(-1, 1), rng.randf_range(0.4, 1.0), rng.randf_range(-1, 1))
+		var colour := Color("d8d2c0") if data["name"] == "Bow" else Color(1.0, 0.5, 0.2)
+		if data["kind"] == "drain":
+			colour = Color(0.65, 0.3, 0.9)
+		elif data["kind"] == "push":
+			colour = Color(0.8, 0.9, 1.0)
+		await fx.projectile(unit.eye(), aim, colour, 0.16, 26.0)
+	if not hit:
+		fx.floating_text(target.eye(), "Miss", Color("dddddd"))
+		return
+	hurt(target, data["damage"])
+	fx.burst(chest, Color(0.7, 0.12, 0.08), 12, 2.5, 0.12, 0.5)
+	if data["kind"] == "drain":
+		unit.energy = minf(Rules.MAX_ENERGY, unit.energy + data["gain"])
+	elif data["kind"] == "push" and target.alive:
+		await _push(target, unit.global_position, data["distance"])
+
+
+func hurt(target: Unit, damage: int) -> void:
+	if damage <= 0 or not target.alive:
+		return
+	fx.floating_text(target.eye(), "-%d" % damage, Color("ff8d70"))
+	target.change_hp(-damage)
+
+
+## Slides a unit away in a straight line. It can go over an edge.
+func _push(target: Unit, from: Vector3, distance: float) -> void:
+	var direction := target.global_position - from
+	direction.y = 0.0
+	direction = direction.normalized()
+	var blocked := nav.blocked_by(positions_except(target))
+	var end := target.global_position
+	for i in ceili(distance / 0.25):
+		var next := end + direction * 0.25
+		var landing := nav.ground_below(next, 0.6)
+		var id := nav.node_at(landing)
+		if landing.y - end.y > 0.35 or id < 0 or blocked.has(id):
+			break
+		end = Vector3(next.x, maxf(landing.y, end.y - 0.2) if end.y - landing.y < 0.5 else end.y, next.z)
+		if end.y - landing.y > 0.5:
+			break
+	var tween := create_tween()
+	tween.tween_property(target, "global_position", end, 0.25).set_ease(Tween.EASE_OUT)
+	await tween.finished
+	await _settle_units()
+
+
+func _blast(unit: Unit, data: Dictionary, point: Vector3) -> void:
+	var at := impact_point(unit.eye(), point)
+	await fx.projectile(unit.eye(), at, Color(1.0, 0.45, 0.1), 0.45, 18.0)
+	fx.explosion(at, data["radius"])
+	for victim in blast_victims(at, data):
+		hurt(victim["unit"], victim["damage"])
+	var destroyed := map.blast(at, data["radius"], data["structure_damage"])
+	for piece in destroyed:
+		fx.debris(piece.global_position + Vector3.UP * 0.8)
+		piece.queue_free()
+	if not destroyed.is_empty():
+		await _world_changed(at, data["radius"] + 3.0)
+	await get_tree().create_timer(0.5).timeout
+
+
+## Everyone a blast would hurt, friend or foe, and by how much.
+func blast_victims(at: Vector3, data: Dictionary) -> Array[Dictionary]:
+	var victims: Array[Dictionary] = []
+	for unit in units:
+		if unit.alive:
+			var distance := at.distance_to(unit.global_position + Vector3.UP * 0.9)
+			if distance < data["radius"] + 0.5:
+				var damage := Rules.blast_damage(data["damage"], maxf(0.0, distance - 0.5), data["radius"], exposure(at, unit.global_position))
+				if damage > 0:
+					victims.append({"unit": unit, "damage": damage})
+	return victims
+
+
+func _raise(data: Dictionary, point: Vector3) -> void:
+	var extent := map.raise_ground(point, data["radius"], data["height"])
+	fx.burst(point + Vector3.UP, Color("7a6449"), 40, 4.0, 0.3, 0.9)
+	await _world_changed(point, extent + 1.0)
+
+
+## Rebuilds walkable ground near a change and lets units find their footing.
+func _world_changed(at: Vector3, extent: float) -> void:
+	await _physics_settled()
+	nav.rebuild(at, extent)
+	await _settle_units()
+
+
+func _settle_units() -> void:
+	var tween: Tween
+	var falls := {}
+	for unit in units:
+		if not unit.alive:
+			continue
+		# Look from well above, in case the ground has risen past the unit.
+		var here := unit.global_position
+		var ground := nav.ground_below(here, 0.6)
+		if map.level_at(here) == Piece.OUTSIDE:
+			ground = nav.ground_below(here, 2.5)
+		if absf(ground.y - here.y) > 0.02:
+			if tween == null:
+				tween = create_tween().set_parallel()
+			tween.tween_property(unit, "global_position", ground, 0.35).set_ease(Tween.EASE_IN)
+			falls[unit] = here.y - ground.y
+	if tween:
+		await tween.finished
+		for unit: Unit in falls:
+			hurt(unit, Rules.fall_damage(falls[unit]))
+
+
+# --- Turns ---
+
+func end_turn() -> void:
+	if busy or over or not player_turn:
+		return
+	busy = true
+	player_turn = false
+	ability = ""
+	refresh()
+	for foe in living(Unit.Team.FOE):
+		foe.start_turn()
+	for foe in living(Unit.Team.FOE):
+		if over or not foe.alive:
+			continue
+		var plan: FoeAi.Plan = await FoeAi.plan(self, foe)
+		if plan.path.is_empty() and plan.target == null:
+			continue
+		rig.follow(foe)
+		if not plan.path.is_empty():
+			foe.mp = maxf(0.0, foe.mp - NavField.length_of(plan.path))
+			await foe.walk(plan.path)
+		if plan.target and foe.why_not(plan.ability) == "":
+			await use_ability(foe, plan.ability, plan.target.global_position, plan.target)
+			await get_tree().create_timer(0.25).timeout
+	busy = false
+	player_turn = true
+	turn += 1
+	for wizard in living(Unit.Team.WIZARDS):
+		wizard.start_turn()
+	_check_over()
+	if not over:
+		if selected == null or not selected.alive:
+			selected = living(Unit.Team.WIZARDS)[0]
+		select(selected)
+
+
+func _check_over() -> void:
+	if over:
+		return
+	if living(Unit.Team.FOE).is_empty():
+		over = true
+		hud.set_banner("The bandits are beaten\nPress R to play again")
+	elif living(Unit.Team.WIZARDS).is_empty():
+		over = true
+		hud.set_banner("Your squad has fallen\nPress R to try again")
+
+
+# --- Input ---
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		_click(pick(event.position))
+	elif event is InputEventKey and event.pressed and not event.echo:
+		match event.keycode:
+			KEY_1, KEY_2, KEY_3, KEY_4:
+				var i: int = event.keycode - KEY_1
+				if selected and i < selected.abilities.size():
+					choose_ability(selected.abilities[i])
+			KEY_SHIFT:
+				toggle_sprint()
+			KEY_SPACE:
+				end_turn()
+			KEY_TAB:
+				_select_next()
+			KEY_ESCAPE:
+				ability = ""
+				refresh()
+			KEY_BRACKETLEFT:
+				_step_view(-1)
+			KEY_BRACKETRIGHT:
+				_step_view(1)
+			KEY_H:
+				hud.toggle_help()
+			KEY_P:
+				toggle_crowd()
+			KEY_R:
+				get_tree().reload_current_scene()
+
+
+func _select_next() -> void:
+	var squad := living(Unit.Team.WIZARDS)
+	if not busy and player_turn and not squad.is_empty():
+		select(squad[(squad.find(selected) + 1) % squad.size()])
+
+
+func _click(found: Dictionary) -> void:
+	if busy or over or not player_turn or found.is_empty():
+		return
+	var unit: Unit = found.get("unit")
+	if ability:
+		use_ability(selected, ability, found["point"], unit)
+	elif unit and unit.team == Unit.Team.WIZARDS:
+		select(unit)
+	elif unit:
+		hud.say("Choose an attack first")
+	elif selected and not await order_move(found["point"]):
+		hud.say("Can't reach that spot")
+
+
+## What is under the mouse, ignoring floors and walls hidden from view.
+func pick(screen: Vector2) -> Dictionary:
+	var from := rig.camera.project_ray_origin(screen)
+	var ray := PhysicsRayQueryParameters3D.create(from, from + rig.camera.project_ray_normal(screen) * 150.0, 3)
+	var skip: Array[RID] = []
+	for i in 40:
+		var hit := get_world_3d().direct_space_state.intersect_ray(ray)
+		if hit.is_empty():
+			return {}
+		var hidden_piece: bool = (hit.collider is Piece and hit.collider.hidden_by_cutaway) or (hit.collider is Unit and not hit.collider.visible)
+		if not hidden_piece:
+			var result := {"point": hit.position}
+			if hit.collider is Unit:
+				result["unit"] = hit.collider
+				result["point"] = hit.collider.global_position
+			return result
+		skip.append(hit.rid)
+		ray.exclude = skip
+	return {}
+
+
+# --- Floors ---
+
+func _step_view(change: int) -> void:
+	var next := view_level + change
+	auto_view = next > 2
+	view_level = clampi(next, 0, 2)
+	_update_view_level()
+
+
+## With no manual choice, hides the floors above the selected unit.
+func _update_view_level() -> void:
+	if auto_view:
+		view_level = 2
+		if is_instance_valid(selected) and selected.alive:
+			var level := map.level_at(selected.global_position)
+			if level != Piece.OUTSIDE:
+				view_level = level
+	map.set_view_level(view_level)
+	_show_units_by_level()
+
+
+func _show_units_by_level() -> void:
+	for unit in units + crowd:
+		unit.visible = map.level_at(unit.global_position) <= view_level
+
+
+# --- Previews ---
+
+func _overlay(node: MeshInstance3D, colour: Color, on_top := false) -> void:
+	var material := StandardMaterial3D.new()
+	material.albedo_color = colour
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	material.no_depth_test = on_top
+	node.material_override = material
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(node)
+
+
+func _make_overlays() -> void:
+	_overlay(_reach_view, REACH_COLOUR)
+	_overlay(_path_view, Color(1.0, 0.95, 0.7, 0.9), true)
+	_overlay(_area_view, BLAST_COLOUR)
+	_overlay(_ring, Color(1.0, 0.9, 0.4, 0.9))
+	var sphere := SphereMesh.new()
+	sphere.radius = 1.0
+	sphere.height = 2.0
+	_area_view.mesh = sphere
+	_area_view.visible = false
+	var torus := TorusMesh.new()
+	torus.inner_radius = 0.45
+	torus.outer_radius = 0.55
+	_ring.mesh = torus
+
+
+func _draw_reach() -> void:
+	var vertices := PackedVector3Array()
+	var half := NavField.CELL / 2.0
+	for id: int in _reach.cost:
+		var p := nav.position_of(id) + Vector3.UP * 0.07
+		if map.level_at(p) > view_level:
+			continue
+		var quad: Array[Vector3] = []
+		for corner: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
+			var q := p + Vector3(corner.x, 0, corner.y) * half
+			if map.level_at(p) == Piece.OUTSIDE:
+				q.y = map.surface_height(q) + 0.07
+			quad.append(q)
+		vertices.append_array([quad[0], quad[1], quad[2], quad[0], quad[2], quad[3]])
+	_reach_view.mesh = _triangles(vertices)
+
+
+func _triangles(vertices: PackedVector3Array) -> ArrayMesh:
+	var mesh := ArrayMesh.new()
+	if vertices.is_empty():
+		return mesh
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = vertices
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	return mesh
+
+
+func _process(_delta: float) -> void:
+	hud.set_stats("%d frames per second\n%d draw calls\n%d units\nWalkable area rebuilt in %.0f ms" % [
+		Engine.get_frames_per_second(),
+		RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME),
+		living(Unit.Team.WIZARDS).size() + living(Unit.Team.FOE).size() + crowd.size(),
+		nav.last_rebuild_ms if nav else 0.0])
+	if nav:
+		_show_units_by_level()
+		hover(get_viewport().get_mouse_position())
+
+
+func hover(screen: Vector2) -> void:
+	if busy or over or not player_turn or selected == null:
+		hud.set_tooltip("")
+		return
+	var found := pick(screen)
+	if found.is_empty():
+		hud.set_tooltip("")
+		_path_view.mesh = null
+		_area_view.visible = false
+		return
+	var point: Vector3 = found["point"]
+	var target: Unit = found.get("unit")
+	var key := "%s %s %s" % [point.snapped(Vector3.ONE * 0.1), target, ability]
+	if key != _hover_key:
+		_hover_key = key
+		hud.set_tooltip(_preview(point, target), screen)
+	else:
+		hud.set_tooltip(hud._tooltip.text, screen)
+
+
+## Draws the preview for the hovered spot and returns its description.
+func _preview(point: Vector3, target: Unit) -> String:
+	_path_view.mesh = null
+	_area_view.visible = false
+	if ability:
+		return _preview_ability(point, target)
+	if target:
+		return "%s  %d/%d" % [target.title, target.hp, target.max_hp]
+	_hover_path = nav.path_to(_reach, point) if _reach else PackedVector3Array()
+	if _hover_path.is_empty():
+		return "Out of reach"
+	_draw_path(_hover_path)
+	var cost := Rules.move_cost(NavField.length_of(_hover_path), sprint)
+	var text := "%.1f movement" % cost.x
+	if cost.y > 0:
+		text += ", %.1f energy" % cost.y
+	return text + "\n" + _cover_text(_hover_path[_hover_path.size() - 1])
+
+
+func _cover_text(at: Vector3) -> String:
+	var watchers := 0
+	var worst := 0.0
+	for foe in living(Unit.Team.FOE):
+		var seen := exposure(foe.eye(), at)
+		if seen > 0.0:
+			watchers += 1
+			worst = maxf(worst, seen)
+	if watchers == 0:
+		return "Out of sight"
+	return "Seen by %d, at most %d%% exposed" % [watchers, roundi(worst * 100)]
+
+
+func _preview_ability(point: Vector3, target: Unit) -> String:
+	var data: Dictionary = Rules.ABILITIES[ability]
+	var kind: String = data["kind"]
+	if kind in ["blast", "raise"]:
+		var at := impact_point(selected.eye(), point) if kind == "blast" else point
+		_area_view.global_position = at
+		_area_view.scale = Vector3.ONE * data["radius"]
+		_area_view.visible = true
+	var problem := _target_problem(selected, ability, point, target)
+	if problem:
+		return problem
+	if kind == "blast":
+		var lines := PackedStringArray()
+		for victim in blast_victims(_area_view.global_position, data):
+			var who: Unit = victim["unit"]
+			lines.append("%s%s: %d damage" % ["ALLY " if who.team == Unit.Team.WIZARDS else "", who.title, victim["damage"]])
+		return "\n".join(lines) if lines.size() else "Hits nobody"
+	if kind == "raise":
+		return "Raise the ground %.0f m" % data["height"]
+	if kind == "heal":
+		return "Heal %s for %d" % [target.title, mini(data["damage"], target.max_hp - target.hp)]
+	return "%s: %d%% to hit, %d damage" % [target.title, roundi(chance_to_hit(selected, ability, target) * 100), data["damage"]]
+
+
+func _draw_path(path: PackedVector3Array) -> void:
+	var vertices := PackedVector3Array()
+	for i in range(1, path.size()):
+		var along := path[i] - path[i - 1]
+		var side := along.cross(Vector3.UP).normalized() * 0.05
+		var lift := Vector3.UP * 0.1
+		var a := path[i - 1] + lift
+		var b := path[i] + lift
+		vertices.append_array([a - side, a + side, b + side, a - side, b + side, b - side])
+	var end := path[path.size() - 1] + Vector3.UP * 0.1
+	for i in 16:
+		var p := Vector3(cos(TAU * i / 16), 0, sin(TAU * i / 16)) * Unit.RADIUS
+		var q := Vector3(cos(TAU * (i + 1) / 16), 0, sin(TAU * (i + 1) / 16)) * Unit.RADIUS
+		vertices.append_array([end + p, end + q, end + q * 0.75, end + p, end + q * 0.75, end + p * 0.75])
+	_path_view.mesh = _triangles(vertices)
+
+
+# --- Performance test ---
+
+## Adds animated bystanders until 30 figures are on the map, or removes them.
+func toggle_crowd() -> void:
+	if not crowd.is_empty():
+		for unit in crowd:
+			unit.queue_free()
+		crowd.clear()
+		return
+	var ids := Rules.CLASSES.keys()
+	while units.size() + crowd.size() < 30:
+		var unit := Unit.new()
+		unit.setup(ids[crowd.size() % ids.size()], Unit.Team.WIZARDS if crowd.size() % 2 else Unit.Team.FOE, "Bystander")
+		unit.collision_layer = 0
+		unit._label.visible = false
+		add_child(unit)
+		crowd.append(unit)
+		unit.global_position = _free_spot(Vector3(rng.randf_range(-18, 18), 0, rng.randf_range(6, 18)), false)
+		unit.figure.rest("walk")

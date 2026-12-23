@@ -1,0 +1,337 @@
+extends SceneTree
+## Plays through the main rules in a real battle, without a window. Run with:
+##   godot --headless --path game --script res://tests/run_tests.gd
+
+const TESTS := [
+	"rules", "walks_exactly_where_told", "cannot_exceed_movement", "sprint_spends_energy",
+	"climbs_the_stairs", "units_block_doorways", "walls_give_cover", "fireball_opens_a_wall",
+	"upper_wall_falls", "fireball_hits_allies", "raised_earth_blocks_sight", "raised_earth_lifts_unit",
+	"units_fall_when_floor_goes", "cooldown_and_energy", "gust_pushes", "foe_turn_finishes", "foes_come_downstairs", "battle_can_be_won", "mouse_and_keys",
+]
+
+var battle: Battle
+var failures := 0
+var checks := 0
+
+
+func _initialize() -> void:
+	Engine.time_scale = 10.0
+	_run()
+
+
+func _run() -> void:
+	var only := OS.get_cmdline_user_args()
+	for test: String in TESTS:
+		if not only.is_empty() and test not in only:
+			continue
+		var before := failures
+		battle = load("res://scenes/main.tscn").instantiate()
+		root.add_child(battle)
+		while battle.busy:
+			await process_frame
+		await call("test_" + test)
+		battle.queue_free()
+		await process_frame
+		print("%s  %s" % ["ok  " if failures == before else "FAIL", test])
+	print("%d checks, %d failed" % [checks, failures])
+	quit(1 if failures else 0)
+
+
+func check(condition: bool, what: String) -> void:
+	checks += 1
+	if not condition:
+		failures += 1
+		printerr("  failed: " + what)
+
+
+# --- Helpers ---
+
+func place(unit: Unit, at: Vector3) -> void:
+	unit.global_position = battle.nav.ground_below(at)
+	await battle._physics_settled()
+	battle.refresh()
+
+
+func in_house(x: float, y: float, z: float) -> Vector3:
+	return battle.map.house * Vector3(x, y + 0.1, z)
+
+
+func wizard(id: String) -> Unit:
+	for unit in battle.units:
+		if unit.class_id == id:
+			return unit
+	return null
+
+
+## Moves every bandit out of the way, leaving one to use.
+func lone_foe() -> Unit:
+	var foes := battle.living(Unit.Team.FOE)
+	for i in range(1, foes.size()):
+		foes[i].alive = false
+		foes[i].collision_layer = 0
+	return foes[0]
+
+
+func flat_gap(a: Vector3, b: Vector3) -> float:
+	return Vector2(a.x - b.x, a.z - b.z).length()
+
+
+## A wide open stretch of ground: no scenery within the radius.
+func clearing(radius: float) -> Vector3:
+	for z in range(14, -18, -1):
+		for x in range(-16, 17):
+			var p := Vector3(x, 0, z)
+			var clear := battle.map._distance_to_house(p) > radius + 2.0
+			for piece in battle.map.pieces:
+				if piece.level == Piece.OUTSIDE and flat_gap(piece.position, p) < radius + 1.3:
+					clear = false
+			if clear:
+				p.y = battle.map.ground_height(p)
+				return p
+	check(false, "the map has a clearing")
+	return Vector3.ZERO
+
+
+# --- Tests ---
+
+func test_rules() -> void:
+	var bow: Dictionary = Rules.ABILITIES["bow"]
+	check(Rules.hit_chance(bow, 5, 1.0) > Rules.hit_chance(bow, 18, 1.0), "closer shots are more accurate")
+	check(Rules.hit_chance(bow, 5, 0.3) < Rules.hit_chance(bow, 5, 1.0), "cover lowers the chance to hit")
+	check(Rules.hit_chance(bow, 25, 1.0) == 0.0, "no hits beyond range")
+	check(Rules.blast_damage(9, 0, 3, 1) == 9, "full damage at the centre")
+	check(Rules.blast_damage(9, 3, 3, 1) == 0, "no damage at the edge")
+	check(Rules.fall_damage(0.9) == 0 and Rules.fall_damage(3.0) == 3, "falls hurt beyond a safe drop")
+
+
+func test_walks_exactly_where_told() -> void:
+	var unit := battle.selected
+	var target := unit.global_position + Vector3(1.13, 0, -3.37)
+	target = battle.nav.ground_below(target, 2.0)
+	check(await battle.order_move(target), "the move is allowed")
+	check(flat_gap(unit.global_position, target) < 0.01, "stops at the exact point, not a grid cell")
+	check(absf(unit.mp - (Rules.MOVE_POINTS - 3.6)) < 0.8, "pays for the distance walked, has %.2f" % unit.mp)
+
+
+func test_cannot_exceed_movement() -> void:
+	var unit := battle.selected
+	check(not await battle.order_move(Vector3(0, battle.map.ground_height(Vector3(0, 0, -18)), -18)), "a distant point is refused")
+	check(unit.mp == Rules.MOVE_POINTS, "a refused move costs nothing")
+
+
+func test_sprint_spends_energy() -> void:
+	var unit := battle.selected
+	var normal := battle._reach.cost.size()
+	battle.toggle_sprint()
+	check(battle._reach.cost.size() > normal * 1.5, "sprinting reaches further")
+	await battle.order_move(battle.nav.ground_below(unit.global_position + Vector3(0, 0, -4), 2.0))
+	check(unit.energy < Rules.MAX_ENERGY, "sprinting uses energy")
+
+
+func test_climbs_the_stairs() -> void:
+	var unit := battle.selected
+	lone_foe().alive = false
+	await place(unit, in_house(3, 0, 6))
+	unit.mp = 30.0
+	battle.refresh()
+	check(battle.map.level_at(unit.global_position) == 0, "starts on the ground floor")
+	check(battle.view_level == 0, "the upper floor is hidden")
+	check(await battle.order_move(in_house(6, 3, 5)), "can walk upstairs")
+	check(battle.map.level_at(unit.global_position) == 1, "ends on the upper floor")
+	check(battle.view_level == 1, "the upper floor is shown")
+
+
+func test_units_block_doorways() -> void:
+	var unit := battle.selected
+	var other := battle.units[1]
+	lone_foe().alive = false
+	await place(unit, in_house(3, 0, 10.5))
+	unit.mp = 6.0
+	battle.refresh()
+	var inside := in_house(3, 0, 6)
+	check(not battle.nav.path_to(battle._reach, inside).is_empty(), "the front door is open")
+	await place(other, in_house(3, 0, 8))
+	check(battle.nav.path_to(battle._reach, inside).is_empty(), "someone in the doorway blocks it")
+
+
+func test_walls_give_cover() -> void:
+	var from := in_house(1, 1.5, 13)
+	check(battle.exposure(from, in_house(1, 0, 6)) == 0.0, "a solid wall blocks sight")
+	check(battle.exposure(from, in_house(1, 0, 10)) == 1.0, "nothing hides a unit in the open")
+	var through_window := battle.exposure(in_house(7, 1.5, 11), in_house(7, 0, 7))
+	check(through_window > 0.0 and through_window < 1.0, "a window shows part of a unit, got %.2f" % through_window)
+
+
+func test_fireball_opens_a_wall() -> void:
+	var magus := battle.selected
+	lone_foe().alive = false
+	await place(magus, in_house(1, 0, 15))
+	magus.mp = 30.0
+	var inside := in_house(1, 0, 6.5)
+	battle.refresh()
+	var before := NavField.length_of(battle.nav.path_to(battle._reach, inside))
+	check(await battle.use_ability(magus, "fireball", in_house(1, 0.8, 8.1), null), "the fireball is cast")
+	var after := NavField.length_of(battle.nav.path_to(battle._reach, inside))
+	check(before > 0.0 and after > 0.0 and after < before, "there is a shorter way in: %.1f then %.1f" % [before, after])
+	check(battle.nav.last_rebuild_ms > 0.0, "the rebuild was timed")
+	print("      rebuild after the wall fell: %.1f ms" % battle.nav.last_rebuild_ms)
+
+
+func test_upper_wall_falls() -> void:
+	var before := battle.map.pieces.size()
+	var ground_wall: Piece
+	var above: Piece
+	for piece in battle.map.pieces:
+		if piece.support:
+			ground_wall = piece.support
+			above = piece
+			break
+	ground_wall.hp = 1
+	var gone := battle.map.blast(ground_wall.global_position + Vector3.UP * 0.5, 0.3, 5)
+	check(ground_wall in gone and above in gone, "the wall above comes down too")
+	check(battle.map.pieces.size() == before - gone.size(), "destroyed pieces are forgotten")
+
+
+func test_fireball_hits_allies() -> void:
+	var magus := battle.selected
+	var ally := battle.units[1]
+	var foe := lone_foe()
+	var centre := clearing(4.0)
+	await place(ally, centre + Vector3(1.0, 0, 0))
+	await place(foe, centre + Vector3(-1.0, 0, 0))
+	await place(magus, centre + Vector3(0, 0, 3.8))
+	await battle.use_ability(magus, "fireball", centre, null)
+	check(ally.hp < ally.max_hp, "an ally is hurt")
+	check(foe.hp < foe.max_hp, "the bandit is hurt")
+	check(magus.hp == magus.max_hp, "the caster is outside the blast")
+
+
+func test_raised_earth_blocks_sight() -> void:
+	var druid := wizard("druid")
+	var foe := lone_foe()
+	var centre := clearing(4.0)
+	await place(druid, centre + Vector3(0, 0, 3.6))
+	await place(foe, centre + Vector3(0, 0, -3.6))
+	check(battle.exposure(druid.eye(), foe.global_position) > 0.8, "sees the bandit at first")
+	check(await battle.use_ability(druid, "raise_earth", centre, null), "raises the earth")
+	check(battle.exposure(druid.eye(), foe.global_position) == 0.0, "the mound hides the bandit")
+	print("      rebuild after raising earth: %.1f ms" % battle.nav.last_rebuild_ms)
+
+
+func test_raised_earth_lifts_unit() -> void:
+	var druid := wizard("druid")
+	var ally := battle.units[0]
+	lone_foe()
+	var centre := clearing(4.0)
+	await place(ally, centre)
+	await place(druid, centre + Vector3(0, 0, 3.6))
+	var before := ally.global_position.y
+	await battle.use_ability(druid, "raise_earth", centre, null)
+	check(ally.global_position.y > before + 1.5, "an ally on the spot rises with it")
+	check(ally.hp == ally.max_hp, "and is not hurt")
+
+
+func test_units_fall_when_floor_goes() -> void:
+	var foe := lone_foe()
+	await place(foe, in_house(9, 3, 3))
+	check(battle.map.level_at(foe.global_position) == 1, "starts upstairs")
+	for piece in battle.map.pieces.duplicate():
+		if piece.level == 1 and battle.map._gap_to(piece, foe.global_position) < 0.3:
+			battle.map.pieces.erase(piece)
+			piece.queue_free()
+	await battle._world_changed(foe.global_position, 4.0)
+	check(battle.map.level_at(foe.global_position) == 0, "lands on the ground floor")
+	check(foe.hp < foe.max_hp, "the fall hurts")
+
+
+func test_cooldown_and_energy() -> void:
+	var magus := battle.selected
+	lone_foe()
+	magus.pay("fireball")
+	check(magus.energy == 5.0 and magus.mp == 6.0, "the cost is paid")
+	check(magus.why_not("fireball") != "", "can't cast again at once")
+	magus.start_turn()
+	magus.start_turn()
+	check(magus.why_not("fireball") != "", "still cooling off two turns later")
+	magus.start_turn()
+	check(magus.why_not("fireball") == "", "ready on the third turn")
+
+
+func test_gust_pushes() -> void:
+	var augur := wizard("augur")
+	var foe := lone_foe()
+	var centre := clearing(4.0)
+	await place(augur, centre + Vector3(0, 0, 3.0))
+	await place(foe, centre)
+	var before := foe.global_position
+	for i in 6:
+		augur.mp = 12.0
+		augur.energy = 10.0
+		augur.cooldowns.clear()
+		if foe.global_position.distance_to(before) < 0.1:
+			await battle.use_ability(augur, "gust", foe.global_position, foe)
+	check(before.z - foe.global_position.z > 2.0, "the bandit is pushed away")
+
+
+func test_foe_turn_finishes() -> void:
+	var before := battle.living(Unit.Team.FOE).map(func(u: Unit) -> Vector3: return u.global_position)
+	var began := Time.get_ticks_msec()
+	await battle.end_turn()
+	check(battle.player_turn and battle.turn == 2, "control returns to the player")
+	var moved := 0
+	var foes := battle.living(Unit.Team.FOE)
+	for i in foes.size():
+		if foes[i].global_position.distance_to(before[i]) > 0.5:
+			moved += 1
+	check(moved >= 3, "bandits advance, %d moved" % moved)
+	for a in battle.units:
+		for b in battle.units:
+			if a != b and a.alive and b.alive:
+				check(a.global_position.distance_to(b.global_position) > 0.6, "units don't overlap")
+	print("      bandit turn at 10x speed: %d ms" % (Time.get_ticks_msec() - began))
+
+
+func test_foes_come_downstairs() -> void:
+	var archer := lone_foe()
+	await place(archer, in_house(2.6, 3, 7.0))
+	for i in 3:
+		await battle.end_turn()
+	check(battle.map.level_at(archer.global_position) != 1, "an archer with no target leaves the upper floor")
+
+
+func test_battle_can_be_won() -> void:
+	for foe in battle.living(Unit.Team.FOE):
+		battle.hurt(foe, 99)
+	battle._check_over()
+	check(battle.over, "the battle ends when the bandits are gone")
+
+
+func test_mouse_and_keys() -> void:
+	var unit := battle.selected
+	var start := unit.global_position
+	battle.rig.look_at_point(start)
+	battle.rig._process(0.0)
+	var target := battle.nav.ground_below(start + Vector3(0.5, 0, -3.0), 2.0)
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.pressed = true
+	click.position = battle.rig.camera.unproject_position(target)
+	battle._unhandled_input(click)
+	while battle.busy:
+		await process_frame
+	check(flat_gap(unit.global_position, target) < 0.15, "clicking the ground walks there")
+	press(KEY_3)
+	check(battle.ability == "fireball", "3 readies the third ability")
+	press(KEY_ESCAPE)
+	check(battle.ability == "", "Escape cancels it")
+	press(KEY_TAB)
+	check(battle.selected == battle.units[1], "Tab picks the next wizard")
+	press(KEY_P)
+	check(battle.units.size() + battle.crowd.size() == 30, "P fills the map to 30 figures")
+
+
+func press(key: Key) -> void:
+	var event := InputEventKey.new()
+	event.keycode = key
+	event.pressed = true
+	battle._unhandled_input(event)

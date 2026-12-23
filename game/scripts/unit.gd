@@ -1,0 +1,133 @@
+class_name Unit
+extends StaticBody3D
+## A wizard or bandit. Holds its own state and drives its figure.
+
+const RADIUS := 0.35
+const HEIGHT := 1.75
+const EYE := 1.55
+const RUN_SPEED := 4.4
+
+enum Team { WIZARDS, FOE }
+
+var team: Team
+var class_id: String
+var title: String
+var hp: int
+var max_hp: int
+var mp := Rules.MOVE_POINTS
+var energy := Rules.MAX_ENERGY
+var cooldowns := {}
+var abilities: Array
+var alive := true
+var moving := false
+## Whether the name is shown with the health. Off for most, to avoid clutter.
+var named := false:
+	set(value):
+		named = value
+		refresh_label()
+
+var figure := Figure.new()
+var _label := Label3D.new()
+
+
+func setup(id: String, unit_team: Team, unit_title := "") -> void:
+	var data: Dictionary = Rules.CLASSES[id]
+	class_id = id
+	team = unit_team
+	title = unit_title if unit_title else data["title"]
+	max_hp = data["hp"]
+	hp = max_hp
+	abilities = data["abilities"]
+	collision_layer = 2
+	collision_mask = 0
+	var shape := CollisionShape3D.new()
+	var capsule := CapsuleShape3D.new()
+	capsule.radius = RADIUS
+	capsule.height = HEIGHT
+	shape.shape = capsule
+	shape.position.y = HEIGHT / 2
+	add_child(shape)
+	add_child(figure)
+	figure.setup("wizard" if team == Team.WIZARDS else "bandit", data["colour"], data["weapon"])
+	_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	_label.position.y = 2.3 if team == Team.WIZARDS else 2.0
+	_label.font_size = 40
+	_label.outline_size = 14
+	_label.fixed_size = true
+	_label.pixel_size = 0.0004
+	add_child(_label)
+	refresh_label()
+
+
+func eye() -> Vector3:
+	return global_position + Vector3.UP * EYE
+
+
+func face(point: Vector3) -> void:
+	var flat := Vector3(point.x, global_position.y, point.z)
+	if flat.distance_to(global_position) > 0.05:
+		figure.look_at(flat, Vector3.UP)
+
+
+func walk(path: PackedVector3Array) -> void:
+	moving = true
+	figure.rest("run")
+	for i in range(1, path.size()):
+		face(path[i])
+		var tween := create_tween()
+		tween.tween_property(self, "global_position", path[i], path[i].distance_to(path[i - 1]) / RUN_SPEED)
+		await tween.finished
+	moving = false
+	figure.rest("idle")
+
+
+## Plays an attack or spell, returning at the moment it takes effect.
+func perform(id: String) -> void:
+	var ability: Dictionary = Rules.ABILITIES[id]
+	var action := "strike" if ability.get("melee", false) else "shoot" if id == "bow" else "cast"
+	figure.act(action)
+	await get_tree().create_timer(Figure.IMPACT[action]).timeout
+
+
+func start_turn() -> void:
+	mp = Rules.MOVE_POINTS
+	energy = minf(energy + Rules.ENERGY_PER_TURN, Rules.MAX_ENERGY)
+	for id: String in cooldowns.keys():
+		cooldowns[id] = maxi(0, cooldowns[id] - 1)
+
+
+## Empty if the unit can use the ability now, otherwise the reason it can't.
+func why_not(id: String) -> String:
+	var ability: Dictionary = Rules.ABILITIES[id]
+	if cooldowns.get(id, 0) > 0:
+		return "ready in %d turns" % cooldowns[id] if cooldowns[id] > 1 else "ready next turn"
+	if mp < ability["mp"]:
+		return "not enough movement points"
+	if energy < ability["energy"]:
+		return "not enough energy"
+	return ""
+
+
+func pay(id: String) -> void:
+	var ability: Dictionary = Rules.ABILITIES[id]
+	mp -= ability["mp"]
+	energy -= ability["energy"]
+	if ability["cooldown"] > 0:
+		cooldowns[id] = ability["cooldown"]
+
+
+func change_hp(amount: int) -> void:
+	hp = clampi(hp + amount, 0, max_hp)
+	refresh_label()
+	if hp == 0 and alive:
+		alive = false
+		collision_layer = 0
+		_label.visible = false
+		figure.act("fall")
+	elif amount < 0 and alive:
+		figure.act("hit")
+
+
+func refresh_label() -> void:
+	_label.text = "%s %d/%d" % [title, hp, max_hp] if named else "%d/%d" % [hp, max_hp]
+	_label.modulate = Color("bfe3ff") if team == Team.WIZARDS else Color("ffb3a1")
