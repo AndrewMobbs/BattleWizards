@@ -5,7 +5,8 @@ extends RefCounted
 ## with the same name shares it, so scenery is cheap to draw.
 
 ## In the order of LAYERS in art/scenery/paint_scenery.py.
-enum { PLASTER, OAK, RUBBLE, BOARDS, TILES, GRASS, EARTH, ROCK, BARK, LEAVES, FLAGS, DRY_GRASS }
+enum { PLASTER, OAK, RUBBLE, BOARDS, TILES, GRASS, EARTH, ROCK, BARK, LEAVES, FLAGS, DRY_GRASS,
+		COBBLES, BRICK, ASHLAR, CANVAS }
 
 ## Metres covered by one repeat of a building material.
 const METRES := 2.0
@@ -74,7 +75,8 @@ func _add(at: Vector3, normal: Vector3, uv: Vector2, layer: int, tint: Color) ->
 	_normals.append(normal)
 	_uvs.append(uv)
 	_layers.append(Vector2(layer, 0))
-	_tints.append(tint)
+	# Cloth is dyed: its tint is a real colour. Other tints only lighten or darken.
+	_tints.append(tint.srgb_to_linear() if layer == CANVAS else tint)
 
 
 ## A box whose material lines up with its neighbours: courses of stone run on
@@ -120,7 +122,7 @@ func _box(size: Vector3, at: Transform3D, layer: int, tint: Color, loose: bool) 
 
 
 ## A round, tapering limb. Bark runs along it.
-func limb(from: Vector3, to: Vector3, start: float, end: float, sides := 8, layer := BARK) -> void:
+func limb(from: Vector3, to: Vector3, start: float, end: float, sides := 8, layer := BARK, tint := Color.WHITE) -> void:
 	var along := (to - from).normalized()
 	var across := along.cross(Vector3.RIGHT if absf(along.x) < 0.8 else Vector3.UP).normalized()
 	var other := along.cross(across)
@@ -137,7 +139,7 @@ func limb(from: Vector3, to: Vector3, start: float, end: float, sides := 8, laye
 		if (quad[2][0] - quad[0][0]).cross(quad[1][0] - quad[0][0]).dot(quad[0][1]) < 0.0:
 			order = [0, 2, 1, 0, 3, 2]
 		for k: int in order:
-			_add(quad[k][0], quad[k][1], quad[k][2], layer, Color.WHITE)
+			_add(quad[k][0], quad[k][1], quad[k][2], layer, tint)
 
 
 ## A square of leaves facing `out`, but lit as part of a crown around `centre`.
@@ -151,7 +153,7 @@ func card(at: Vector3, out: Vector3, size: float, centre: Vector3, tint: Color) 
 
 
 ## A rounded, lumpy stone that nearly fills a box of this size.
-func boulder(size: Vector3, at: Vector3, layer: int) -> void:
+func boulder(size: Vector3, at: Vector3, layer: int, tint := Color.WHITE) -> void:
 	var rings := 9
 	var sides := 14
 	var lumps: Array[Vector4] = []
@@ -198,4 +200,20 @@ func boulder(size: Vector3, at: Vector3, layer: int) -> void:
 		for k in t:
 			var p := points[k]
 			var uv := Vector2(p.z, -p.y) if axis == 0 else (Vector2(p.x, p.z) if axis == 1 else Vector2(p.x, -p.y))
-			_add(p, smooth[k].normalized(), uv / METRES, layer, Color.WHITE)
+			_add(p, smooth[k].normalized(), uv / METRES, layer, tint)
+
+
+## A small smooth ball, such as an apple. `squash` flattens it.
+func ball(at: Vector3, radius: float, tint: Color, squash := 1.0) -> void:
+	const SIDES := 7
+	const RINGS := 4
+	for r in RINGS:
+		for i in SIDES:
+			var quad: Array[Vector3] = []
+			for corner: Vector2i in [Vector2i(i, r), Vector2i(i + 1, r), Vector2i(i + 1, r + 1), Vector2i(i, r + 1)]:
+				var a := PI * corner.y / RINGS
+				var b := TAU * corner.x / SIDES
+				quad.append(Vector3(sin(a) * cos(b), cos(a), sin(a) * sin(b)))
+			for k: int in [0, 1, 2, 0, 2, 3]:
+				var out := quad[k]
+				_add(at + out * Vector3(1, squash, 1) * radius, out, Vector2(out.x, out.z) * 0.2, CANVAS, tint)

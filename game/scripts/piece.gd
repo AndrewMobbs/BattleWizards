@@ -7,6 +7,7 @@ const OUTSIDE := -1
 
 var hp := 30
 var level := OUTSIDE
+var building: Building
 ## The piece this one stands on. It falls if that piece is destroyed.
 var support: Piece
 var hidden_by_cutaway := false
@@ -37,7 +38,14 @@ func add_look(mesh: Mesh, material: Material) -> MeshInstance3D:
 	return node
 
 
-func set_cutaway(hide_piece: bool) -> void:
+## A piece hidden only because it blocks the camera still casts its shadow, so
+## that the light does not change as the camera turns.
+func set_cutaway(hide_piece: bool, keep_shadow := false) -> void:
 	hidden_by_cutaway = hide_piece
-	visible = not hide_piece
+	visible = keep_shadow or not hide_piece
+	var shadow := GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY if hide_piece and keep_shadow \
+			else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	for child in get_children():
+		if child is GeometryInstance3D and child.cast_shadow != shadow:
+			child.cast_shadow = shadow
 

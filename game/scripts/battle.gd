@@ -6,7 +6,10 @@ extends Node3D
 const BLAST_COLOUR := Color(1.0, 0.45, 0.15, 0.35)
 const REACH_COLOUR := Color(0.35, 0.65, 1.0, 0.28)
 
-var map := BattleMap.new()
+## Set before the scene loads. M switches between them.
+static var in_town := false
+
+var map: BattleMap = TownMap.new() if in_town else BattleMap.new()
 var nav: NavField
 var fx := Effects.new()
 var rig := CameraRig.new()
@@ -24,6 +27,11 @@ var busy := true
 var over := false
 var view_level := 2
 var auto_view := true
+## The building that the view cuts into, or null for all of them.
+var _viewed: Building
+## Buildings cut down because they stand between the camera and what it looks at.
+var _blocking: Array[Building] = []
+var _next_look := 0.0
 
 var _reach: NavField.Reach
 var _reach_view := MeshInstance3D.new()
@@ -42,8 +50,10 @@ func _ready() -> void:
 	add_child(hud)
 	_light()
 	map.build()
+	view_level = map.highest_level
+	rig.limit = map.half_size + 2.0
 	await _physics_settled()
-	nav = NavField.new(get_world_3d().direct_space_state, BattleMap.HALF_SIZE)
+	nav = NavField.new(get_world_3d().direct_space_state, map.half_size)
 	_make_overlays()
 	_spawn_all()
 	hud.ability_pressed.connect(choose_ability)
@@ -111,19 +121,11 @@ func _prepare_effects() -> void:
 # --- Units ---
 
 func _spawn_all() -> void:
+	var places := map.squad_start()
 	for i in Rules.SQUAD.size():
-		var at := Vector3(-5.0 + i * 2.0, 0, 20.0 + (i % 2) * 1.2)
-		_spawn(Rules.SQUAD[i]["class"], Unit.Team.WIZARDS, at, false, Rules.SQUAD[i]["look"])
-	var foes := {
-		"archer": [Vector3(-14, 0, -12), Vector3(14, 0, -9), Vector3(16, 0, 1), Vector3(-17, 0, 1)],
-		"brute": [Vector3(-12, 0, -4), Vector3(11, 0, -13), Vector3(14, 0, -3), Vector3(-15, 0, -8)],
-	}
-	for id: String in foes:
-		for at: Vector3 in foes[id]:
-			_spawn(id, Unit.Team.FOE, at)
-	# Two archers start on the upper floor of the house.
-	for at: Vector3 in [Vector3(3, 3.1, 6.5), Vector3(10, 3.1, 6.5)]:
-		_spawn("archer", Unit.Team.FOE, map.house * at, true)
+		_spawn(Rules.SQUAD[i]["class"], Unit.Team.WIZARDS, places[i], false, Rules.SQUAD[i]["look"])
+	for foe in map.foes():
+		_spawn(foe["class"], Unit.Team.FOE, foe["at"], foe.get("upstairs", false))
 
 
 func _spawn(id: String, team: Unit.Team, at: Vector3, exact_height := false, look := "") -> Unit:
@@ -519,6 +521,9 @@ func _unhandled_input(event: InputEvent) -> void:
 				toggle_crowd()
 			KEY_R:
 				get_tree().reload_current_scene()
+			KEY_M:
+				in_town = not in_town
+				get_tree().reload_current_scene()
 
 
 func _select_next() -> void:
@@ -566,26 +571,29 @@ func pick(screen: Vector2) -> Dictionary:
 
 func _step_view(change: int) -> void:
 	var next := view_level + change
-	auto_view = next > 2
-	view_level = clampi(next, 0, 2)
+	auto_view = next > map.highest_level
+	view_level = clampi(next, 0, map.highest_level)
 	_update_view_level()
 
 
-## With no manual choice, hides the floors above the selected unit.
+## With no manual choice, hides the floors above the selected unit, in its building.
 func _update_view_level() -> void:
 	if auto_view:
-		view_level = 2
+		view_level = map.highest_level
+		_viewed = null
 		if is_instance_valid(selected) and selected.alive:
-			var level := map.level_at(selected.global_position)
-			if level != Piece.OUTSIDE:
-				view_level = level
-	map.set_view_level(view_level)
+			_viewed = map.building_at(selected.global_position)
+			if _viewed:
+				view_level = map.level_at(selected.global_position)
+	else:
+		_viewed = null
+	map.set_view_level(view_level, _viewed, _blocking)
 	_show_units_by_level()
 
 
 func _show_units_by_level() -> void:
 	for unit in units + crowd:
-		unit.visible = map.level_at(unit.global_position) <= view_level
+		unit.visible = map.in_view(unit.global_position, view_level, _viewed, _blocking)
 
 
 # --- Previews ---
@@ -623,7 +631,7 @@ func _draw_reach() -> void:
 	var half := NavField.CELL / 2.0
 	for id: int in _reach.cost:
 		var p := nav.position_of(id) + Vector3.UP * 0.07
-		if map.level_at(p) > view_level:
+		if not map.in_view(p, view_level, _viewed, _blocking):
 			continue
 		var quad: Array[Vector3] = []
 		for corner: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
@@ -646,7 +654,24 @@ func _triangles(vertices: PackedVector3Array) -> ArrayMesh:
 	return mesh
 
 
-func _process(_delta: float) -> void:
+## Checks a few times a second whether a building is in the camera's way.
+func _look_past_buildings(delta: float) -> void:
+	_next_look -= delta
+	if busy and nav == null or _next_look > 0.0:
+		return
+	_next_look = 0.15
+	var blocking: Array[Building] = []
+	if auto_view:
+		blocking = map.buildings_between(rig.camera.global_position, rig.focus + Vector3.UP)
+		blocking.erase(map.building_at(rig.focus + Vector3.UP * 0.3))
+	if blocking != _blocking:
+		_blocking = blocking
+		map.set_view_level(view_level, _viewed, _blocking)
+		_show_units_by_level()
+
+
+func _process(delta: float) -> void:
+	_look_past_buildings(delta)
 	hud.set_stats("%d frames per second\n%d draw calls\n%d units\nWalkable area rebuilt in %.0f ms" % [
 		Engine.get_frames_per_second(),
 		RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME),

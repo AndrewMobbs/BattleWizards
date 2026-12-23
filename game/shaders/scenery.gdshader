@@ -2,10 +2,16 @@ shader_type spatial;
 // Buildings and stones. UV2.x is the layer, and the vertex colour a tint.
 #include "scenery.gdshaderinc"
 
+// Each building's own limewash, timber and roof.
+instance uniform vec3 wash : source_color = vec3(1.0);
+instance uniform vec3 timber : source_color = vec3(1.0);
+instance uniform vec3 roofing = vec3(1.0);
+
 varying flat float layer;
 varying vec3 place;
 
 const float PLASTER = 0.0;
+const float OAK = 1.0;
 const float TILES = 4.0;
 
 void vertex() {
@@ -17,6 +23,7 @@ void fragment() {
 	vec3 at = vec3(UV, layer);
 	vec3 surface = texture(surface_map, at).rgb;
 	ALBEDO = texture(colour_map, at).rgb * COLOR.rgb;
+	ALBEDO *= layer == PLASTER ? wash : layer == OAK ? timber : layer == TILES ? roofing : vec3(1.0);
 	// Weather, in patches broader than one repeat of the material. On a roof it is moss.
 	vec2 broad = vec2(place.x + place.z * 0.6, place.y * 0.8 + place.z * 0.7);
 	float weather = texture(surface_map, vec3(broad / 17.0, PLASTER)).r + texture(surface_map, vec3(broad.yx / 7.3, PLASTER)).r;

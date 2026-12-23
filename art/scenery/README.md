@@ -1,12 +1,12 @@
 # Scenery materials
 
-`paint_scenery.py` paints 12 materials that repeat without a visible join: lime plaster, oak, rubble stone, floorboards, clay tiles, grass, earth, rock, bark, oak leaves, flagstones and dry grass. It needs numpy, scipy and Pillow, and takes about 12 seconds:
+`paint_scenery.py` paints 16 materials that repeat without a visible join: lime plaster, oak, rubble stone, floorboards, clay tiles, grass, earth, rock, bark, oak leaves, flagstones, dry grass, cobbles, brick, dressed limestone and canvas. It needs numpy, scipy and Pillow, and takes about 15 seconds:
 
 ```
 python art/scenery/paint_scenery.py
 ```
 
-It writes two sheets to `game/models/scenery`. `scenery_colour.webp` holds colour, and `scenery_surface.webp` holds height, roughness and shade in the hollows. Godot cuts each sheet into the 12 layers of a texture array, so all scenery can share a few materials.
+It writes two sheets to `game/models/scenery`. `scenery_colour.webp` holds colour, and `scenery_surface.webp` holds height, roughness and shade in the hollows. Godot cuts each sheet into the 16 layers of a texture array, so all scenery can share a few materials.
 
 To add a material, write a function, add it to the end of `LAYERS`, enlarge the sheet with `DOWN`, set the same number of vertical slices in both `.import` files, and add its name to the list in `game/scripts/masonry.gd`.
 

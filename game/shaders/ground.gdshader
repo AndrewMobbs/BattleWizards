@@ -1,12 +1,13 @@
 shader_type spatial;
 // Grass, bleached grass and bare earth. The vertex colour says how much:
-// red is earth, green is bleached grass.
+// red is earth, green is bleached grass, blue is cobbles.
 #include "scenery.gdshaderinc"
 
 const float METRES = 4.0;
 const float GRASS = 5.0;
 const float EARTH = 6.0;
 const float DRY = 11.0;
+const float COBBLES = 12.0;
 const float PLASTER = 0.0;
 
 varying vec2 place;
@@ -36,11 +37,18 @@ void fragment() {
 	vec3 surface = grass_surface * share.x + earth_surface * share.y + dry_surface * share.z;
 	vec3 colour = texture(colour_map, vec3(uv, GRASS)).rgb * share.x + texture(colour_map, vec3(uv, EARTH)).rgb * share.y
 			+ texture(colour_map, vec3(uv, DRY)).rgb * share.z;
+	vec3 stones = texture(surface_map, vec3(uv, COBBLES)).rgb;
+	// Dirt lies between the stones, and covers them towards the edge.
+	float paved = smoothstep(0.35, 0.60, COLOR.b + (stones.r - 0.35) * 0.5 - broad * 0.12);
+	colour = mix(colour, texture(colour_map, vec3(uv, COBBLES)).rgb, paved);
+	surface = mix(surface, stones, paved);
 	ALBEDO = colour * (1.0 + 0.22 * broad);
 	ROUGHNESS = surface.g;
 	SPECULAR = 0.2;
 	AO = surface.b;
 	AO_LIGHT_AFFECT = 0.4;
 	float here = dot(share, vec3(grass_surface.r, earth_surface.r, dry_surface.r));
-	NORMAL = bumped(NORMAL, VERTEX, (height_at(uv + dFdx(uv), share) - here) * RELIEF, (height_at(uv + dFdy(uv), share) - here) * RELIEF);
+	float rise_x = mix(height_at(uv + dFdx(uv), share) - here, texture(surface_map, vec3(uv + dFdx(uv), COBBLES)).r - stones.r, paved);
+	float rise_y = mix(height_at(uv + dFdy(uv), share) - here, texture(surface_map, vec3(uv + dFdy(uv), COBBLES)).r - stones.r, paved);
+	NORMAL = bumped(NORMAL, VERTEX, rise_x * RELIEF, rise_y * RELIEF);
 }

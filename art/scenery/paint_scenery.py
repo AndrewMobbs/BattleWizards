@@ -16,7 +16,7 @@ from PIL import Image
 from scipy.ndimage import gaussian_filter
 
 SIZE = int(os.environ.get("PAINT_SIZE", 1024))
-ACROSS, DOWN = 4, 3
+ACROSS, DOWN = 4, 4
 OUT = Path(__file__).resolve().parents[2] / "game/models/scenery"
 
 V, U = np.meshgrid((np.arange(SIZE) + 0.5) / SIZE, (np.arange(SIZE) + 0.5) / SIZE, indexing="ij")
@@ -48,7 +48,7 @@ def step(low, high, x):
 
 
 def cells(nu, nv, seed=0, jitter=0.8, brick=True, warp=0.0):
-    """Stones: a number from 0 to 1 for each, and the distance to the joint in cells."""
+    """Stones: a number from 0 to 1 for each, and the distance to the joint in cells. nv must be even with brick."""
     rng = np.random.default_rng(seed)
     ox, oy, ident = rng.uniform(-0.5, 0.5, (nv, nu)) * jitter, rng.uniform(-0.5, 0.5, (nv, nu)) * jitter, rng.random((nv, nu))
     x = (U + warp * noise(9, 9, seed + 50)) * nu
@@ -115,7 +115,7 @@ def oak():
 
 def rubble():
     """Field stones laid in lime mortar."""
-    k, gap = cells(6, 9, seed=30, jitter=0.62, warp=0.012)
+    k, gap = cells(6, 10, seed=30, jitter=0.62, warp=0.012)
     stone = step(0.05, 0.22, gap)
     rough, fine = clouds(12, seed=31), clouds(60, seed=33, layers=3)
     c = shades(k, "8b8271", "9a8e78", "77736a", "a3916f", "6f6a60", "8a7a62")
@@ -277,7 +277,52 @@ def flags():
     return mix(rgb("4a4032"), c, stone), 0.018 * stone + 0.003 * clouds(9, seed=111), 0.80, 1.0
 
 
-LAYERS = (plaster, oak, rubble, boards, tiles, grass, earth, rock, bark, leaves, flags, dry_grass)
+def cobbles():
+    """Rounded river stones, set close in dirt and worn smooth."""
+    k, gap = cells(17, 18, seed=120, jitter=0.55, warp=0.008)
+    crown = step(0.02, 0.50, gap)
+    c = lit(shades(k, "7b7568", "8a8272", "6b685f", "968b77", "746a5a", "5f605c"), 0.14 * clouds(30, seed=121, layers=3) - 0.30 * (1 - crown))
+    c = mix(rgb("44392b"), c, step(0.03, 0.12, gap))
+    straw = step(0.55, 0.75, clouds(6, seed=124, layers=5))
+    return mix(c, rgb("7d6b4b"), straw * 0.4), 0.030 * crown + 0.006 * k, 0.78, 1.0
+
+
+def courses(rows, across, seed, tones, joint, mortar):
+    """Squared blocks in level rows, each row set half a block along from the last."""
+    row = np.floor(V * rows)
+    y = V * rows - row
+    x = U * across + 0.5 * (row % 2)
+    column = np.floor(x)
+    k = np.random.default_rng(seed).random((rows, across))[row.astype(int) % rows, column.astype(int) % across]
+    x = x - column
+    wear = 0.25 * joint * noise(60, seed=seed + 1)
+    edge = np.minimum(np.minimum(y, 1 - y) * 2.0 / rows, np.minimum(x, 1 - x) * 2.0 / across) + wear
+    block = step(joint * 0.4, joint, edge)
+    c = lit(shades(k, *tones), 0.13 * clouds(14, seed=seed + 2) + 0.10 * clouds(60, seed=seed + 4, layers=2))
+    return mix(lit(np.broadcast_to(rgb(mortar), c.shape), 0.1 * clouds(50, seed=seed + 6, layers=2)), c, block), block, k
+
+
+def brick():
+    c, block, k = courses(28, 9, 130, ("8b5140", "96594a", "7c473a", "a06650", "70443a", "8f5b45"), 0.009, "b3a78f")
+    return c, 0.007 * block + 0.004 * k + 0.0015 * clouds(50, seed=137, layers=2), 0.90, 1.0
+
+
+def ashlar():
+    """Squared limestone, for churches and the best buildings."""
+    c, block, k = courses(6, 4, 140, ("b3a68a", "bdb196", "a99c82", "c2b59b", "aea48c"), 0.008, "8f8267")
+    grime = step(0.1, 0.8, clouds(7, 3, seed=147))
+    return mix(c, rgb("77705f"), grime * 0.4), 0.007 * block + 0.003 * clouds(30, seed=148), 0.90, 1.0
+
+
+def canvas():
+    """Plain woven cloth. The shapes made of it are dyed by their tint."""
+    weave = np.sin(U * 2 * np.pi * 220) * np.sin(V * 2 * np.pi * 220)
+    crease = clouds(5, seed=150, layers=5)
+    return lit(np.broadcast_to(rgb("d8d0bd"), U.shape + (3,)), 0.12 * crease + 0.05 * weave), 0.010 * crease + 0.0008 * weave, 0.9, 1.0
+
+
+LAYERS = (plaster, oak, rubble, boards, tiles, grass, earth, rock, bark, leaves, flags, dry_grass,
+          cobbles, brick, ashlar, canvas)
 RELIEF = 0.05
 
 
