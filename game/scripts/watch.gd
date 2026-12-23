@@ -147,7 +147,7 @@ func reaction(watcher: Unit, mover: Unit) -> String:
 
 ## Whether an enemy stands close enough to strike a unit at this spot.
 func holds(watcher: Unit, mover: Unit, at: Vector3) -> bool:
-	return watcher.alert and not watcher.broken and not watcher.mobbed and watcher.melee() != "" \
+	return watcher.alert and not watcher.broken and not watcher.mobbed and watcher.dragging == null and watcher.melee() != "" \
 			and watcher.global_position.distance_to(at) <= Rules.ABILITIES[watcher.melee()]["range"] \
 			and battle.exposure(watcher.eye(), mover.global_position) > 0.0
 

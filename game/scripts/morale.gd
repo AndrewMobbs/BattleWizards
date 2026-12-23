@@ -161,7 +161,7 @@ func flee(foe: Unit) -> void:
 			await battle.get_tree().process_frame
 			began = Time.get_ticks_usec()
 		var p := battle.nav.position_of(id)
-		if not _at_edge(p):
+		if not battle.map.at_edge(p):
 			continue
 		var nearest := 30.0
 		for wizard in wizards:
@@ -175,7 +175,7 @@ func flee(foe: Unit) -> void:
 	var path := FoeAi.shorten(battle.nav, battle.nav.path_to(reach, battle.nav.position_of(goal)), foe.mp)
 	if path.size() > 1:
 		await battle._walk(foe, path)
-	if foe.alive and _at_edge(foe.global_position):
+	if foe.alive and battle.map.at_edge(foe.global_position):
 		foe.leave()
 		lost(foe.team)
 		battle.hud.say("%s has fled" % foe.title)
@@ -187,6 +187,7 @@ func flee(foe: Unit) -> void:
 ## then comes to their senses.
 func panic(wizard: Unit) -> void:
 	battle.rig.follow(wizard)
+	battle.fallen.let_go(wizard)
 	battle.hud.say("%s panics" % wizard.title)
 	var foes: Array[Unit] = []
 	for foe in battle.living(Unit.Team.FOE):
@@ -214,10 +215,6 @@ func panic(wizard: Unit) -> void:
 		wizard.broken = false
 		wizard.nerve = maxf(wizard.nerve, wizard.max_nerve * 0.4)
 		wizard.refresh_label()
-
-
-func _at_edge(p: Vector3) -> bool:
-	return maxf(absf(p.x), absf(p.z)) > battle.map.half_size - 2.0
 
 
 func _announce(unit: Unit, what: String) -> void:

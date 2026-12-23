@@ -9,6 +9,14 @@ const ENERGY_PER_TURN := 1.5
 ## Sprinting halves the movement cost of each metre but spends energy.
 const SPRINT_MOVE_FACTOR := 0.5
 const SPRINT_ENERGY_PER_METRE := 0.3
+## Turns the player has to save a dying wizard, how close another must come to
+## use the sleep-thorn on them, and what it costs in movement.
+const DYING_TURNS := 3
+const THORN_REACH := 1.8
+const THORN_COST := 6.0
+## Movement to take hold of someone, and how many times more it takes to walk.
+const GRAB_COST := 1.0
+const DRAGGING := 2.0
 const FALL_DAMAGE_PER_METRE := 15.0
 const SAFE_FALL := 1.0
 const MELEE_CHANCE := 0.85

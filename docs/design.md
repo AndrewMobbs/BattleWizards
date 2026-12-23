@@ -66,9 +66,16 @@ Each point is marked by how settled it is:
 - Early levels are against outlaws and bandits under the Foe's influence. The player does not yet know that anything connects them.
 - As the plot unfolds, a single controlling evil becomes clear, and the enemies grow more powerful: possessed individuals, minor wizards, demons and so on.
 
-**Leaning**
+- Three sides want three different worlds:
 
-- The Foe is trying to stop the enlightenment from driving magic out of the world. The player shares that goal but opposes the Foe's brutal, authoritarian methods, which creates moral tension.
+| Side | What they want | What they believe |
+|---|---|---|
+| The player | A lasting truce that divides the land between science and magic | The two can live in harmony |
+| The Foe | To conquer the lands and make magic dominant | No compromise can last, so one side must dominate the other |
+| The witchfinders | To purge magic from the world | All magic is hateful |
+
+- The game can hint that our own world is the one where there was no truce, and science won.
+- Religion against science is not part of this story. The witchfinders' goal is simply an end to magic.
 
 **Proposed**
 
@@ -97,6 +104,7 @@ Each point is marked by how settled it is:
 - The wizards are characters who develop over the campaign. The player chooses a squad from them for each mission.
 - Injured wizards need time to recover after a mission, so the player rotates squads and needs depth on the bench.
 - If the college falls, the game is lost.
+- The game is won by taking or freeing every region, including the Foe's base. That lies in a dark forest beside tall mountains, at the edge of civilization.
 - Learning new spells means staying at the college and missing missions.
 - The strategy side (world map, college, recovery and learning) is built after the tactical game. The battles have now proved the basic idea, so work on them is paused and the strategy side is next.
 
@@ -115,12 +123,15 @@ Each point is marked by how settled it is:
 
 **Decided**
 
-- The world map is made of regions. Most start independent.
+- The world map is made of regions. Most start independent. The player and the Foe each start with a foothold.
 - The Foe takes regions. The player and the witchfinders fight back.
 - The longer the Foe has held a region, the more corrupt it is: its people are enslaved to dark magic overlords, monsters roam freely, and the dark magic elite build magical castles and palaces. Regions that haven't been held for long are easier to recover.
 - Population feeds power and riches. The lightly populated outlying regions are easier for either side to take. Cities and lowlands naturally resist more.
 - The player chooses whether to rule a region. Ruling brings its benefits but leaves it open to magical takeover by the Foe. An independent region gives the player nothing.
 - Witchfinders are independent factions of ordinary people with pikes, guns and a cause. They free every region that is controlled by magic, the player's included.
+- The player can fight the witchfinders to take a region.
+- Ruling a region has a cost, so that the player doesn't become the Foe in disguise and take the whole map for magic.
+- Most regions don't accept magic, and will rebel against a magical ruler. The player starts in regions that do accept it. The Foe starts in a region already under their thumb.
 
 **Proposed**
 
@@ -135,7 +146,10 @@ Each point is marked by how settled it is:
 | Seat of power | Magical castles and palaces | The elite and greater demons |
 
 - A region that is freed keeps scars for a while, and is easier to corrupt again.
-- The player's rule also grows heavier the longer it lasts, so ruling well looks uncomfortably like what the Foe does.
+- Every region has a level of consent to the player's rule. It rises when the player protects people, and falls the longer they are ruled against their will. Wild regions that still live alongside magic consent easily. Cities are the richest, but resent magical rule the fastest.
+- A region whose consent runs out rebels. The player can grant it independence, spend riches to win it back, or send wizards to crush the rebels.
+- Force works at once, but corrupts. Each use moves the region a step towards the Foe, until it goes over to them. The Foe uses force freely, because corruption is what they want.
+- So the whole map can't be held by force. What holds is wild lands ruled by consent and cities left free, which is the divided land the player is fighting for.
 
 ### Fallen wizards
 
@@ -152,8 +166,9 @@ Each point is marked by how settled it is:
 
 **Proposed**
 
-- Every wizard carries the thorn. Using it takes an arm's reach and most of a turn, so it costs an attack.
-- Dragging halves movement and rules out spells, but any wizard can do it. Winning the battle saves everyone in a coma without dragging.
+- Every wizard carries the thorn. It takes an arm's reach and half a turn's movement.
+- Dragging takes twice the movement and rules out spells and sprinting. Winning the battle saves everyone who is dying or in a coma, without dragging.
+- Any wizard within 2 m of the edge of the map can leave the battle, but can't come back to it.
 - Bandits leave the fallen alone. Later enemies may not.
 - A comatose wizard who is left behind isn't dead. The Foe takes them, and they can be rescued or come back possessed.
 - Recovery takes days for wounds, and far longer for a coma, which may leave a lasting mark.
@@ -524,6 +539,6 @@ Performance is acceptable, and walkable areas rebuild in about 9 ms after a wall
 5. **How do energy and cool-offs work in detail?** Costs, recovery rate and cool-off lengths.
 6. **How much minor magic is there?** Wizards can fight with weapons between major spells, but cheap utility spells are undecided.
 7. **What is the college's backstory?** Deliberately left for later.
-8. **How is the game won?** The Foe's defeat has no shape on the map yet.
+8. **What does the truce look like?** Proposed: the ending depends on how the land is divided. A win with almost every region under magic looks like the Foe's world, one with almost none looks like ours, and a real balance is the best ending.
 9. **Are spells chosen before each level?** Or are all known spells always available.
 10. **Can the player side with the Foe, or keep part of what it was protecting?** This decides how far the moral tension goes.

@@ -428,3 +428,8 @@ func _gap_to(piece: Piece, p: Vector3) -> float:
 			var q := shape.transform.affine_inverse() * local
 			nearest = minf(nearest, q.distance_to(q.clamp(-half, half)))
 	return nearest
+
+
+## Whether someone standing here is close enough to the edge to leave the map.
+func at_edge(p: Vector3) -> bool:
+	return maxf(absf(p.x), absf(p.z)) > half_size - 2.0
