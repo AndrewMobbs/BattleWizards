@@ -51,7 +51,7 @@ Each point is marked by how settled it is:
 
 | Region | Buildings | What lives or fights there | Effect on magic |
 |---|---|---|---|
-| Towns and cities | Half-timbered and tiled houses, guildhalls, walls | Watch, witch-hunters, pike and shot, bandits | Weakest |
+| Towns and cities | Half-timbered and tiled houses, guildhalls, walls | Watch, witchfinders, pike and shot, bandits | Weakest |
 | Settled lowlands | Villages, farms, monasteries, castles | Bandits, soldiers of the religious wars, the possessed | Weak |
 | Dark forest | Charcoal burners' huts, ruins | Outlaws, beasts, older things | Strong |
 | Moors and western coast | Stone and turf cottages, standing stones, mounds | The Tuatha Dé, the Cailleach, sea creatures | Strong and unpredictable |
@@ -120,7 +120,7 @@ Each point is marked by how settled it is:
 - The longer the Foe has held a region, the more corrupt it is: its people are enslaved to dark magic overlords, monsters roam freely, and the dark magic elite build magical castles and palaces. Regions that haven't been held for long are easier to recover.
 - Population feeds power and riches. The lightly populated outlying regions are easier for either side to take. Cities and lowlands naturally resist more.
 - The player chooses whether to rule a region. Ruling brings its benefits but leaves it open to magical takeover by the Foe. An independent region gives the player nothing.
-- Witchfinders are independent factions who free every region that is controlled by magic, the player's included.
+- Witchfinders are independent factions of ordinary people with pikes, guns and a cause. They free every region that is controlled by magic, the player's included.
 
 **Proposed**
 
