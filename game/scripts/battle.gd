@@ -57,19 +57,29 @@ func _ready() -> void:
 
 
 func _light() -> void:
+	# Low, warm sun against a cool, clouded sky, so that shapes stand out and gold and silk catch the light.
 	var sun := DirectionalLight3D.new()
-	sun.rotation = Vector3(-0.85, 0.7, 0)
-	sun.light_color = Color("ffe6c4")
-	sun.light_energy = 1.1
+	sun.rotation = Vector3(-0.72, 0.7, 0)
+	sun.light_color = Color("ffdfb0")
+	sun.light_energy = 1.35
 	sun.shadow_enabled = true
 	sun.directional_shadow_max_distance = 70.0
 	add_child(sun)
+	var look := ProceduralSkyMaterial.new()
+	look.sky_top_color = Color("6f8199")
+	look.sky_horizon_color = Color("c9c3b4")
+	look.ground_bottom_color = Color("3a352c")
+	look.ground_horizon_color = Color("8a8272")
+	var sky := Sky.new()
+	sky.sky_material = look
+	sky.radiance_size = Sky.RADIANCE_SIZE_128
 	var environment := Environment.new()
 	environment.background_mode = Environment.BG_COLOR
 	environment.background_color = Color("5c6670")
-	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	environment.ambient_light_color = Color("a9b6c9")
-	environment.ambient_light_energy = 0.55
+	environment.sky = sky
+	environment.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	environment.ambient_light_energy = 0.7
+	environment.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	environment.glow_enabled = true
 	environment.glow_intensity = 0.4

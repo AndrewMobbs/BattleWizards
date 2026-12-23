@@ -5,7 +5,7 @@ then reduced to each triangle count. Everyone shares one skeleton and one set of
 animations. The wizard and bandit are built at every count, to compare them. The
 squad, described in squad.py, is built only at the count the game uses.
 
-    pip install bpy scikit-image scipy        (or use Blender's own Python)
+    pip install bpy scikit-image scipy pillow        (or use Blender's own Python)
     python art/human/build_human.py [name ...]
 """
 
@@ -21,6 +21,7 @@ from skimage.measure import marching_cubes
 
 from body import (ANKLE, ARM, BALL, ELBOW, FINGERTIPS, HIP, KNEE, KNUCKLES, REGIONS, SHOULDER, TOE, WRIST,
                   blend, body, ellipsoid, limb, skirt)
+from paint import paint
 from squad import SQUAD
 
 OUT = Path(__file__).resolve().parents[2] / "game" / "models" / "human"
@@ -272,6 +273,30 @@ def reduce_to(dense, name, target):
     return obj
 
 
+def wrap(obj):
+    """Flattens the surface on to a texture."""
+    bpy.context.view_layer.objects.active = obj
+    bpy.ops.object.select_all(action="DESELECT")
+    obj.select_set(True)
+    bpy.ops.object.mode_set(mode="EDIT")
+    bpy.ops.mesh.select_all(action="SELECT")
+    bpy.ops.uv.smart_project(angle_limit=math.radians(66), island_margin=0.0015, scale_to_bounds=False)
+    bpy.ops.object.mode_set(mode="OBJECT")
+
+
+def paint_squad(obj, outfit):
+    mesh, look = obj.data, SQUAD[outfit]
+    corners = np.empty(len(mesh.loops), np.int32)
+    mesh.loops.foreach_get("vertex_index", corners)
+    uv = np.empty(len(mesh.loops) * 2, np.float32)
+    mesh.uv_layers.active.data.foreach_get("uv", uv)
+    uv = uv.reshape(-1, 3, 2) * (1, -1) + (0, 1)
+    palette = {name: colour for name, (colour, _) in REGIONS.items()}
+    palette.update(look.colours, iris=(0, 0, 0))
+    paint(uv, positions(mesh)[corners].reshape(-1, 3, 3), lambda q: shapes(q, outfit), palette, look,
+          (SHOULDER, WRIST), OUT / outfit)
+
+
 def dress(obj, outfit, rig, dense_tree, dense_weights, names, material):
     mesh = obj.data
     p = positions(mesh)
@@ -284,27 +309,16 @@ def dress(obj, outfit, rig, dense_tree, dense_weights, names, material):
             for v in used:
                 group.add([int(v)], float(weights[v, i]), "REPLACE")
 
-    centres = np.empty(len(mesh.polygons) * 3, np.float32)
-    mesh.polygons.foreach_get("center", centres)
-    face_regions = region_of(centres.reshape(-1, 3), outfit)
-    palette = {name: (*colour, tint) for name, (colour, tint) in REGIONS.items()}
     if outfit in SQUAD:
-        palette["eye"] = (0.260, 0.235, 0.210, 0.0)
-        palette["iris"] = (0.030, 0.022, 0.016, 0.0)
-        palette.update({name: (*colour, 0.0) for name, colour in SQUAD[outfit].colours.items()})
-    colours = np.array([palette[r] for r in face_regions], np.float32)
-    colours = np.repeat(colours, 3, axis=0)
-    if outfit in SQUAD:
-        corners = np.empty(len(mesh.loops), np.int32)
-        mesh.loops.foreach_get("vertex_index", corners)
-        height, corner_regions = p[corners, 2], np.repeat(face_regions, 3)
-        for name, (top, bottom, end) in SQUAD[outfit].smoked.items():
-            here = corner_regions == name
-            amount = np.clip((top - height[here]) / (top - bottom), 0, 1)[:, None] ** 1.6
-            colours[here, :3] = colours[here, :3] * (1 - amount) + np.array(end) * amount
-    layer = mesh.color_attributes.new("Color", "FLOAT_COLOR", "CORNER")
-    layer.data.foreach_set("color", colours.astype(np.float32).ravel())
-    mesh.color_attributes.active_color = layer
+        wrap(obj)
+    else:
+        centres = np.empty(len(mesh.polygons) * 3, np.float32)
+        mesh.polygons.foreach_get("center", centres)
+        face_regions = region_of(centres.reshape(-1, 3), outfit)
+        colours = np.array([(*REGIONS[r][0], REGIONS[r][1]) for r in face_regions], np.float32)
+        layer = mesh.color_attributes.new("Color", "FLOAT_COLOR", "CORNER")
+        layer.data.foreach_set("color", np.repeat(colours, 3, axis=0).ravel())
+        mesh.color_attributes.active_color = layer
     mesh.polygons.foreach_set("use_smooth", np.ones(len(mesh.polygons), bool))
     mesh.normals_split_custom_set_from_vertices(outward(p, outfit).tolist())
     mesh.materials.append(material)
@@ -501,11 +515,13 @@ def main():
             bpy.ops.object.select_all(action="DESELECT")
             obj.select_set(True)
             rig.select_set(True)
+            if outfit in SQUAD:
+                paint_squad(obj, outfit)
             path = OUT / f"{outfit}_{label}.glb"
             bpy.ops.export_scene.gltf(
                 filepath=str(path), export_format="GLB", use_selection=True, export_yup=True,
                 export_animations=True, export_animation_mode="ACTIONS", export_force_sampling=True,
-                export_vertex_color="ACTIVE", export_all_vertex_colors=False, export_materials="EXPORT",
+                export_vertex_color="ACTIVE", export_all_vertex_colors=False, export_materials="EXPORT", export_texcoords=True,
                 export_optimize_animation_size=True)
             print(f"  {path.name}: {len(obj.data.polygons)} triangles, {path.stat().st_size // 1024} KB")
             bpy.data.objects.remove(obj, do_unlink=True)

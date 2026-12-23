@@ -155,7 +155,9 @@ The legend of the Cueva de Salamanca is that the devil taught black magic to sev
 
 **Proposed**
 
-- Realistic proportions with simplified, painterly surfaces, in place of low-poly or voxel-style. Timber framing, tiles, thatch and turf need more detail than those styles give, and tests show the reference machine can draw it.
+- Realistic proportions with rich but simplified surfaces, in place of low-poly or voxel-style. Timber framing, tiles, thatch and turf need more detail than those styles give, and tests show the reference machine can draw it.
+- Characters are painted with real materials of the period: velvet, figured silk, lace, wool, felt, leather, fur and gold braid. Each squad member has one set of 2048-pixel textures.
+- Low, warm sunlight against a cool, clouded sky, so shapes stand out and metal and silk catch the light.
 - Colour and light follow the setting: warm and solid in the towns, colder, mistier and stranger towards the edges.
 - Menus, maps and spell pages look like woodcuts and early printed books.
 - A budget of about 20,000 triangles for each character, including clothes and equipment, thinned automatically with distance.
@@ -198,7 +200,7 @@ The legend of the Cueva de Salamanca is that the devil taught black magic to sev
 - The mercenary Magus and the Warlock below are the standard to match.
 - Characters stay grounded. Avoid horns, fantasy-shaman costume and anything that looks like pantomime.
 - A wizard's school shows through colour, material and small details, never as an overt motif such as painted flames.
-- The squad covers a range of social classes. The main fire wizard is an aristocratic woman who carries no weapon.
+- The squad covers a range of social classes. The main fire wizard is an aristocratic woman in travelling dress, who carries no weapon.
 
 **Proposed**
 

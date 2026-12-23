@@ -13,10 +13,7 @@ const IMPACT := {"cast": 0.47, "strike": 0.40, "shoot": 0.66}
 const SQUAD_DETAIL := "20k"
 const LOOKS := {
 	"mercenary": {"weapon": "longsword", "height": 1.03},
-	"countess": {"weapon": "", "height": 0.97},
-	"widow": {"weapon": "", "height": 0.97},
 	"lady": {"weapon": "", "height": 0.98},
-	"rider": {"weapon": "", "height": 0.98},
 	"herdsman": {"weapon": "shillelagh", "height": 1.06},
 	"fishwife": {"weapon": "boathook", "height": 0.95},
 	"falconer": {"weapon": "rapier", "height": 0.94},
@@ -35,6 +32,7 @@ const BANDIT_GEAR := [["buckler"], ["kettle_hat"], [], ["kettle_hat", "pack"], [
 ## the reference machine 20k costs almost the same as 8k at normal zoom.
 static var detail := "20k"
 static var _material: ShaderMaterial
+static var _painted := {}
 
 var body: MeshInstance3D
 var _player: AnimationPlayer
@@ -54,11 +52,14 @@ func setup(outfit: String, colour: Color, weapon: String, variety := -1) -> void
 	_player = model.find_children("*", "AnimationPlayer", true, false)[0]
 	_skeleton = model.find_children("*", "Skeleton3D", true, false)[0]
 	body = model.find_children("*", "MeshInstance3D", true, false)[0]
-	if _material == null:
-		_material = ShaderMaterial.new()
-		_material.shader = load("res://shaders/figure.gdshader")
-	body.material_override = _material
-	body.set_instance_shader_parameter("cloth", colour)
+	if look:
+		body.material_override = _paint(outfit)
+	else:
+		if _material == null:
+			_material = ShaderMaterial.new()
+			_material.shader = load("res://shaders/figure.gdshader")
+		body.material_override = _material
+		body.set_instance_shader_parameter("cloth", colour)
 	_player.animation_finished.connect(func(action: String) -> void:
 		if action != "fall":
 			rest(_resting))
@@ -95,6 +96,17 @@ func setup(outfit: String, colour: Color, weapon: String, variety := -1) -> void
 			part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_player.play("idle")
 	_player.seek(randf() * _player.current_animation_length, true)
+
+
+## One material for each of the squad, made the first time it is needed.
+static func _paint(outfit: String) -> ShaderMaterial:
+	if outfit not in _painted:
+		var material := ShaderMaterial.new()
+		material.shader = load("res://shaders/figure_painted.gdshader")
+		material.set_shader_parameter("colour_map", load("res://models/human/%s_colour.webp" % outfit))
+		material.set_shader_parameter("surface_map", load("res://models/human/%s_surface.webp" % outfit))
+		_painted[outfit] = material
+	return _painted[outfit]
 
 
 ## Loops an animation until told otherwise: idle, walk or run.
