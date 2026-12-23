@@ -10,7 +10,21 @@ const float DRY = 11.0;
 const float COBBLES = 12.0;
 const float PLASTER = 0.0;
 
+// Swamps: the middle of each, seen from above, then its radius.
+uniform vec3 swamps[12];
+uniform int swamp_count = 0;
+
 varying vec2 place;
+
+float hash(vec2 p) {
+	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+}
+
+float noise(vec2 p) {
+	vec2 i = floor(p);
+	vec2 f = smoothstep(0.0, 1.0, fract(p));
+	return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y);
+}
 
 void vertex() {
 	place = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xz;
@@ -48,6 +62,30 @@ void fragment() {
 	SPECULAR = 0.2;
 	AO = surface.b;
 	AO_LIGHT_AFFECT = 0.4;
+	// Swamp: a ragged edge of soaked ground, then mud with pools between tussocks.
+	float wet = 0.0;
+	for (int i = 0; i < swamp_count; i++) {
+		wet = max(wet, 1.0 - distance(place, swamps[i].xy) / max(swamps[i].z, 0.001));
+	}
+	float pool = 0.0;
+	if (wet > 0.0) {
+		float broad_lumps = noise(place * 0.9 + 4.0);
+		float lumps = broad_lumps * 0.55 + noise(place * 2.3) * 0.45;
+		wet = smoothstep(0.0, 0.16, wet + (lumps - 0.5) * 0.30) * (1.0 - paved);
+		// Cushions of moss and sedge stand out of the water, with mud round them.
+		float tussock = smoothstep(0.52, 0.60, lumps + (grass_surface.r - 0.35) * 0.35);
+		float shore = smoothstep(0.42, 0.52, lumps + (grass_surface.r - 0.35) * 0.35);
+		pool = wet * (1.0 - shore) * smoothstep(0.45, 0.95, wet);
+		vec3 mud = vec3(0.052, 0.036, 0.020) * (0.6 + 1.1 * grass_surface.r);
+		vec3 moss = colour * vec3(0.42, 0.62, 0.30) + vec3(0.012, 0.022, 0.0);
+		ALBEDO = mix(ALBEDO, mix(mud, moss, tussock), wet);
+		// Still, peaty water with a little scum on it.
+		float scum = smoothstep(0.50, 0.78, noise(place * 1.6 + 9.0) * 0.6 + noise(place * 7.0) * 0.4);
+		ALBEDO = mix(ALBEDO, mix(vec3(0.020, 0.018, 0.009), vec3(0.085, 0.110, 0.025), scum), pool);
+		ROUGHNESS = mix(mix(ROUGHNESS, mix(0.38, 0.8, tussock), wet), mix(0.10, 0.7, scum), pool);
+		SPECULAR = mix(0.2, 0.5, max(wet * 0.5, pool));
+	}
+	vec3 level_normal = NORMAL;
 	float here = dot(share, vec3(grass_surface.r, earth_surface.r, dry_surface.r));
 	float far_x = stretch(dFdx(uv), 3.0);
 	float far_y = stretch(dFdy(uv), 3.0);
@@ -56,4 +94,5 @@ void fragment() {
 	float rise_x = mix(height_at(at_x, share) - here, texture(surface_map, vec3(at_x, COBBLES)).r - stones.r, paved) / far_x;
 	float rise_y = mix(height_at(at_y, share) - here, texture(surface_map, vec3(at_y, COBBLES)).r - stones.r, paved) / far_y;
 	NORMAL = bumped(NORMAL, VERTEX, rise_x * RELIEF, rise_y * RELIEF);
+	NORMAL = normalize(mix(NORMAL, level_normal, pool));
 }

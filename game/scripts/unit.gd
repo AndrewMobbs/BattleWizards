@@ -27,6 +27,8 @@ var nerve := Rules.WIZARD_NERVE
 var max_nerve := Rules.WIZARD_NERVE
 ## Whether it has lost its nerve and will run.
 var broken := false
+## Whether it was thrown into a swamp, and must struggle to its feet.
+var stuck := false
 ## Whether it ran off the map.
 var fled := false
 ## Whether the player can see it.
@@ -143,7 +145,8 @@ func perform(id: String) -> void:
 
 
 func start_turn() -> void:
-	mp = Rules.MOVE_POINTS
+	mp = Rules.MOVE_POINTS * (Rules.STUCK if stuck else 1.0)
+	stuck = false
 	energy = minf(energy + Rules.ENERGY_PER_TURN, Rules.MAX_ENERGY)
 	for id: String in cooldowns.keys():
 		cooldowns[id] = maxi(0, cooldowns[id] - 1)

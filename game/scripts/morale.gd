@@ -172,7 +172,7 @@ func flee(foe: Unit) -> void:
 			goal = id
 	if goal < 0:
 		return
-	var path := FoeAi.shorten(battle.nav.path_to(reach, battle.nav.position_of(goal)), foe.mp)
+	var path := FoeAi.shorten(battle.nav, battle.nav.path_to(reach, battle.nav.position_of(goal)), foe.mp)
 	if path.size() > 1:
 		await battle._walk(foe, path)
 	if foe.alive and _at_edge(foe.global_position):

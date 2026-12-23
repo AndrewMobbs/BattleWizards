@@ -140,6 +140,11 @@ func surface_height(p: Vector3) -> float:
 	return far + (heights[i + points] - far) * (1.0 - fx) + (heights[i + 1] - far) * (1.0 - fz)
 
 
+## Whether the ground is grass or bare soil, out of doors.
+func is_soft(p: Vector3) -> bool:
+	return maxf(absf(p.x), absf(p.z)) < half_size - 0.5 and _distance_to_house(p) > 0.4 and _ground_cover(p, Vector3.UP).b < 0.4
+
+
 func can_raise(centre: Vector3, radius: float) -> bool:
 	return _distance_to_house(centre) > radius + 1.0 and maxf(absf(centre.x), absf(centre.z)) < half_size - radius - 1.0
 

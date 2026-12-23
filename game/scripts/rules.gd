@@ -81,14 +81,18 @@ const FLAME_DREAD := 10.0
 ## Fog is a dome this high. Nobody can see through more than this much of it.
 const FOG_HEIGHT := 3.5
 const FOG_SIGHT := 2.0
+## How many times more movement it takes to wade through swamp, and the share
+## of a turn's movement left to someone who was thrown into it.
+const MIRE_COST := 4.0
+const STUCK := 0.5
 ## A gust clears fog this far to either side of its path.
 const GUST_WIDTH := 1.6
 ## How close an Augur must be to guide another wizard's spell to someone the
 ## birds can see.
 const GUIDE_REACH := 5.0
 
-## kind: attack, blast, raise, heal, push, drain, fright, hearten, flame, fog
-## or scry. Those with `turns` stay that many turns of the bandits.
+## kind: attack, blast, raise, heal, push, drain, fright, hearten, flame, fog,
+## scry or swamp. Those with `turns` stay that many turns of the bandits.
 ## Those that work on the `spirit` can be guided by an Augur, past any wall.
 const ABILITIES := {
 	"strike": {"name": "Strike", "kind": "attack", "melee": true, "mp": 4.0, "energy": 0.5, "cooldown": 0, "range": 1.7, "damage": 40},
@@ -99,6 +103,7 @@ const ABILITIES := {
 	"fog": {"name": "Fog", "kind": "fog", "mp": 5.0, "energy": 4.0, "cooldown": 3, "range": 18.0, "radius": 5.0, "turns": 3},
 	"scry": {"name": "Scry", "kind": "scry", "mp": 4.0, "energy": 3.0, "cooldown": 2, "range": 30.0, "radius": 9.0, "turns": 2},
 	"raise_earth": {"name": "Raise earth", "kind": "raise", "mp": 5.0, "energy": 4.0, "cooldown": 2, "range": 14.0, "radius": 1.5, "height": 2.0},
+	"swamp": {"name": "Swamp", "kind": "swamp", "mp": 5.0, "energy": 4.0, "cooldown": 2, "range": 18.0, "radius": 4.0},
 	"mend": {"name": "Mend", "kind": "heal", "mp": 4.0, "energy": 3.0, "cooldown": 0, "range": 8.0, "damage": 50},
 	"gust": {"name": "Gust", "kind": "push", "mp": 4.0, "energy": 2.0, "cooldown": 1, "range": 12.0, "damage": 10, "distance": 4.0},
 	"drain": {"name": "Drain", "kind": "drain", "mp": 5.0, "energy": 0.0, "cooldown": 2, "range": 10.0, "damage": 30, "gain": 3.0, "spirit": true},
@@ -110,11 +115,11 @@ const ABILITIES := {
 }
 
 ## These are aimed at a place, not a person.
-const AT_GROUND := ["blast", "raise", "flame", "fog", "scry"]
+const AT_GROUND := ["blast", "raise", "flame", "fog", "scry", "swamp"]
 
 const CLASSES := {
 	"magus": {"title": "Magus", "look": "mercenary", "weapon": "staff", "hp": 120, "colour": Color("b5402e"), "abilities": ["strike", "firebolt", "fireball", "wall_of_flame"]},
-	"druid": {"title": "Druid", "look": "herdsman", "weapon": "staff", "hp": 140, "colour": Color("5c7a3a"), "abilities": ["strike", "staff_bolt", "raise_earth"]},
+	"druid": {"title": "Druid", "look": "herdsman", "weapon": "staff", "hp": 140, "colour": Color("5c7a3a"), "abilities": ["strike", "staff_bolt", "raise_earth", "swamp"]},
 	"sea_witch": {"title": "Sea Witch", "look": "fishwife", "weapon": "staff", "hp": 120, "colour": Color("2f6f82"), "abilities": ["strike", "staff_bolt", "mend", "fog"]},
 	"augur": {"title": "Augur", "look": "falconer", "weapon": "staff", "hp": 100, "colour": Color("b9b48f"), "abilities": ["strike", "staff_bolt", "gust", "scry"]},
 	"warlock": {"title": "Warlock", "look": "scholar", "weapon": "staff", "hp": 120, "colour": Color("5b3a73"), "abilities": ["strike", "staff_bolt", "drain", "unsettle", "hearten"]},
@@ -163,7 +168,7 @@ static func faded(ability: Dictionary, distance: float) -> Dictionary:
 	for what: String in ["height", "distance", "gain", "fright", "heart"]:
 		if what in ability:
 			weaker[what] = ability[what] * left
-	if ability["kind"] in ["fog", "scry"]:
+	if ability["kind"] in ["fog", "scry", "swamp"]:
 		weaker["radius"] = ability["radius"] * lerpf(0.3, 1.0, left)
 	weaker["scatter"] = SCATTER * (1.0 - left)
 	return weaker

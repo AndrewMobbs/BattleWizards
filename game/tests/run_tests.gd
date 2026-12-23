@@ -9,8 +9,8 @@ const TESTS := [
 	"units_fall_when_floor_goes", "cooldown_and_energy", "gust_pushes", "foe_turn_finishes", "foes_come_downstairs", "battle_can_be_won", "mouse_and_keys",
 	"hidden_until_seen", "guard_notices", "guard_can_be_passed", "shout_carries", "stops_when_spotting",
 	"shows_range", "shows_long_shots", "foe_reacts", "surprised_foe_cannot_react", "wizard_reacts", "parting_blow", "bandits_search",
-	"fright_and_shaking", "broken_foe_flees", "wizard_panics", "warlock_works_on_nerve", "last_few_wake", "chief_steadies", "chief_shouts", "chief_keeps_back", "chief_falls", "flames_burn", "flames_are_avoided", "gust_into_fire", "fog_blocks_sight", "fog_puts_out_fire", "scrying_finds", "augur_guides_warlock", "gust_parts_fog", "spells_fade_away", "flame_takes_two_clicks", "real_battle_runs",
-	"town_stairs", "town_doors", "town_view", "town_horses",
+	"fright_and_shaking", "broken_foe_flees", "wizard_panics", "warlock_works_on_nerve", "last_few_wake", "chief_steadies", "chief_shouts", "chief_keeps_back", "chief_falls", "flames_burn", "flames_are_avoided", "gust_into_fire", "fog_blocks_sight", "fog_puts_out_fire", "scrying_finds", "augur_guides_warlock", "gust_parts_fog", "swamp_slows", "swamp_and_paths", "fire_boils_swamp", "gust_into_swamp", "swamp_needs_soil", "spells_fade_away", "flame_takes_two_clicks", "real_battle_runs",
+	"town_stairs", "town_doors", "town_view", "town_swamp", "town_horses",
 ]
 
 var battle: Battle
@@ -939,6 +939,96 @@ func test_gust_parts_fog() -> void:
 	check(battle.exposure(augur.eye(), beyond) > 0.5, "and lets them see through the gap")
 	var across := at + Vector3.LEFT * 6 + Vector3.UP * Unit.EYE
 	check(battle.lingering.hides(across, across + Vector3.RIGHT * 12), "but not through the rest of it")
+
+
+func test_swamp_slows() -> void:
+	lone_foe().alive = false
+	var druid := wizard("druid")
+	var at := await bare_ground()
+	await place(druid, at + Vector3.BACK * 6)
+	var beyond := battle.nav.ground_below(at + Vector3.FORWARD * 6 + Vector3.UP * 3)
+	var before := battle.exposure(druid.eye(), beyond)
+	check(await battle.use_ability(druid, "swamp", at, null), "the swamp is cast")
+	check(battle.nav.is_mired(at) and not battle.nav.is_mired(at + Vector3.LEFT * 5), "it covers the right ground")
+	check(battle.exposure(druid.eye(), beyond) == before and before > 0.0, "and doesn't block sight")
+	await place(druid, at)
+	druid.start_turn()
+	battle.select(druid)
+	var furthest := 0.0
+	for id: int in battle._reach.cost:
+		furthest = maxf(furthest, flat_gap(battle.nav.position_of(id), at))
+	check(furthest < 5.0, "from the middle of it nobody gets far: %.1f m" % furthest)
+	await battle.order_move(battle.nav.ground_below(at + Vector3.RIGHT * 2))
+	check(absf(druid.mp - (Rules.MOVE_POINTS - 8.0)) < 0.7, "two metres of swamp cost eight, leaving %.1f" % druid.mp)
+	await create_timer(1.5).timeout
+	check(druid.figure.position.y < -0.2, "and they stand knee deep")
+
+
+func test_swamp_and_paths() -> void:
+	var foe := lone_foe()
+	var at := await bare_ground()
+	battle.lingering.make_swamp(at, Rules.ABILITIES["swamp"])
+	await place(foe, at + Vector3.FORWARD * 5.5)
+	var goal := battle.nav.position_of(battle.nav.node_at(battle.nav.ground_below(at + Vector3.BACK * 5.5)))
+	var path := battle.nav.path_to(await battle.routes(foe, 60.0), goal)
+	check(path.size() > 1 and not Array(path).any(battle.nav.is_mired), "a bandit goes round a swamp when that is quicker")
+	await place(foe, at)
+	path = battle.nav.path_to(await battle.routes(foe, 60.0), goal)
+	var walked := FoeAi.shorten(battle.nav, path, 12.0)
+	check(battle.nav.effort_of(walked) <= 12.01 and NavField.length_of(walked) < 5.0, "and one in the middle wades out slowly")
+
+
+func test_fire_boils_swamp() -> void:
+	lone_foe()
+	var at := await bare_ground()
+	battle.lingering.make_swamp(at, Rules.ABILITIES["swamp"])
+	var magus := wizard("magus")
+	await place(magus, at + Vector3.BACK * 7)
+	await battle.use_ability(magus, "wall_of_flame", at + Vector3.LEFT * 4, null, at + Vector3.RIGHT * 4)
+	check(battle.lingering.swamps.is_empty() and battle.nav.mire.is_empty(), "fire dries a swamp")
+	check(battle.lingering.fogs.size() == 1 and battle.lingering.flames.is_empty(), "leaving steam, and no fire")
+	battle.lingering.pass_turn()
+	check(battle.lingering.fogs.is_empty(), "which clears after a turn")
+	fire_at(at)
+	battle.lingering.make_swamp(at, Rules.ABILITIES["swamp"])
+	check(battle.lingering.flames_at(at).is_empty(), "a swamp puts out fire already there")
+	magus.start_turn()
+	magus.cooldowns.clear()
+	magus.energy = 10
+	await battle.use_ability(magus, "fireball", at, null)
+	check(battle.lingering.swamps.is_empty(), "a fireball dries it too")
+
+
+func test_gust_into_swamp() -> void:
+	var foe := lone_foe()
+	var at := await bare_ground()
+	battle.lingering.make_swamp(at, Rules.ABILITIES["swamp"])
+	await place(foe, at + Vector3.BACK * 4.6)
+	await battle._push(foe, at + Vector3.BACK * 9, 3.0)
+	check(foe.stuck and battle.nav.is_mired(foe.global_position), "someone blown into a swamp is stuck")
+	foe.start_turn()
+	check(foe.mp == Rules.MOVE_POINTS * Rules.STUCK, "and loses half of their next turn's movement")
+	foe.start_turn()
+	check(foe.mp == Rules.MOVE_POINTS, "but not the one after")
+
+
+func test_swamp_needs_soil() -> void:
+	var druid := wizard("druid")
+	await place(druid, in_house(5, 0.1, 5))
+	check(battle._target_problem(druid, "swamp", in_house(5, 0, 4), null) != "", "a floor can't become swamp")
+
+
+func test_town_swamp() -> void:
+	var refused := 0
+	var allowed := 0
+	for x in range(-12, 13, 3):
+		var p := Vector3(x, 0, 0)
+		p.y = battle.map.ground_height(p)
+		if battle.map.is_soft(p):
+			allowed += 1
+		else:
+			refused += 1
+	check(refused > allowed, "cobbles don't turn to swamp")
 
 
 func test_spells_fade_away() -> void:

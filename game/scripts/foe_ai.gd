@@ -135,7 +135,7 @@ static func _approach(battle: Battle, unit: Unit, places: Array[Vector3], budget
 	if goal < 0:
 		return PackedVector3Array()
 	var path := battle.nav.path_to(reach, battle.nav.position_of(goal))
-	path = shorten(path, budget)
+	path = shorten(battle.nav, path, budget)
 	# Don't stop in the middle of a fire.
 	while path.size() > 1 and not battle.lingering.flames_at(path[path.size() - 1]).is_empty():
 		path = path.slice(0, path.size() - 1)
@@ -143,10 +143,10 @@ static func _approach(battle: Battle, unit: Unit, places: Array[Vector3], budget
 
 
 ## As much of a path as can be walked this turn.
-static func shorten(path: PackedVector3Array, budget: float) -> PackedVector3Array:
+static func shorten(nav: NavField, path: PackedVector3Array, budget: float) -> PackedVector3Array:
 	var walked := 0.0
 	for i in range(1, path.size()):
-		walked += path[i].distance_to(path[i - 1])
+		walked += nav.effort(path[i - 1], path[i])
 		if walked > budget:
 			path = path.slice(0, i)
 			break

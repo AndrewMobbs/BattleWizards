@@ -1,7 +1,7 @@
 class_name Lingering
 extends Node3D
-## Spells that stay on the battlefield for several turns: walls of flame, banks
-## of fog and the Augur's birds.
+## Spells that stay on the battlefield: walls of flame, banks of fog and the
+## Augur's birds for a few turns, and swamps until something dries them.
 
 ## Metres between the points that make up a wall of flame.
 const FLAME_STEP := 0.25
@@ -13,6 +13,7 @@ var battle: Battle
 var flames: Array[Flame] = []
 var fogs: Array[Fog] = []
 var sights: Array[Sight] = []
+var swamps: Array[Swamp] = []
 ## Places to stand or walk that are on fire, as nodes of the walkable area.
 var hot := {}
 
@@ -77,6 +78,18 @@ class Fog:
 		return length * thick / steps
 
 
+class Swamp:
+	var at := Vector3.ZERO
+	var radius := 0.0
+	## How far it has spread so far, for the picture.
+	var spread := 0.0
+	var view: Node3D
+
+
+	func covers(p: Vector3) -> bool:
+		return Vector2(p.x - at.x, p.z - at.z).length() < radius
+
+
 class Sight:
 	var caster: Unit
 	var at := Vector3.ZERO
@@ -92,6 +105,11 @@ class Sight:
 
 func _init(for_battle: Battle) -> void:
 	battle = for_battle
+
+
+func _ready() -> void:
+	# The ground's material outlives a battle, and may remember the last one.
+	_paint_swamps()
 
 
 # --- Wall of flame ---
@@ -155,7 +173,7 @@ func burn(unit: Unit, already: Array[Flame] = []) -> void:
 
 ## Called when fires or the ground under them change.
 func find_hot_ground() -> void:
-	hot.clear()
+	var found := {}
 	var r := ceili(FLAME_BERTH / NavField.CELL)
 	for flame in flames:
 		for point in flame.points:
@@ -165,7 +183,8 @@ func find_hot_ground() -> void:
 					if id >= 0:
 						var gap := battle.nav.position_of(id) - point
 						if Vector2(gap.x, gap.z).length() < FLAME_BERTH:
-							hot[id] = true
+							found[id] = true
+	hot = found
 
 
 ## How far out of the way someone would go rather than be burned, in metres.
@@ -186,11 +205,15 @@ func spread_fog(at: Vector3, data: Dictionary) -> void:
 	fog.view = battle.fx.fog(at, fog.radius)
 	add_child(fog.view)
 	fogs.append(fog)
-	# It puts out any fire it covers.
+	_put_out(fog.covers)
+
+
+## Puts out fire wherever `covers` says so.
+func _put_out(covers: Callable) -> void:
 	for flame: Flame in flames.duplicate():
 		var left := PackedVector3Array()
 		for point in flame.points:
-			if not fog.covers(point):
+			if not covers.call(point):
 				left.append(point)
 		if left.size() == flame.points.size():
 			continue
@@ -230,6 +253,93 @@ func hides(from: Vector3, to: Vector3) -> bool:
 	for fog in fogs:
 		thickness += fog.between(from, to)
 	return thickness > Rules.FOG_SIGHT
+
+
+# --- Swamp ---
+
+func make_swamp(at: Vector3, data: Dictionary) -> void:
+	var swamp := Swamp.new()
+	swamp.at = at
+	swamp.radius = data["radius"]
+	swamps.append(swamp)
+	_put_out(swamp.covers)
+	find_mire()
+	swamp.view = battle.fx.reeds(_firm_footing(swamp))
+	add_child(swamp.view)
+	_spread(swamp, swamp.radius)
+
+
+## Places for reeds to grow: anywhere in the swamp, thicker towards the edge.
+func _firm_footing(swamp: Swamp) -> PackedVector3Array:
+	var places := PackedVector3Array()
+	for i in 80:
+		var p := swamp.at + Vector3(swamp.radius * sqrt(randf_range(0.03, 0.8)), 0, 0).rotated(Vector3.UP, randf() * TAU)
+		if battle.map.is_soft(p):
+			p.y = battle.map.surface_height(p)
+			places.append(p)
+	return places
+
+
+func _spread(swamp: Swamp, to: float) -> void:
+	var tween := swamp.view.create_tween().set_parallel()
+	tween.tween_method(func(size: float) -> void:
+		swamp.spread = size
+		_paint_swamps(), swamp.spread, to, 0.8)
+	tween.tween_property(swamp.view, "scale:y", 1.0 if to > 0.0 else 0.01, 0.8).from(0.01 if to > 0.0 else 1.0)
+
+
+## Dries out every swamp within `reach` of any of these points. Each goes up in
+## steam, which hides people for a turn just as fog does.
+func boil_swamps(points: PackedVector3Array, reach: float) -> bool:
+	var boiled := false
+	for swamp: Swamp in swamps.duplicate():
+		if not Array(points).any(func(p: Vector3) -> bool: return Vector2(p.x - swamp.at.x, p.z - swamp.at.z).length() < swamp.radius + reach):
+			continue
+		boiled = true
+		swamps.erase(swamp)
+		swamp.view.queue_free()
+		spread_fog(swamp.at, {"radius": swamp.radius + 0.5, "turns": 1})
+	if boiled:
+		_paint_swamps()
+		find_mire()
+	return boiled
+
+
+## Called when a swamp or the ground under one changes.
+func find_mire() -> void:
+	var found := {}
+	for swamp in swamps:
+		var r := ceili(swamp.radius / NavField.CELL)
+		for dz in range(-r, r + 1):
+			for dx in range(-r, r + 1):
+				var p := swamp.at + Vector3(dx, 0, dz) * NavField.CELL
+				if not swamp.covers(p) or not battle.map.is_soft(p):
+					continue
+				p.y = battle.map.surface_height(p)
+				var id := battle.nav.node_at(p, 1.0)
+				if id >= 0:
+					found[id] = true
+	battle.nav.mire = found
+
+
+func _paint_swamps() -> void:
+	var shapes := PackedVector3Array()
+	for swamp in swamps:
+		shapes.append(Vector3(swamp.at.x, swamp.at.z, swamp.spread))
+	var ground := Masonry.material("ground")
+	# The shader has room for the latest twelve.
+	shapes = shapes.slice(maxi(0, shapes.size() - 12))
+	ground.set_shader_parameter("swamp_count", shapes.size())
+	shapes.resize(12)
+	ground.set_shader_parameter("swamps", shapes)
+
+
+## People stand knee deep in swamp.
+func sink_people(delta: float) -> void:
+	for unit in battle.units:
+		var depth := -0.24 if unit.alive and battle.nav.is_mired(unit.global_position) else 0.0
+		if unit.figure.position.y != depth:
+			unit.figure.position.y = move_toward(unit.figure.position.y, depth, delta * 0.9)
 
 
 # --- Scrying ---
@@ -286,6 +396,8 @@ func describe(p: Vector3) -> String:
 	for fog in fogs:
 		if fog.covers(p):
 			lines.append("Fog: %s" % _left(fog.turns))
+	if battle.nav.is_mired(p):
+		lines.append("Swamp: %d times the movement to cross" % roundi(Rules.MIRE_COST))
 	for sight in sights:
 		if sight.covers(p):
 			lines.append("Watched by birds: %s" % _left(sight.turns))
