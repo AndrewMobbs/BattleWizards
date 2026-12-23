@@ -10,7 +10,7 @@ A small playable battle that tests the riskiest ideas in the [design document](.
 
 On Windows, `play.cmd` in the top folder does all of this: it gets the latest version, prepares it and starts the game. It needs Git and Godot 4.8 on the path. After updating by hand, let Godot import the project again before playing, or new scripts won't be found.
 
-Controls are shown at the top of the screen. Six wizards face ten bandits, two of them upstairs. Press M to switch between a house in the fields and a market town.
+Controls are shown at the top of the screen. Six wizards face ten bandits, two of them upstairs. Press M to go on to another place.
 
 ## What to look at
 
@@ -26,6 +26,7 @@ Controls are shown at the top of the screen. Six wizards face ten bandits, two o
 - **Fog (Sea Witch):** nobody can see through it, and it puts out fire.
 - **Scry (Augur):** birds show you every bandit in an area, even indoors, until the end of your next turn.
 - **Swamp (Druid):** grass and soil turn to bog, which takes four times the movement to cross but doesn't block sight. Fire boils it away in a cloud of steam.
+- **Hundreds:** press M to go on to the next of six places: a farmhouse, a market town, two farms and two wild places. Each looks the same whenever you return. When a battle is over, R brings you back to the same place four weeks later, with the damage still there and some of it repaired. R during a battle starts it again. Damage is forgotten when you close the game.
 - **Fallen wizards:** a wizard with no health left is dying, and you have three turns to bring another next to them. Click the fallen wizard, or use the button that appears, to put them into a coma with the sleep-thorn. Click again to drag them. Anyone at the edge of the map can leave, with whoever they are dragging. Winning saves everyone who isn't dead yet.
 - **Crows (Druid):** mob one bandit for two turns. He keeps about a third of his aim, can't react to anyone moving past, and loses a little health and nerve each turn. Fog and fire drive them off. Beside an Augur who has scried him, the Druid can send them indoors.
 - **Working together:** once the Augur has scried a bandit, a Warlock within 5 m of the Augur can Unsettle or Drain him through any wall. The Augur's Gust, aimed at fog, blows a gap that you can see through.

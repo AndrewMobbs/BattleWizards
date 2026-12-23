@@ -8,7 +8,7 @@ signal task_pressed(index: int)
 signal sprint_toggled
 
 const HELP := "Left click: select, move or cast    1-9: abilities    Shift: sprint on or off    Tab: next wizard    Space: end turn    Esc: cancel" \
-	+ "\nWASD: pan    Q/E or right-drag: rotate and tilt    Wheel: zoom    [ and ]: hide or show floors    P: crowd test    M: field or town    R: restart    H: hide this"
+	+ "\nWASD: pan    Q/E or right-drag: rotate and tilt    Wheel: zoom    [ and ]: hide or show floors    P: crowd test    M: go to the next hundred    R: restart    H: hide this"
 
 var _turn := Label.new()
 var _stats := Label.new()

@@ -6,6 +6,12 @@ extends StaticBody3D
 const OUTSIDE := -1
 
 var hp := 30
+## Its health when undamaged.
+var whole := 30
+## Its number on the map, which is the same whenever the map is built.
+var index := -1
+## What is left where it stood: rubble, stones, a stump, or nothing.
+var remains := ""
 var level := OUTSIDE
 var building: Building
 ## The piece this one stands on. It falls if that piece is destroyed.

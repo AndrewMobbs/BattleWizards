@@ -22,6 +22,9 @@ var house := Transform3D()
 var main_building := 0
 ## The level that shows every building whole.
 var highest_level := 0
+## Pieces destroyed so far, by number, and mounds raised.
+var lost: Array[int] = []
+var mounds: Array[Dictionary] = []
 var _chunk_meshes: Array[MeshInstance3D] = []
 var _chunk_shapes: Array[CollisionShape3D] = []
 
@@ -46,13 +49,58 @@ func build() -> void:
 	for building in buildings:
 		building.build(self)
 		highest_level = maxi(highest_level, building.top())
-	house = buildings[main_building].place
+	if not buildings.is_empty():
+		house = buildings[main_building].place
 	_scatter_props()
+	for piece in pieces:
+		piece.whole = piece.hp
 
 
 func add_piece(piece: Piece) -> void:
+	piece.index = pieces.size()
 	add_child(piece)
 	pieces.append(piece)
+
+
+## Takes pieces away without any fuss, with all that stood on them, and leaves
+## old rubble where they were.
+func remove(gone: Array[Piece]) -> void:
+	_topple(gone)
+	for piece in gone:
+		if piece.remains:
+			_leave_remains(piece)
+		# Its shape must be gone before the walkable area is worked out.
+		remove_child(piece)
+		piece.queue_free()
+
+
+func _leave_remains(piece: Piece) -> void:
+	var heap := MeshInstance3D.new()
+	var draw: Callable = {"stump": _draw_stump, "stones": _draw_stones, "rubble": _draw_rubble}[piece.remains]
+	heap.mesh = Masonry.shape("%s %d" % [piece.remains, piece.index % 3], draw)
+	heap.material_override = Masonry.material("scenery")
+	add_child(heap)
+	heap.transform = piece.transform
+
+
+func _draw_stump(m: Masonry) -> void:
+	m.limb(Vector3(0, -0.4, 0), Vector3(0.02, 0.35, 0), 0.40, 0.24)
+	m.limb(Vector3(0.02, 0.33, 0), Vector3(0.02, 0.37, 0), 0.22, 0.0, 8, Masonry.BOARDS)
+
+
+func _draw_stones(m: Masonry) -> void:
+	for i in 9:
+		m.boulder(Vector3(m.random(0.25, 0.5), m.random(0.2, 0.36), m.random(0.25, 0.42)), Vector3(m.random(-1.0, 1.0), 0.02, m.random(-0.45, 0.45)), Masonry.ROCK)
+
+
+## Broken stone and plaster, with charred timbers across it.
+func _draw_rubble(m: Masonry) -> void:
+	for i in 14:
+		var spread := m.random(-0.5, 0.5)
+		m.boulder(Vector3(m.random(0.2, 0.46), m.random(0.14, 0.32), m.random(0.2, 0.4)), Vector3(m.random(-0.9, 0.9), 0.10 - absf(spread) * 0.1, spread), Masonry.RUBBLE if i % 3 else Masonry.PLASTER)
+	for i in 3:
+		var from := Vector3(m.random(-0.9, 0.0), 0.12, m.random(-0.5, 0.5))
+		m.beam(from, from + Vector3(m.random(0.7, 1.2), m.random(0.0, 0.3), m.random(-0.4, 0.4)), 0.11, 0.11, Masonry.OAK)
 
 
 # --- Layout ---
@@ -151,6 +199,7 @@ func can_raise(centre: Vector3, radius: float) -> bool:
 
 ## Pushes up a steep mound. Returns the half width of the area that changed.
 func raise_ground(centre: Vector3, radius: float, height: float) -> float:
+	mounds.append({"at": centre, "radius": radius, "height": height, "days": 0.0})
 	var outer := radius + 0.7
 	for z in points:
 		for x in points:
@@ -311,6 +360,7 @@ func _prop(at: Vector3, angle: float, hp: int) -> Piece:
 
 func _tree(at: Vector3, tree_scale: float) -> void:
 	var tree := _prop(at, 0.0, 12)
+	tree.remains = "stump"
 	tree.add_block(Vector3(0.45, 3.0, 0.45), Vector3(0, 1.3, 0))
 	var kind := pieces.size() % 3
 	# The trunk is turned with the crown, and both vary in size with the tree.
@@ -361,6 +411,7 @@ func _horse(kind: String, at: Vector3, angle: float, resting: String) -> void:
 
 func _boulder(at: Vector3, angle: float) -> void:
 	var boulder := _prop(at, angle, 60)
+	boulder.remains = "stones"
 	boulder.add_block(Vector3(1.6, 1.5, 1.2), Vector3(0, 0.5, 0))
 	var draw := func(m: Masonry) -> void:
 		m.boulder(Vector3(1.75, 1.75, 1.35), Vector3(0, 0.42, 0), Masonry.ROCK)
@@ -369,6 +420,7 @@ func _boulder(at: Vector3, angle: float) -> void:
 
 func _low_wall(at: Vector3, angle: float) -> void:
 	var wall := _prop(at, angle, 20)
+	wall.remains = "stones"
 	wall.add_block(Vector3(2.4, 1.5, 0.35), Vector3(0, 0.4, 0))
 	wall.add_look(Masonry.shape("field wall %d" % (pieces.size() % 3), _draw_low_wall), Masonry.material("scenery"))
 
@@ -399,6 +451,12 @@ func blast(centre: Vector3, radius: float, damage: int) -> Array[Piece]:
 			piece.hp -= damage
 			if piece.hp <= 0:
 				destroyed.append(piece)
+	_topple(destroyed)
+	return destroyed
+
+
+## Takes pieces off the map, and adds to the list all that stood on them.
+func _topple(destroyed: Array[Piece]) -> void:
 	var changed := true
 	while changed:
 		changed = false
@@ -408,7 +466,7 @@ func blast(centre: Vector3, radius: float, damage: int) -> Array[Piece]:
 				changed = true
 	for piece in destroyed:
 		pieces.erase(piece)
-	return destroyed
+		lost.append(piece.index)
 
 
 ## Horses near a blast rear in fright.
