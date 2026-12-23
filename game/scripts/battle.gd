@@ -53,6 +53,8 @@ var _ring := MeshInstance3D.new()
 ## How far the chosen ability reaches, and a mark on everyone it could hit.
 var _range_view := MeshInstance3D.new()
 var _target_marks: Array[Node3D] = []
+## The person whose floor is shown during an attack, in place of the selected one.
+var _subject: Unit
 var _hover_key := ""
 var _hover_path := PackedVector3Array()
 
@@ -360,12 +362,42 @@ func _react(watcher: Unit, mover: Unit, id: String, free := false) -> void:
 	if watcher.team == Unit.Team.FOE:
 		watcher.spotted = true
 	watcher.face(mover.global_position)
+	await _show_attack(watcher, mover)
 	fx.floating_text(watcher.eye(), "Parting blow" if free else "Reaction", Color("ffd34d"))
 	await watcher.perform(id)
 	await _attack(watcher, Rules.ABILITIES[id], mover, Rules.REACTION_AIM)
-	await get_tree().create_timer(0.3).timeout
+	await _attack_shown()
 	if mover.alive:
 		mover.set_moving(true)
+
+
+## Brings an attacker and target into view together and marks the target. The
+## player's own attacks only move the camera if one of the two is off screen.
+func _show_attack(attacker: Unit, target: Unit) -> void:
+	if scripted:
+		return
+	var mark := MeshInstance3D.new()
+	mark.mesh = _ring.mesh
+	_overlay(mark, Color("ff5a3c"), true)
+	mark.global_position = target.global_position + Vector3.UP * 0.05
+	_target_marks.append(mark)
+	if player_turn and attacker.team == Unit.Team.WIZARDS and rig.shows(attacker.global_position) and rig.shows(target.global_position):
+		return
+	_subject = attacker if map.building_at(attacker.global_position) else target
+	_update_view_level()
+	await rig.frame(attacker.global_position, target.global_position)
+
+
+## Leaves time to see the result, then lets the camera go back.
+func _attack_shown() -> void:
+	if scripted:
+		await get_tree().create_timer(0.3).timeout
+		return
+	await get_tree().create_timer(0.7).timeout
+	_clear_range()
+	rig.unframe()
+	_subject = null
+	_update_view_level()
 
 
 ## Casts or attacks. Returns false if it isn't allowed.
@@ -381,12 +413,18 @@ func use_ability(unit: Unit, id: String, point: Vector3, target: Unit) -> bool:
 	unit.pay(id)
 	unit.face(target.global_position if target else point)
 	refresh()
+	if unit.team == Unit.Team.FOE:
+		unit.spotted = true
+	var aimed: bool = data["kind"] in ["attack", "drain", "push"]
+	if aimed:
+		await _show_attack(unit, target)
 	await unit.perform(id)
 	if unit.team == Unit.Team.WIZARDS and not scripted and data["kind"] != "heal":
 		watch.noise(unit.global_position, Rules.FIGHT_NOISE, unit.global_position)
 	match data["kind"]:
 		"attack", "drain", "push":
 			await _attack(unit, data, target)
+			await _attack_shown()
 		"blast":
 			await _blast(unit, data, point)
 		"raise":
@@ -445,10 +483,13 @@ func _attack(unit: Unit, data: Dictionary, target: Unit, aim_factor := 1.0) -> v
 			colour = Color(0.65, 0.3, 0.9)
 		elif data["kind"] == "push":
 			colour = Color(0.8, 0.9, 1.0)
-		await fx.projectile(unit.eye(), aim, colour, 0.16, 26.0)
+		await fx.projectile(unit.eye(), aim, colour, 0.16, 26.0, 1.5)
+	var shot := "%s attacks %s: " % [unit.title, target.title]
 	if not hit:
+		hud.say(shot + "missed")
 		fx.floating_text(target.eye(), "Miss", Color("dddddd"))
 		return
+	hud.say(shot + "hit for %d" % data["damage"])
 	hurt(target, data["damage"])
 	fx.burst(chest, Color(0.7, 0.12, 0.08), 12, 2.5, 0.12, 0.5)
 	if data["kind"] == "drain":
@@ -712,10 +753,11 @@ func _update_view_level() -> void:
 	if auto_view:
 		view_level = map.highest_level
 		_viewed = null
-		if is_instance_valid(selected) and selected.alive:
-			_viewed = map.building_at(selected.global_position)
+		var subject := _subject if is_instance_valid(_subject) else selected
+		if is_instance_valid(subject) and subject.alive:
+			_viewed = map.building_at(subject.global_position)
 			if _viewed:
-				view_level = map.level_at(selected.global_position)
+				view_level = map.level_at(subject.global_position)
 	else:
 		_viewed = null
 	map.set_view_level(view_level, _viewed, _blocking)
@@ -885,11 +927,19 @@ func _look_past_buildings(delta: float) -> void:
 	if busy and nav == null or _next_look > 0.0:
 		return
 	_next_look = 0.15
-	map.clear_leaves(rig.camera.global_position, rig.focus + Vector3.UP)
+	var eye := rig.camera.global_position
+	var points: Array[Vector3] = [rig.focus + Vector3.UP]
+	for feet in rig.framed:
+		points.append(feet + Vector3.UP)
+	map.clear_leaves(eye, points)
 	var blocking: Array[Building] = []
 	if auto_view:
-		blocking = map.buildings_between(rig.camera.global_position, rig.focus + Vector3.UP)
-		blocking.erase(map.building_at(rig.focus + Vector3.UP * 0.3))
+		for point in points:
+			for building in map.buildings_between(eye, point):
+				if building not in blocking:
+					blocking.append(building)
+		for point in points:
+			blocking.erase(map.building_at(point + Vector3.DOWN * 0.7))
 	if blocking != _blocking:
 		_blocking = blocking
 		map.set_view_level(view_level, _viewed, _blocking)

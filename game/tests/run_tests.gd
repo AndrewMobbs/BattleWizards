@@ -8,7 +8,7 @@ const TESTS := [
 	"upper_wall_falls", "fireball_hits_allies", "raised_earth_blocks_sight", "raised_earth_lifts_unit",
 	"units_fall_when_floor_goes", "cooldown_and_energy", "gust_pushes", "foe_turn_finishes", "foes_come_downstairs", "battle_can_be_won", "mouse_and_keys",
 	"hidden_until_seen", "guard_notices", "guard_can_be_passed", "shout_carries", "stops_when_spotting",
-	"shows_range", "foe_reacts", "surprised_foe_cannot_react", "wizard_reacts", "parting_blow", "bandits_search", "real_battle_runs",
+	"shows_range", "shows_long_shots", "foe_reacts", "surprised_foe_cannot_react", "wizard_reacts", "parting_blow", "bandits_search", "real_battle_runs",
 	"town_stairs", "town_doors", "town_view", "town_horses",
 ]
 
@@ -434,6 +434,21 @@ func test_shows_range() -> void:
 	check(battle._target_marks.is_empty(), "nobody is marked beyond a sword's reach")
 	battle.choose_ability("strike")
 	check(battle._range_view.mesh == null and battle._reach != null, "putting it away shows where to walk again")
+
+
+func test_shows_long_shots() -> void:
+	var pair := await duel(7.0, "archer")
+	pair[1].global_position = battle.nav.ground_below(pair[0].global_position + Vector3(0, 6, -19), 8.0)
+	battle.rig.distance = 9.0
+	battle.rig.follow(pair[1])
+	await battle._show_attack(pair[1], pair[0])
+	check(battle.rig.shows(pair[0].global_position) and battle.rig.shows(pair[1].global_position), "the archer and the target are both on screen")
+	check(battle._target_marks.size() == 1, "the target is marked")
+	await battle._attack_shown()
+	check(battle._target_marks.is_empty() and battle.rig.distance == 9.0, "the mark goes, and the player's zoom is kept")
+	for i in 40:
+		await process_frame
+	check(battle.rig._further < 0.5, "the camera comes back in")
 
 
 func test_foe_reacts() -> void:

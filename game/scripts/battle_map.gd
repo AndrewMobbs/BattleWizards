@@ -259,13 +259,13 @@ func buildings_between(from: Vector3, to: Vector3) -> Array[Building]:
 	return found
 
 
-## Leaves between two points keep only their shadow.
-func clear_leaves(from: Vector3, to: Vector3) -> void:
+## Leaves between the camera and any of these points keep only their shadow.
+func clear_leaves(from: Vector3, points: Array[Vector3]) -> void:
 	for crown in _crowns:
 		if not is_instance_valid(crown):
 			continue
 		var middle := crown.global_position + Vector3.UP * 3.7
-		var blocks := Geometry3D.get_closest_point_to_segment(middle, from, to).distance_to(middle) < 2.6
+		var blocks := points.any(func(to: Vector3) -> bool: return Geometry3D.get_closest_point_to_segment(middle, from, to).distance_to(middle) < 2.6)
 		crown.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY if blocks \
 				else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 
