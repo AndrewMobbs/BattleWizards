@@ -18,6 +18,12 @@ Each point is marked by how settled it is:
 - The player controls a squad of wizards who move and fight across a map.
 - Maps cover a wide variety of terrain, both urban and natural. Units can enter buildings and move between floors.
 
+## Tone
+
+**Decided**
+
+- Grim, with room for anti-hero tropes and darker magic. Elric is a reference point.
+
 ## Platform and technology
 
 **Decided**
@@ -139,18 +145,20 @@ Voxel-style art is still possible, because voxel-style models can be rendered as
 - Air gives flight to the caster or others, scries distant areas and summons illusions.
 - Water is primarily healing, with some attack and defence that is weaker than Fire's.
 - Spirit's main skill is summoning demons, to spy or to attack. It also helps with energy and morale, and can possess enemies.
-- Class names: Druid for Earth, Magus for Fire and Shaman for Spirit.
+- Class names: Druid for Earth and Magus for Fire.
 
 **Leaning**
 
 - Spells from outside the primary school cost more to learn.
-- Augur as the Air class name. Clairvoyant is the alternative.
+- Class names: Augur for Air, with Clairvoyant as the alternative, and Warlock for Spirit in place of Shaman.
 
 **Proposed**
 
+- Morgen as the Water class name. In Geoffrey of Monmouth's *Vita Merlini*, Morgen is the healer of Avalon, the figure who became Morgan le Fay. The name probably means "sea-born", and morgens are also Breton and Welsh water spirits who drown sailors.
+- Water's darker side is drowning, floods and healing that has a price.
 - Spirit also counters magic and speaks to the dead.
-- A summoned demon costs its Shaman energy every turn, and each Shaman can hold only one at a time.
-- If the Shaman is knocked out or runs out of energy, the demon breaks free and attacks whoever is nearest.
+- A summoned demon costs its Warlock energy every turn, and each Warlock can hold only one at a time.
+- If the Warlock is knocked out or runs out of energy, the demon breaks free and attacks whoever is nearest.
 - The most powerful spells of each school can only be learned by its own wizards.
 - Sample spells for each school:
 
@@ -159,15 +167,15 @@ Voxel-style art is still possible, because voxel-style models can be rendered as
 | Earth | Druid | Entangling roots, calm animal | Raise a wall or ramp, grow a thicket, command a beast | Earthquake, open a chasm | Slow; less to work with indoors |
 | Fire | Magus | Firebolt, light or douse flames | Fireball, wall of flame, ward against missiles | Firestorm | Endangers allies and buildings |
 | Air | Augur (leaning) | Gust that pushes, feather fall | Fly, scry, illusory double | Storm that grounds flyers and blocks missiles, squad-wide illusion | Little direct damage |
-| Water | Undecided | Mend a wound, douse | Healing mist, ice patch, fog bank | Flood, bring back a fallen ally | Weak attack |
-| Spirit | Shaman | Summon an imp to spy, unsettle | Give or drain energy, dispel, summon a lesser demon | Summon a greater demon, possess an enemy | Demons drain energy and can break free |
+| Water | Morgen (proposed) | Mend a wound, douse | Healing mist, ice patch, fog bank | Flood, bring back a fallen ally | Weak attack |
+| Spirit | Warlock (leaning) | Summon an imp to spy, unsettle | Give or drain energy, dispel, summon a lesser demon | Summon a greater demon, possess an enemy | Demons drain energy and can break free |
 
 - Schools interact through the world. Fire burns thickets, wind spreads fire, water on fire makes steam that blocks sight, and cold freezes standing water.
 - Similar effects have different jobs. An earth wall is solid and lasts, a fire barrier harms whoever crosses it and fades, and fog only blocks sight.
 
 **Open**
 
-- The Water class name. Candidates are Leech (an old word for a healer), Sage, Undine and Tidecaller. Cailleach was considered, but is much more distinctly Gaelic than the others.
+- The Water class name, if not Morgen. Alternatives are Sea Witch, Sage and Undine. Leech was rejected as neither clearly magical nor clearly a healer to a modern audience.
 - Whether the class names stay a mix of traditions or the game takes on a stronger single theme. Proposed: keep the mix.
 - Whether players choose a set of spells before each level or have all known spells available. A chosen set could be explained as spells needing particular artifacts or ingredients.
 
