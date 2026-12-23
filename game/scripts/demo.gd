@@ -1,0 +1,240 @@
+extends Node
+## Plays a scripted battle and measures it, then writes a report and quits.
+##   godot --path game res://scenes/demo.tscn -- --out=C:/some/folder
+## Without --out the report goes to the game's user data folder. --quick
+## shortens every scene, for checking that the demo itself works.
+
+const TARGET_MS := 1000.0 / 60.0
+
+var battle: Battle
+var out := "user://demo"
+var quick := false
+var results: Array[Dictionary] = []
+var logic := {}
+
+var _recording := false
+var _last_tick := 0
+var _frames := PackedFloat32Array()
+var _gpu := PackedFloat32Array()
+var _draw_calls := 0
+var _orbit := 0.0
+var _viewport: RID
+
+
+func _ready() -> void:
+	for argument in OS.get_cmdline_user_args():
+		if argument.begins_with("--out="):
+			out = argument.trim_prefix("--out=")
+		elif argument == "--quick":
+			quick = true
+	DirAccess.make_dir_recursive_absolute(out)
+	seed(1)
+	# Uncapped, so the numbers show the real headroom.
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+	DisplayServer.window_set_size(Vector2i(1920, 1080))
+	_viewport = get_viewport().get_viewport_rid()
+	RenderingServer.viewport_set_measure_render_time(_viewport, true)
+	battle = load("res://scenes/main.tscn").instantiate()
+	add_child(battle)
+	while battle.busy:
+		await get_tree().process_frame
+	logic["Work out walkable ground for the whole map"] = battle.nav.last_rebuild_ms
+	await _seconds(2.0)
+	await _play()
+	_write_report()
+	get_tree().quit()
+
+
+func _process(delta: float) -> void:
+	if battle and _orbit != 0.0:
+		battle.rig.yaw += _orbit * delta
+	var now := Time.get_ticks_usec()
+	if _recording:
+		_frames.append((now - _last_tick) / 1000.0)
+		_gpu.append(RenderingServer.viewport_get_measured_render_time_gpu(_viewport))
+		_draw_calls = maxi(_draw_calls, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME))
+	_last_tick = now
+
+
+# --- The demo ---
+
+func _play() -> void:
+	var magus := battle.units[0]
+	var druid := battle.units[1]
+	var house := battle.map.house
+
+	_view(Vector3(0, 0, 4), 0.35, 0.75, 34)
+	await _measure("Whole map, 16 figures", _seconds.bind(5.0))
+
+	battle.toggle_crowd()
+	_orbit = 0.5
+	await _measure("Whole map, 30 animated figures, camera turning", _seconds.bind(8.0), "crowd")
+	_view(Vector3(0, 0, 11), 0.2, 0.32, 12)
+	await _measure("Low, close camera among 30 figures", _seconds.bind(6.0), "close")
+	_orbit = 0.0
+
+	_view(magus.global_position, 0.4, 0.8, 18)
+	battle.rig.follow(magus)
+	_time_logic("Find everywhere one wizard can walk", func() -> void: battle.refresh())
+	await _measure("A wizard walking", _walk.bind(magus))
+
+	await _put(magus, house * Vector3(5, 0.1, 15))
+	_view(house * Vector3(5, 1, 9), 0.6, 0.6, 19)
+	await _measure("One fireball breaking the house open", _fireball.bind(magus, house * Vector3(5, 0.8, 8.1)), "fireball")
+	logic["Rebuild walkable ground after the fireball"] = battle.nav.last_rebuild_ms
+
+	await _measure("Four explosions at once, close up", _barrage.bind(house * Vector3(5, 0.5, 11)), "barrage")
+
+	await _put(druid, house * Vector3(9, 0.1, 15))
+	var mound := battle.nav.ground_below(house * Vector3(9, 0.1, 19), 3.0)
+	_view(mound, 0.6, 0.6, 18)
+	await _measure("Raising the ground", battle.use_ability.bind(druid, "raise_earth", mound, null))
+	logic["Rebuild walkable ground after raising earth"] = battle.nav.last_rebuild_ms
+
+	var slowest := 0.0
+	for foe in battle.living(Unit.Team.FOE):
+		foe.start_turn()
+		var began := Time.get_ticks_usec()
+		FoeAi.plan(battle, foe)
+		slowest = maxf(slowest, (Time.get_ticks_usec() - began) / 1000.0)
+	logic["Slowest single bandit decision"] = slowest
+	await _measure("The bandits' whole turn", battle.end_turn)
+
+
+func _view(at: Vector3, yaw: float, tilt: float, distance: float) -> void:
+	battle.rig.look_at_point(at)
+	battle.rig.yaw = yaw
+	battle.rig.tilt = tilt
+	battle.rig.distance = distance
+
+
+func _put(unit: Unit, at: Vector3) -> void:
+	unit.global_position = battle.nav.ground_below(at, 3.0)
+	unit.start_turn()
+	await battle._physics_settled()
+	battle.select(unit)
+
+
+func _seconds(duration: float) -> void:
+	await get_tree().create_timer(0.5 if quick else duration).timeout
+
+
+func _walk(unit: Unit) -> void:
+	var furthest := -1
+	for id: int in battle._reach.cost:
+		if furthest < 0 or battle._reach.cost[id] > battle._reach.cost[furthest]:
+			furthest = id
+	await battle.order_move(battle.nav.position_of(furthest))
+
+
+func _fireball(unit: Unit, at: Vector3) -> void:
+	await battle.use_ability(unit, "fireball", at, null)
+	await _seconds(1.5)
+
+
+func _barrage(at: Vector3) -> void:
+	for i in 4:
+		battle.fx.explosion(at + Vector3(i % 2 * 2.5, 0, i / 2 * 2.5), 3.0)
+	await _seconds(2.0)
+
+
+# --- Measuring ---
+
+func _time_logic(what: String, action: Callable) -> void:
+	var began := Time.get_ticks_usec()
+	action.call()
+	logic[what] = (Time.get_ticks_usec() - began) / 1000.0
+
+
+func _measure(title: String, action: Callable, picture := "") -> void:
+	# Let the camera and any loading settle before counting.
+	for i in 5:
+		await get_tree().process_frame
+	_frames.clear()
+	_gpu.clear()
+	_draw_calls = 0
+	_last_tick = Time.get_ticks_usec()
+	_recording = true
+	if picture:
+		_photograph(picture)
+	await action.call()
+	_recording = false
+	var frames := _frames.duplicate()
+	frames.sort()
+	var total := 0.0
+	var late := 0
+	for ms in frames:
+		total += ms
+		if ms > TARGET_MS:
+			late += 1
+	var gpu_total := 0.0
+	for ms in _gpu:
+		gpu_total += ms
+	var count := maxi(frames.size(), 1)
+	results.append({
+		"scene": title,
+		"frames": frames.size(),
+		"average_fps": 1000.0 * count / maxf(total, 0.001),
+		"slowest_1_percent_ms": frames[int((count - 1) * 0.99)] if frames.size() else 0.0,
+		"worst_ms": frames[count - 1] if frames.size() else 0.0,
+		"frames_over_16_7_ms": late,
+		"average_gpu_ms": gpu_total / count,
+		"most_draw_calls": _draw_calls,
+	})
+	print("%s: %.0f fps" % [title, results[-1]["average_fps"]])
+
+
+## Saves a picture part way through a scene. The frames spent saving it are
+## left out of the measurements.
+func _photograph(file: String) -> void:
+	if file in ["fireball", "barrage"]:
+		var before := battle.fx.get_child_count()
+		while battle.fx.get_child_count() < before + 4:
+			await get_tree().process_frame
+		await get_tree().create_timer(0.12).timeout
+	else:
+		await get_tree().create_timer(0.3).timeout
+	await RenderingServer.frame_post_draw
+	_recording = false
+	get_viewport().get_texture().get_image().save_png(out.path_join(file + ".png"))
+	await get_tree().process_frame
+	await get_tree().process_frame
+	_last_tick = Time.get_ticks_usec()
+	_recording = true
+
+
+func _write_report() -> void:
+	var machine := {
+		"graphics": RenderingServer.get_video_adapter_name(),
+		"driver": " ".join(OS.get_video_adapter_driver_info()),
+		"processor": OS.get_processor_name(),
+		"system": "%s %s" % [OS.get_name(), OS.get_version()],
+		"godot": Engine.get_version_info()["string"],
+		"resolution": "%d x %d" % [get_window().size.x, get_window().size.y],
+		"video_memory_mb": RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_VIDEO_MEM_USED) / 1048576.0,
+		"quick": quick,
+	}
+	var lines := PackedStringArray(["# Demo report", ""])
+	for key: String in machine:
+		lines.append("- %s: %s" % [key.replace("_", " "), machine[key]])
+	lines.append_array(["", "| Scene | Average fps | Slowest 1% (ms) | Worst (ms) | Frames over 16.7 ms | GPU (ms) | Draw calls |", "|---|---|---|---|---|---|---|"])
+	for r in results:
+		lines.append("| %s | %.0f | %.1f | %.1f | %d of %d | %.1f | %d |" % [
+			r["scene"], r["average_fps"], r["slowest_1_percent_ms"], r["worst_ms"],
+			r["frames_over_16_7_ms"], r["frames"], r["average_gpu_ms"], r["most_draw_calls"]])
+	lines.append_array(["", "| Calculation | ms |", "|---|---|"])
+	for what: String in logic:
+		lines.append("| %s | %.1f |" % [what, logic[what]])
+	var text := "\n".join(lines) + "\n"
+	_save("report.md", text)
+	_save("report.json", JSON.stringify({"machine": machine, "scenes": results, "calculations_ms": logic}, "  "))
+	print(text)
+	print("Saved to " + ProjectSettings.globalize_path(out))
+
+
+func _save(file: String, text: String) -> void:
+	var handle := FileAccess.open(out.path_join(file), FileAccess.WRITE)
+	if handle == null:
+		push_error("Can't write to " + out)
+		return
+	handle.store_string(text)

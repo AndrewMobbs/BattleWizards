@@ -17,6 +17,16 @@ Controls are shown at the top of the screen. Six wizards face ten bandits, two o
 - **Floors:** floors above the selected wizard are hidden. Use [ and ] to choose for yourself.
 - **Destruction:** a fireball breaks walls and trees. "Walkable area rebuilt" shows how long the game took to work out the new routes.
 
+## Measure performance
+
+This plays a scripted battle for about a minute, then saves a report and pictures:
+
+```
+godot --path game res://scenes/demo.tscn -- --out=C:/some/folder
+```
+
+Leave the window in front while it runs. Frame rate is uncapped, so the report shows how much headroom there is.
+
 ## Not in it yet
 
 Reactions in the enemy's turn, free attacks when leaving melee, snapping to cover, hidden enemies, wind-up spells, demons and sound. The figures move as solid placeholders, so this does not yet test the cost of animated skeletons.
@@ -39,4 +49,5 @@ Add `-- test_name` to run only some of them, using the names at the top of `test
 | `battle_map.gd`, `piece.gd` | Ground, house, scenery and damage |
 | `nav_field.gd` | Hidden fine grid for finding paths |
 | `foe_ai.gd` | Bandit decisions |
+| `demo.gd` | The scripted performance demo |
 | `unit.gd`, `effects.gd`, `camera_rig.gd`, `hud.gd` | Figures, spell visuals, camera and interface |
