@@ -48,6 +48,22 @@ Each point is marked by how settled it is:
 - The Foe learns. It has watched the squad through its servants, so later enemies respond to the tactics the player relies on.
 - The demons that Warlocks summon come from the same darkness as the Foe, so using them has a story cost as well as an energy cost.
 
+## Campaign
+
+**Decided**
+
+- The campaign is played on a world map, in the style of Total War. Battles take place on separate tactical maps.
+- Tactical maps are procedurally generated.
+
+**Proposed**
+
+- The place on the world map sets the battle map: its terrain, buildings, weather, time of day and how far the Foe's influence has spread.
+- Maps are generated from a stored seed, and lasting changes are saved with it. Returning to a place shows the same map, including what was burnt or knocked down.
+- Buildings and landmarks are hand-designed templates placed by the generator, so interiors make tactical sense.
+- Major story battles use a hand-designed centrepiece inside generated surroundings.
+- Every generated map is checked before use: the goal can be reached, both sides have cover, and nobody starts exposed.
+- The world map is turn-based. The squad travels as one group, and the Foe's forces move and spread at the same time.
+
 ## Platform and technology
 
 **Decided**
@@ -241,9 +257,9 @@ Many models will be on screen at once: squad, enemies and terrain. The expected 
 - **Shadow-casting lights**: allow only a few at once.
 - **Transparent particles**: large overlapping spell effects are the likeliest cause of frame drops.
 
-## First prototype
+## Prototypes
 
-**Proposed**: a grey-box test, built before making much art and run on the reference machine. It would contain:
+**Proposed first**: a grey-box test, built before making much art and run on the reference machine. It would contain:
 
 - one two-storey building on sloped terrain
 - about 30 animated placeholder units
@@ -254,6 +270,8 @@ Many models will be on screen at once: squad, enemies and terrain. The expected 
 
 It should show whether performance is acceptable, whether multi-floor buildings are readable, and whether moving and taking cover feel clear without a grid.
 
+**Proposed second**: a map generator test using the same grey-box pieces. It should show whether generated maps are varied, fair and fun to fight on.
+
 ## Open questions
 
 1. **How destructible and changeable is the world?** Earth magic now requires terrain that can be raised and levelled during a level. Mostly static, X-Com style (walls and floors break piece by piece), or fully carvable. Proposed: X-Com style, with intact, damaged and destroyed versions of each piece.
@@ -262,6 +280,6 @@ It should show whether performance is acceptable, whether multi-floor buildings 
 4. **How do turns and combat work in detail?** Turn order, reactions, hit chances, damage and injury.
 5. **How do energy and cool-offs work in detail?** Costs, recovery rate and cool-off lengths.
 6. **How much minor magic is there?** Wizards can fight with weapons between major spells, but cheap utility spells are undecided.
-7. **How is the campaign structured?** A fixed series of levels, a map with a choice of missions, or a full strategy layer.
+7. **How deep is the world map?** One travelling squad, or territory, resources and several groups to manage.
 8. **Can wizards die permanently?**
 9. **Are spells chosen before each level?** Or are all known spells always available.
