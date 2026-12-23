@@ -394,8 +394,11 @@ func _blast(unit: Unit, data: Dictionary, point: Vector3) -> void:
 	for victim in blast_victims(at, data):
 		hurt(victim["unit"], victim["damage"])
 	var destroyed := map.blast(at, data["radius"], data["structure_damage"])
+	var gone: Array[RID] = []
 	for piece in destroyed:
-		fx.debris(piece.global_position + Vector3.UP * 0.8)
+		gone.append(piece.get_rid())
+	for piece in destroyed:
+		fx.debris(piece, gone)
 		piece.queue_free()
 	if not destroyed.is_empty():
 		await _world_changed(at, data["radius"] + 3.0)

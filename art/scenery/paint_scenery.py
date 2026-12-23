@@ -233,7 +233,7 @@ def bark():
     """Oak bark. The furrows run along U, as the grain does in the beams."""
     ridge = np.abs(clouds(5, 22, seed=90, layers=3, v=V + 0.02 * clouds(8, seed=93)))
     top = step(0.03, 0.30, ridge)
-    c = lit(mix(rgb("2c241b"), rgb("75685a"), top), 0.2 * clouds(40, seed=94, layers=2))
+    c = lit(mix(rgb("4a3d2f"), rgb("9a8b77"), top), 0.2 * clouds(40, seed=94, layers=2))
     return mix(c, rgb("66703f"), step(0.3, 0.7, clouds(4, seed=96)) * top * 0.5), 0.03 * top, 0.95, 1.0
 
 

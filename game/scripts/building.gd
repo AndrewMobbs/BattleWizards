@@ -277,8 +277,10 @@ func _draw_framed(m: Masonry, kind: String, level: int, out: float, corner: int,
 			else:
 				# Curved braces turn the posts into a row of arches.
 				for x: float in [-1.0, 1.0]:
-					m.beam(Vector3(x * 0.86, 1.55, 0), Vector3(x * 0.66, 2.02, 0), 0.16, 0.2)
-					m.beam(Vector3(x * 0.70, 1.94, 0), Vector3(x * 0.16, 2.32, 0), 0.16, 0.2)
+					for step in 6:
+						var from := Vector2.from_angle(step * PI / 12) * Vector2(0.80, 0.78)
+						var to := Vector2.from_angle((step + 1.15) * PI / 12) * Vector2(0.80, 0.78)
+						m.beam(Vector3(x * from.x, 1.52 + from.y, 0), Vector3(x * to.x, 1.52 + to.y, 0), 0.15, 0.2)
 	if last:
 		m.beam(Vector3(-1, WALL + 0.1, out * 0.06), Vector3(1, WALL + 0.1, out * 0.06), 0.2, 0.14)
 	else:
@@ -352,9 +354,7 @@ func _draw_masonry(m: Masonry, kind: String, made: Walls, level: int, out: float
 			m.box(Vector3(1.8, 0.24, 0.5), Vector3(0, -0.105, out * 0.12), Masonry.FLAGS)
 		"arch":
 			gap.call(0.0, 2.35, 0.80)
-			for x: float in [-1.0, 1.0]:
-				for step in 3:
-					m.box(Vector3(0.16, 0.42 - step * 0.13, THICK + 0.03), Vector3(x * (0.72 - step * 0.16), 2.35 - (0.42 - step * 0.13) / 2, 0), Masonry.ASHLAR)
+			m.arch(0.80, 1.62, 2.40, THICK, Masonry.ASHLAR)
 	if not last:
 		m.box(Vector3(2, 0.14, THICK + 0.12), Vector3(0, STOREY - 0.07, 0), Masonry.ASHLAR)
 	if corner:

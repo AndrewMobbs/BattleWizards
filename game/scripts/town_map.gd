@@ -241,8 +241,18 @@ func _draw_tower(m: Masonry, level: int, wide: float) -> void:
 			m.block(Vector3(0.50, 0.14, 0.12), side * Transform3D(Basis(), Vector3(0, 2.2, face)), Masonry.ASHLAR)
 		elif level == 3:
 			# The clock is still a novelty: one hand, no glass.
-			m.block(Vector3(1.5, 1.5, 0.08), side * Transform3D(Basis(Vector3.BACK, PI / 4), Vector3(0, 1.5, face)), Masonry.OAK, Color(0.45, 0.55, 0.75))
-			m.block(Vector3(0.08, 0.62, 0.06), side * Transform3D(Basis(Vector3.BACK, -0.6), Vector3(0.14, 1.72, face + 0.06)), Masonry.CANVAS, Color(1.0, 0.78, 0.36))
+			var gilt := Color(0.86, 0.62, 0.22)
+			var middle := Vector3(0, 1.5, face)
+			m.block(Vector3(2.0, 2.0, 0.10), side * Transform3D(Basis(), middle), Masonry.OAK)
+			m.disc(0.94, side * Transform3D(Basis(), middle + Vector3(0, 0, 0.06)), Masonry.CANVAS, gilt)
+			m.disc(0.88, side * Transform3D(Basis(), middle + Vector3(0, 0, 0.07)), Masonry.CANVAS, Color(0.10, 0.17, 0.33))
+			m.disc(0.50, side * Transform3D(Basis(), middle + Vector3(0, 0, 0.08)), Masonry.CANVAS, Color(0.80, 0.74, 0.60))
+			for hour in 12:
+				var round_dial := Basis(Vector3.BACK, hour * TAU / 12)
+				m.block(Vector3(0.09 if hour % 3 == 0 else 0.05, 0.24, 0.03), side * Transform3D(round_dial, middle + round_dial * Vector3(0, 0.69, 0) + Vector3(0, 0, 0.08)), Masonry.CANVAS, gilt)
+			var hand := Basis(Vector3.BACK, -0.6)
+			m.block(Vector3(0.09, 0.80, 0.03), side * Transform3D(hand, middle + hand * Vector3(0, 0.28, 0) + Vector3(0, 0, 0.12)), Masonry.CANVAS, Color(0.12, 0.09, 0.07))
+			m.disc(0.10, side * Transform3D(Basis(), middle + Vector3(0, 0, 0.14)), Masonry.CANVAS, gilt)
 		elif level == 4:
 			for x: float in [-0.62, 0.62]:
 				m.block(Vector3(0.72, 1.7, 0.06), side * Transform3D(Basis(), Vector3(x, 1.3, face)), Masonry.CANVAS, dark)

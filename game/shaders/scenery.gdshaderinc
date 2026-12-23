@@ -6,6 +6,12 @@ uniform sampler2DArray surface_map : filter_linear_mipmap_anisotropic, repeat_en
 // Metres between black and white in the height channel.
 const float RELIEF = 0.05;
 
+// How far to stretch a step across the texture so that it spans a few texels.
+// Close to the camera, one pixel's rise is lost in the rounding of the heights.
+float stretch(vec2 pixel) {
+	return max(1.0, 3.0 / max(length(pixel) * float(textureSize(surface_map, 0).x), 0.001));
+}
+
 // Tilts a normal by the slope of a height in metres, without needing tangents.
 vec3 bumped(vec3 normal, vec3 vertex, float rise_x, float rise_y) {
 	vec3 r1 = cross(dFdy(vertex), normal);

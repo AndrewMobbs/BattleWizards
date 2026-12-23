@@ -53,7 +53,28 @@ func _finish() -> ArrayMesh:
 	arrays[Mesh.ARRAY_COLOR] = _tints
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	# What it breaks into: an equal share of each material it is made of.
+	var broken := PackedInt32Array()
+	for at in _layers:
+		var layer := int(at.x)
+		if layer != LEAVES and layer != CANVAS and layer not in broken:
+			broken.append(layer)
+	mesh.set_meta("broken", broken)
 	return mesh
+
+
+## A piece of rubble: a splinter if the material is wood, or else a lump.
+static func chip(layer: int) -> ArrayMesh:
+	return shape("chip %d" % layer, func(m: Masonry) -> void:
+		var size := Vector3(0.36, 0.22, 0.30)
+		match layer:
+			OAK: size = Vector3(0.85, 0.13, 0.13)
+			BARK: size = Vector3(0.60, 0.13, 0.13)
+			BOARDS: size = Vector3(0.70, 0.04, 0.22)
+			TILES: size = Vector3(0.26, 0.03, 0.20)
+			PLASTER: size = Vector3(0.38, 0.06, 0.30)
+			BRICK: size = Vector3(0.24, 0.08, 0.12)
+		m.block(size, Transform3D(), layer))
 
 
 func random(from: float, to: float) -> float:
@@ -85,12 +106,50 @@ func box(size: Vector3, at: Vector3, layer: int, tint := Color.WHITE) -> void:
 	_box(size, Transform3D(Basis(), at), layer, tint, false)
 
 
-## A timber from one point to another. The grain runs along it.
+## A timber from one point to another. The grain runs along it. Sizes vary by a
+## hair, so that timbers which overlap don't flicker.
 func beam(from: Vector3, to: Vector3, width: float, depth: float, layer := OAK, facing := Vector3.BACK) -> void:
 	var x := (to - from).normalized()
 	var y := facing.cross(x).normalized()
 	var tint := Color.WHITE.darkened(random(0.0, 0.22))
-	_box(Vector3(from.distance_to(to), width, depth), Transform3D(Basis(x, y, x.cross(y)), (from + to) / 2.0), layer, tint, true)
+	var size := Vector3(from.distance_to(to), width + random(0, 0.006), depth + random(0, 0.006))
+	_box(size, Transform3D(Basis(x, y, x.cross(y)), (from + to) / 2.0), layer, tint, true)
+
+
+## Fills the space above an arch, up to a level top, and lines the curve with
+## a ring of stones. `spring` is where the curve begins, half the width away.
+func arch(half: float, spring: float, top: float, thick: float, layer: int) -> void:
+	const STEPS := 12
+	const RING := 0.15
+	var curve: Array[Vector3] = []
+	for i in STEPS + 1:
+		var a := PI * i / STEPS
+		curve.append(Vector3(-cos(a) * half, spring + sin(a) * (top - spring - RING), 0))
+	for i in STEPS:
+		var a := curve[i]
+		var b := curve[i + 1]
+		for z: float in [-thick / 2, thick / 2]:
+			var corners: Array[Vector3] = [Vector3(a.x, a.y, z), Vector3(b.x, b.y, z), Vector3(b.x, top, z), Vector3(a.x, top, z)]
+			var uvs: Array[Vector2] = []
+			for at in corners:
+				uvs.append(Vector2(at.x, -at.y) / METRES)
+			face(corners, uvs, Vector3(0, 0, signf(z)), layer)
+		# Every other stone stands forward a little, so the ring reads as separate stones.
+		var out := (b - a).cross(Vector3.BACK).normalized() * -RING / 2
+		var tint := Color.WHITE.darkened(random(0.0, 0.18))
+		var x := (b - a).normalized()
+		_box(Vector3(a.distance_to(b) + 0.02, RING, thick + 0.05 + (i % 2) * 0.02), Transform3D(Basis(x, Vector3.BACK.cross(x), Vector3.BACK), (a + b) / 2 + out), layer, tint, true)
+
+
+## A flat disc facing `at`'s z axis.
+func disc(radius: float, at: Transform3D, layer: int, tint := Color.WHITE) -> void:
+	var corners: Array[Vector3] = []
+	var uvs: Array[Vector2] = []
+	for i in 24:
+		var p := Vector2.from_angle(i * TAU / 24) * radius
+		corners.append(at * Vector3(p.x, p.y, 0))
+		uvs.append(p / METRES)
+	face(corners, uvs, at.basis.z.normalized(), layer, tint)
 
 
 ## A box set at any angle, with its own patch of the material.

@@ -48,7 +48,11 @@ void fragment() {
 	AO = surface.b;
 	AO_LIGHT_AFFECT = 0.4;
 	float here = dot(share, vec3(grass_surface.r, earth_surface.r, dry_surface.r));
-	float rise_x = mix(height_at(uv + dFdx(uv), share) - here, texture(surface_map, vec3(uv + dFdx(uv), COBBLES)).r - stones.r, paved);
-	float rise_y = mix(height_at(uv + dFdy(uv), share) - here, texture(surface_map, vec3(uv + dFdy(uv), COBBLES)).r - stones.r, paved);
+	float far_x = stretch(dFdx(uv));
+	float far_y = stretch(dFdy(uv));
+	vec2 at_x = uv + dFdx(uv) * far_x;
+	vec2 at_y = uv + dFdy(uv) * far_y;
+	float rise_x = mix(height_at(at_x, share) - here, texture(surface_map, vec3(at_x, COBBLES)).r - stones.r, paved) / far_x;
+	float rise_y = mix(height_at(at_y, share) - here, texture(surface_map, vec3(at_y, COBBLES)).r - stones.r, paved) / far_y;
 	NORMAL = bumped(NORMAL, VERTEX, rise_x * RELIEF, rise_y * RELIEF);
 }

@@ -37,7 +37,11 @@ void fragment() {
 	SPECULAR = 0.3;
 	AO = surface.b;
 	AO_LIGHT_AFFECT = 0.3;
-	float rise_x = texture(surface_map, vec3(UV + dFdx(UV), layer)).r - surface.r;
-	float rise_y = texture(surface_map, vec3(UV + dFdy(UV), layer)).r - surface.r;
+	vec2 step_x = dFdx(UV);
+	vec2 step_y = dFdy(UV);
+	float far_x = stretch(step_x);
+	float far_y = stretch(step_y);
+	float rise_x = (texture(surface_map, vec3(UV + step_x * far_x, layer)).r - surface.r) / far_x;
+	float rise_y = (texture(surface_map, vec3(UV + step_y * far_y, layer)).r - surface.r) / far_y;
 	NORMAL = bumped(NORMAL, VERTEX, rise_x * RELIEF, rise_y * RELIEF);
 }

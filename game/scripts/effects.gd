@@ -106,26 +106,37 @@ func _scorch(at: Vector3, radius: float) -> void:
 	decal.global_position = at
 
 
-func debris(at: Vector3, colour := Color("7d776a")) -> void:
-	var mesh := BoxMesh.new()
+## Breaks a piece of scenery into bits of whatever it was made of. They don't
+## come to rest on anything in `gone`.
+func debris(piece: Piece, gone: Array[RID]) -> void:
+	var at := piece.global_position + Vector3.UP * 0.8
+	var look: MeshInstance3D
+	for child in piece.get_children():
+		if child is MeshInstance3D and look == null and not child.mesh.get_meta("broken", []).is_empty():
+			look = child
+	if look == null:
+		return
+	var broken: PackedInt32Array = look.mesh.get_meta("broken")
 	for i in 7:
 		var chunk := MeshInstance3D.new()
-		chunk.mesh = mesh
-		var material := StandardMaterial3D.new()
-		material.albedo_color = colour.darkened(randf() * 0.3)
-		chunk.material_override = material
-		chunk.scale = Vector3(randf_range(0.15, 0.45), randf_range(0.1, 0.3), randf_range(0.15, 0.4))
+		chunk.mesh = Masonry.chip(broken[randi() % broken.size()])
+		chunk.material_override = Masonry.material("scenery")
+		for named: String in ["wash", "timber", "roofing"]:
+			var shade: Variant = look.get_instance_shader_parameter(named)
+			if shade != null:
+				chunk.set_instance_shader_parameter(named, shade)
+		chunk.scale = Vector3(randf_range(0.6, 1.3), randf_range(0.7, 1.3), randf_range(0.6, 1.3))
 		add_child(chunk)
 		chunk.global_position = at + Vector3(randf_range(-0.8, 0.8), randf_range(0.2, 1.8), randf_range(-0.8, 0.8))
 		var landing := chunk.global_position + Vector3(randf_range(-1.6, 1.6), 0, randf_range(-1.6, 1.6))
-		var ray := PhysicsRayQueryParameters3D.create(landing + Vector3.UP, landing + Vector3.DOWN * 12.0, 1)
+		var ray := PhysicsRayQueryParameters3D.create(landing + Vector3.UP, landing + Vector3.DOWN * 12.0, 1, gone)
 		var hit := get_world_3d().direct_space_state.intersect_ray(ray)
 		if not hit.is_empty():
 			landing = hit.position + Vector3.UP * 0.05
 		var time := randf_range(0.35, 0.7)
 		var tween := create_tween().set_parallel()
 		tween.tween_property(chunk, "global_position", landing, time).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
-		tween.tween_property(chunk, "rotation", Vector3(randf(), randf(), randf()) * TAU, time)
+		tween.tween_property(chunk, "rotation", Vector3(randf_range(-0.2, 0.2), randf() * TAU, randf_range(-0.2, 0.2)), time)
 
 
 func floating_text(at: Vector3, text: String, colour: Color) -> void:
@@ -149,7 +160,6 @@ func floating_text(at: Vector3, text: String, colour: Color) -> void:
 func rehearse(at: Vector3) -> Array[Material]:
 	projectile(at, at + Vector3.UP, Color.WHITE, 0.3, 10.0)
 	explosion(at, 3.0)
-	debris(at)
 	floating_text(at, "-0123456789", Color.WHITE)
 	var materials: Array[Material] = []
 	for child in get_children():
