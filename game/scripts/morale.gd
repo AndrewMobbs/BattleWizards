@@ -151,7 +151,7 @@ func rest(unit: Unit) -> void:
 ## A broken bandit runs for the nearest edge of the map that is away from the
 ## squad, and is gone once it gets there.
 func flee(foe: Unit) -> void:
-	var reach: NavField.Reach = await battle.nav.flood_in_background(battle.get_tree(), foe.global_position, 120.0, battle.positions_except(foe))
+	var reach: NavField.Reach = await battle.routes(foe, 120.0)
 	var wizards := battle.living(Unit.Team.WIZARDS)
 	var goal := -1
 	var best := INF
@@ -192,7 +192,7 @@ func panic(wizard: Unit) -> void:
 	for foe in battle.living(Unit.Team.FOE):
 		if foe.spotted:
 			foes.append(foe)
-	var reach := battle.nav.flood(wizard.global_position, wizard.mp, battle.positions_except(wizard))
+	var reach: NavField.Reach = await battle.routes(wizard, wizard.mp)
 	var ids := reach.cost.keys()
 	var goal := -1
 	var best := -INF

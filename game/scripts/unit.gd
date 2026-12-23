@@ -31,6 +31,13 @@ var broken := false
 var fled := false
 ## Whether the player can see it.
 var spotted := true
+## Whether the Augur's birds can see it. It then shows through walls and roofs.
+var scried := false:
+	set(value):
+		if value != scried:
+			scried = value
+			_label.no_depth_test = value
+			figure.show_through(value)
 ## Where a bandit means to look for trouble, or INF.
 var suspicion := Vector3.INF
 var moving := false

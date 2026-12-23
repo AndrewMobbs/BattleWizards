@@ -5,6 +5,8 @@ extends Node3D
 ## Materials held so the engine doesn't discard what it prepared for them.
 var kept_ready: Array[Material] = []
 
+static var _turbulence: ImageTexture3D
+
 var _spark_mesh := SphereMesh.new()
 
 
@@ -95,19 +97,23 @@ func explosion(at: Vector3, radius: float) -> void:
 
 
 func _scorch(at: Vector3, radius: float) -> void:
+	var decal := Decal.new()
+	decal.texture_albedo = _soft_spot(Color(0.03, 0.02, 0.02, 0.9))
+	decal.size = Vector3(radius * 1.8, 2.0, radius * 1.8)
+	add_child(decal)
+	decal.global_position = at
+
+
+static func _soft_spot(colour: Color) -> GradientTexture2D:
 	var gradient := Gradient.new()
-	gradient.set_color(0, Color(0.03, 0.02, 0.02, 0.9))
-	gradient.set_color(1, Color(0.03, 0.02, 0.02, 0.0))
+	gradient.set_color(0, colour)
+	gradient.set_color(1, Color(colour, 0.0))
 	var texture := GradientTexture2D.new()
 	texture.gradient = gradient
 	texture.fill = GradientTexture2D.FILL_RADIAL
 	texture.fill_from = Vector2(0.5, 0.5)
 	texture.fill_to = Vector2(1.0, 0.5)
-	var decal := Decal.new()
-	decal.texture_albedo = texture
-	decal.size = Vector3(radius * 1.8, 2.0, radius * 1.8)
-	add_child(decal)
-	decal.global_position = at
+	return texture
 
 
 ## Breaks a piece of scenery into bits of whatever it was made of. They don't
@@ -179,14 +185,268 @@ func floating_text(at: Vector3, text: String, colour: Color) -> void:
 	tween.tween_callback(label.queue_free)
 
 
+## A wall of flame along a straight line of points, with embers, thin smoke and
+## flickering light. Where points are missing it doesn't burn. The caller
+## removes it.
+func flames(points: PackedVector3Array) -> Node3D:
+	var root := Node3D.new()
+	root.add_child(_fire(points))
+	root.add_child(_rising(points, 40, 1.5, 0.04, 1.7, _glow(Color(1.0, 0.22, 0.03), 2.5), false))
+	root.add_child(_rising(points, 34, 3.2, 1.7, 1.2, _smoke(), true))
+	for share: float in [0.2, 0.8]:
+		var light := OmniLight3D.new()
+		light.light_color = Color(1.0, 0.58, 0.26)
+		light.light_energy = 2.0
+		light.omni_range = 6.5
+		light.position = points[int((points.size() - 1) * share)] + Vector3.UP * 1.1
+		root.add_child(light)
+		light.ready.connect(func() -> void:
+			var flicker := light.create_tween().set_loops()
+			for i in 7:
+				flicker.tween_property(light, "light_energy", randf_range(1.4, 2.6), randf_range(0.07, 0.2)))
+	return root
+
+
+## The box that the fire is drawn in. The shader needs evenly spaced points.
+func _fire(points: PackedVector3Array) -> MeshInstance3D:
+	const SPACING := Lingering.FLAME_STEP
+	const MOST := 40
+	var from := points[0]
+	var along := points[points.size() - 1] - from
+	along.y = 0.0
+	var length := along.length()
+	var turn := Basis(Vector3.UP, -atan2(along.z, along.x)) if length > 0.01 else Basis()
+	var count := clampi(roundi(length / SPACING) + 1, 2, MOST)
+	var ground := PackedFloat32Array()
+	var strength := PackedFloat32Array()
+	ground.resize(MOST)
+	strength.resize(MOST)
+	for i in count:
+		var p := from + turn.x * i * SPACING
+		var gap := INF
+		for point in points:
+			var away := Vector2(point.x - p.x, point.z - p.z).length()
+			if away < gap:
+				gap = away
+				ground[i] = point.y - from.y
+		strength[i] = 1.0 if gap < SPACING else 0.0
+	var heights := Array(ground.slice(0, count))
+	var low := Vector3(-0.7, heights.min() - 0.1, -1.0)
+	var high := Vector3((count - 1) * SPACING + 0.7, heights.max() + 3.4, 1.0)
+	var node := MeshInstance3D.new()
+	var box := BoxMesh.new()
+	box.size = high - low
+	# The box mesh is centred, so shift it to match the shader's idea of space.
+	var mesh := ArrayMesh.new()
+	var arrays := box.get_mesh_arrays()
+	var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	for i in vertices.size():
+		vertices[i] += (low + high) / 2.0
+	arrays[Mesh.ARRAY_VERTEX] = vertices
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	node.mesh = mesh
+	node.transform = Transform3D(turn, from)
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var material := ShaderMaterial.new()
+	material.shader = preload("res://shaders/flame.gdshader")
+	material.set_shader_parameter("turbulence", _eddies())
+	material.set_shader_parameter("low", low)
+	material.set_shader_parameter("high", high)
+	material.set_shader_parameter("ground", ground)
+	material.set_shader_parameter("strength", strength)
+	material.set_shader_parameter("count", count)
+	material.set_shader_parameter("spacing", SPACING)
+	node.material_override = material
+	return node
+
+
+## Smooth noise in three dimensions that repeats without a seam. Made once.
+static func _eddies() -> ImageTexture3D:
+	if _turbulence == null:
+		var noise := FastNoiseLite.new()
+		noise.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+		noise.frequency = 0.07
+		noise.fractal_octaves = 3
+		var layers := noise.get_seamless_image_3d(48, 48, 48)
+		_turbulence = ImageTexture3D.new()
+		_turbulence.create(layers[0].get_format(), 48, 48, 48, false, layers)
+	return _turbulence
+
+
+## Things carried up by a fire: small bright embers, or soft smoke that grows.
+func _rising(points: PackedVector3Array, amount: int, life: float, size: float, speed: float, material: Material, swells: bool) -> GPUParticles3D:
+	var particles := GPUParticles3D.new()
+	var middle := (points[0] + points[points.size() - 1]) / 2.0
+	var along := points[points.size() - 1] - points[0]
+	var process := ParticleProcessMaterial.new()
+	process.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	process.emission_box_extents = Vector3(maxf(along.length() / 2.0, 0.1), 0.2, 0.15)
+	process.direction = Vector3.UP
+	process.spread = 16.0
+	process.initial_velocity_min = speed * 0.6
+	process.initial_velocity_max = speed * 1.3
+	process.gravity = Vector3(0.25, 0.3, 0.1)
+	process.turbulence_enabled = true
+	process.turbulence_noise_strength = 0.8
+	process.turbulence_influence_min = 0.05
+	process.turbulence_influence_max = 0.15
+	process.scale_min = size * 0.6
+	process.scale_max = size * 1.3
+	var over_life := CurveTexture.new()
+	over_life.curve = Curve.new()
+	over_life.curve.add_point(Vector2(0, 0.35 if swells else 1.0))
+	over_life.curve.add_point(Vector2(1, 1.0 if swells else 0.0))
+	process.scale_curve = over_life
+	if swells:
+		var fade := GradientTexture1D.new()
+		fade.gradient = Gradient.new()
+		fade.gradient.offsets = PackedFloat32Array([0.0, 0.3, 1.0])
+		fade.gradient.colors = PackedColorArray([Color(1, 1, 1, 0), Color(1, 1, 1, 1), Color(1, 1, 1, 0)])
+		process.color_ramp = fade
+	particles.process_material = process
+	var mesh: PrimitiveMesh = _spark_mesh
+	if swells:
+		mesh = QuadMesh.new()
+	particles.draw_pass_1 = mesh
+	particles.material_override = material
+	particles.amount = amount
+	particles.lifetime = life
+	particles.preprocess = life
+	particles.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	particles.visibility_aabb = AABB(Vector3.ZERO, Vector3.ZERO).grow(7.0)
+	particles.position = middle + Vector3.UP * (1.7 if swells else 0.5)
+	if Vector2(along.x, along.z).length() > 0.01:
+		particles.rotation.y = -atan2(along.z, along.x)
+	return particles
+
+
+static func _smoke() -> StandardMaterial3D:
+	var material := StandardMaterial3D.new()
+	material.albedo_color = Color(0.40, 0.36, 0.32, 0.5)
+	material.albedo_texture = _soft_spot(Color.WHITE)
+	material.vertex_color_use_as_albedo = true
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	material.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	material.billboard_keep_scale = true
+	material.render_priority = 1
+	return material
+
+
+## Burnt ground along a line, which stays after the fire is out.
+func char_line(points: PackedVector3Array) -> void:
+	for i in range(0, points.size(), 4):
+		_scorch(points[i], 0.85)
+
+
+## Soft puffs filling a low dome. The caller removes it.
+func fog(at: Vector3, radius: float) -> Node3D:
+	var many := _sprites(preload("res://shaders/fog_bank.gdshader"), 44, Vector2.ONE, Vector3.ZERO)
+	for i in many.multimesh.instance_count:
+		# Evenly spread over the circle, lower towards the edge.
+		var out := sqrt((i + 0.5) / many.multimesh.instance_count) * 0.85
+		var place := Vector3(out * radius, 0, 0).rotated(Vector3.UP, i * 2.39996)
+		place.y = Rules.FOG_HEIGHT * randf_range(0.15, 0.75) * sqrt(1.0 - out * out)
+		many.multimesh.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ONE * radius * randf_range(0.55, 0.8)), at + place))
+		many.multimesh.set_instance_custom_data(i, Color(randf(), 0, 0))
+	many.custom_aabb = AABB(at, Vector3.ZERO).grow(radius * 1.5)
+	return many
+
+
+## Opens lanes through a bank of fog, given as pairs of ends.
+func part_fog(view: Node3D, gaps: PackedVector3Array, width: float) -> void:
+	var lanes := PackedVector4Array()
+	# The shader has room for the latest eight.
+	for i in range(maxi(0, gaps.size() - 16), gaps.size(), 2):
+		lanes.append(Vector4(gaps[i].x, gaps[i].z, gaps[i + 1].x, gaps[i + 1].z))
+	var material: ShaderMaterial = view.material_override
+	material.set_shader_parameter("lane_count", lanes.size())
+	lanes.resize(8)
+	material.set_shader_parameter("lanes", lanes)
+	material.set_shader_parameter("lane_width", width)
+
+
+## Crows circling over a place, and a ring on the ground around what they see.
+func birds(at: Vector3, radius: float) -> Node3D:
+	var root := Node3D.new()
+	root.position = at
+	var ring := MeshInstance3D.new()
+	var torus := TorusMesh.new()
+	torus.inner_radius = radius - 0.08
+	torus.outer_radius = radius
+	ring.mesh = torus
+	ring.scale.y = 0.2
+	ring.position.y = 0.1
+	ring.material_override = _plain(Color(0.7, 0.85, 1.0, 0.7))
+	ring.material_override.no_depth_test = true
+	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(ring)
+	for i in 6:
+		var pivot := Node3D.new()
+		pivot.position.y = 7.5 + i * 0.6
+		pivot.rotation.y = i * 1.9
+		root.add_child(pivot)
+		var crow := Crow.create()
+		crow.position.x = radius * (0.3 + 0.1 * i)
+		# Leaning into the turn.
+		crow.rotation.z = 0.32
+		crow.scale = Vector3.ONE * randf_range(1.25, 1.5)
+		pivot.add_child(crow)
+		pivot.ready.connect(func() -> void:
+			var turning := pivot.create_tween().set_loops()
+			turning.tween_property(pivot, "rotation:y", TAU, 7.0 + i * 1.6).as_relative()
+			var drifting := crow.create_tween().set_loops().set_trans(Tween.TRANS_SINE)
+			drifting.tween_property(crow, "position:y", 0.6, 2.1 + i * 0.3)
+			drifting.tween_property(crow, "position:y", -0.6, 2.4 + i * 0.2))
+	return root
+
+
+static func _plain(colour: Color) -> StandardMaterial3D:
+	var material := StandardMaterial3D.new()
+	material.albedo_color = colour
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	if colour.a < 1.0:
+		material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	return material
+
+
+func _sprites(shader: Shader, count: int, size: Vector2, middle: Vector3) -> MultiMeshInstance3D:
+	var quad := QuadMesh.new()
+	quad.size = size
+	quad.center_offset = middle
+	var many := MultiMesh.new()
+	many.transform_format = MultiMesh.TRANSFORM_3D
+	many.use_custom_data = true
+	many.mesh = quad
+	many.instance_count = count
+	var node := MultiMeshInstance3D.new()
+	node.multimesh = many
+	var material := ShaderMaterial.new()
+	material.shader = shader
+	node.material_override = material
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return node
+
+
+static func _around(points: PackedVector3Array) -> AABB:
+	var box := AABB(points[0], Vector3.ZERO)
+	for point in points:
+		box = box.expand(point)
+	return box.grow(2.0)
+
+
 ## Shows one of everything, and returns the materials to keep.
 func rehearse(at: Vector3) -> Array[Material]:
 	projectile(at, at + Vector3.UP, Color.WHITE, 0.3, 10.0)
 	explosion(at, 3.0)
 	floating_text(at, "-0123456789", Color.WHITE)
+	add_child(flames(PackedVector3Array([at, at + Vector3.RIGHT])))
+	add_child(fog(at, 2.0))
+	add_child(birds(at, 2.0))
 	var materials: Array[Material] = []
-	for child in get_children():
-		if child is GeometryInstance3D and child.material_override:
+	for child in find_children("*", "GeometryInstance3D", true, false):
+		if child.material_override:
 			materials.append(child.material_override)
 		if child is GPUParticles3D:
 			materials.append(child.process_material)

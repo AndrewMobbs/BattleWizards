@@ -4,11 +4,11 @@ extends Node3D
 ## player commits to anything.
 
 const BLAST_COLOUR := Color(1.0, 0.45, 0.15, 0.35)
+const CALM_COLOUR := Color(0.7, 0.85, 1.0, 0.3)
 const REFUSED_COLOUR := Color(0.9, 0.12, 0.1, 0.4)
 const RANGE_COLOUR := Color(1.0, 0.72, 0.25)
 const REACH_COLOUR := Color(0.35, 0.65, 1.0, 0.28)
-## Microseconds a frame may spend drawing the walkable area.
-const DRAWING_TIME := 2000
+const REACH_EDGE_COLOUR := Color(0.65, 0.85, 1.0, 0.75)
 ## Metres walked between looks around.
 const STRIDE := 0.6
 
@@ -22,6 +22,7 @@ var map: BattleMap = TownMap.new() if in_town else BattleMap.new()
 var nav: NavField
 var watch := Watch.new(self)
 var morale := Morale.new(self)
+var lingering := Lingering.new(self)
 var fx := Effects.new()
 var rig := CameraRig.new()
 var hud := Hud.new()
@@ -45,9 +46,18 @@ var _blocking: Array[Building] = []
 var _next_look := 0.0
 
 var _reach: NavField.Reach
+## The same without walking through fire, or null if nothing burns.
+var _safe_reach: NavField.Reach
+## Where a wall of flame starts, once the player has chosen, or INF.
+var _line_from := Vector3.INF
+var _line_view := MeshInstance3D.new()
 var _reach_view := MeshInstance3D.new()
 ## Goes up when a drawing of the walkable area is out of date.
 var _reach_drawing := 0
+var _drawings_at_work := 0
+var _reach_shape: ReachView
+## Drawings under way on other threads, which read the map.
+var _reach_tasks: Array[int] = []
 var _path_view := MeshInstance3D.new()
 var _area_view := MeshInstance3D.new()
 var _ring := MeshInstance3D.new()
@@ -64,6 +74,7 @@ func _ready() -> void:
 	rng.seed = 20261223
 	add_child(map)
 	add_child(fx)
+	add_child(lingering)
 	add_child(rig)
 	add_child(hud)
 	_light()
@@ -83,6 +94,15 @@ func _ready() -> void:
 	busy = false
 	select(units[0])
 	hud.say("Drive the bandits off")
+
+
+## The map goes too, so nothing may still be reading it.
+func _exit_tree() -> void:
+	if _reach_shape:
+		_reach_shape.cancelled = true
+	for task in _reach_tasks:
+		WorkerThreadPool.wait_for_task_completion(task)
+	_reach_tasks.clear()
 
 
 func _light() -> void:
@@ -198,13 +218,17 @@ func positions_except(unit: Unit) -> Array[Vector3]:
 # --- Sight ---
 
 ## Share of a unit's body visible from a point, 0 to 1, from nine traced lines.
-func exposure(from: Vector3, feet: Vector3) -> float:
+## Fog stops sight but not an explosion.
+func exposure(from: Vector3, feet: Vector3, through_fog := false) -> float:
 	var space := get_world_3d().direct_space_state
 	var side := (feet - from).cross(Vector3.UP).normalized() * Unit.RADIUS * 0.75
 	var seen := 0
 	for height: float in [0.3, 0.9, 1.5]:
 		for offset: float in [-1.0, 0.0, 1.0]:
-			var ray := PhysicsRayQueryParameters3D.create(from, feet + Vector3.UP * height + side * offset, 1)
+			var to := feet + Vector3.UP * height + side * offset
+			if not through_fog and not lingering.fogs.is_empty() and lingering.hides(from, to):
+				continue
+			var ray := PhysicsRayQueryParameters3D.create(from, to, 1)
 			if space.intersect_ray(ray).is_empty():
 				seen += 1
 	return seen / 9.0
@@ -212,7 +236,19 @@ func exposure(from: Vector3, feet: Vector3) -> float:
 
 func chance_to_hit(attacker: Unit, id: String, target: Unit) -> float:
 	var distance := attacker.global_position.distance_to(target.global_position)
-	return Rules.hit_chance(Rules.ABILITIES[id], distance, exposure(attacker.eye(), target.global_position)) * _steadiness(attacker)
+	return Rules.hit_chance(Rules.ABILITIES[id], distance, _clear_shot(attacker, Rules.ABILITIES[id], target)) * _steadiness(attacker)
+
+
+## Share of the target an attack can reach. Spirit magic needs no line of sight
+## when an Augur guides it.
+func _clear_shot(attacker: Unit, data: Dictionary, target: Unit) -> float:
+	if _is_guided(attacker, data, target):
+		return 1.0
+	return exposure(attacker.eye(), target.global_position)
+
+
+func _is_guided(attacker: Unit, data: Dictionary, target: Unit) -> bool:
+	return data.get("spirit", false) and lingering.guided(attacker, target)
 
 
 func _steadiness(attacker: Unit) -> float:
@@ -264,10 +300,15 @@ func refresh() -> void:
 	_hover_path = PackedVector3Array()
 	_path_view.mesh = null
 	_area_view.visible = false
+	_line_view.mesh = null
+	_line_from = Vector3.INF
 	_reach_view.mesh = null
 	_clear_range()
 	_reach_drawing += 1
+	if _reach_shape:
+		_reach_shape.cancelled = true
 	_reach = null
+	_safe_reach = null
 	var names := "Turn %d: %s" % [turn, "your wizards" if player_turn else "the bandits"]
 	if not scripted and player_turn:
 		names += "    Bandits in sight: %d" % watch.spotted.size()
@@ -282,15 +323,32 @@ func refresh() -> void:
 	if not busy and ability == "":
 		var distance := Rules.max_distance(active.mp, active.energy, sprint)
 		_reach = nav.flood(active.global_position, distance, positions_except(active))
-		_draw_reach()
+		if not lingering.hot.is_empty():
+			_safe_reach = nav.flood(active.global_position, distance, positions_except(active), lingering.hot)
+		_draw_reach(active, distance)
 	elif not busy:
 		_draw_range(active)
+
+
+## A path for the selected wizard, which avoids fire if it can.
+func _route(destination: Vector3) -> PackedVector3Array:
+	if _safe_reach:
+		var path := nav.path_to(_safe_reach, destination)
+		if not path.is_empty():
+			return path
+	return nav.path_to(_reach, destination) if _reach else PackedVector3Array()
+
+
+## Everywhere someone not under orders might walk. They keep out of fire unless
+## it would take them too far round.
+func routes(unit: Unit, distance: float) -> NavField.Reach:
+	return await nav.flood_in_background(get_tree(), unit.global_position, distance, positions_except(unit), lingering.hot, lingering.dread(unit))
 
 
 func order_move(destination: Vector3) -> bool:
 	if busy or selected == null or _reach == null:
 		return false
-	var path := nav.path_to(_reach, destination)
+	var path := _route(destination)
 	if path.is_empty():
 		return false
 	busy = true
@@ -312,6 +370,7 @@ func order_move(destination: Vector3) -> bool:
 ## stops when a new enemy comes into view.
 func _walk(unit: Unit, path: PackedVector3Array, sprinting := false) -> void:
 	var reacted := {}
+	var burned := lingering.flames_at(unit.global_position)
 	unit.set_moving(true)
 	for point in _strides(path):
 		for enemy in _enemies_of(unit):
@@ -329,6 +388,9 @@ func _walk(unit: Unit, path: PackedVector3Array, sprinting := false) -> void:
 			unit.face(point)
 			unit.global_position = point
 			await get_tree().process_frame
+		lingering.burn(unit, burned)
+		if not unit.alive:
+			return
 		if scripted:
 			continue
 		var fresh := watch.notice(unit)
@@ -409,36 +471,48 @@ func _attack_shown() -> void:
 	_update_view_level()
 
 
-## Casts or attacks. Returns false if it isn't allowed.
-func use_ability(unit: Unit, id: String, point: Vector3, target: Unit) -> bool:
+## Casts or attacks. Returns false if it isn't allowed. A wall of flame runs
+## from `point` to `line_end`.
+func use_ability(unit: Unit, id: String, point: Vector3, target: Unit, line_end := Vector3.INF) -> bool:
 	if busy and player_turn:
 		return false
 	var data: Dictionary = Rules.ABILITIES[id]
-	var problem := _target_problem(unit, id, point, target)
+	var problem := _target_problem(unit, id, point, target, line_end)
 	if problem:
 		hud.say(problem)
 		return false
-	data = Rules.faded(data, unit.global_position.distance_to(target.global_position if target and data["kind"] not in ["blast", "raise"] else point))
+	data = Rules.faded(data, _gap(unit, data, point, target, line_end))
 	busy = true
 	unit.pay(id)
-	unit.face(target.global_position if target else point)
+	unit.face(target.global_position if target and data["kind"] not in Rules.AT_GROUND else point)
 	refresh()
 	if unit.team == Unit.Team.FOE:
 		unit.spotted = true
-	var aimed: bool = data["kind"] in ["attack", "drain", "push", "fright"]
+	var aimed: bool = target != null and data["kind"] in ["attack", "drain", "push", "fright"]
 	if aimed:
 		await _show_attack(unit, target)
 	await unit.perform(id)
-	if unit.team == Unit.Team.WIZARDS and not scripted and data["kind"] not in ["heal", "hearten", "fright"]:
+	if unit.team == Unit.Team.WIZARDS and not scripted and data["kind"] not in ["heal", "hearten", "fright", "fog", "scry"]:
 		watch.noise(unit.global_position, Rules.FIGHT_NOISE, unit.global_position)
 	match data["kind"]:
 		"attack", "drain", "push", "fright":
-			await _attack(unit, data, target)
-			await _attack_shown()
+			if target:
+				await _attack(unit, data, target)
+				await _attack_shown()
+			else:
+				await _blow_through_fog(unit, point)
 		"blast":
 			await _blast(unit, data, point)
 		"raise":
 			await _raise(data, point)
+		"flame":
+			await _light_flames(data, lingering.flame_line(point, line_end))
+		"fog":
+			lingering.spread_fog(point, data)
+			hud.say("Fog rolls in")
+			await get_tree().create_timer(0.6).timeout
+		"scry":
+			await _scry(unit, point, data)
 		"heal":
 			fx.burst(target.global_position + Vector3.UP, Color(0.4, 0.8, 0.9), 25, 2.5, 0.2, 0.8)
 			fx.floating_text(target.eye(), "+%d" % mini(data["damage"], target.max_hp - target.hp), Color("9ff0c0"))
@@ -457,17 +531,24 @@ func use_ability(unit: Unit, id: String, point: Vector3, target: Unit) -> bool:
 
 
 ## Why this can't be targeted, or empty if it can.
-func _target_problem(unit: Unit, id: String, point: Vector3, target: Unit) -> String:
+func _target_problem(unit: Unit, id: String, point: Vector3, target: Unit, line_end := Vector3.INF) -> String:
 	var data: Dictionary = Rules.ABILITIES[id]
 	var reason := unit.why_not(id)
 	if reason:
 		return reason.capitalize()
 	var kind: String = data["kind"]
-	if kind in ["blast", "raise"]:
-		if Rules.strength(data, unit.global_position.distance_to(point)) <= 0.0:
+	if kind in Rules.AT_GROUND:
+		if Rules.strength(data, _gap(unit, data, point, target, line_end)) <= 0.0:
 			return "Out of range"
 		if kind == "raise" and not map.can_raise(point, data["radius"]):
 			return "The ground can't be raised here"
+		if kind == "flame":
+			if nav.node_at(point) < 0:
+				return "Nothing to burn on here"
+			if line_end != Vector3.INF and lingering.flame_line(point, line_end).size() < 3:
+				return "No room for a fire here"
+		return ""
+	if target == null and kind == "push" and not lingering.fogs_across(lingering.gust_path(unit.global_position, point)).is_empty():
 		return ""
 	if target == null or not target.alive:
 		return "Choose a target"
@@ -480,17 +561,62 @@ func _target_problem(unit: Unit, id: String, point: Vector3, target: Unit) -> St
 		return "Already steady" if target.nerve >= target.max_nerve else ""
 	if kind == "heal":
 		return "Already at full health" if target.hp == target.max_hp else ""
+	if data.get("spirit", false) and target.scried and _clear_shot(unit, data, target) <= 0.0:
+		return "No line of sight. An Augur within %d m could guide it" % Rules.GUIDE_REACH
 	if chance_to_hit(unit, id, target) <= 0.0 or not target.spotted:
 		return "No line of sight"
 	return ""
 
 
+## How far an ability has to reach. For a wall of flame, to its far end.
+func _gap(unit: Unit, data: Dictionary, point: Vector3, target: Unit, line_end := Vector3.INF) -> float:
+	if target and data["kind"] not in Rules.AT_GROUND:
+		point = target.global_position
+	var gap := unit.global_position.distance_to(point)
+	if data["kind"] == "flame" and line_end != Vector3.INF:
+		var points := lingering.flame_line(point, line_end)
+		if not points.is_empty():
+			gap = maxf(gap, unit.global_position.distance_to(points[points.size() - 1]))
+	return gap
+
+
+func _light_flames(data: Dictionary, points: PackedVector3Array) -> void:
+	var flame := lingering.light_flames(points, data)
+	watch.noise(flame.middle(), Rules.FIGHT_NOISE, flame.middle())
+	map.startle(flame.middle(), Rules.FLAME_LENGTH)
+	hud.say("A wall of flame springs up")
+	for unit in units:
+		if unit.alive:
+			lingering.burn(unit)
+	await get_tree().create_timer(0.6).timeout
+
+
+func _blow_through_fog(unit: Unit, point: Vector3) -> void:
+	var path := lingering.gust_path(unit.global_position, point)
+	lingering.clear_fog(path)
+	hud.say("The wind tears a gap in the fog")
+	await fx.projectile(unit.eye(), path[1] + Vector3.UP * Unit.EYE, Color(0.8, 0.9, 1.0), 0.16, 26.0, 2.5)
+
+
+func _scry(unit: Unit, point: Vector3, data: Dictionary) -> void:
+	var before := watch.spotted.size()
+	lingering.scry(unit, point, data)
+	watch.look()
+	var found := watch.spotted.size() - before
+	hud.say("The birds see nobody new" if found == 0 else "The birds find %d %s" % [found, "bandit" if found == 1 else "bandits"])
+	await get_tree().create_timer(0.6).timeout
+
+
 func _attack(unit: Unit, data: Dictionary, target: Unit, aim_factor := 1.0) -> void:
 	var melee: bool = data.get("melee", false)
+	if data["kind"] == "push":
+		lingering.clear_fog(lingering.gust_path(unit.global_position, target.global_position))
 	var distance := unit.global_position.distance_to(target.global_position)
-	var chance := Rules.hit_chance(data, distance, exposure(unit.eye(), target.global_position)) * aim_factor * _steadiness(unit)
+	var chance := Rules.hit_chance(data, distance, _clear_shot(unit, data, target)) * aim_factor * _steadiness(unit)
+	# Struck through a wall, nobody can tell where it came from.
+	var unseen := _is_guided(unit, data, target) and exposure(unit.eye(), target.global_position) <= 0.0
 	if target.team == Unit.Team.FOE:
-		watch.alarm(target, unit.global_position)
+		watch.alarm(target, target.global_position if unseen else unit.global_position)
 	var hit := rng.randf() < chance
 	var chest := target.global_position + Vector3.UP * 1.1
 	if not melee:
@@ -502,7 +628,12 @@ func _attack(unit: Unit, data: Dictionary, target: Unit, aim_factor := 1.0) -> v
 			colour = Color(0.65, 0.3, 0.9)
 		elif data["kind"] == "push":
 			colour = Color(0.8, 0.9, 1.0)
-		await fx.projectile(unit.eye(), aim, colour, 0.16, 26.0, 1.5)
+		if unseen:
+			fx.burst(unit.eye(), colour, 16, 2.0, 0.15, 0.6)
+			await get_tree().create_timer(0.4).timeout
+			fx.burst(aim, colour, 16, 2.0, 0.15, 0.6)
+		else:
+			await fx.projectile(unit.eye(), aim, colour, 0.16, 26.0, 1.5)
 	var shot := "%s attacks %s: " % [unit.title, target.title]
 	if not hit:
 		hud.say(shot + "missed")
@@ -553,6 +684,7 @@ func _push(target: Unit, from: Vector3, distance: float) -> void:
 	tween.tween_property(target, "global_position", end, 0.25).set_ease(Tween.EASE_OUT)
 	await tween.finished
 	await _settle_units()
+	lingering.burn(target)
 
 
 func _blast(unit: Unit, data: Dictionary, point: Vector3) -> void:
@@ -584,13 +716,14 @@ func blast_victims(at: Vector3, data: Dictionary) -> Array[Dictionary]:
 		if unit.alive:
 			var distance := at.distance_to(unit.global_position + Vector3.UP * 0.9)
 			if distance < data["radius"] + 0.5:
-				var damage := Rules.blast_damage(data["damage"], maxf(0.0, distance - 0.5), data["radius"], exposure(at, unit.global_position))
+				var damage := Rules.blast_damage(data["damage"], maxf(0.0, distance - 0.5), data["radius"], exposure(at, unit.global_position, true))
 				if damage > 0:
 					victims.append({"unit": unit, "damage": damage})
 	return victims
 
 
 func _raise(data: Dictionary, point: Vector3) -> void:
+	await _drawings_finished()
 	var extent := map.raise_ground(point, data["radius"], data["height"])
 	fx.burst(point + Vector3.UP, Color("7a6449"), 40, 4.0, 0.3, 0.9)
 	await _world_changed(point, extent + 1.0)
@@ -599,7 +732,9 @@ func _raise(data: Dictionary, point: Vector3) -> void:
 ## Rebuilds walkable ground near a change and lets units find their footing.
 func _world_changed(at: Vector3, extent: float) -> void:
 	await _physics_settled()
+	await _drawings_finished()
 	nav.rebuild(at, extent)
+	lingering.find_hot_ground()
 	await _settle_units()
 
 
@@ -647,6 +782,10 @@ func end_turn() -> void:
 	for foe in order:
 		if over or not foe.alive:
 			continue
+		lingering.burn(foe)
+		_check_over()
+		if over or not foe.alive:
+			continue
 		if not foe.alert:
 			await _stand_guard(foe)
 			continue
@@ -675,7 +814,9 @@ func end_turn() -> void:
 		if over:
 			break
 		wizard.start_turn()
-		if wizard.broken:
+		lingering.burn(wizard)
+		_check_over()
+		if wizard.broken and wizard.alive:
 			await morale.panic(wizard)
 			_check_over()
 		elif wizard.alive:
@@ -683,6 +824,7 @@ func end_turn() -> void:
 	busy = false
 	player_turn = true
 	turn += 1
+	lingering.pass_turn()
 	watch.look()
 	_check_over()
 	if not over:
@@ -696,7 +838,7 @@ func _stand_guard(foe: Unit) -> void:
 	var ahead := foe.facing().rotated(Vector3.UP, rng.randf_range(-1.6, 1.6))
 	var path := PackedVector3Array()
 	if units.find(foe) % 2 == 0 and map.level_at(foe.global_position) <= 0:
-		var reach := nav.flood(foe.global_position, 5.0, positions_except(foe))
+		var reach: NavField.Reach = await routes(foe, 5.0)
 		path = nav.path_to(reach, nav.position_of(reach.cost.keys()[rng.randi() % reach.cost.size()]))
 	if path.size() > 1:
 		await _walk(foe, path)
@@ -762,7 +904,18 @@ func _click(found: Dictionary) -> void:
 	if busy or over or not player_turn or found.is_empty():
 		return
 	var unit: Unit = found.get("unit")
-	if ability:
+	if ability and Rules.ABILITIES[ability]["kind"] == "flame" and _line_from == Vector3.INF:
+		# The first click sets one end, and the second the other.
+		var problem := _target_problem(selected, ability, found["point"], null)
+		if problem:
+			hud.say(problem)
+		else:
+			_line_from = found["point"]
+			_hover_key = ""
+			hud.say("Now choose the other end")
+	elif ability and _line_from != Vector3.INF:
+		use_ability(selected, ability, _line_from, null, found["point"])
+	elif ability:
 		use_ability(selected, ability, found["point"], unit)
 	elif unit and unit.team == Unit.Team.WIZARDS:
 		select(unit)
@@ -776,6 +929,12 @@ func _click(found: Dictionary) -> void:
 func pick(screen: Vector2) -> Dictionary:
 	var from := rig.camera.project_ray_origin(screen)
 	var ray := PhysicsRayQueryParameters3D.create(from, from + rig.camera.project_ray_normal(screen) * 150.0, 3)
+	# Someone the birds are watching can be pointed at through a roof or wall.
+	if ability == "" or Rules.ABILITIES[ability]["kind"] not in Rules.AT_GROUND:
+		var people := PhysicsRayQueryParameters3D.create(from, ray.to, 2)
+		var found := get_world_3d().direct_space_state.intersect_ray(people)
+		if not found.is_empty() and found.collider is Unit and found.collider.scried:
+			return {"unit": found.collider, "point": found.collider.global_position}
 	var skip: Array[RID] = []
 	for i in 40:
 		var hit := get_world_3d().direct_space_state.intersect_ray(ray)
@@ -820,7 +979,13 @@ func _update_view_level() -> void:
 
 func _show_units_by_level() -> void:
 	for unit in units + crowd:
-		unit.visible = unit.spotted and map.in_view(unit.global_position, view_level, _viewed, _blocking)
+		unit.visible = unit.spotted and (unit.scried or in_view(unit.global_position))
+	lingering.show_by_level()
+
+
+## Whether the floor someone or something is on is being shown.
+func in_view(p: Vector3) -> bool:
+	return map.in_view(p, view_level, _viewed, _blocking)
 
 
 # --- Previews ---
@@ -838,9 +1003,12 @@ func _overlay(node: MeshInstance3D, colour: Color, on_top := false) -> void:
 
 
 func _make_overlays() -> void:
-	_overlay(_reach_view, REACH_COLOUR)
+	_overlay(_reach_view, Color.WHITE)
+	_reach_view.material_override.vertex_color_use_as_albedo = true
+	_reach_view.material_override.vertex_color_is_srgb = true
 	_overlay(_path_view, Color(1.0, 0.95, 0.7, 0.9), true)
 	_overlay(_area_view, BLAST_COLOUR)
+	_overlay(_line_view, BLAST_COLOUR, true)
 	_overlay(_ring, Color(1.0, 0.9, 0.4, 0.9))
 	_overlay(_range_view, Color.WHITE, true)
 	_range_view.material_override.vertex_color_use_as_albedo = true
@@ -855,30 +1023,44 @@ func _make_overlays() -> void:
 	_ring.mesh = torus
 
 
-## Shows where the selected wizard can walk. It takes a few frames, so that a
-## large area doesn't hold up the picture.
-func _draw_reach() -> void:
+## Shows where the selected wizard can walk. The work is done on another thread,
+## so that it doesn't hold up the picture.
+func _draw_reach(unit: Unit, distance: float) -> void:
 	var drawing := _reach_drawing
-	var began := Time.get_ticks_usec()
-	var vertices := PackedVector3Array()
-	var half := NavField.CELL / 2.0
-	for id: int in _reach.cost.keys():
-		if Time.get_ticks_usec() - began > DRAWING_TIME:
+	_drawings_at_work += 1
+	# A truer measure than the quick one that orders use until this is ready. It
+	# goes a little further than they can walk, to know how the edge runs.
+	var others := positions_except(unit)
+	var exact := await nav.flood_in_background(get_tree(), unit.global_position, distance + 1.0, others, {}, INF, true)
+	exact.limit = distance
+	var safe: NavField.Reach = null
+	if drawing == _reach_drawing and _safe_reach:
+		safe = await nav.flood_in_background(get_tree(), unit.global_position, distance, others, lingering.hot.duplicate(), INF, true)
+	if drawing == _reach_drawing:
+		_reach = exact
+		_safe_reach = safe
+		_reach_shape = ReachView.new(map, nav, exact, view_level, _viewed, _blocking.duplicate())
+		var shape := _reach_shape
+		var task := WorkerThreadPool.add_task(shape.build)
+		_reach_tasks.append(task)
+		while not WorkerThreadPool.is_task_completed(task):
 			await get_tree().process_frame
-			if drawing != _reach_drawing:
-				return
-			began = Time.get_ticks_usec()
-		var p := nav.position_of(id) + Vector3.UP * 0.07
-		if not map.in_view(p, view_level, _viewed, _blocking):
-			continue
-		var quad: Array[Vector3] = []
-		for corner: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
-			var q := p + Vector3(corner.x, 0, corner.y) * half
-			if map.level_at(p) == Piece.OUTSIDE:
-				q.y = map.surface_height(q) + 0.07
-			quad.append(q)
-		vertices.append_array([quad[0], quad[1], quad[2], quad[0], quad[2], quad[3]])
-	_reach_view.mesh = _triangles(vertices)
+		WorkerThreadPool.wait_for_task_completion(task)
+		_reach_tasks.erase(task)
+		if drawing == _reach_drawing:
+			var colours := PackedColorArray()
+			colours.resize(shape.inside.size() + shape.edge.size())
+			colours.fill(REACH_COLOUR)
+			for i in range(shape.inside.size(), colours.size()):
+				colours[i] = REACH_EDGE_COLOUR
+			_reach_view.mesh = _triangles(shape.inside + shape.edge, colours)
+	_drawings_at_work -= 1
+
+
+## The ground must not change while another thread is reading it.
+func _drawings_finished() -> void:
+	while _drawings_at_work > 0:
+		await get_tree().process_frame
 
 
 func _clear_range() -> void:
@@ -919,7 +1101,7 @@ func _draw_range(unit: Unit) -> void:
 			colours.append_array([strong, strong, weak, strong, weak, weak])
 	_range_view.mesh = _triangles(vertices, colours)
 	for other in units:
-		if other.alive and other.spotted and data["kind"] not in ["blast", "raise"] and _target_problem(unit, ability, other.global_position, other) == "":
+		if other.alive and other.spotted and data["kind"] not in Rules.AT_GROUND and _target_problem(unit, ability, other.global_position, other) == "":
 			_mark_target(unit, other, data["kind"] in ["heal", "hearten"])
 
 
@@ -1027,6 +1209,7 @@ func hover(screen: Vector2) -> void:
 	if found.is_empty():
 		hud.set_tooltip("")
 		_path_view.mesh = null
+		_line_view.mesh = null
 		_area_view.visible = false
 		return
 	var point: Vector3 = found["point"]
@@ -1042,20 +1225,28 @@ func hover(screen: Vector2) -> void:
 ## Draws the preview for the hovered spot and returns its description.
 func _preview(point: Vector3, target: Unit) -> String:
 	_path_view.mesh = null
+	_line_view.mesh = null
 	_area_view.visible = false
 	if ability:
 		return _preview_ability(point, target)
 	if target:
 		return "%s  %d/%d%s" % [target.title, target.hp, target.max_hp, "" if target.alert else "\nUnaware of you"]
-	_hover_path = nav.path_to(_reach, point) if _reach else PackedVector3Array()
+	_hover_path = _route(point)
+	var lasting := lingering.describe(point)
+	if lasting:
+		lasting = "\n" + lasting
 	if _hover_path.is_empty():
-		return "Out of reach"
+		return "Out of reach" + lasting
 	_draw_path(_hover_path)
 	var cost := Rules.move_cost(NavField.length_of(_hover_path), sprint)
 	var text := "%.1f movement" % cost.x
 	if cost.y > 0:
 		text += ", %.1f energy" % cost.y
-	return text + "\n" + _cover_text(_hover_path[_hover_path.size() - 1])
+	for spot in _hover_path:
+		if not lingering.flames_at(spot).is_empty():
+			text += "\nTHROUGH THE FIRE"
+			break
+	return text + lasting + "\n" + _cover_text(_hover_path[_hover_path.size() - 1])
 
 
 func _cover_text(at: Vector3) -> String:
@@ -1080,19 +1271,29 @@ func _cover_text(at: Vector3) -> String:
 func _preview_ability(point: Vector3, target: Unit) -> String:
 	var data: Dictionary = Rules.ABILITIES[ability]
 	var kind: String = data["kind"]
-	if kind in ["blast", "raise"]:
+	if kind == "flame":
+		return _preview_flame(point)
+	if kind == "push" and target == null:
+		var path := lingering.gust_path(selected.global_position, point)
+		if not lingering.fogs_across(path).is_empty():
+			_line_view.mesh = _band(_along_ground(path), Rules.GUST_WIDTH)
+			_line_view.material_override.albedo_color = CALM_COLOUR
+			return "Blow a gap through the fog"
+	if kind in Rules.AT_GROUND:
 		var at := impact_point(selected.eye(), point) if kind == "blast" else point
 		_area_view.global_position = at
-		_area_view.scale = Vector3.ONE * data["radius"]
+		_area_view.scale = Vector3.ONE * Rules.faded(data, selected.global_position.distance_to(point))["radius"]
+		if kind in ["fog", "scry"]:
+			_area_view.scale.y = Rules.FOG_HEIGHT
 		_area_view.visible = true
 	var problem := _target_problem(selected, ability, point, target)
-	_area_view.material_override.albedo_color = REFUSED_COLOUR if problem else BLAST_COLOUR
+	_area_view.material_override.albedo_color = REFUSED_COLOUR if problem else CALM_COLOUR if kind in ["fog", "scry"] else BLAST_COLOUR
 	if problem == "Out of range":
 		var away := selected.global_position.distance_to(target.global_position if target else point)
 		return "Out of range: %.0f m away, dies out at %.0f m" % [away, Rules.furthest(data)]
 	if problem:
 		return problem
-	var gap := selected.global_position.distance_to(target.global_position if target and kind not in ["blast", "raise"] else point)
+	var gap := selected.global_position.distance_to(target.global_position if target and kind not in Rules.AT_GROUND else point)
 	var left := Rules.strength(data, gap)
 	data = Rules.faded(data, gap)
 	var text := _describe_ability(data, target)
@@ -1112,15 +1313,72 @@ func _describe_ability(data: Dictionary, target: Unit) -> String:
 		if data.get("scatter", 0.0) > 0.3:
 			lines.append("May land up to %.1f m away" % data["scatter"])
 		return "\n".join(lines) if lines.size() else "Hits nobody"
+	if kind == "fog":
+		return "Fog that nobody can see through, for %d turns" % data["turns"]
+	if kind == "scry":
+		return "See everyone in this area, even indoors, until the end of your next turn"
 	if kind == "raise":
 		return "Raise the ground %.1f m" % data["height"]
 	if kind == "heal":
 		return "Heal %s for %d" % [target.title, mini(data["damage"], target.max_hp - target.hp)]
 	if kind == "hearten":
 		return "Steady %s" % target.title
+	var guide := "\nGuided by the Augur" if _is_guided(selected, data, target) else ""
 	if kind == "fright":
-		return "%s: %d%% to frighten%s" % [target.title, roundi(chance_to_hit(selected, ability, target) * 100), ", enough to break them" if target.nerve - morale.felt(target, data["fright"]) <= Rules.BREAKING_POINT else ""]
-	return "%s: %d%% to hit, %d damage" % [target.title, roundi(chance_to_hit(selected, ability, target) * 100), data["damage"]]
+		return "%s: %d%% to frighten%s" % [target.title, roundi(chance_to_hit(selected, ability, target) * 100), ", enough to break them" if target.nerve - morale.felt(target, data["fright"]) <= Rules.BREAKING_POINT else ""] + guide
+	return "%s: %d%% to hit, %d damage" % [target.title, roundi(chance_to_hit(selected, ability, target) * 100), data["damage"]] + guide
+
+
+## Before the first click this shows where the fire would start, and after it,
+## the whole wall and whom it would burn at once.
+func _preview_flame(point: Vector3) -> String:
+	var data: Dictionary = Rules.ABILITIES[ability]
+	var started := _line_from != Vector3.INF
+	var from := _line_from if started else point
+	var to := point if started else Vector3.INF
+	var points := lingering.flame_line(from, to) if started else PackedVector3Array([point])
+	var problem := _target_problem(selected, ability, from, null, to)
+	_line_view.mesh = _band(points, Rules.FLAME_WIDTH)
+	_line_view.material_override.albedo_color = REFUSED_COLOUR if problem else Color(BLAST_COLOUR, 0.6)
+	if problem:
+		return problem
+	if not started:
+		return "Click where the wall of flame starts"
+	var gap := _gap(selected, data, from, null, to)
+	var left := Rules.strength(data, gap)
+	data = Rules.faded(data, gap)
+	var lines := PackedStringArray(["Burns anyone who crosses it for %d, for %d turns" % [data["damage"], data["turns"]]])
+	for unit in units:
+		if unit.alive and unit.spotted and Lingering.near(points, unit.global_position):
+			lines.append("%s%s: %d damage now" % ["ALLY " if unit.team == Unit.Team.WIZARDS else "", unit.title, data["damage"]])
+	if left < 1.0:
+		lines.append("Beyond its range: %d%% strength" % roundi(left * 100))
+	return "\n".join(lines)
+
+
+## A straight line laid over the ground.
+func _along_ground(ends: PackedVector3Array) -> PackedVector3Array:
+	var points := PackedVector3Array()
+	var steps := ceili(ends[0].distance_to(ends[1]))
+	for i in steps + 1:
+		var p := ends[0].lerp(ends[1], float(i) / steps)
+		p.y = map.surface_height(p)
+		points.append(p)
+	return points
+
+
+## A strip along the ground, or a square around a single point.
+func _band(points: PackedVector3Array, half_width: float) -> ArrayMesh:
+	var vertices := PackedVector3Array()
+	var lift := Vector3.UP * 0.1
+	if points.size() == 1:
+		points = PackedVector3Array([points[0] + Vector3.LEFT * half_width, points[0] + Vector3.RIGHT * half_width])
+	for i in range(1, points.size()):
+		var side := (points[i] - points[i - 1]).cross(Vector3.UP).normalized() * half_width
+		var a := points[i - 1] + lift
+		var b := points[i] + lift
+		vertices.append_array([a - side, a + side, b + side, a - side, b + side, b - side])
+	return _triangles(vertices)
 
 
 func _draw_path(path: PackedVector3Array) -> void:

@@ -26,6 +26,11 @@ func sees(watcher: Unit, target: Unit) -> bool:
 	return _sees_point(watcher, target.global_position)
 
 
+## Whether the squad knows where a bandit is, with their own eyes or a bird's.
+func _found(foe: Unit, wizards: Array[Unit]) -> bool:
+	return battle.lingering.scried(foe.global_position) or wizards.any(func(wizard: Unit) -> bool: return sees(wizard, foe))
+
+
 func _sees_point(watcher: Unit, feet: Vector3) -> bool:
 	var gap := feet - watcher.global_position
 	if gap.length() > (Rules.SIGHT if watcher.alert else Rules.UNAWARE_SIGHT):
@@ -42,7 +47,7 @@ func look() -> void:
 	exposed.clear()
 	var wizards := battle.living(Unit.Team.WIZARDS)
 	for foe in battle.living(Unit.Team.FOE):
-		_set_spotted(foe, wizards.any(func(wizard: Unit) -> bool: return sees(wizard, foe)))
+		_set_spotted(foe, _found(foe, wizards))
 		if foe.alert:
 			for wizard in wizards:
 				if wizard not in exposed and sees(foe, wizard):
@@ -50,7 +55,7 @@ func look() -> void:
 	_forget_the_dead()
 	for foe: Unit in last_seen.keys():
 		var place: Vector3 = last_seen[foe]
-		if wizards.any(func(wizard: Unit) -> bool: return _sees_point(wizard, place)):
+		if battle.lingering.scried(place) or wizards.any(func(wizard: Unit) -> bool: return _sees_point(wizard, place)):
 			last_seen.erase(foe)
 	_mark()
 
@@ -69,7 +74,7 @@ func notice(mover: Unit) -> Array[Unit]:
 	else:
 		var wizards := battle.living(Unit.Team.WIZARDS)
 		var was_spotted := mover in spotted
-		_set_spotted(mover, wizards.any(func(wizard: Unit) -> bool: return sees(wizard, mover)))
+		_set_spotted(mover, _found(mover, wizards))
 		if mover in spotted and not was_spotted:
 			fresh.append(mover)
 		for wizard in wizards:
@@ -179,6 +184,9 @@ func _forget_empty_places(foe: Unit) -> void:
 
 ## A question mark stands where each lost bandit was last seen.
 func _mark() -> void:
+	for foe in battle.units:
+		if foe.team == Unit.Team.FOE:
+			foe.scried = foe.alive and battle.lingering.scried(foe.global_position)
 	for foe: Unit in _markers.keys():
 		if foe not in last_seen or not foe.alive:
 			_markers[foe].queue_free()

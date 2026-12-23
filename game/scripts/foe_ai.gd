@@ -3,6 +3,8 @@ extends RefCounted
 ## Chooses a bandit's turn by scoring a limited set of reachable positions.
 
 const SAMPLES := 40
+## How much worse a place is for being on fire.
+const IN_FLAMES := 12.0
 ## Longest time to spend thinking before letting a frame be drawn.
 const SLICE_USEC := 3000
 
@@ -25,7 +27,7 @@ static func plan(battle: Battle, unit: Unit) -> Plan:
 	if wizards.is_empty():
 		best.path = await _search(battle, unit)
 		return best
-	var reach: NavField.Reach = await battle.nav.flood_in_background(battle.get_tree(), unit.global_position, unit.mp, battle.positions_except(unit))
+	var reach: NavField.Reach = await battle.routes(unit, unit.mp)
 
 	var candidates: Array[int] = []
 	var ids := reach.cost.keys()
@@ -63,7 +65,7 @@ static func plan(battle: Battle, unit: Unit) -> Plan:
 ## The chief keeps close to as many of his men as he can, out of the wizards'
 ## sight and well away from them.
 static func _command(battle: Battle, unit: Unit) -> PackedVector3Array:
-	var reach: NavField.Reach = await battle.nav.flood_in_background(battle.get_tree(), unit.global_position, unit.mp, battle.positions_except(unit))
+	var reach: NavField.Reach = await battle.routes(unit, unit.mp)
 	var men := battle.living(Unit.Team.FOE).filter(func(foe: Unit) -> bool: return foe != unit and foe.alert)
 	var wizards := battle.watch.targets()
 	var ids := reach.cost.keys()
@@ -81,6 +83,8 @@ static func _command(battle: Battle, unit: Unit) -> PackedVector3Array:
 		var score: float = 0.0 if here else -0.03 * reach.cost[id]
 		for man: Unit in men:
 			score += clampf(2.0 - p.distance_to(man.global_position) / Rules.CHIEF_REACH, 0.0, 1.0)
+		if not battle.lingering.flames_at(p).is_empty():
+			score -= IN_FLAMES
 		for wizard in wizards:
 			score -= battle.exposure(wizard.eye(), p) * 1.5
 			score -= maxf(0.0, Rules.CHIEF_KEEPS_AWAY - p.distance_to(wizard.global_position)) * 0.5
@@ -104,7 +108,7 @@ static func _search(battle: Battle, unit: Unit) -> PackedVector3Array:
 		budget -= ability["mp"]
 	if not places.is_empty():
 		return await _approach(battle, unit, places, budget)
-	var reach: NavField.Reach = await battle.nav.flood_in_background(battle.get_tree(), unit.global_position, maxf(budget, 1.0), battle.positions_except(unit))
+	var reach: NavField.Reach = await battle.routes(unit, maxf(budget, 1.0))
 	if reach.cost.is_empty():
 		return PackedVector3Array()
 	var ids := reach.cost.keys()
@@ -114,7 +118,7 @@ static func _search(battle: Battle, unit: Unit) -> PackedVector3Array:
 ## Heads for the place with the shortest walking route, so stairs and doors are
 ## used even when they lead away at first.
 static func _approach(battle: Battle, unit: Unit, places: Array[Vector3], budget: float) -> PackedVector3Array:
-	var reach: NavField.Reach = await battle.nav.flood_in_background(battle.get_tree(), unit.global_position, 90.0, battle.positions_except(unit))
+	var reach: NavField.Reach = await battle.routes(unit, 90.0)
 	var goal := -1
 	var slice_began := Time.get_ticks_usec()
 	for node: int in reach.cost:
@@ -131,7 +135,11 @@ static func _approach(battle: Battle, unit: Unit, places: Array[Vector3], budget
 	if goal < 0:
 		return PackedVector3Array()
 	var path := battle.nav.path_to(reach, battle.nav.position_of(goal))
-	return shorten(path, budget)
+	path = shorten(path, budget)
+	# Don't stop in the middle of a fire.
+	while path.size() > 1 and not battle.lingering.flames_at(path[path.size() - 1]).is_empty():
+		path = path.slice(0, path.size() - 1)
+	return path if path.size() > 1 else PackedVector3Array()
 
 
 ## As much of a path as can be walked this turn.
@@ -153,6 +161,7 @@ static func _score(battle: Battle, unit: Unit, id: String, at: Vector3, cost: fl
 	var danger := 0.0
 	var best_attack := 0.0
 	var breaking_away := 0
+	var burning := 0.0 if battle.lingering.flames_at(at).is_empty() else IN_FLAMES
 	for wizard in wizards:
 		var distance := at.distance_to(wizard.global_position)
 		if distance > 1.7 and unit.global_position.distance_to(wizard.global_position) <= 1.7:
@@ -173,4 +182,4 @@ static func _score(battle: Battle, unit: Unit, id: String, at: Vector3, cost: fl
 				best_attack = value
 				out.target = wizard
 				out.ability = id
-	return best_attack * 0.3 - danger * (0.1 if melee else 0.2) * (4.0 if unit.is_shaken() else 1.0) - nearest * (0.5 if melee else 0.3) - cost * 0.02 - breaking_away * 2.0
+	return best_attack * 0.3 - danger * (0.1 if melee else 0.2) * (4.0 if unit.is_shaken() else 1.0) - nearest * (0.5 if melee else 0.3) - cost * 0.02 - breaking_away * 2.0 - burning

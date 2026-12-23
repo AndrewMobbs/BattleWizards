@@ -73,28 +73,50 @@ const CHIEF_KEEPS_AWAY := 11.0
 const SHAKEN := 0.5
 const SHAKEN_AIM := 0.8
 
-## kind: attack, blast, raise, heal, push, drain, fright or hearten.
+## Metres from the middle of a wall of flame that burn, and its greatest length.
+const FLAME_WIDTH := 0.5
+const FLAME_LENGTH := 8.0
+## How many metres out of their way people go rather than walk through fire.
+const FLAME_DREAD := 10.0
+## Fog is a dome this high. Nobody can see through more than this much of it.
+const FOG_HEIGHT := 3.5
+const FOG_SIGHT := 2.0
+## A gust clears fog this far to either side of its path.
+const GUST_WIDTH := 1.6
+## How close an Augur must be to guide another wizard's spell to someone the
+## birds can see.
+const GUIDE_REACH := 5.0
+
+## kind: attack, blast, raise, heal, push, drain, fright, hearten, flame, fog
+## or scry. Those with `turns` stay that many turns of the bandits.
+## Those that work on the `spirit` can be guided by an Augur, past any wall.
 const ABILITIES := {
 	"strike": {"name": "Strike", "kind": "attack", "melee": true, "mp": 4.0, "energy": 0.5, "cooldown": 0, "range": 1.7, "damage": 40},
 	"firebolt": {"name": "Firebolt", "kind": "attack", "mp": 4.0, "energy": 1.0, "cooldown": 0, "range": 18.0, "damage": 40},
 	"staff_bolt": {"name": "Bolt", "kind": "attack", "mp": 4.0, "energy": 0.5, "cooldown": 0, "range": 14.0, "damage": 20},
 	"fireball": {"name": "Fireball", "kind": "blast", "mp": 6.0, "energy": 5.0, "cooldown": 3, "range": 20.0, "damage": 90, "radius": 3.0, "structure_damage": 40},
+	"wall_of_flame": {"name": "Wall of flame", "kind": "flame", "mp": 5.0, "energy": 4.0, "cooldown": 3, "range": 16.0, "damage": 40, "turns": 3},
+	"fog": {"name": "Fog", "kind": "fog", "mp": 5.0, "energy": 4.0, "cooldown": 3, "range": 18.0, "radius": 5.0, "turns": 3},
+	"scry": {"name": "Scry", "kind": "scry", "mp": 4.0, "energy": 3.0, "cooldown": 2, "range": 30.0, "radius": 9.0, "turns": 2},
 	"raise_earth": {"name": "Raise earth", "kind": "raise", "mp": 5.0, "energy": 4.0, "cooldown": 2, "range": 14.0, "radius": 1.5, "height": 2.0},
 	"mend": {"name": "Mend", "kind": "heal", "mp": 4.0, "energy": 3.0, "cooldown": 0, "range": 8.0, "damage": 50},
 	"gust": {"name": "Gust", "kind": "push", "mp": 4.0, "energy": 2.0, "cooldown": 1, "range": 12.0, "damage": 10, "distance": 4.0},
-	"drain": {"name": "Drain", "kind": "drain", "mp": 5.0, "energy": 0.0, "cooldown": 2, "range": 10.0, "damage": 30, "gain": 3.0},
-	"unsettle": {"name": "Unsettle", "kind": "fright", "mp": 4.0, "energy": 2.0, "cooldown": 0, "range": 16.0, "damage": 0, "fright": 5.0},
+	"drain": {"name": "Drain", "kind": "drain", "mp": 5.0, "energy": 0.0, "cooldown": 2, "range": 10.0, "damage": 30, "gain": 3.0, "spirit": true},
+	"unsettle": {"name": "Unsettle", "kind": "fright", "mp": 4.0, "energy": 2.0, "cooldown": 0, "range": 16.0, "damage": 0, "fright": 5.0, "spirit": true},
 	"hearten": {"name": "Steady", "kind": "hearten", "mp": 4.0, "energy": 2.0, "cooldown": 0, "range": 12.0, "damage": 0, "heart": 6.0},
 	"sword": {"name": "Strike", "kind": "attack", "melee": true, "mp": 4.0, "energy": 0.0, "cooldown": 0, "range": 1.7, "damage": 40},
 	"great_axe": {"name": "Great axe", "kind": "attack", "melee": true, "mp": 5.0, "energy": 0.0, "cooldown": 0, "range": 1.9, "damage": 55},
 	"bow": {"name": "Bow", "kind": "attack", "mp": 6.0, "energy": 0.0, "cooldown": 0, "range": 20.0, "damage": 30},
 }
 
+## These are aimed at a place, not a person.
+const AT_GROUND := ["blast", "raise", "flame", "fog", "scry"]
+
 const CLASSES := {
-	"magus": {"title": "Magus", "look": "mercenary", "weapon": "staff", "hp": 120, "colour": Color("b5402e"), "abilities": ["strike", "firebolt", "fireball"]},
+	"magus": {"title": "Magus", "look": "mercenary", "weapon": "staff", "hp": 120, "colour": Color("b5402e"), "abilities": ["strike", "firebolt", "fireball", "wall_of_flame"]},
 	"druid": {"title": "Druid", "look": "herdsman", "weapon": "staff", "hp": 140, "colour": Color("5c7a3a"), "abilities": ["strike", "staff_bolt", "raise_earth"]},
-	"sea_witch": {"title": "Sea Witch", "look": "fishwife", "weapon": "staff", "hp": 120, "colour": Color("2f6f82"), "abilities": ["strike", "staff_bolt", "mend"]},
-	"augur": {"title": "Augur", "look": "falconer", "weapon": "staff", "hp": 100, "colour": Color("b9b48f"), "abilities": ["strike", "staff_bolt", "gust"]},
+	"sea_witch": {"title": "Sea Witch", "look": "fishwife", "weapon": "staff", "hp": 120, "colour": Color("2f6f82"), "abilities": ["strike", "staff_bolt", "mend", "fog"]},
+	"augur": {"title": "Augur", "look": "falconer", "weapon": "staff", "hp": 100, "colour": Color("b9b48f"), "abilities": ["strike", "staff_bolt", "gust", "scry"]},
 	"warlock": {"title": "Warlock", "look": "scholar", "weapon": "staff", "hp": 120, "colour": Color("5b3a73"), "abilities": ["strike", "staff_bolt", "drain", "unsettle", "hearten"]},
 	"brute": {"title": "Bandit", "weapon": "sword", "hp": 90, "colour": Color("5a4636"), "abilities": ["sword"]},
 	"chief": {"title": "Bandit chief", "weapon": "headsman", "hp": 140, "colour": Color("6d1f1c"), "abilities": ["great_axe"], "chief": true},
@@ -141,6 +163,8 @@ static func faded(ability: Dictionary, distance: float) -> Dictionary:
 	for what: String in ["height", "distance", "gain", "fright", "heart"]:
 		if what in ability:
 			weaker[what] = ability[what] * left
+	if ability["kind"] in ["fog", "scry"]:
+		weaker["radius"] = ability["radius"] * lerpf(0.3, 1.0, left)
 	weaker["scatter"] = SCATTER * (1.0 - left)
 	return weaker
 

@@ -14,6 +14,11 @@ const UNIT_SPACING := 0.75
 const TOP := 20.0
 const BOTTOM := -10.0
 const BUCKET := 0.25
+## Straight, diagonal and then slanting steps, and how many cells long each is.
+const STEPS: Array[Vector2i] = [
+	Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1), Vector2i(1, 1), Vector2i(1, -1), Vector2i(-1, 1), Vector2i(-1, -1),
+	Vector2i(2, 1), Vector2i(2, -1), Vector2i(-2, 1), Vector2i(-2, -1), Vector2i(1, 2), Vector2i(1, -2), Vector2i(-1, 2), Vector2i(-1, -2)]
+const STEP_LENGTHS: Array[float] = [1.0, 1.0, 1.0, 1.0, 1.41421, 1.41421, 1.41421, 1.41421, 2.23607, 2.23607, 2.23607, 2.23607, 2.23607, 2.23607, 2.23607, 2.23607]
 ## Moves each probe off the grid, or it could fall through the seam between two floor tiles.
 const OFF_SEAM := Vector3(0.013, 0, 0.017)
 
@@ -31,6 +36,10 @@ class Reach:
 	var cost := {}
 	var previous := {}
 	var blocked := {}
+	## Paths lead no further than this, though costs may be known a little beyond.
+	var limit := INF
+	## Nodes that are on fire. Paths only go through them if they have to.
+	var hot := {}
 
 
 func _init(space: PhysicsDirectSpaceState3D, map_half_size: float) -> void:
@@ -139,10 +148,13 @@ func blocked_by(others: Array[Vector3]) -> Dictionary:
 
 
 ## Finds everything within a walking distance. Other units block the way.
-func flood(start: Vector3, max_distance: float, others: Array[Vector3]) -> Reach:
+## Stepping into any of the `hot` nodes counts as `dread` metres more. `exact`
+## allows for more directions, which takes longer but measures more truly.
+func flood(start: Vector3, max_distance: float, others: Array[Vector3], hot := {}, dread := INF, exact := false) -> Reach:
 	var reach := Reach.new()
 	reach.start = start
 	reach.blocked = blocked_by(others)
+	reach.hot = hot
 	var first := _nearest_node(start)
 	if first < 0:
 		return reach
@@ -163,30 +175,45 @@ func flood(start: Vector3, max_distance: float, others: Array[Vector3]) -> Reach
 		var y := _columns[column][id % LAYERS]
 		var x := column % count
 		var z := column / count
-		for dz in range(-1, 2):
-			for dx in range(-1, 2):
-				var nx := x + dx
-				var nz := z + dz
-				if (dx == 0 and dz == 0) or nx < 0 or nz < 0 or nx >= count or nz >= count:
-					continue
-				var flat := CELL * (1.41421 if dx != 0 and dz != 0 else 1.0)
-				var next := _layer_near(nz * count + nx, y, flat * MAX_SLOPE)
-				if next < 0 or reach.blocked.has(next):
-					continue
-				var climb := _columns[next / LAYERS][next % LAYERS] - y
-				var total := cost + sqrt(flat * flat + climb * climb)
-				if total <= max_distance and total < reach.cost.get(next, INF):
-					reach.cost[next] = total
-					reach.previous[next] = id
-					buckets[int(total / BUCKET)].append(next)
+		for i in STEPS.size() if exact else 8:
+			var step := STEPS[i]
+			var nx := x + step.x
+			var nz := z + step.y
+			if nx < 0 or nz < 0 or nx >= count or nz >= count:
+				continue
+			var flat := CELL * STEP_LENGTHS[i]
+			var next := _layer_near(nz * count + nx, y, flat * MAX_SLOPE)
+			if next < 0 or reach.blocked.has(next):
+				continue
+			var climb := _columns[next / LAYERS][next % LAYERS] - y
+			var total := cost + sqrt(flat * flat + climb * climb)
+			if hot.has(next) and not hot.has(id):
+				total += dread
+			if total > max_distance or total >= reach.cost.get(next, INF):
+				continue
+			if i >= 8 and not _can_cut_across(x, z, step, y, climb, reach):
+				continue
+			reach.cost[next] = total
+			reach.previous[next] = id
+			buckets[int(total / BUCKET)].append(next)
 	return reach
+
+
+## Whether both of the squares that a slanting step passes between are clear.
+func _can_cut_across(x: int, z: int, step: Vector2i, y: float, climb: float, reach: Reach) -> bool:
+	var longer := Vector2i(signi(step.x), 0) if absi(step.x) == 2 else Vector2i(0, signi(step.y))
+	for between: Vector2i in [longer, step - longer]:
+		var id := _layer_near((z + between.y) * count + x + between.x, y + climb / 2.0, 0.4)
+		if id < 0 or reach.blocked.has(id) or reach.hot.has(id):
+			return false
+	return true
 
 
 ## As flood, but on another thread, so the picture keeps moving. The world must
 ## not be rebuilt until it returns.
-func flood_in_background(tree: SceneTree, start: Vector3, max_distance: float, others: Array[Vector3]) -> Reach:
+func flood_in_background(tree: SceneTree, start: Vector3, max_distance: float, others: Array[Vector3], hot := {}, dread := INF, exact := false) -> Reach:
 	var result: Array[Reach] = [null]
-	var task := WorkerThreadPool.add_task(func() -> void: result[0] = flood(start, max_distance, others))
+	var task := WorkerThreadPool.add_task(func() -> void: result[0] = flood(start, max_distance, others, hot, dread, exact))
 	while not WorkerThreadPool.is_task_completed(task):
 		await tree.process_frame
 	WorkerThreadPool.wait_for_task_completion(task)
@@ -202,7 +229,7 @@ func can_stand(p: Vector3, reach: Reach) -> bool:
 ## point, or an empty array if it is out of reach.
 func path_to(reach: Reach, destination: Vector3) -> PackedVector3Array:
 	var id := node_at(destination)
-	if id < 0 or not reach.cost.has(id) or reach.blocked.has(id):
+	if id < 0 or reach.cost.get(id, INF) > reach.limit or not reach.cost.has(id) or reach.blocked.has(id):
 		return PackedVector3Array()
 	var corners := PackedVector3Array([destination])
 	while reach.previous.has(id):
@@ -217,21 +244,21 @@ func path_to(reach: Reach, destination: Vector3) -> PackedVector3Array:
 	var i := 0
 	while i < corners.size() - 1:
 		var j := i + 1
-		while j + 1 < corners.size() and _line_is_clear(corners[i], corners[j + 1], reach.blocked):
+		while j + 1 < corners.size() and _line_is_clear(corners[i], corners[j + 1], reach):
 			j += 1
 		_append_ground(path, corners[i], corners[j])
 		i = j
 	return path
 
 
-func _line_is_clear(a: Vector3, b: Vector3, blocked: Dictionary) -> bool:
+func _line_is_clear(a: Vector3, b: Vector3, reach: Reach) -> bool:
 	var steps := ceili(a.distance_to(b) / 0.2)
 	var y := a.y
 	for i in range(1, steps + 1):
 		var p := a.lerp(b, float(i) / steps)
 		p.y = y
 		var id := node_at(p, 0.45)
-		if id < 0 or blocked.has(id):
+		if id < 0 or reach.blocked.has(id) or reach.hot.has(id):
 			return false
 		y = _columns[id / LAYERS][id % LAYERS]
 	return absf(y - b.y) < 0.6
