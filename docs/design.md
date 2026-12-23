@@ -73,6 +73,12 @@ Voxel-style art is still possible, because voxel-style models can be rendered as
 - A hidden fine grid tracks spreading effects such as fire, smoke and gas.
 - Building pieces tagged by floor, so the roof and upper storeys can be hidden depending on the camera or selected wizard.
 
+## Squad
+
+**Decided**
+
+- A squad has 4 to 8 wizards. Six is the normal size, and up to eight gives more flexibility.
+
 ## Turns
 
 **Proposed**
