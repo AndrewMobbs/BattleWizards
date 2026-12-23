@@ -100,3 +100,36 @@ static func _feather(tool: SurfaceTool, root: Vector3, along: Vector3, length: f
 			tool.set_uv(Vector2(wing, 0))
 			tool.set_normal(Vector3.UP)
 			tool.add_vertex(p)
+
+
+## One crow wheeling about somebody's head, and diving at it.
+class Mobber:
+	var view := Crow.create()
+	var way_out: Vector3
+	var _spin: float
+	var _phase: float
+	var _last := Vector3.INF
+
+
+	func _init(i: int) -> void:
+		_phase = i * 2.4
+		_spin = (1.0 if i % 3 else -1.0) * randf_range(3.2, 4.6)
+		way_out = Vector3(cos(_phase), randf_range(0.7, 1.3), sin(_phase))
+		view.scale = Vector3.ONE * randf_range(0.85, 1.05)
+		view.set_instance_shader_parameter("frenzy", 1.0)
+
+
+	## Where it is around the target's feet.
+	func place(time: float) -> Vector3:
+		var turn := _phase + time * _spin
+		var out := 0.95 + 0.35 * sin(time * 2.7 + _phase * 1.7)
+		return Vector3(cos(turn) * out, 1.95 + 0.5 * sin(time * 3.1 + _phase), sin(turn) * out)
+
+
+	## Moves it, facing the way it goes and leaning into the turn.
+	func fly_to(at: Vector3) -> void:
+		var along := at - _last
+		view.position = at
+		if _last != Vector3.INF and along.length() > 0.001 and absf(along.normalized().y) < 0.98:
+			view.basis = Basis.looking_at(along) * Basis(Vector3.BACK, -0.5 * signf(_spin)) * Basis.from_scale(view.scale)
+		_last = at

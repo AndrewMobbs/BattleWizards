@@ -26,6 +26,8 @@ Controls are shown at the top of the screen. Six wizards face ten bandits, two o
 - **Fog (Sea Witch):** nobody can see through it, and it puts out fire.
 - **Scry (Augur):** birds show you every bandit in an area, even indoors, until the end of your next turn.
 - **Swamp (Druid):** grass and soil turn to bog, which takes four times the movement to cross but doesn't block sight. Fire boils it away in a cloud of steam.
+- **Fallen wizards:** a wizard with no health left is dying, and you have three turns to bring another next to them. Click the fallen wizard, or use the button that appears, to put them into a coma with the sleep-thorn. Click again to drag them. Anyone at the edge of the map can leave, with whoever they are dragging. Winning saves everyone who isn't dead yet.
+- **Crows (Druid):** mob one bandit for two turns. He keeps about a third of his aim, can't react to anyone moving past, and loses a little health and nerve each turn. Fog and fire drive them off. Beside an Augur who has scried him, the Druid can send them indoors.
 - **Working together:** once the Augur has scried a bandit, a Warlock within 5 m of the Augur can Unsettle or Drain him through any wall. The Augur's Gust, aimed at fog, blows a gap that you can see through.
 - **Hidden enemies:** bandits marked "unaware" haven't noticed you. Come from behind, or use walls. A question mark is where one was last seen.
 - **Reactions:** end a turn with movement points left, and your wizards attack bandits that move in view. Bandits do the same to you. Walking away from one in reach gives it a free blow.

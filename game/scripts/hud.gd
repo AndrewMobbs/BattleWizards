@@ -4,9 +4,10 @@ extends CanvasLayer
 
 signal ability_pressed(id: String)
 signal end_turn_pressed
+signal task_pressed(index: int)
 signal sprint_toggled
 
-const HELP := "Left click: select, move or cast    1-5: abilities    Shift: sprint on or off    Tab: next wizard    Space: end turn    Esc: cancel" \
+const HELP := "Left click: select, move or cast    1-9: abilities    Shift: sprint on or off    Tab: next wizard    Space: end turn    Esc: cancel" \
 	+ "\nWASD: pan    Q/E or right-drag: rotate and tilt    Wheel: zoom    [ and ]: hide or show floors    P: crowd test    M: field or town    R: restart    H: hide this"
 
 var _turn := Label.new()
@@ -15,6 +16,7 @@ var _message := Label.new()
 var _unit := Label.new()
 var _tooltip := Label.new()
 var _banner := Label.new()
+var _report := Label.new()
 var _help := Label.new()
 var _end := Button.new()
 var _sprint := Button.new()
@@ -32,6 +34,7 @@ func _ready() -> void:
 	_place(root, _message, Control.PRESET_CENTER_TOP, Vector2(0, 14), 20)
 	_place(root, _help, Control.PRESET_TOP_LEFT, Vector2(20, 52), 13)
 	_place(root, _banner, Control.PRESET_CENTER, Vector2.ZERO, 56)
+	_place(root, _report, Control.PRESET_CENTER, Vector2(0, 90), 24)
 	_place(root, _tooltip, Control.PRESET_TOP_LEFT, Vector2.ZERO, 16)
 	_help.text = HELP
 	_help.modulate.a = 0.8
@@ -100,8 +103,9 @@ func say(text: String) -> void:
 	_message.text = text
 
 
-func set_banner(text: String) -> void:
+func set_banner(text: String, details := "") -> void:
 	_banner.text = text
+	_report.text = details
 
 
 func set_tooltip(text: String, at := Vector2.ZERO) -> void:
@@ -113,7 +117,7 @@ func toggle_help() -> void:
 	_help.visible = not _help.visible
 
 
-func show_unit(unit: Unit, active_ability: String, sprinting: bool) -> void:
+func show_unit(unit: Unit, active_ability: String, sprinting: bool, tasks: Array[Dictionary]) -> void:
 	for child in _buttons.get_children():
 		child.queue_free()
 	if unit == null:
@@ -132,6 +136,12 @@ func show_unit(unit: Unit, active_ability: String, sprinting: bool) -> void:
 		var button := _button("%d  %s\n%s" % [i + 1, ability["name"], reason if reason else cost], id == active_ability)
 		button.disabled = reason != ""
 		button.pressed.connect(func() -> void: ability_pressed.emit(id))
+	for i in tasks.size():
+		var task := tasks[i]
+		var cost := "%d move" % task["cost"] if task["cost"] > 0 else ""
+		var button := _button("%d  %s\n%s" % [unit.abilities.size() + i + 1, task["name"], task["reason"] if task["reason"] else cost], true)
+		button.disabled = task["reason"] != ""
+		button.pressed.connect(func() -> void: task_pressed.emit(i))
 
 
 func _button(text: String, active: bool) -> Button:

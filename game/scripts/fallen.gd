@@ -1,0 +1,155 @@
+class_name Fallen
+extends RefCounted
+## Wizards who are down: dying, asleep under the svefnþorn, or being dragged to
+## safety. Also how wizards leave a battle, and what became of each of them.
+
+## How each wizard ends a battle.
+const UNHURT := "Unhurt"
+const WOUNDED := "Wounded"
+const COMA := "In a coma"
+const TAKEN := "Taken by the enemy"
+const DEAD := "Dead"
+
+## Metres from the middle of whoever drags someone to the middle of the dragged.
+const TRAIL := 1.1
+
+var battle: Battle
+## What became of each wizard, once the battle is over.
+var fates := {}
+## Who has asked to leave the battle, and must confirm it.
+var _leaving: Unit
+
+
+func _init(for_battle: Battle) -> void:
+	battle = for_battle
+
+
+## Called when a wizard has no health left.
+func go_down(unit: Unit) -> void:
+	let_go(unit)
+	unit.dying = Rules.DYING_TURNS
+	battle.hud.say("%s is dying" % unit.title)
+
+
+## Counts down at the end of each of the player's turns.
+func pass_turn() -> void:
+	_leaving = null
+	for unit in down():
+		if unit.dying > 0:
+			unit.dying -= 1
+			if unit.dying == 0:
+				battle.hud.say("%s has died" % unit.title)
+				battle.fx.floating_text(unit.global_position + Vector3.UP, "Dead", Color("ff8d70"))
+
+
+## Everyone who could still be saved.
+func down() -> Array[Unit]:
+	return battle.units.filter(func(unit: Unit) -> bool: return unit.is_down() and not unit.fled)
+
+
+## What a wizard can do about the fallen or the edge of the map, best first.
+## Each has a name, a cost in movement, the reason it can't be done if there is
+## one, and what does it.
+func tasks(unit: Unit) -> Array[Dictionary]:
+	var list: Array[Dictionary] = []
+	if unit.dragging:
+		list.append(_task(unit, "Let go", 0.0, let_go.bind(unit)))
+	else:
+		for other in down():
+			if not in_reach(unit, other):
+				continue
+			if other.dying > 0:
+				list.append(_task(unit, "Sleep-thorn: %s" % other.title, Rules.THORN_COST, put_to_sleep.bind(unit, other)))
+			elif not battle.units.any(func(who: Unit) -> bool: return who.dragging == other):
+				list.append(_task(unit, "Drag %s" % other.title, Rules.GRAB_COST, take_hold.bind(unit, other)))
+	if battle.map.at_edge(unit.global_position) and not battle.scripted:
+		list.append(_task(unit, "Really leave?" if _leaving == unit else "Leave the battle", 0.0, leave.bind(unit)))
+	return list
+
+
+func _task(unit: Unit, name: String, cost: float, act: Callable) -> Dictionary:
+	return {"name": name, "cost": cost, "reason": "not enough movement points" if unit.mp < cost else "", "act": act}
+
+
+func in_reach(unit: Unit, other: Unit) -> bool:
+	return unit.global_position.distance_to(other.global_position) <= Rules.THORN_REACH \
+			and battle.exposure(unit.eye(), other.global_position) > 0.0
+
+
+## The sleep-thorn, with which Odin put Brynhildr to sleep.
+func put_to_sleep(unit: Unit, other: Unit) -> void:
+	unit.mp -= Rules.THORN_COST
+	unit.face(other.global_position)
+	await unit.perform("mend")
+	other.dying = 0
+	other.asleep = true
+	battle.fx.burst(other.global_position + Vector3.UP * 0.4, Color(0.45, 0.6, 1.0), 30, 1.5, 0.15, 1.2)
+	battle.hud.say("%s sleeps, and will live if they can be brought home" % other.title)
+
+
+func take_hold(unit: Unit, other: Unit) -> void:
+	unit.mp -= Rules.GRAB_COST
+	unit.face(other.global_position)
+	unit.dragging = other
+	battle.hud.say("%s has hold of %s" % [unit.title, other.title])
+
+
+func let_go(unit: Unit) -> void:
+	unit.dragging = null
+
+
+## Pulls whoever a wizard is dragging along behind them.
+func haul(unit: Unit, point: Vector3) -> void:
+	var body := unit.dragging
+	var behind := body.global_position - point
+	behind.y = 0.0
+	if behind.length() < TRAIL:
+		return
+	var to := battle.nav.ground_below(point + behind.normalized() * TRAIL)
+	var tween := body.create_tween()
+	tween.tween_property(body, "global_position", to, unit.global_position.distance_to(point) / Unit.RUN_SPEED * Rules.DRAGGING)
+
+
+## Walks off the map with anyone they are dragging. It takes two presses.
+func leave(unit: Unit) -> void:
+	if _leaving != unit:
+		_leaving = unit
+		var left := down().filter(func(other: Unit) -> bool: return other != unit.dragging)
+		var warning := "%s can't come back to this battle. Press again to leave" % unit.title
+		if battle.living(Unit.Team.WIZARDS).size() == 1 and not left.is_empty():
+			warning = "That leaves %s behind. Press again to leave" % _names(left)
+		battle.hud.say(warning)
+		return
+	_leaving = null
+	if unit.dragging:
+		unit.dragging.leave()
+	let_go(unit)
+	unit.leave()
+	battle.hud.say("%s has left the battle" % unit.title)
+
+
+## Settles what became of every wizard. Winning saves everyone who was not dead.
+func settle(won: bool) -> void:
+	for unit in battle.units:
+		if unit.team != Unit.Team.WIZARDS:
+			continue
+		if unit.is_down():
+			var home := won or unit.fled
+			fates[unit] = COMA if home else TAKEN if unit.asleep else DEAD
+		elif unit.alive or unit.fled:
+			fates[unit] = UNHURT if unit.hp == unit.max_hp else WOUNDED
+		else:
+			fates[unit] = DEAD
+
+
+func report() -> String:
+	var lines := PackedStringArray()
+	for fate: String in [UNHURT, WOUNDED, COMA, TAKEN, DEAD]:
+		var who := fates.keys().filter(func(unit: Unit) -> bool: return fates[unit] == fate)
+		if not who.is_empty():
+			lines.append("%s: %s" % [fate, _names(who)])
+	return "\n".join(lines)
+
+
+func _names(who: Array) -> String:
+	return ", ".join(who.map(func(unit: Unit) -> String: return unit.title))

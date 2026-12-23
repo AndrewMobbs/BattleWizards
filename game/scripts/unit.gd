@@ -29,6 +29,23 @@ var max_nerve := Rules.WIZARD_NERVE
 var broken := false
 ## Whether it was thrown into a swamp, and must struggle to its feet.
 var stuck := false
+## Whether crows are mobbing it. It aims badly and can't react.
+var mobbed := false:
+	set(value):
+		mobbed = value
+		refresh_label()
+## Turns left to save it, once it has no health left, or 0.
+var dying := 0:
+	set(value):
+		dying = value
+		_show_fallen()
+## Whether the sleep-thorn keeps it alive in a coma.
+var asleep := false:
+	set(value):
+		asleep = value
+		_show_fallen()
+## Who it is dragging along.
+var dragging: Unit
 ## Whether it ran off the map.
 var fled := false
 ## Whether the player can see it.
@@ -51,6 +68,7 @@ var named := false:
 
 var figure := Figure.new()
 var _label := Label3D.new()
+var _shape := CollisionShape3D.new()
 
 
 ## look picks one of the squad's models. variety tells bandits apart.
@@ -66,13 +84,12 @@ func setup(id: String, unit_team: Team, unit_title := "", look := "", variety :=
 	named = is_chief
 	collision_layer = 2
 	collision_mask = 0
-	var shape := CollisionShape3D.new()
 	var capsule := CapsuleShape3D.new()
 	capsule.radius = RADIUS
 	capsule.height = HEIGHT
-	shape.shape = capsule
-	shape.position.y = HEIGHT / 2
-	add_child(shape)
+	_shape.shape = capsule
+	_shape.position.y = HEIGHT / 2
+	add_child(_shape)
 	add_child(figure)
 	figure.setup(look if look else data.get("look", "bandit"), data["colour"], data["weapon"], -1 if is_chief else variety)
 	if is_chief:
@@ -108,15 +125,36 @@ func set_moving(on: bool) -> void:
 	figure.rest("run" if on else "idle")
 
 
-func step_to(point: Vector3) -> void:
+func step_to(point: Vector3, slower := 1.0) -> void:
 	face(point)
 	var tween := create_tween()
-	tween.tween_property(self, "global_position", point, global_position.distance_to(point) / RUN_SPEED)
+	tween.tween_property(self, "global_position", point, global_position.distance_to(point) / RUN_SPEED * slower)
 	await tween.finished
 
 
 func is_shaken() -> bool:
 	return nerve < max_nerve * Rules.SHAKEN
+
+
+## Whether it lies on the ground but could still be saved.
+func is_down() -> bool:
+	return dying > 0 or asleep
+
+
+## The fallen can still be pointed at, but lie flat.
+func _show_fallen() -> void:
+	if fled:
+		return
+	collision_layer = 2 if is_down() else 0
+	_label.visible = is_down()
+	_label.position.y = 1.0
+	if is_down():
+		var flat := CylinderShape3D.new()
+		flat.radius = 0.8
+		flat.height = 0.5
+		_shape.shape = flat
+		_shape.position.y = 0.25
+	refresh_label()
 
 
 ## Runs off the map, out of the battle.
@@ -155,6 +193,8 @@ func start_turn() -> void:
 ## Empty if the unit can use the ability now, otherwise the reason it can't.
 func why_not(id: String) -> String:
 	var ability: Dictionary = Rules.ABILITIES[id]
+	if dragging:
+		return "hands full"
 	if cooldowns.get(id, 0) > 0:
 		return "ready in %d turns" % cooldowns[id] if cooldowns[id] > 1 else "ready next turn"
 	if mp < ability["mp"]:
@@ -185,6 +225,10 @@ func change_hp(amount: int) -> void:
 
 
 func refresh_label() -> void:
+	if is_down():
+		_label.text = "%s\n%s" % [title, "asleep" if asleep else "dying, %d %s left" % [dying, "turn" if dying == 1 else "turns"]]
+		_label.modulate = Color("b7c4ff") if asleep else Color("ff6a50")
+		return
 	_label.text = "%s %d/%d" % [title, hp, max_hp] if named else "%d/%d" % [hp, max_hp]
 	if not alert:
 		_label.text += "\nunaware"
@@ -192,4 +236,6 @@ func refresh_label() -> void:
 		_label.text += "\n%s" % ("fleeing" if team == Team.FOE else "panicking")
 	elif is_shaken():
 		_label.text += "\nshaken"
+	if mobbed:
+		_label.text += "\nmobbed"
 	_label.modulate = Color("bfe3ff") if team == Team.WIZARDS else Color("ffb3a1")

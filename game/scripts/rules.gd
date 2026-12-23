@@ -9,6 +9,14 @@ const ENERGY_PER_TURN := 1.5
 ## Sprinting halves the movement cost of each metre but spends energy.
 const SPRINT_MOVE_FACTOR := 0.5
 const SPRINT_ENERGY_PER_METRE := 0.3
+## Turns the player has to save a dying wizard, how close another must come to
+## use the sleep-thorn on them, and what it costs in movement.
+const DYING_TURNS := 3
+const THORN_REACH := 1.8
+const THORN_COST := 6.0
+## Movement to take hold of someone, and how many times more it takes to walk.
+const GRAB_COST := 1.0
+const DRAGGING := 2.0
 const FALL_DAMAGE_PER_METRE := 15.0
 const SAFE_FALL := 1.0
 const MELEE_CHANCE := 0.85
@@ -87,13 +95,15 @@ const MIRE_COST := 4.0
 const STUCK := 0.5
 ## A gust clears fog this far to either side of its path.
 const GUST_WIDTH := 1.6
+## What is left of the aim of someone who is being mobbed by crows.
+const CROW_AIM := 0.35
 ## How close an Augur must be to guide another wizard's spell to someone the
 ## birds can see.
 const GUIDE_REACH := 5.0
 
 ## kind: attack, blast, raise, heal, push, drain, fright, hearten, flame, fog,
-## scry or swamp. Those with `turns` stay that many turns of the bandits.
-## Those that work on the `spirit` can be guided by an Augur, past any wall.
+## scry, swamp or crows. Those with `turns` stay that many turns of the bandits.
+## Those that are `guided` can reach past any wall with an Augur's help.
 const ABILITIES := {
 	"strike": {"name": "Strike", "kind": "attack", "melee": true, "mp": 4.0, "energy": 0.5, "cooldown": 0, "range": 1.7, "damage": 40},
 	"firebolt": {"name": "Firebolt", "kind": "attack", "mp": 4.0, "energy": 1.0, "cooldown": 0, "range": 18.0, "damage": 40},
@@ -104,10 +114,11 @@ const ABILITIES := {
 	"scry": {"name": "Scry", "kind": "scry", "mp": 4.0, "energy": 3.0, "cooldown": 2, "range": 30.0, "radius": 9.0, "turns": 2},
 	"raise_earth": {"name": "Raise earth", "kind": "raise", "mp": 5.0, "energy": 4.0, "cooldown": 2, "range": 14.0, "radius": 1.5, "height": 2.0},
 	"swamp": {"name": "Swamp", "kind": "swamp", "mp": 5.0, "energy": 4.0, "cooldown": 2, "range": 18.0, "radius": 4.0},
+	"crows": {"name": "Crows", "kind": "crows", "mp": 4.0, "energy": 3.0, "cooldown": 3, "range": 18.0, "damage": 5, "fright": 2.0, "turns": 2, "guided": true},
 	"mend": {"name": "Mend", "kind": "heal", "mp": 4.0, "energy": 3.0, "cooldown": 0, "range": 8.0, "damage": 50},
 	"gust": {"name": "Gust", "kind": "push", "mp": 4.0, "energy": 2.0, "cooldown": 1, "range": 12.0, "damage": 10, "distance": 4.0},
-	"drain": {"name": "Drain", "kind": "drain", "mp": 5.0, "energy": 0.0, "cooldown": 2, "range": 10.0, "damage": 30, "gain": 3.0, "spirit": true},
-	"unsettle": {"name": "Unsettle", "kind": "fright", "mp": 4.0, "energy": 2.0, "cooldown": 0, "range": 16.0, "damage": 0, "fright": 5.0, "spirit": true},
+	"drain": {"name": "Drain", "kind": "drain", "mp": 5.0, "energy": 0.0, "cooldown": 2, "range": 10.0, "damage": 30, "gain": 3.0, "guided": true},
+	"unsettle": {"name": "Unsettle", "kind": "fright", "mp": 4.0, "energy": 2.0, "cooldown": 0, "range": 16.0, "damage": 0, "fright": 5.0, "guided": true},
 	"hearten": {"name": "Steady", "kind": "hearten", "mp": 4.0, "energy": 2.0, "cooldown": 0, "range": 12.0, "damage": 0, "heart": 6.0},
 	"sword": {"name": "Strike", "kind": "attack", "melee": true, "mp": 4.0, "energy": 0.0, "cooldown": 0, "range": 1.7, "damage": 40},
 	"great_axe": {"name": "Great axe", "kind": "attack", "melee": true, "mp": 5.0, "energy": 0.0, "cooldown": 0, "range": 1.9, "damage": 55},
@@ -119,7 +130,7 @@ const AT_GROUND := ["blast", "raise", "flame", "fog", "scry", "swamp"]
 
 const CLASSES := {
 	"magus": {"title": "Magus", "look": "mercenary", "weapon": "staff", "hp": 120, "colour": Color("b5402e"), "abilities": ["strike", "firebolt", "fireball", "wall_of_flame"]},
-	"druid": {"title": "Druid", "look": "herdsman", "weapon": "staff", "hp": 140, "colour": Color("5c7a3a"), "abilities": ["strike", "staff_bolt", "raise_earth", "swamp"]},
+	"druid": {"title": "Druid", "look": "herdsman", "weapon": "staff", "hp": 140, "colour": Color("5c7a3a"), "abilities": ["strike", "staff_bolt", "raise_earth", "swamp", "crows"]},
 	"sea_witch": {"title": "Sea Witch", "look": "fishwife", "weapon": "staff", "hp": 120, "colour": Color("2f6f82"), "abilities": ["strike", "staff_bolt", "mend", "fog"]},
 	"augur": {"title": "Augur", "look": "falconer", "weapon": "staff", "hp": 100, "colour": Color("b9b48f"), "abilities": ["strike", "staff_bolt", "gust", "scry"]},
 	"warlock": {"title": "Warlock", "look": "scholar", "weapon": "staff", "hp": 120, "colour": Color("5b3a73"), "abilities": ["strike", "staff_bolt", "drain", "unsettle", "hearten"]},
@@ -170,6 +181,8 @@ static func faded(ability: Dictionary, distance: float) -> Dictionary:
 			weaker[what] = ability[what] * left
 	if ability["kind"] in ["fog", "scry", "swamp"]:
 		weaker["radius"] = ability["radius"] * lerpf(0.3, 1.0, left)
+	if ability["kind"] == "crows":
+		weaker["turns"] = 1
 	weaker["scatter"] = SCATTER * (1.0 - left)
 	return weaker
 

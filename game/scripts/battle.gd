@@ -23,6 +23,7 @@ var nav: NavField
 var watch := Watch.new(self)
 var morale := Morale.new(self)
 var lingering := Lingering.new(self)
+var fallen := Fallen.new(self)
 var fx := Effects.new()
 var rig := CameraRig.new()
 var hud := Hud.new()
@@ -86,6 +87,7 @@ func _ready() -> void:
 	_make_overlays()
 	_spawn_all()
 	hud.ability_pressed.connect(choose_ability)
+	hud.task_pressed.connect(do_task)
 	hud.end_turn_pressed.connect(end_turn)
 	hud.sprint_toggled.connect(toggle_sprint)
 	await _physics_settled()
@@ -239,8 +241,8 @@ func chance_to_hit(attacker: Unit, id: String, target: Unit) -> float:
 	return Rules.hit_chance(Rules.ABILITIES[id], distance, _clear_shot(attacker, Rules.ABILITIES[id], target)) * _steadiness(attacker)
 
 
-## Share of the target an attack can reach. Spirit magic needs no line of sight
-## when an Augur guides it.
+## Share of the target an attack can reach. Spirit magic and crows need no line
+## of sight when an Augur guides them.
 func _clear_shot(attacker: Unit, data: Dictionary, target: Unit) -> float:
 	if _is_guided(attacker, data, target):
 		return 1.0
@@ -248,11 +250,11 @@ func _clear_shot(attacker: Unit, data: Dictionary, target: Unit) -> float:
 
 
 func _is_guided(attacker: Unit, data: Dictionary, target: Unit) -> bool:
-	return data.get("spirit", false) and lingering.guided(attacker, target)
+	return data.get("guided", false) and lingering.guided(attacker, target)
 
 
 func _steadiness(attacker: Unit) -> float:
-	return Rules.SHAKEN_AIM if attacker.is_shaken() else 1.0
+	return (Rules.SHAKEN_AIM if attacker.is_shaken() else 1.0) * (Rules.CROW_AIM if attacker.mobbed else 1.0)
 
 
 ## Where a thrown spell really lands: the first thing it meets on the way.
@@ -289,6 +291,37 @@ func choose_ability(id: String) -> void:
 	refresh()
 
 
+## Does one of the things that the wizard's surroundings allow.
+func do_task(index: int) -> void:
+	if busy or over or not player_turn or selected == null or not selected.alive:
+		return
+	var tasks := fallen.tasks(selected)
+	if index >= tasks.size():
+		return
+	if tasks[index]["reason"]:
+		hud.say("%s: %s" % [tasks[index]["name"], tasks[index]["reason"]])
+		return
+	busy = true
+	ability = ""
+	await tasks[index]["act"].call()
+	watch.look()
+	busy = false
+	_check_over()
+	if not over and not selected.alive:
+		select(living(Unit.Team.WIZARDS)[0])
+	else:
+		refresh()
+
+
+## Nobody sprints with someone in tow.
+func _is_sprinting(unit: Unit) -> bool:
+	return sprint and unit.dragging == null
+
+
+func _pace(unit: Unit) -> float:
+	return Rules.DRAGGING if unit.dragging else 1.0
+
+
 func toggle_sprint() -> void:
 	sprint = not sprint
 	refresh()
@@ -314,14 +347,17 @@ func refresh() -> void:
 		names += "    Bandits in sight: %d" % watch.spotted.size()
 	hud.set_turn(names, player_turn and not busy and not over)
 	var active := selected if player_turn and is_instance_valid(selected) and selected.alive else null
-	hud.show_unit(active, ability, sprint)
+	var tasks: Array[Dictionary] = []
+	if active:
+		tasks = fallen.tasks(active)
+	hud.show_unit(active, ability, sprint, tasks)
 	_ring.visible = active != null
 	_update_view_level()
 	if active == null:
 		return
 	_ring.global_position = active.global_position + Vector3.UP * 0.05
 	if not busy and ability == "":
-		var distance := Rules.max_distance(active.mp, active.energy, sprint)
+		var distance := Rules.max_distance(active.mp, active.energy, _is_sprinting(active)) / _pace(active)
 		_reach = nav.flood(active.global_position, distance, positions_except(active))
 		if not lingering.hot.is_empty():
 			_safe_reach = nav.flood(active.global_position, distance, positions_except(active), lingering.hot)
@@ -355,7 +391,7 @@ func order_move(destination: Vector3) -> bool:
 	var unit := selected
 	refresh()
 	_ring.visible = false
-	await _walk(unit, path, sprint)
+	await _walk(unit, path, _is_sprinting(unit))
 	watch.look()
 	busy = false
 	_check_over()
@@ -379,11 +415,13 @@ func _walk(unit: Unit, path: PackedVector3Array, sprinting := false) -> void:
 				await _react(enemy, unit, enemy.melee(), true)
 				if not unit.alive:
 					return
-		var cost := Rules.move_cost(nav.effort(unit.global_position, point), sprinting)
+		var cost := Rules.move_cost(nav.effort(unit.global_position, point) * _pace(unit), sprinting)
 		unit.mp = maxf(0.0, unit.mp - cost.x)
 		unit.energy = maxf(0.0, unit.energy - cost.y)
 		if unit.spotted:
-			await unit.step_to(point)
+			if unit.dragging:
+				fallen.haul(unit, point)
+			await unit.step_to(point, _pace(unit))
 		else:
 			unit.face(point)
 			unit.global_position = point
@@ -488,11 +526,11 @@ func use_ability(unit: Unit, id: String, point: Vector3, target: Unit, line_end 
 	refresh()
 	if unit.team == Unit.Team.FOE:
 		unit.spotted = true
-	var aimed: bool = target != null and data["kind"] in ["attack", "drain", "push", "fright"]
+	var aimed: bool = target != null and data["kind"] in ["attack", "drain", "push", "fright", "crows"]
 	if aimed:
 		await _show_attack(unit, target)
 	await unit.perform(id)
-	if unit.team == Unit.Team.WIZARDS and not scripted and data["kind"] not in ["heal", "hearten", "fright", "fog", "scry", "swamp"]:
+	if unit.team == Unit.Team.WIZARDS and not scripted and data["kind"] not in ["heal", "hearten", "fright", "fog", "scry", "swamp", "crows"]:
 		watch.noise(unit.global_position, Rules.FIGHT_NOISE, unit.global_position)
 	match data["kind"]:
 		"attack", "drain", "push", "fright":
@@ -517,6 +555,9 @@ func use_ability(unit: Unit, id: String, point: Vector3, target: Unit, line_end 
 			await get_tree().create_timer(0.8).timeout
 		"scry":
 			await _scry(unit, point, data)
+		"crows":
+			await _send_crows(unit, data, target)
+			await _attack_shown()
 		"heal":
 			fx.burst(target.global_position + Vector3.UP, Color(0.4, 0.8, 0.9), 25, 2.5, 0.2, 0.8)
 			fx.floating_text(target.eye(), "+%d" % mini(data["damage"], target.max_hp - target.hp), Color("9ff0c0"))
@@ -563,11 +604,17 @@ func _target_problem(unit: Unit, id: String, point: Vector3, target: Unit, line_
 		return "Choose an ally" if friendly else "Choose an enemy"
 	if Rules.strength(data, unit.global_position.distance_to(target.global_position)) <= 0.0:
 		return "Out of range"
+	if kind == "crows":
+		if target.mobbed:
+			return "Already mobbed by crows"
+		var refused := lingering.keeps_crows_off(target.global_position)
+		if refused:
+			return refused
 	if kind == "hearten":
 		return "Already steady" if target.nerve >= target.max_nerve else ""
 	if kind == "heal":
 		return "Already at full health" if target.hp == target.max_hp else ""
-	if data.get("spirit", false) and target.scried and _clear_shot(unit, data, target) <= 0.0:
+	if data.get("guided", false) and target.scried and _clear_shot(unit, data, target) <= 0.0:
 		return "No line of sight. An Augur within %d m could guide it" % Rules.GUIDE_REACH
 	if chance_to_hit(unit, id, target) <= 0.0 or not target.spotted:
 		return "No line of sight"
@@ -605,6 +652,14 @@ func _blow_through_fog(unit: Unit, point: Vector3) -> void:
 	lingering.clear_fog(path)
 	hud.say("The wind tears a gap in the fog")
 	await fx.projectile(unit.eye(), path[1] + Vector3.UP * Unit.EYE, Color(0.8, 0.9, 1.0), 0.16, 26.0, 2.5)
+
+
+## Nobody can tell who sent them.
+func _send_crows(unit: Unit, data: Dictionary, target: Unit) -> void:
+	lingering.mob(unit, target, data)
+	watch.alarm(target, target.global_position)
+	hud.say("Crows mob %s" % target.title)
+	await get_tree().create_timer(Flock.ARRIVAL + 0.6).timeout
 
 
 func _scry(unit: Unit, point: Vector3, data: Dictionary) -> void:
@@ -667,6 +722,8 @@ func hurt(target: Unit, damage: int) -> void:
 		return
 	fx.floating_text(target.eye(), "-%d" % damage, Color("ff8d70"))
 	target.change_hp(-damage)
+	if not target.alive and target.team == Unit.Team.WIZARDS:
+		fallen.go_down(target)
 	if target.alive:
 		morale.frighten(target, damage * Rules.FRIGHT_PER_DAMAGE)
 	else:
@@ -756,7 +813,7 @@ func _settle_units() -> void:
 	var tween: Tween
 	var falls := {}
 	for unit in units:
-		if not unit.alive:
+		if unit.fled:
 			continue
 		# Look from well above, in case the ground has risen past the unit.
 		var here := unit.global_position
@@ -782,6 +839,7 @@ func end_turn() -> void:
 	busy = true
 	player_turn = false
 	ability = ""
+	fallen.pass_turn()
 	refresh()
 	for foe in living(Unit.Team.FOE):
 		foe.start_turn()
@@ -797,6 +855,7 @@ func end_turn() -> void:
 		if over or not foe.alive:
 			continue
 		lingering.burn(foe)
+		lingering.peck(foe)
 		_check_over()
 		if over or not foe.alive:
 			continue
@@ -866,11 +925,14 @@ func _check_over() -> void:
 		return
 	if living(Unit.Team.FOE).is_empty():
 		over = true
+		fallen.settle(true)
 		var gone := units.filter(func(u: Unit) -> bool: return u.fled).size()
-		hud.set_banner("The bandits are beaten\n%s" % ("%d of them ran for it\n" % gone if gone else "") + "Press R to play again")
+		hud.set_banner("The bandits are beaten", fallen.report() + ("\n%d bandits ran for it" % gone if gone else "") + "\n\nPress R to play again")
 	elif living(Unit.Team.WIZARDS).is_empty():
 		over = true
-		hud.set_banner("Your squad has fallen\nPress R to try again")
+		fallen.settle(false)
+		var escaped := units.any(func(u: Unit) -> bool: return u.fled and u.team == Unit.Team.WIZARDS)
+		hud.set_banner("Your squad has withdrawn" if escaped else "Your squad has fallen", fallen.report() + "\n\nPress R to try again")
 
 
 # --- Input ---
@@ -880,10 +942,12 @@ func _unhandled_input(event: InputEvent) -> void:
 		_click(pick(event.position))
 	elif event is InputEventKey and event.pressed and not event.echo:
 		match event.keycode:
-			KEY_1, KEY_2, KEY_3, KEY_4, KEY_5:
+			KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6, KEY_7, KEY_8, KEY_9:
 				var i: int = event.keycode - KEY_1
 				if selected and i < selected.abilities.size():
 					choose_ability(selected.abilities[i])
+				elif selected:
+					do_task(i - selected.abilities.size())
 			KEY_SHIFT:
 				toggle_sprint()
 			KEY_SPACE:
@@ -931,12 +995,24 @@ func _click(found: Dictionary) -> void:
 		use_ability(selected, ability, _line_from, null, found["point"])
 	elif ability:
 		use_ability(selected, ability, found["point"], unit)
+	elif unit and unit.is_down():
+		_tend(unit)
 	elif unit and unit.team == Unit.Team.WIZARDS:
 		select(unit)
 	elif unit:
 		hud.say("Choose an attack first")
 	elif selected and not await order_move(found["point"]):
 		hud.say("Can't reach that spot")
+
+
+## Clicking a fallen wizard does whatever the selected one can for them.
+func _tend(unit: Unit) -> void:
+	var tasks := fallen.tasks(selected)
+	for i in tasks.size():
+		if unit in tasks[i]["act"].get_bound_arguments():
+			do_task(i)
+			return
+	hud.say("Bring a wizard next to %s first" % unit.title)
 
 
 ## What is under the mouse, ignoring floors and walls hidden from view.
@@ -1244,8 +1320,10 @@ func _preview(point: Vector3, target: Unit) -> String:
 	_area_view.visible = false
 	if ability:
 		return _preview_ability(point, target)
+	if target and target.is_down():
+		return "%s is in a coma. Drag them to the edge of the map, or win" % target.title if target.asleep else "%s is dying. Bring another wizard to use the sleep-thorn" % target.title
 	if target:
-		return "%s  %d/%d%s" % [target.title, target.hp, target.max_hp, "" if target.alert else "\nUnaware of you"]
+		return "%s  %d/%d%s" % [target.title, target.hp, target.max_hp, "" if target.alert else "\nUnaware of you"] + ("\n" + lingering.crows_left(target) if target.mobbed else "")
 	_hover_path = _route(point)
 	var lasting := lingering.describe(point)
 	if lasting:
@@ -1253,7 +1331,7 @@ func _preview(point: Vector3, target: Unit) -> String:
 	if _hover_path.is_empty():
 		return "Out of reach" + lasting
 	_draw_path(_hover_path)
-	var cost := Rules.move_cost(nav.effort_of(_hover_path), sprint)
+	var cost := Rules.move_cost(nav.effort_of(_hover_path) * _pace(selected), _is_sprinting(selected))
 	var text := "%.1f movement" % cost.x
 	if cost.y > 0:
 		text += ", %.1f energy" % cost.y
@@ -1277,7 +1355,7 @@ func _cover_text(at: Vector3) -> String:
 		if seen > 0.0:
 			watchers += 1
 			var shot := Rules.hit_chance(Rules.ABILITIES[foe.abilities[0]], foe.global_position.distance_to(at), seen)
-			if foe.alert and foe.why_not(foe.abilities[0]) == "" and shot * Rules.REACTION_AIM >= Rules.REACTION_MIN_CHANCE:
+			if foe.alert and not foe.mobbed and not foe.is_shaken() and foe.why_not(foe.abilities[0]) == "" and shot * Rules.REACTION_AIM >= Rules.REACTION_MIN_CHANCE:
 				ready += 1
 			worst = maxf(worst, seen)
 	if watchers == 0:
@@ -1345,6 +1423,8 @@ func _describe_ability(data: Dictionary, target: Unit) -> String:
 	if kind == "hearten":
 		return "Steady %s" % target.title
 	var guide := "\nGuided by the Augur" if _is_guided(selected, data, target) else ""
+	if kind == "crows":
+		return "Mob %s for %d %s: about a third of its aim, and no reactions" % [target.title, data["turns"], "turn" if data["turns"] == 1 else "turns"] + guide
 	if kind == "fright":
 		return "%s: %d%% to frighten%s" % [target.title, roundi(chance_to_hit(selected, ability, target) * 100), ", enough to break them" if target.nerve - morale.felt(target, data["fright"]) <= Rules.BREAKING_POINT else ""] + guide
 	return "%s: %d%% to hit, %d damage" % [target.title, roundi(chance_to_hit(selected, ability, target) * 100), data["damage"]] + guide

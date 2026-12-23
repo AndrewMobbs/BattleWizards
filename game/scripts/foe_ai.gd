@@ -174,6 +174,8 @@ static func _score(battle: Battle, unit: Unit, id: String, at: Vector3, cost: fl
 			var value := Rules.hit_chance(ability, distance, exposure) * damage
 			if value < Rules.WORTH_A_SHOT * ability["damage"]:
 				continue
+			if unit.mobbed:
+				value *= Rules.CROW_AIM
 			if wizard == battle.morale.pointed_out:
 				value *= Rules.POINTED_OUT
 			if wizard.hp <= damage:
