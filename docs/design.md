@@ -246,6 +246,10 @@ The legend of the Cueva de Salamanca is that the devil taught black magic to sev
 - The possessed will feel no fear, which takes this tool away from the player and marks them as something new.
 - When only a few bandits are left, those still unaware come looking, so nobody has to search every room.
 
+**Leaning**
+
+- Ordinary bandits are easy to frighten, and that is fine for the early levels: people who meet magic for the first time want to live. Later enemies are braver, so difficulty rises through nerve as well as numbers.
+
 ## Hidden enemies
 
 **Proposed, and playable in the prototype**
