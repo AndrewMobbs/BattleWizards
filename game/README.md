@@ -17,6 +17,7 @@ Controls are shown at the top of the screen. Six wizards face ten bandits, two o
 - **Floors:** floors above the selected wizard are hidden. Use [ and ] to choose for yourself.
 - **Destruction:** a fireball breaks walls and trees. "Walkable area rebuilt" shows how long the game took to work out the new routes.
 
+- **Range:** choose a spell or attack to see how far it reaches and who it can hit, with the chance.
 - **Hidden enemies:** bandits marked "unaware" haven't noticed you. Come from behind, or use walls. A question mark is where one was last seen.
 - **Reactions:** end a turn with movement points left, and your wizards attack bandits that move in view. Bandits do the same to you. Walking away from one in reach gives it a free blow.
 

@@ -8,7 +8,7 @@ const TESTS := [
 	"upper_wall_falls", "fireball_hits_allies", "raised_earth_blocks_sight", "raised_earth_lifts_unit",
 	"units_fall_when_floor_goes", "cooldown_and_energy", "gust_pushes", "foe_turn_finishes", "foes_come_downstairs", "battle_can_be_won", "mouse_and_keys",
 	"hidden_until_seen", "guard_notices", "guard_can_be_passed", "shout_carries", "stops_when_spotting",
-	"foe_reacts", "surprised_foe_cannot_react", "wizard_reacts", "parting_blow", "bandits_search", "real_battle_runs",
+	"shows_range", "foe_reacts", "surprised_foe_cannot_react", "wizard_reacts", "parting_blow", "bandits_search", "real_battle_runs",
 	"town_stairs", "town_doors", "town_view", "town_horses",
 ]
 
@@ -417,6 +417,23 @@ func test_stops_when_spotting() -> void:
 	await battle.order_move(in_house(3, 0, 6.5))
 	check(pair[1].spotted, "comes into view")
 	check(pair[0].global_position.distance_to(in_house(3, 0, 6.5)) > 0.5 and pair[0].mp > 0.0, "the wizard stops and keeps the rest of its movement")
+
+
+func test_shows_range() -> void:
+	var pair := await duel(7.0)
+	battle.watch.look()
+	battle.choose_ability("firebolt")
+	check(battle._range_view.mesh != null, "choosing a spell shows its range")
+	check(battle._target_marks.size() == 1, "and marks the bandit it can hit")
+	var reach: float = Rules.ABILITIES["firebolt"]["range"]
+	var furthest := 0.0
+	for p in battle._range_view.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
+		furthest = maxf(furthest, p.distance_to(pair[0].global_position))
+	check(absf(furthest - reach) < 0.3, "the line is at the true range, %.2f of %.0f m" % [furthest, reach])
+	battle.choose_ability("strike")
+	check(battle._target_marks.is_empty(), "nobody is marked beyond a sword's reach")
+	battle.choose_ability("strike")
+	check(battle._range_view.mesh == null and battle._reach != null, "putting it away shows where to walk again")
 
 
 func test_foe_reacts() -> void:

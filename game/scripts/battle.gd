@@ -4,6 +4,8 @@ extends Node3D
 ## player commits to anything.
 
 const BLAST_COLOUR := Color(1.0, 0.45, 0.15, 0.35)
+const REFUSED_COLOUR := Color(0.9, 0.12, 0.1, 0.4)
+const RANGE_COLOUR := Color(1.0, 0.72, 0.25)
 const REACH_COLOUR := Color(0.35, 0.65, 1.0, 0.28)
 ## Microseconds a frame may spend drawing the walkable area.
 const DRAWING_TIME := 2000
@@ -48,6 +50,9 @@ var _reach_drawing := 0
 var _path_view := MeshInstance3D.new()
 var _area_view := MeshInstance3D.new()
 var _ring := MeshInstance3D.new()
+## How far the chosen ability reaches, and a mark on everyone it could hit.
+var _range_view := MeshInstance3D.new()
+var _target_marks: Array[Node3D] = []
 var _hover_key := ""
 var _hover_path := PackedVector3Array()
 
@@ -249,6 +254,7 @@ func refresh() -> void:
 	_path_view.mesh = null
 	_area_view.visible = false
 	_reach_view.mesh = null
+	_clear_range()
 	_reach_drawing += 1
 	_reach = null
 	var names := "Turn %d: %s" % [turn, "your wizards" if player_turn else "the bandits"]
@@ -266,6 +272,8 @@ func refresh() -> void:
 		var distance := Rules.max_distance(active.mp, active.energy, sprint)
 		_reach = nav.flood(active.global_position, distance, positions_except(active))
 		_draw_reach()
+	elif not busy:
+		_draw_range(active)
 
 
 func order_move(destination: Vector3) -> bool:
@@ -738,6 +746,8 @@ func _make_overlays() -> void:
 	_overlay(_path_view, Color(1.0, 0.95, 0.7, 0.9), true)
 	_overlay(_area_view, BLAST_COLOUR)
 	_overlay(_ring, Color(1.0, 0.9, 0.4, 0.9))
+	_overlay(_range_view, Color.WHITE, true)
+	_range_view.material_override.vertex_color_use_as_albedo = true
 	var sphere := SphereMesh.new()
 	sphere.radius = 1.0
 	sphere.height = 2.0
@@ -775,13 +785,96 @@ func _draw_reach() -> void:
 	_reach_view.mesh = _triangles(vertices)
 
 
-func _triangles(vertices: PackedVector3Array) -> ArrayMesh:
+func _clear_range() -> void:
+	_range_view.mesh = null
+	for mark in _target_marks:
+		mark.queue_free()
+	_target_marks.clear()
+
+
+## A line on the ground at the edge of the chosen ability's range, fading
+## inwards, and a mark on everyone it could be used on from here.
+func _draw_range(unit: Unit) -> void:
+	const STEPS := 96
+	var data: Dictionary = Rules.ABILITIES[ability]
+	var line := minf(0.12, data["range"] * 0.05)
+	var fade := minf(1.6, data["range"] * 0.4)
+	var rows: Array[PackedVector3Array] = [PackedVector3Array(), PackedVector3Array(), PackedVector3Array()]
+	for i in STEPS + 1:
+		var out := Vector3.FORWARD.rotated(Vector3.UP, TAU * i / STEPS)
+		var edge := _range_edge(unit, out, data["range"])
+		for row in 3:
+			var p := unit.global_position + out * maxf(0.0, edge - [0.0, line, fade][row])
+			p.y = _drawing_height(unit, p)
+			rows[row].append(p)
+	var vertices := PackedVector3Array()
+	var colours := PackedColorArray()
+	for band: Array in [[0, 0.95, 0.95], [1, 0.32, 0.0]]:
+		var outer := rows[band[0]]
+		var inner := rows[band[0] + 1]
+		var strong := Color(RANGE_COLOUR, band[1])
+		var weak := Color(RANGE_COLOUR, band[2])
+		for i in STEPS:
+			vertices.append_array([outer[i], outer[i + 1], inner[i + 1], outer[i], inner[i + 1], inner[i]])
+			colours.append_array([strong, strong, weak, strong, weak, weak])
+	_range_view.mesh = _triangles(vertices, colours)
+	for other in units:
+		if other.alive and other.spotted and data["kind"] not in ["blast", "raise"] and _target_problem(unit, ability, other.global_position, other) == "":
+			_mark_target(unit, other, data["kind"] == "heal")
+
+
+## Range is a straight line, so it reaches less far up or down a slope.
+func _range_edge(unit: Unit, out: Vector3, reach: float) -> float:
+	var edge := reach
+	for i in 4:
+		var p := unit.global_position + out * edge
+		var climb := _drawing_height(unit, p) - unit.global_position.y
+		edge = lerpf(edge, sqrt(maxf(0.0, reach * reach - climb * climb)), 0.7)
+	# Stop at the edge of the map.
+	for axis in [0, 2]:
+		if absf(out[axis]) > 0.001:
+			edge = minf(edge, (map.half_size * signf(out[axis]) - unit.global_position[axis]) / out[axis])
+	return maxf(0.0, edge)
+
+
+## The floor that the unit stands on, within its building, or else the ground.
+func _drawing_height(unit: Unit, p: Vector3) -> float:
+	var building := map.building_at(unit.global_position)
+	if building and map.building_at(Vector3(p.x, unit.global_position.y, p.z)) == building:
+		return unit.global_position.y + 0.08
+	return map.surface_height(p) + 0.08
+
+
+func _mark_target(unit: Unit, target: Unit, friendly: bool) -> void:
+	var mark := MeshInstance3D.new()
+	mark.mesh = _ring.mesh
+	_overlay(mark, Color("7ff0b0") if friendly else Color("ff5a3c"), true)
+	mark.global_position = target.global_position + Vector3.UP * 0.05
+	_target_marks.append(mark)
+	if friendly:
+		return
+	var label := Label3D.new()
+	label.text = "%d%%" % roundi(chance_to_hit(unit, ability, target) * 100)
+	label.modulate = Color("ffd9a0")
+	label.font_size = 48
+	label.outline_size = 16
+	label.fixed_size = true
+	label.pixel_size = 0.0004
+	label.no_depth_test = true
+	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	label.position.y = 0.35
+	mark.add_child(label)
+
+
+func _triangles(vertices: PackedVector3Array, colours := PackedColorArray()) -> ArrayMesh:
 	var mesh := ArrayMesh.new()
 	if vertices.is_empty():
 		return mesh
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = vertices
+	if not colours.is_empty():
+		arrays[Mesh.ARRAY_COLOR] = colours
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	return mesh
 
@@ -882,6 +975,10 @@ func _preview_ability(point: Vector3, target: Unit) -> String:
 		_area_view.scale = Vector3.ONE * data["radius"]
 		_area_view.visible = true
 	var problem := _target_problem(selected, ability, point, target)
+	_area_view.material_override.albedo_color = REFUSED_COLOUR if problem else BLAST_COLOUR
+	if problem == "Out of range":
+		var away := selected.global_position.distance_to(target.global_position if target else point)
+		return "Out of range: %.0f m away, reaches %.0f m" % [away, data["range"]]
 	if problem:
 		return problem
 	if kind == "blast":
