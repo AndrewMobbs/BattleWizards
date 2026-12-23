@@ -1,6 +1,6 @@
-# Grey-box prototype
+# Playable prototype
 
-A small playable battle that tests the riskiest ideas in the [design document](../docs/design.md): freeform movement, multi-floor buildings, destruction and performance. The scenery is made of placeholder shapes. The people are first rigged models, built by [art/human](../art/human/README.md).
+A small playable battle that tests the riskiest ideas in the [design document](../docs/design.md): freeform movement, multi-floor buildings, destruction and performance. The people are rigged models, built by [art/human](../art/human/README.md). The house, trees, stones and ground are built by the game from materials painted by [art/scenery](../art/scenery/README.md).
 
 ## Run it
 
@@ -49,6 +49,7 @@ Add `-- test_name` to run only some of them, using the names at the top of `test
 | `rules.gd` | Every balance number, class and ability |
 | `battle.gd` | Turns, orders, spells, input and previews |
 | `battle_map.gd`, `piece.gd` | Ground, house, scenery and damage |
+| `masonry.gd` | Turns boxes, beams and leaves into the visible shape of scenery |
 | `nav_field.gd` | Hidden fine grid for finding paths |
 | `foe_ai.gd` | Bandit decisions |
 | `demo.gd` | The scripted performance demo |

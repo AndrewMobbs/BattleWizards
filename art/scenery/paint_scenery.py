@@ -1,0 +1,313 @@
+"""Paints the building and ground materials: python art/scenery/paint_scenery.py
+
+Each material is a square that repeats without a visible join. They are laid
+out in one sheet, which Godot cuts into the layers of a texture array, so that
+all scenery can share one material. LAYERS here and in game/scripts/masonry.gd
+must be in the same order.
+"""
+
+import os
+import sys
+from concurrent.futures import ProcessPoolExecutor
+from pathlib import Path
+
+import numpy as np
+from PIL import Image
+from scipy.ndimage import gaussian_filter
+
+SIZE = int(os.environ.get("PAINT_SIZE", 1024))
+ACROSS, DOWN = 4, 3
+OUT = Path(__file__).resolve().parents[2] / "game/models/scenery"
+
+V, U = np.meshgrid((np.arange(SIZE) + 0.5) / SIZE, (np.arange(SIZE) + 0.5) / SIZE, indexing="ij")
+
+
+# --- Patterns that repeat -----------------------------------------------------
+
+def noise(nu, nv=None, seed=0, u=None, v=None):
+    """Smooth values from -1 to 1, with nu by nv bumps in the square."""
+    nv = nv or nu
+    table = np.random.default_rng(seed * 7919 + nu * 31 + nv).uniform(-1, 1, (nv, nu))
+    x, y = (U if u is None else u) * nu, (V if v is None else v) * nv
+    i, j = np.floor(x).astype(int), np.floor(y).astype(int)
+    fx, fy = x - i, y - j
+    fx, fy = fx * fx * (3 - 2 * fx), fy * fy * (3 - 2 * fy)
+    a = table[j % nv, i % nu] * (1 - fx) + table[j % nv, (i + 1) % nu] * fx
+    b = table[(j + 1) % nv, i % nu] * (1 - fx) + table[(j + 1) % nv, (i + 1) % nu] * fx
+    return a * (1 - fy) + b * fy
+
+
+def clouds(nu, nv=None, seed=0, layers=4, **at):
+    nv = nv or nu
+    return sum(noise(nu * 2 ** i, nv * 2 ** i, seed + i, **at) / 2 ** i for i in range(layers)) / 1.6
+
+
+def step(low, high, x):
+    t = np.clip((x - low) / (high - low), 0, 1)
+    return t * t * (3 - 2 * t)
+
+
+def cells(nu, nv, seed=0, jitter=0.8, brick=True, warp=0.0):
+    """Stones: a number from 0 to 1 for each, and the distance to the joint in cells."""
+    rng = np.random.default_rng(seed)
+    ox, oy, ident = rng.uniform(-0.5, 0.5, (nv, nu)) * jitter, rng.uniform(-0.5, 0.5, (nv, nu)) * jitter, rng.random((nv, nu))
+    x = (U + warp * noise(9, 9, seed + 50)) * nu
+    y = (V + warp * noise(9, 9, seed + 51)) * nv
+    first, second, which = np.full(U.shape, 9.0), np.full(U.shape, 9.0), np.zeros(U.shape)
+    j0 = np.floor(y).astype(int)
+    for dj in (-1, 0, 1):
+        j = j0 + dj
+        shift = 0.5 * (j % 2) if brick else 0.0
+        i0 = np.floor(x - shift).astype(int)
+        for di in (-1, 0, 1):
+            i = i0 + di
+            cx, cy = i + 0.5 + shift + ox[j % nv, i % nu], j + 0.5 + oy[j % nv, i % nu]
+            # Rounded squares, not circles, so that stones sit in rough courses.
+            d = (np.abs(x - cx) ** 3 + np.abs(y - cy) ** 3) ** (1 / 3)
+            nearer = d < first
+            second = np.where(nearer, first, np.minimum(second, d))
+            which = np.where(nearer, ident[j % nv, i % nu], which)
+            first = np.where(nearer, d, first)
+    return which, second - first
+
+
+def mix(a, b, t):
+    return np.asarray(a) * (1 - t[..., None]) + np.asarray(b) * t[..., None]
+
+
+def rgb(text):
+    return np.array([int(text[i:i + 2], 16) for i in (0, 2, 4)]) / 255.0
+
+
+def shades(k, *colours):
+    """Picks between several colours by a number from 0 to 1."""
+    table = np.array([rgb(c) for c in colours])
+    return table[np.minimum((k * len(colours)).astype(int), len(colours) - 1)]
+
+
+def lit(colour, amount):
+    return colour * (1 + amount)[..., None]
+
+
+# --- Materials: colour, height in metres, roughness, opacity -------------------
+# Buildings are 2 m to the square, ground 4 m.
+
+def plaster():
+    """Lime plaster on wattle, limewashed often and stained by rain."""
+    uneven, fine = clouds(4, seed=1), clouds(40, seed=2, layers=3)
+    stain = step(0.05, 0.75, clouds(9, 2, seed=5))
+    c = mix(rgb("d9cba9"), rgb("b39a70"), stain * 0.55)
+    crack = 1 - step(0.0, 0.018, np.abs(clouds(5, seed=9, layers=5)))
+    crack *= step(0.1, 0.5, noise(3, seed=11))
+    c = mix(lit(c, 0.07 * uneven + 0.05 * fine), rgb("8d7350"), crack * 0.55)
+    return c, 0.008 * uneven + 0.0015 * fine - 0.003 * crack, 0.93, 1.0
+
+
+def oak():
+    """A weathered beam, with the grain running along U."""
+    wave = 0.012 * clouds(3, 4, seed=20)
+    grain = clouds(4, 90, seed=21, layers=3, v=V + wave)
+    split = step(0.52, 0.68, clouds(3, 26, seed=24, layers=3, v=V + wave))
+    broad = clouds(3, 6, seed=26)
+    c = mix(rgb("5a4431"), rgb("7d6a55"), step(-0.5, 0.7, broad))
+    return lit(mix(c, rgb("1f1610"), split * 0.85), 0.22 * grain), 0.003 * grain - 0.010 * split, 0.88, 1.0
+
+
+def rubble():
+    """Field stones laid in lime mortar."""
+    k, gap = cells(6, 9, seed=30, jitter=0.62, warp=0.012)
+    stone = step(0.05, 0.22, gap)
+    rough, fine = clouds(12, seed=31), clouds(60, seed=33, layers=3)
+    c = shades(k, "8b8271", "9a8e78", "77736a", "a3916f", "6f6a60", "8a7a62")
+    c = lit(c, 0.18 * rough + 0.14 * fine)
+    lichen = step(0.45, 0.75, clouds(8, seed=36)) * stone
+    c = mix(c, rgb("a8a584"), lichen * 0.45)
+    mortar = lit(np.broadcast_to(rgb("a99c80"), c.shape), 0.12 * fine - 0.18 * (1 - step(0.0, 0.05, gap)))
+    height = stone * (0.030 + 0.012 * (k - 0.5)) + 0.004 * rough + 0.002 * fine
+    return mix(mortar, c, stone), height, 0.92, 1.0
+
+
+def planks(rows, seed, tones, joint=0.006):
+    row = np.floor(V * rows)
+    k = np.random.default_rng(seed).random(rows)[row.astype(int) % rows]
+    y = V * rows - row
+    ends = (U + k * 3.7) % 1
+    edge = np.minimum(np.minimum(y, 1 - y) / rows, np.minimum(ends, 1 - ends))
+    seam = step(joint * 0.3, joint, edge)
+    grain = clouds(4, 80, seed=seed + 1, layers=3, u=U + k, v=V + 0.01 * clouds(4, seed=seed + 3))
+    c = lit(shades(k, *tones), 0.20 * grain + 0.10 * clouds(5, seed=seed + 5))
+    return c * (0.25 + 0.75 * seam)[..., None], 0.002 * grain + 0.010 * seam + 0.003 * k, 0.80, 1.0
+
+
+def boards():
+    return planks(9, 40, ("7a5f42", "866a4b", "6d543a", "8f7453"))
+
+
+def tiles():
+    """Plain clay tiles, hung in overlapping rows. V runs down the slope."""
+    rows, across = 14, 12
+    row = np.floor(V * rows)
+    y = V * rows - row
+    x = U * across + 0.5 * (row % 2) + 0.05 * noise(24, 14, seed=50)
+    column = np.floor(x)
+    k = np.random.default_rng(51).random((rows, across))[row.astype(int), column.astype(int) % across]
+    x = x - column
+    side = step(0.0, 0.07, np.minimum(x, 1 - x))
+    # The lower edge of each tile is thick, and shades the row beneath it.
+    lip = step(1.0, 0.93, y + 0.05 * (k - 0.5))
+    shade = 0.45 + 0.55 * step(0.0, 0.16, y)
+    c = shades(k, "74503f", "7d5947", "694a40", "785648", "5f453d", "836451", "6e5145")
+    c = lit(c, 0.16 * clouds(20, seed=53) + 0.10 * clouds(70, seed=55, layers=2))
+    # Moss gathers under the edges. The shader adds it in broad patches.
+    moss = step(0.05, 0.9, clouds(9, seed=57, layers=4) + 0.5 * (1 - y))
+    c = mix(c, rgb("5b5c3c"), moss * 0.35)
+    return c * (shade * (0.4 + 0.6 * side) * (0.55 + 0.45 * lip))[..., None], 0.022 * y * lip * side + 0.004 * k + 0.004 * moss, 0.86, 1.0
+
+
+def blades(seed, count, length, tones, base, spread=0.9):
+    """Grass, drawn blade over blade from dark to light."""
+    from PIL import ImageDraw
+    rng = np.random.default_rng(seed)
+    scale = 2
+    n = SIZE * scale
+    image = Image.fromarray((np.clip(base, 0, 1) * 255).astype(np.uint8)).resize((n, n))
+    relief = Image.new("L", (n, n), 0)
+    draw, rise = ImageDraw.Draw(image), ImageDraw.Draw(relief)
+    palette = np.array([rgb(t) for t in tones])
+    clump = noise(7, seed=seed)
+    for i in range(count):
+        t = i / count
+        x, y = rng.random(2)
+        turn = 2.2 * clump[int(y * SIZE), int(x * SIZE)] * np.pi + rng.normal(0, spread)
+        reach = length * rng.uniform(0.5, 1.3)
+        dx, dy = np.cos(turn) * reach, np.sin(turn) * reach
+        side = np.array([-np.sin(turn), np.cos(turn)]) * 0.0016 * rng.uniform(0.6, 1.4)
+        colour = palette[rng.integers(len(palette))] * (0.50 + 0.65 * t) * rng.uniform(0.85, 1.15)
+        fill = tuple(int(v) for v in np.clip(colour, 0, 1) * 255)
+        for ox in (-1, 0, 1):
+            for oy in (-1, 0, 1):
+                px, py = x + ox, y + oy
+                if -length * 1.4 < px < 1 + length * 1.4 and -length * 1.4 < py < 1 + length * 1.4:
+                    points = [((px - side[0]) * n, (py - side[1]) * n), ((px + side[0]) * n, (py + side[1]) * n),
+                              ((px + dx) * n, (py + dy) * n)]
+                    draw.polygon(points, fill=fill)
+                    rise.polygon(points, fill=int(60 + 190 * t))
+    colour = np.asarray(image.resize((SIZE, SIZE), Image.LANCZOS)) / 255.0
+    return colour, np.asarray(relief.resize((SIZE, SIZE), Image.LANCZOS)) / 255.0
+
+
+def grass():
+    earth = lit(np.broadcast_to(rgb("3b3a20"), U.shape + (3,)), 0.2 * clouds(20, seed=60))
+    c, h = blades(61, 26000, 0.030, ("5f6c3e", "6c7746", "52613a", "777b50", "85815a"), earth)
+    return lit(c, 0.12 * clouds(4, seed=62)), 0.03 * h, 0.95, 1.0
+
+
+def dry_grass():
+    """Bent, bleached grass of moor and wood edge, with some heather."""
+    earth = lit(np.broadcast_to(rgb("453a26"), U.shape + (3,)), 0.2 * clouds(20, seed=64))
+    c, h = blades(65, 22000, 0.042, ("948862", "827a54", "a3976e", "716b48", "646242", "735a5c"), earth, 0.5)
+    return lit(c, 0.12 * clouds(4, seed=66)), 0.03 * h, 0.95, 1.0
+
+
+def earth():
+    """Trodden earth, with stones pressed into it."""
+    broad, fine = clouds(4, seed=70), clouds(50, seed=71, layers=3)
+    k, gap = cells(26, 26, seed=73, jitter=0.95, brick=False)
+    pebble = step(0.10, 0.30, gap) * (k > 0.80)
+    c = lit(mix(rgb("6f5a40"), rgb("8a7455"), step(-0.5, 0.6, broad)), 0.16 * fine + 0.05 * clouds(16, seed=75))
+    c = mix(c, shades(k * 5 % 1, "9a907c", "857a66", "a89a7e"), pebble * 0.8)
+    return c, 0.012 * broad + 0.004 * fine + 0.012 * pebble, 0.93, 1.0
+
+
+def rock():
+    """Weathered gritstone with lichen."""
+    beds, fine = clouds(3, 9, seed=80, layers=5), clouds(48, seed=82, layers=4)
+    crack = 1 - step(0.0, 0.03, np.abs(clouds(4, seed=84, layers=5)))
+    c = lit(mix(rgb("6e6b62"), rgb("948c7c"), step(-0.6, 0.6, beds)), 0.20 * fine - 0.35 * crack)
+    lichen = step(0.35, 0.60, clouds(7, seed=86, layers=5))
+    c = mix(c, rgb("a3a37e"), lichen * 0.5)
+    return mix(c, rgb("59623a"), step(0.45, 0.7, clouds(5, seed=88)) * 0.6), 0.030 * beds + 0.006 * fine - 0.02 * crack, 0.92, 1.0
+
+
+def bark():
+    """Oak bark. The furrows run along U, as the grain does in the beams."""
+    ridge = np.abs(clouds(5, 22, seed=90, layers=3, v=V + 0.02 * clouds(8, seed=93)))
+    top = step(0.03, 0.30, ridge)
+    c = lit(mix(rgb("2c241b"), rgb("75685a"), top), 0.2 * clouds(40, seed=94, layers=2))
+    return mix(c, rgb("66703f"), step(0.3, 0.7, clouds(4, seed=96)) * top * 0.5), 0.03 * top, 0.95, 1.0
+
+
+def leaves():
+    """A spray of oak leaves on clear ground, for the cards that make up a tree."""
+    from PIL import ImageDraw
+    rng = np.random.default_rng(100)
+    n = SIZE * 2
+    image, relief = Image.new("RGBA", (n, n), (62, 72, 34, 0)), Image.new("L", (n, n), 0)
+    draw, rise = ImageDraw.Draw(image), ImageDraw.Draw(relief)
+    tones = [rgb(t) for t in ("4f6035", "5d6d3c", "435431", "6a7444", "777748", "4a5f39")]
+    for i in range(620):
+        a = rng.random() * 2 * np.pi
+        # Ragged sprays, so that the card itself never shows as a disc.
+        r = (0.27 + 0.10 * np.sin(5 * a + 1) + 0.07 * np.sin(8 * a)) * np.sqrt(rng.random())
+        at = np.array([0.5 + r * np.cos(a), 0.5 + r * np.sin(a)])
+        turn = a + rng.normal(0, 0.8)
+        long, wide = rng.uniform(0.055, 0.085), rng.uniform(0.020, 0.029)
+        if np.linalg.norm(at - 0.5) + long * 0.6 > 0.49:
+            continue
+        t = np.linspace(0, 1, 26)
+        lobes = wide * np.sin(np.pi * t ** 0.8) ** 0.7 * (0.76 + 0.24 * np.cos(t * 2 * np.pi * 4))
+        along, off = np.array([np.cos(turn), np.sin(turn)]), np.array([-np.sin(turn), np.cos(turn)])
+        spine = at + (t[:, None] - 0.5) * long * along
+        outline = np.concatenate([spine + lobes[:, None] * off, (spine - lobes[:, None] * off)[::-1]]) * n
+        light = 0.62 + 0.55 * i / 620
+        c = tones[rng.integers(len(tones))] * light
+        draw.polygon([tuple(p) for p in outline], fill=tuple(int(v * 255) for v in np.clip(c, 0, 1)) + (255,))
+        vein = tuple(int(v * 255) for v in np.clip(c * 1.25, 0, 1)) + (255,)
+        draw.line([tuple(p) for p in spine * n], fill=vein, width=3)
+        rise.polygon([tuple(p) for p in outline], fill=int(60 + 190 * i / 620))
+    small = np.asarray(image.resize((SIZE, SIZE), Image.BOX)) / 255.0
+    return small[..., :3], 0.02 * np.asarray(relief.resize((SIZE, SIZE))) / 255.0, 0.75, small[..., 3]
+
+
+def flags():
+    """Worn flagstones."""
+    k, gap = cells(4, 4, seed=110, jitter=0.45, warp=0.006)
+    stone = step(0.02, 0.07, gap)
+    c = lit(shades(k, "857d6e", "938a78", "787267", "9b8f7a"), 0.15 * clouds(9, seed=111) + 0.10 * clouds(60, seed=113, layers=2))
+    return mix(rgb("4a4032"), c, stone), 0.018 * stone + 0.003 * clouds(9, seed=111), 0.80, 1.0
+
+
+LAYERS = (plaster, oak, rubble, boards, tiles, grass, earth, rock, bark, leaves, flags, dry_grass)
+RELIEF = 0.05
+
+
+def paint(index):
+    colour, height, rough, opacity = LAYERS[index]()
+    height = np.broadcast_to(height, U.shape)
+    # Hollows are darker than their surroundings.
+    hollow = gaussian_filter(height, SIZE / 90, mode="wrap") - height
+    shade = np.clip(1 - np.clip(hollow, 0, None) * 45, 0.35, 1)
+    height = np.clip((height - height.min()) / RELIEF, 0, 1)
+    colour = np.dstack([np.clip(colour, 0, 1), np.broadcast_to(opacity, U.shape)])
+    surface = np.dstack([height, np.broadcast_to(rough, U.shape), shade])
+    return index, (colour * 255 + 0.5).astype(np.uint8), (surface * 255 + 0.5).astype(np.uint8)
+
+
+def main():
+    colours = np.zeros((DOWN * SIZE, ACROSS * SIZE, 4), np.uint8)
+    surfaces = np.zeros((DOWN * SIZE, ACROSS * SIZE, 3), np.uint8)
+    with ProcessPoolExecutor(int(os.environ.get("WORKERS", 4))) as pool:
+        for index, colour, surface in pool.map(paint, range(len(LAYERS))):
+            y, x = index // ACROSS * SIZE, index % ACROSS * SIZE
+            colours[y:y + SIZE, x:x + SIZE] = colour
+            surfaces[y:y + SIZE, x:x + SIZE] = surface
+    out = Path(sys.argv[1]) if len(sys.argv) > 1 else OUT
+    out.mkdir(parents=True, exist_ok=True)
+    # exact keeps the leaf colour under clear pixels, which would otherwise ring each leaf with black.
+    Image.fromarray(colours).save(out / "scenery_colour.webp", quality=88, method=4, exact=True)
+    Image.fromarray(surfaces).save(out / "scenery_surface.webp", quality=85, method=4)
+    print("painted", len(LAYERS), "materials")
+
+
+if __name__ == "__main__":
+    main()

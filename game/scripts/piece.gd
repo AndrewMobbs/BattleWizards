@@ -1,7 +1,7 @@
 class_name Piece
 extends StaticBody3D
-## One part of the scenery: a wall section, floor tile, roof tile, tree or
-## crate. Building pieces have a level, so upper floors can be hidden.
+## One part of the scenery: a wall section, floor tile, part of the roof, tree
+## or stone. Building pieces have a level, so upper floors can be hidden.
 
 const OUTSIDE := -1
 
@@ -17,13 +17,8 @@ func _init() -> void:
 	collision_mask = 0
 
 
-func add_box(size: Vector3, at: Vector3, material: Material, tilt := 0.0) -> void:
-	var mesh := MeshInstance3D.new()
-	mesh.mesh = _box(size)
-	mesh.material_override = material
-	mesh.position = at
-	mesh.rotation.z = tilt
-	add_child(mesh)
+## Part of what stops people, arrows and spells. Not visible by itself.
+func add_block(size: Vector3, at: Vector3, tilt := 0.0) -> void:
 	var shape := CollisionShape3D.new()
 	var box := BoxShape3D.new()
 	box.size = size
@@ -33,27 +28,16 @@ func add_box(size: Vector3, at: Vector3, material: Material, tilt := 0.0) -> voi
 	add_child(shape)
 
 
-## Decoration with no collision.
-func add_mesh(mesh: Mesh, at: Vector3, material: Material) -> void:
+## What the piece looks like. Meshes come from Masonry and are shared.
+func add_look(mesh: Mesh, material: Material) -> MeshInstance3D:
 	var node := MeshInstance3D.new()
 	node.mesh = mesh
 	node.material_override = material
-	node.position = at
 	add_child(node)
+	return node
 
 
 func set_cutaway(hide_piece: bool) -> void:
 	hidden_by_cutaway = hide_piece
 	visible = not hide_piece
 
-
-## Boxes of the same size share a mesh, which lets the renderer batch them.
-static var _boxes := {}
-
-
-static func _box(size: Vector3) -> BoxMesh:
-	if not _boxes.has(size):
-		var mesh := BoxMesh.new()
-		mesh.size = size
-		_boxes[size] = mesh
-	return _boxes[size]
