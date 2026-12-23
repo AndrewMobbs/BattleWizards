@@ -53,7 +53,8 @@ func setup(id: String, unit_team: Team, unit_title := "") -> void:
 	_label.position.y = 2.3 if team == Team.WIZARDS else 2.0
 	_label.font_size = 40
 	_label.outline_size = 14
-	_label.pixel_size = 0.006
+	_label.fixed_size = true
+	_label.pixel_size = 0.0004
 	add_child(_label)
 	refresh_label()
 

@@ -4,6 +4,7 @@ extends Node
 ## Without --out the report goes to the game's user data folder. --quick
 ## shortens every scene, for checking that the demo itself works. --figures
 ## compares figures of different triangle counts instead of playing a battle.
+## --no-pictures skips the screenshots, in case saving them disturbs the timing.
 
 const TARGET_MS := 1000.0 / 60.0
 
@@ -11,12 +12,16 @@ var battle: Battle
 var out := "user://demo"
 var quick := false
 var figures := false
+var pictures := true
+var _picture_at := -1.0
+var _began := 0
 var results: Array[Dictionary] = []
 var logic := {}
 
 var _recording := false
 var _last_tick := 0
 var _frames := PackedFloat32Array()
+var _moments := PackedFloat32Array()
 var _gpu := PackedFloat32Array()
 var _draw_calls := 0
 var _triangles := 0
@@ -33,6 +38,8 @@ func _ready() -> void:
 			quick = true
 		elif argument == "--figures":
 			figures = true
+		elif argument == "--no-pictures":
+			pictures = false
 	DirAccess.make_dir_recursive_absolute(out)
 	seed(1)
 	# Uncapped, so the numbers show the real headroom.
@@ -60,6 +67,7 @@ func _process(delta: float) -> void:
 	var now := Time.get_ticks_usec()
 	if _recording:
 		_frames.append((now - _last_tick) / 1000.0)
+		_moments.append((now - _began) / 1000000.0)
 		_gpu.append(RenderingServer.viewport_get_measured_render_time_gpu(_viewport))
 		_cpu.append(RenderingServer.viewport_get_measured_render_time_cpu(_viewport) + RenderingServer.get_frame_setup_time_cpu())
 		_triangles = maxi(_triangles, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME))
@@ -216,11 +224,19 @@ func _measure(title: String, action: Callable, picture := "") -> void:
 	_triangles = 0
 	_cpu.clear()
 	_last_tick = Time.get_ticks_usec()
+	_began = _last_tick
+	_picture_at = -1.0
+	_moments.clear()
 	_recording = true
-	if picture:
+	if picture and pictures:
 		_photograph(picture)
 	await action.call()
 	_recording = false
+	var worst := 0
+	for i in _frames.size():
+		if _frames[i] > _frames[worst]:
+			worst = i
+	var worst_at := _moments[worst] if _frames.size() else 0.0
 	var frames := _frames.duplicate()
 	frames.sort()
 	var total := 0.0
@@ -242,6 +258,8 @@ func _measure(title: String, action: Callable, picture := "") -> void:
 		"average_fps": 1000.0 * count / maxf(total, 0.001),
 		"slowest_1_percent_ms": frames[int((count - 1) * 0.99)] if frames.size() else 0.0,
 		"worst_ms": frames[count - 1] if frames.size() else 0.0,
+		"worst_at_seconds": worst_at,
+		"picture_at_seconds": _picture_at,
 		"frames_over_16_7_ms": late,
 		"average_gpu_ms": gpu_total / count,
 		"average_cpu_render_ms": cpu_total / count,
@@ -263,6 +281,7 @@ func _photograph(file: String) -> void:
 		await get_tree().create_timer(0.3).timeout
 	await RenderingServer.frame_post_draw
 	_recording = false
+	_picture_at = (Time.get_ticks_usec() - _began) / 1000000.0
 	get_viewport().get_texture().get_image().save_png(out.path_join(file + ".png"))
 	await get_tree().process_frame
 	await get_tree().process_frame
@@ -291,6 +310,11 @@ func _write_report() -> void:
 		lines.append("| %s | %.0f | %.1f | %.1f | %d of %d | %.1f | %.1f | %d | %d |" % [
 			r["scene"], r["average_fps"], r["slowest_1_percent_ms"], r["worst_ms"],
 			r["frames_over_16_7_ms"], r["frames"], r["average_gpu_ms"], r["average_cpu_render_ms"], r["most_draw_calls"], r["most_triangles"]])
+	lines.append("")
+	for r in results:
+		if r["worst_ms"] > TARGET_MS:
+			var picture: String = ", picture saved at %.2f s" % r["picture_at_seconds"] if r["picture_at_seconds"] >= 0.0 else ""
+			lines.append("- %s: worst frame ended at %.2f s%s" % [r["scene"], r["worst_at_seconds"], picture])
 	lines.append_array(["", "| Calculation | ms |", "|---|---|"])
 	for what: String in logic:
 		lines.append("| %s | %.1f |" % [what, logic[what]])

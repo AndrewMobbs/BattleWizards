@@ -8,8 +8,9 @@ const BLEND := 0.12
 ## Seconds from the start of each action to the moment it takes effect.
 const IMPACT := {"cast": 0.47, "strike": 0.40, "shoot": 0.66}
 
-## Triangle count used for new figures.
-static var detail := "8k"
+## Triangle count used for new figures. Godot thins them with distance, so on
+## the reference machine 20k costs almost the same as 8k at normal zoom.
+static var detail := "20k"
 static var _material: ShaderMaterial
 
 var body: MeshInstance3D
@@ -105,11 +106,21 @@ static func _blade() -> Node3D:
 	return sword
 
 
+## The string is on the archer's side, and the tips curve back to meet it.
 static func _bow() -> Node3D:
 	var bow := Node3D.new()
-	for side: float in [-1.0, 1.0]:
-		var limb := _rod(0.012, 0.72, Color("5b4330"))
-		limb.position = Vector3(0, 0.33 * side, 0)
-		limb.rotation.x = 0.28 * side
-		bow.add_child(limb)
+	var points := PackedVector3Array()
+	for i in 9:
+		var t := i / 4.0 - 1.0
+		points.append(Vector3(0, t * 0.68, -0.24 * t * t))
+	for i in 8:
+		_span(bow, points[i], points[i + 1], 0.013, Color("5b4330"))
+	_span(bow, points[0], points[8], 0.004, Color("d8d2c0"))
 	return bow
+
+
+static func _span(parent: Node3D, from: Vector3, to: Vector3, radius: float, colour: Color) -> void:
+	var rod := _rod(radius, from.distance_to(to), colour)
+	rod.position = (from + to) / 2.0
+	rod.basis = Basis(Quaternion(Vector3.UP, (to - from).normalized()))
+	parent.add_child(rod)

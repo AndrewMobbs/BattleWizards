@@ -114,6 +114,7 @@ Voxel-style art is still possible, because voxel-style models can be rendered as
 **Proposed**
 
 - A stylised look that is quick to produce: either low-poly or voxel-style.
+- A budget of about 20,000 triangles for each character, including clothes and equipment, thinned automatically with distance.
 - One humanoid skeleton and animation set shared by all humanoid characters, with swappable hats, robes and staffs.
 - Robes animated with a few extra bones instead of cloth simulation.
 
@@ -276,7 +277,9 @@ Voxel-style art is still possible, because voxel-style models can be rendered as
 
 Many models will be on screen at once: squad, enemies and terrain.
 
-The grey-box battle was measured on the reference machine on 2026-12-23. With 30 placeholder figures it averaged about 237 frames per second, and 159 with four explosions at once. The graphics card needed at most 5.7 ms on average of the 16.7 ms available for each frame. Animated skeletons and finished art are not included in that.
+Characters were tested on the reference machine at 1,000 to 50,000 triangles each. Thirty animated people took 4.2 ms of graphics time a frame at 8,000 triangles, 5.0 ms at 20,000 and 6.7 ms at 50,000. With distance thinning on, 20,000 took 4.2 ms. Sixty people at 50,000 with no thinning still ran at 95 frames per second. Triangle count is therefore not the main limit. These figures had no textures, and the camera was at normal game distance.
+
+The grey-box battle was measured on the reference machine on 2026-12-23. With 30 placeholder figures it averaged about 237 frames per second, and 159 with four explosions at once. The graphics card needed at most 5.7 ms on average of the 16.7 ms available for each frame. Those figures were simple shapes without skeletons.
 
 The expected limits are:
 
