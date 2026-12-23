@@ -179,11 +179,135 @@ func floating_text(at: Vector3, text: String, colour: Color) -> void:
 	tween.tween_callback(label.queue_free)
 
 
+## Tongues of flame along a line of points, with light. The caller removes it.
+func flames(points: PackedVector3Array) -> Node3D:
+	var root := Node3D.new()
+	var many := _sprites(preload("res://shaders/flame.gdshader"), points.size() * 2, Vector2(1.0, 1.5), Vector3(0, 0.7, 0))
+	root.add_child(many)
+	for i in many.multimesh.instance_count:
+		var stray := Vector3(randf_range(-0.2, 0.2), 0, randf_range(-0.2, 0.2))
+		many.multimesh.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ONE * randf_range(0.7, 1.25)), points[i / 2] + stray))
+		many.multimesh.set_instance_custom_data(i, Color(randf(), 0, 0))
+	many.custom_aabb = _around(points)
+	for share: float in [0.25, 0.75]:
+		var light := OmniLight3D.new()
+		light.light_color = Color(1.0, 0.5, 0.18)
+		light.light_energy = 3.0
+		light.omni_range = 6.0
+		light.position = points[int((points.size() - 1) * share)] + Vector3.UP
+		root.add_child(light)
+	return root
+
+
+## Soft puffs filling a low dome. The caller removes it.
+func fog(at: Vector3, radius: float) -> Node3D:
+	var many := _sprites(preload("res://shaders/fog_bank.gdshader"), 44, Vector2.ONE, Vector3.ZERO)
+	for i in many.multimesh.instance_count:
+		# Evenly spread over the circle, lower towards the edge.
+		var out := sqrt((i + 0.5) / many.multimesh.instance_count) * 0.85
+		var place := Vector3(out * radius, 0, 0).rotated(Vector3.UP, i * 2.39996)
+		place.y = Rules.FOG_HEIGHT * randf_range(0.15, 0.75) * sqrt(1.0 - out * out)
+		many.multimesh.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ONE * radius * randf_range(0.55, 0.8)), at + place))
+		many.multimesh.set_instance_custom_data(i, Color(randf(), 0, 0))
+	many.custom_aabb = AABB(at, Vector3.ZERO).grow(radius * 1.5)
+	return many
+
+
+## Birds circling over a place, and a ring on the ground around what they see.
+func birds(at: Vector3, radius: float) -> Node3D:
+	var root := Node3D.new()
+	root.position = at
+	var ring := MeshInstance3D.new()
+	var torus := TorusMesh.new()
+	torus.inner_radius = radius - 0.08
+	torus.outer_radius = radius
+	ring.mesh = torus
+	ring.scale.y = 0.2
+	ring.position.y = 0.1
+	ring.material_override = _plain(Color(0.7, 0.85, 1.0, 0.7))
+	ring.material_override.no_depth_test = true
+	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(ring)
+	for i in 5:
+		var pivot := Node3D.new()
+		pivot.position.y = 8.5 + i * 0.5
+		pivot.rotation.y = i * 1.9
+		root.add_child(pivot)
+		var bird := Node3D.new()
+		bird.position.x = radius * (0.35 + 0.12 * i)
+		pivot.add_child(bird)
+		# Not on this node, which outlives the birds.
+		pivot.ready.connect(func() -> void:
+			var turning := pivot.create_tween().set_loops()
+			turning.tween_property(pivot, "rotation:y", TAU, 9.0 + i * 1.3).as_relative())
+		for side: float in [-1.0, 1.0]:
+			var wing := MeshInstance3D.new()
+			wing.mesh = _wing(side)
+			wing.material_override = _plain(Color("2a2723"))
+			bird.add_child(wing)
+			wing.ready.connect(func() -> void:
+				var flap := wing.create_tween().set_loops().set_trans(Tween.TRANS_SINE)
+				flap.tween_property(wing, "rotation:z", side * 0.6, 0.22 + i * 0.02)
+				flap.tween_property(wing, "rotation:z", side * -0.35, 0.22 + i * 0.02))
+	return root
+
+
+## Half a bird, seen from above, flying towards -z.
+func _wing(side: float) -> ArrayMesh:
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = PackedVector3Array([
+		Vector3(0, 0, -0.28), Vector3(side * 0.35, 0, -0.16), Vector3(0, 0, 0.12),
+		Vector3(side * 0.35, 0, -0.16), Vector3(side * 0.8, 0, 0.1), Vector3(0, 0, 0.12),
+		Vector3(0, 0, 0.1), Vector3(side * 0.12, 0, 0.42), Vector3(0, 0, 0.42)])
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	return mesh
+
+
+static func _plain(colour: Color) -> StandardMaterial3D:
+	var material := StandardMaterial3D.new()
+	material.albedo_color = colour
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	if colour.a < 1.0:
+		material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	return material
+
+
+func _sprites(shader: Shader, count: int, size: Vector2, middle: Vector3) -> MultiMeshInstance3D:
+	var quad := QuadMesh.new()
+	quad.size = size
+	quad.center_offset = middle
+	var many := MultiMesh.new()
+	many.transform_format = MultiMesh.TRANSFORM_3D
+	many.use_custom_data = true
+	many.mesh = quad
+	many.instance_count = count
+	var node := MultiMeshInstance3D.new()
+	node.multimesh = many
+	var material := ShaderMaterial.new()
+	material.shader = shader
+	node.material_override = material
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return node
+
+
+static func _around(points: PackedVector3Array) -> AABB:
+	var box := AABB(points[0], Vector3.ZERO)
+	for point in points:
+		box = box.expand(point)
+	return box.grow(2.0)
+
+
 ## Shows one of everything, and returns the materials to keep.
 func rehearse(at: Vector3) -> Array[Material]:
 	projectile(at, at + Vector3.UP, Color.WHITE, 0.3, 10.0)
 	explosion(at, 3.0)
 	floating_text(at, "-0123456789", Color.WHITE)
+	add_child(flames(PackedVector3Array([at, at + Vector3.RIGHT])))
+	add_child(fog(at, 2.0))
+	add_child(birds(at, 2.0))
 	var materials: Array[Material] = []
 	for child in get_children():
 		if child is GeometryInstance3D and child.material_override:

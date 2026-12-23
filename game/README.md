@@ -22,6 +22,9 @@ Controls are shown at the top of the screen. Six wizards face ten bandits, two o
 - **Morale:** wounded and outnumbered bandits get shaken, then run for the edge of the map. Wizards can panic too. The Warlock can frighten enemies or steady allies.
 - **The chief:** the one in red, with a helmet and a great blade. He calms and directs the others from behind. Bring him down and they lose heart.
 - **Range:** choose a spell or attack. The gold line is where it starts to weaken, and the glow shows it dying away. Each target shows the chance to hit and the damage.
+- **Wall of flame (Magus):** click one end and then the other. It burns anyone who crosses it or stays in it. Your wizards walk round it unless there is no other way.
+- **Fog (Sea Witch):** nobody can see through it, and it puts out fire.
+- **Scry (Augur):** birds show you every bandit in an area, even indoors, until the end of your next turn.
 - **Hidden enemies:** bandits marked "unaware" haven't noticed you. Come from behind, or use walls. A question mark is where one was last seen.
 - **Reactions:** end a turn with movement points left, and your wizards attack bandits that move in view. Bandits do the same to you. Walking away from one in reach gives it a free blow.
 

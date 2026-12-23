@@ -37,6 +37,8 @@ static var _gear_material: ShaderMaterial
 static var _gear := {}
 
 var body: MeshInstance3D
+
+static var _ghost: StandardMaterial3D
 var _player: AnimationPlayer
 var _skeleton: Skeleton3D
 var _resting := "idle"
@@ -445,3 +447,15 @@ static func _span(parent: Node3D, from: Vector3, to: Vector3, radius: float, col
 	rod.position = (from + to) / 2.0
 	rod.basis = Basis(Quaternion(Vector3.UP, (to - from).normalized()))
 	parent.add_child(rod)
+
+
+## Draws a pale shape over the figure that shows through walls and roofs.
+func show_through(on: bool) -> void:
+	if _ghost == null:
+		_ghost = StandardMaterial3D.new()
+		_ghost.albedo_color = Color(0.7, 0.85, 1.0, 0.45)
+		_ghost.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_ghost.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		_ghost.no_depth_test = true
+	for part: MeshInstance3D in find_children("*", "MeshInstance3D", true, false):
+		part.material_overlay = _ghost if on else null

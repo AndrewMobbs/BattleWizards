@@ -364,6 +364,15 @@ The legend of the Cueva de Salamanca is that the devil taught black magic to sev
 - Schools interact through the world. Fire burns thickets, wind spreads fire, water on fire makes steam that blocks sight, and cold freezes standing water.
 - Similar effects have different jobs. An earth wall is solid and lasts, a fire barrier harms whoever crosses it and fades, and fog only blocks sight.
 
+**Proposed, and playable in the prototype**
+
+- **Wall of flame (Magus):** a line up to 8 m long that lasts three of the bandits' turns. It burns for 40 when lit, on crossing it, and on starting a turn in it. It doesn't block sight. Bandits go up to 10 m out of their way to avoid it, or much further if they are shaken or it would kill them.
+- **Fog (Sea Witch):** a dome 5 m in radius that lasts three turns. Nobody can see through more than 2 m of it, so people close together inside can still fight. It hides nobody from an explosion. It puts out any fire it covers.
+- **Scry (Augur):** birds show every bandit within 9 m of a spot up to 30 m away, through roofs and walls, for this turn and the next. Bandits don't notice. It gives no line of sight for spells that need one.
+- Fog and scrying are quiet, and don't give the squad away. Fire does.
+- Gust can blow an enemy into a fire.
+- Cast from beyond their range, fog and scrying cover a smaller area and fire burns less.
+
 **Open**
 
 - Whether the class names stay a mix of traditions or the game takes on a stronger single theme. Proposed: keep the mix.

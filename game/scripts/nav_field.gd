@@ -31,6 +31,8 @@ class Reach:
 	var cost := {}
 	var previous := {}
 	var blocked := {}
+	## Nodes that are on fire. Paths only go through them if they have to.
+	var hot := {}
 
 
 func _init(space: PhysicsDirectSpaceState3D, map_half_size: float) -> void:
@@ -139,10 +141,12 @@ func blocked_by(others: Array[Vector3]) -> Dictionary:
 
 
 ## Finds everything within a walking distance. Other units block the way.
-func flood(start: Vector3, max_distance: float, others: Array[Vector3]) -> Reach:
+## Stepping into any of the `hot` nodes counts as `dread` metres more.
+func flood(start: Vector3, max_distance: float, others: Array[Vector3], hot := {}, dread := INF) -> Reach:
 	var reach := Reach.new()
 	reach.start = start
 	reach.blocked = blocked_by(others)
+	reach.hot = hot
 	var first := _nearest_node(start)
 	if first < 0:
 		return reach
@@ -175,6 +179,8 @@ func flood(start: Vector3, max_distance: float, others: Array[Vector3]) -> Reach
 					continue
 				var climb := _columns[next / LAYERS][next % LAYERS] - y
 				var total := cost + sqrt(flat * flat + climb * climb)
+				if hot.has(next) and not hot.has(id):
+					total += dread
 				if total <= max_distance and total < reach.cost.get(next, INF):
 					reach.cost[next] = total
 					reach.previous[next] = id
@@ -184,9 +190,9 @@ func flood(start: Vector3, max_distance: float, others: Array[Vector3]) -> Reach
 
 ## As flood, but on another thread, so the picture keeps moving. The world must
 ## not be rebuilt until it returns.
-func flood_in_background(tree: SceneTree, start: Vector3, max_distance: float, others: Array[Vector3]) -> Reach:
+func flood_in_background(tree: SceneTree, start: Vector3, max_distance: float, others: Array[Vector3], hot := {}, dread := INF) -> Reach:
 	var result: Array[Reach] = [null]
-	var task := WorkerThreadPool.add_task(func() -> void: result[0] = flood(start, max_distance, others))
+	var task := WorkerThreadPool.add_task(func() -> void: result[0] = flood(start, max_distance, others, hot, dread))
 	while not WorkerThreadPool.is_task_completed(task):
 		await tree.process_frame
 	WorkerThreadPool.wait_for_task_completion(task)
@@ -217,21 +223,21 @@ func path_to(reach: Reach, destination: Vector3) -> PackedVector3Array:
 	var i := 0
 	while i < corners.size() - 1:
 		var j := i + 1
-		while j + 1 < corners.size() and _line_is_clear(corners[i], corners[j + 1], reach.blocked):
+		while j + 1 < corners.size() and _line_is_clear(corners[i], corners[j + 1], reach):
 			j += 1
 		_append_ground(path, corners[i], corners[j])
 		i = j
 	return path
 
 
-func _line_is_clear(a: Vector3, b: Vector3, blocked: Dictionary) -> bool:
+func _line_is_clear(a: Vector3, b: Vector3, reach: Reach) -> bool:
 	var steps := ceili(a.distance_to(b) / 0.2)
 	var y := a.y
 	for i in range(1, steps + 1):
 		var p := a.lerp(b, float(i) / steps)
 		p.y = y
 		var id := node_at(p, 0.45)
-		if id < 0 or blocked.has(id):
+		if id < 0 or reach.blocked.has(id) or reach.hot.has(id):
 			return false
 		y = _columns[id / LAYERS][id % LAYERS]
 	return absf(y - b.y) < 0.6
