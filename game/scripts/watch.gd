@@ -94,7 +94,7 @@ func alarm(foe: Unit, place: Vector3, shout := false) -> void:
 	if foe in spotted:
 		battle.fx.floating_text(foe.eye(), "!", Color("ffd34d"))
 	if shout:
-		noise(foe.global_position, Rules.SHOUT, place)
+		noise(foe.global_position, Rules.CHIEF_REACH if foe.is_chief else Rules.SHOUT, place)
 
 
 ## Everyone close enough to hear goes to look at `place`.

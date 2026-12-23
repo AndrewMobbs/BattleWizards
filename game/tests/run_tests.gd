@@ -4,12 +4,12 @@ extends SceneTree
 
 const TESTS := [
 	"rules", "walks_exactly_where_told", "cannot_exceed_movement", "sprint_spends_energy",
-	"climbs_the_stairs", "units_block_doorways", "walls_give_cover", "fireball_opens_a_wall",
+	"climbs_the_stairs", "units_block_doorways", "walls_give_cover", "fireball_opens_a_wall", "rubble_never_floats",
 	"upper_wall_falls", "fireball_hits_allies", "raised_earth_blocks_sight", "raised_earth_lifts_unit",
 	"units_fall_when_floor_goes", "cooldown_and_energy", "gust_pushes", "foe_turn_finishes", "foes_come_downstairs", "battle_can_be_won", "mouse_and_keys",
 	"hidden_until_seen", "guard_notices", "guard_can_be_passed", "shout_carries", "stops_when_spotting",
 	"shows_range", "shows_long_shots", "foe_reacts", "surprised_foe_cannot_react", "wizard_reacts", "parting_blow", "bandits_search",
-	"fright_and_shaking", "broken_foe_flees", "wizard_panics", "warlock_works_on_nerve", "last_few_wake", "real_battle_runs",
+	"fright_and_shaking", "broken_foe_flees", "wizard_panics", "warlock_works_on_nerve", "last_few_wake", "chief_steadies", "chief_shouts", "chief_keeps_back", "chief_falls", "real_battle_runs",
 	"town_stairs", "town_doors", "town_view", "town_horses",
 ]
 
@@ -188,6 +188,40 @@ func test_fireball_opens_a_wall() -> void:
 	check(before > 0.0 and after > 0.0 and after < before, "there is a shorter way in: %.1f then %.1f" % [before, after])
 	check(battle.nav.last_rebuild_ms > 0.0, "the rebuild was timed")
 	print("      rebuild after the wall fell: %.1f ms" % battle.nav.last_rebuild_ms)
+
+
+func test_rubble_never_floats() -> void:
+	var magus := wizard("magus")
+	place(magus, in_house(5, 0.1, 15))
+	for shot in [in_house(5, 0.8, 8.1), in_house(5, 3.8, 8.1)]:
+		magus.start_turn()
+		magus.cooldowns.clear()
+		magus.energy = 10
+		await battle.use_ability(magus, "fireball", shot, null)
+	await create_timer(1.0).timeout
+	var bits: Array[MeshInstance3D] = []
+	for child in battle.fx.get_children():
+		if child is MeshInstance3D and not child.mesh.get_meta("broken", []).is_empty():
+			bits.append(child)
+	var indoors := 0
+	for piece in battle.map.pieces:
+		bits.append_array(piece.rubble)
+		indoors += piece.rubble.size()
+	check(indoors > 0, "some rubble lies on what is left of the house")
+	var floating := 0
+	for bit in bits:
+		var from := bit.global_position + Vector3.UP * 0.2
+		var ray := PhysicsRayQueryParameters3D.create(from, from + Vector3.DOWN * 0.5, 1)
+		if battle.get_world_3d().direct_space_state.intersect_ray(ray).is_empty():
+			floating += 1
+	check(floating == 0, "%d of %d bits of rubble hang in the air" % [floating, bits.size()])
+	battle.map.set_view_level(0)
+	var left_showing := 0
+	for piece in battle.map.pieces:
+		for bit in piece.rubble:
+			if piece.level > 0 and bit.is_visible_in_tree():
+				left_showing += 1
+	check(left_showing == 0, "rubble is hidden along with the floor it lies on")
 
 
 func test_upper_wall_falls() -> void:
@@ -594,6 +628,78 @@ func test_last_few_wake() -> void:
 	check(not foes[9].alert or foes[9].suspicion != Vector3.INF, "nobody wakes for no reason")
 	battle.hurt(foes[6], 999)
 	check(battle.living(Unit.Team.FOE).all(func(f: Unit) -> bool: return f.alert), "the last three come looking")
+
+
+## The chief with two bandits beside him, all alert, and one wizard to watch.
+func warband() -> Array[Unit]:
+	var chief: Unit
+	var men: Array[Unit] = []
+	for foe in battle.living(Unit.Team.FOE):
+		if foe.is_chief:
+			chief = foe
+		elif men.size() < 2:
+			men.append(foe)
+	var centre := clearing(4.0)
+	await place(chief, centre)
+	await place(men[0], centre + Vector3(2, 0, 0))
+	await place(men[1], centre + Vector3(-2, 0, 0))
+	for foe: Unit in [chief, men[0], men[1]]:
+		foe.alert = true
+		foe.max_nerve = 10.0
+		foe.nerve = 10.0
+	return [chief, men[0], men[1]]
+
+
+func test_chief_steadies() -> void:
+	var band := await warband()
+	battle.morale.frighten(band[1], 4.0)
+	check(band[1].nerve == 8.0, "a fright counts for half near the chief")
+	battle.morale.frighten(band[1], 99.0)
+	check(band[1].broken, "but enough of it still breaks a bandit")
+	band[0].broken = true
+	check(battle.morale.felt(band[1], 4.0) == 4.0, "a chief who has broken helps nobody")
+
+
+func test_chief_shouts() -> void:
+	var band := await warband()
+	await place(band[1], band[0].global_position + Vector3(0, 0, -15))
+	battle.morale.frighten(band[1], 99.0)
+	band[2].nerve = 6.0
+	band[0].start_turn()
+	await battle.morale.lead(band[0])
+	check(not band[1].broken and not band[1].is_shaken(), "he turns back a man running 15 m away")
+	check(band[2].nerve == 8.0, "and calms the one beside him")
+	check(band[0].mp == Rules.MOVE_POINTS - Rules.SHOUT_COST, "at a cost")
+	for foe in battle.living(Unit.Team.FOE):
+		foe.alert = true
+	battle.watch.exposed[battle.units[0]] = true
+	await battle.morale.lead(band[0])
+	check(battle.morale.pointed_out == battle.units[0], "with nobody running, he points out a wizard")
+
+
+func test_chief_keeps_back() -> void:
+	var band := await warband()
+	var centre := band[0].global_position
+	for i in range(1, 6):
+		battle.units[i].alive = false
+	await place(battle.units[0], centre + Vector3(0, 0, 7))
+	band[0].start_turn()
+	battle.watch.exposed[battle.units[0]] = true
+	check(not battle.morale.must_fight(band[0]), "with men about him he doesn't need to fight")
+	var plan := await FoeAi.plan(battle, band[0])
+	check(plan.target == null and not plan.path.is_empty(), "so he moves instead of attacking")
+	if not plan.path.is_empty():
+		check(plan.path[-1].distance_to(battle.units[0].global_position) > 7.0, "and moves away")
+	await place(battle.units[0], centre + Vector3(0, 0, 3))
+	check(battle.morale.must_fight(band[0]), "a wizard at close quarters is another matter")
+	plan = await FoeAi.plan(battle, band[0])
+	check(plan.target == battle.units[0], "and he attacks")
+
+
+func test_chief_falls() -> void:
+	var band := await warband()
+	battle.hurt(band[0], 999)
+	check(band[1].nerve <= 5.0 and band[2].nerve <= 5.0, "his fall shakes the men near him")
 
 
 func test_real_battle_runs() -> void:

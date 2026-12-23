@@ -100,6 +100,13 @@ func setup(outfit: String, colour: Color, weapon: String, variety := -1) -> void
 	_player.seek(randf() * _player.current_animation_length, true)
 
 
+## Taller than his men, and the only one in both helmet and shield.
+func wear_as_chief() -> void:
+	scale = Vector3.ONE * 1.1
+	_wear("kettle_hat")
+	_wear("buckler")
+
+
 ## One material for each of the squad, made the first time it is needed.
 static func _paint(outfit: String) -> ShaderMaterial:
 	if outfit not in _painted:

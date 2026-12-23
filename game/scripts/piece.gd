@@ -11,6 +11,8 @@ var building: Building
 ## The piece this one stands on. It falls if that piece is destroyed.
 var support: Piece
 var hidden_by_cutaway := false
+## Bits of other pieces lying on this one.
+var rubble: Array[MeshInstance3D] = []
 ## Everything solid in the piece is within this distance of its origin.
 var reach := 0.0
 
@@ -41,6 +43,14 @@ func add_look(mesh: Mesh, material: Material) -> MeshInstance3D:
 	node.material_override = material
 	add_child(node)
 	return node
+
+
+## Takes in a bit of rubble that lands here, so it's hidden whenever this is.
+func hold(chunk: MeshInstance3D) -> void:
+	chunk.reparent(self)
+	chunk.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY if _only_shadow \
+			else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	rubble.append(chunk)
 
 
 ## A piece hidden only because it blocks the camera still casts its shadow, so

@@ -20,6 +20,7 @@ Controls are shown at the top of the screen. Six wizards face ten bandits, two o
 - **Destruction:** a fireball breaks walls and trees. "Walkable area rebuilt" shows how long the game took to work out the new routes.
 
 - **Morale:** wounded and outnumbered bandits get shaken, then run for the edge of the map. Wizards can panic too. The Warlock can frighten enemies or steady allies.
+- **The chief:** the one in red, with a helmet and a great blade. He calms and directs the others from behind. Bring him down and they lose heart.
 - **Range:** choose a spell or attack. The gold line is where it starts to weaken, and the glow shows it dying away. Each target shows the chance to hit and the damage.
 - **Hidden enemies:** bandits marked "unaware" haven't noticed you. Come from behind, or use walls. A question mark is where one was last seen.
 - **Reactions:** end a turn with movement points left, and your wizards attack bandits that move in view. Bandits do the same to you. Walking away from one in reach gives it a free blow.

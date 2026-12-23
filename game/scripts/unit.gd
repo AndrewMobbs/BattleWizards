@@ -21,6 +21,8 @@ var abilities: Array
 var alive := true
 ## Whether it knows there is a fight. Bandits start unaware.
 var alert := true
+## Whether it leads the bandits.
+var is_chief := false
 var nerve := Rules.WIZARD_NERVE
 var max_nerve := Rules.WIZARD_NERVE
 ## Whether it has lost its nerve and will run.
@@ -51,6 +53,8 @@ func setup(id: String, unit_team: Team, unit_title := "", look := "", variety :=
 	max_hp = data["hp"]
 	hp = max_hp
 	abilities = data["abilities"]
+	is_chief = data.get("chief", false)
+	named = is_chief
 	collision_layer = 2
 	collision_mask = 0
 	var shape := CollisionShape3D.new()
@@ -61,7 +65,9 @@ func setup(id: String, unit_team: Team, unit_title := "", look := "", variety :=
 	shape.position.y = HEIGHT / 2
 	add_child(shape)
 	add_child(figure)
-	figure.setup(look if look else data.get("look", "bandit"), data["colour"], data["weapon"], variety)
+	figure.setup(look if look else data.get("look", "bandit"), data["colour"], data["weapon"], -1 if is_chief else variety)
+	if is_chief:
+		figure.wear_as_chief()
 	_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	_label.position.y = 2.3 if team == Team.WIZARDS else 2.0
 	_label.font_size = 40

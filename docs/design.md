@@ -250,6 +250,20 @@ The legend of the Cueva de Salamanca is that the devil taught black magic to sev
 
 - Ordinary bandits are easy to frighten, and that is fine for the early levels: people who meet magic for the first time want to live. Later enemies are braver, so difficulty rises through nerve as well as numbers.
 
+### The bandit chief
+
+**Decided**
+
+- He has an area of calm around him, and can steady fleeing bandits further off by shouting at them.
+- He avoids being drawn into combat and directs his men instead, but fights if he has to.
+
+**Proposed, and playable in the prototype**
+
+- Within 12 m of him a fright counts for half, and nerve comes back faster.
+- He acts first and shouts one thing a turn: at a man who is running, up to 20 m away, to rouse those nearby who haven't noticed the fight, or to point out the weakest wizard in view. The player always hears it, even when he is out of sight.
+- He keeps near his men, out of sight and away from wizards. He joins in if one comes within 5 m, or when he has fewer than three men left.
+- Losing him shakes every bandit within 20 m, so finding and killing him early is a way to win.
+
 ## Hidden enemies
 
 **Proposed, and playable in the prototype**

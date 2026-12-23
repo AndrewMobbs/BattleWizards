@@ -158,6 +158,8 @@ func _spawn(id: String, team: Unit.Team, at: Vector3, exact_height := false, loo
 		unit.alert = false
 		unit.spotted = false
 		unit.max_nerve = rng.randf_range(Rules.FOE_NERVE.x, Rules.FOE_NERVE.y)
+		if unit.is_chief:
+			unit.max_nerve = Rules.CHIEF_NERVE
 		unit.nerve = unit.max_nerve
 		unit.face(at + Vector3.FORWARD.rotated(Vector3.UP, rng.randf() * TAU))
 		unit.refresh_label()
@@ -230,7 +232,7 @@ func impact_point(from: Vector3, to: Vector3) -> Vector3:
 
 func select(unit: Unit) -> void:
 	if is_instance_valid(selected):
-		selected.named = false
+		selected.named = selected.is_chief
 	selected = unit
 	if unit:
 		unit.named = true
@@ -634,7 +636,15 @@ func end_turn() -> void:
 	refresh()
 	for foe in living(Unit.Team.FOE):
 		foe.start_turn()
+	var order := living(Unit.Team.FOE)
+	# The chief gives his orders before anyone else moves.
 	for foe in living(Unit.Team.FOE):
+		if foe.is_chief:
+			order.erase(foe)
+			order.push_front(foe)
+			if foe.alert and not foe.broken and not scripted:
+				await morale.lead(foe)
+	for foe in order:
 		if over or not foe.alive:
 			continue
 		if not foe.alert:
@@ -1109,7 +1119,7 @@ func _describe_ability(data: Dictionary, target: Unit) -> String:
 	if kind == "hearten":
 		return "Steady %s" % target.title
 	if kind == "fright":
-		return "%s: %d%% to frighten%s" % [target.title, roundi(chance_to_hit(selected, ability, target) * 100), ", enough to break them" if target.nerve - data["fright"] <= Rules.BREAKING_POINT else ""]
+		return "%s: %d%% to frighten%s" % [target.title, roundi(chance_to_hit(selected, ability, target) * 100), ", enough to break them" if target.nerve - morale.felt(target, data["fright"]) <= Rules.BREAKING_POINT else ""]
 	return "%s: %d%% to hit, %d damage" % [target.title, roundi(chance_to_hit(selected, ability, target) * 100), data["damage"]]
 
 
