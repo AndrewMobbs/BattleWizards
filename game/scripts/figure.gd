@@ -8,6 +8,26 @@ const BLEND := 0.12
 ## Seconds from the start of each action to the moment it takes effect.
 const IMPACT := {"cast": 0.47, "strike": 0.40, "shoot": 0.66}
 
+## The squad are individuals, each with their own model, height and weapon.
+## Their models are built only at SQUAD_DETAIL.
+const SQUAD_DETAIL := "20k"
+const LOOKS := {
+	"mercenary": {"weapon": "longsword", "height": 1.03},
+	"smith": {"weapon": "hammer", "height": 0.98},
+	"woodwose": {"weapon": "club", "height": 1.07},
+	"fishwife": {"weapon": "boathook", "height": 0.95},
+	"falconer": {"weapon": "rapier", "height": 0.94},
+	# The price of what the scholar learned: nothing they stand in front of goes dark.
+	"scholar": {"weapon": "dagger", "height": 1.02, "shadow": false},
+}
+
+## Bandits share one model, told apart by dye, weapon and gear.
+const BANDIT_DYES: Array[Color] = [
+	Color("5a4636"), Color("5b5a48"), Color("6b4038"), Color("454c55"), Color("6e6248"), Color("4c4238"), Color("5d5142"),
+]
+const BANDIT_WEAPONS := ["sword", "axe", "bill"]
+const BANDIT_GEAR := [["buckler"], ["kettle_hat"], [], ["kettle_hat", "pack"], ["pack"]]
+
 ## Triangle count used for new figures. Godot thins them with distance, so on
 ## the reference machine 20k costs almost the same as 8k at normal zoom.
 static var detail := "20k"
@@ -19,8 +39,12 @@ var _skeleton: Skeleton3D
 var _resting := "idle"
 
 
-func setup(outfit: String, colour: Color, weapon: String) -> void:
-	var model: Node3D = load("res://models/human/%s_%s.glb" % [outfit, detail]).instantiate()
+## A bandit with a variety from 0 up gets its own mix of dye, weapon and gear.
+func setup(outfit: String, colour: Color, weapon: String, variety := -1) -> void:
+	var look: Dictionary = LOOKS.get(outfit, {})
+	var count := SQUAD_DETAIL if look else detail
+	var model: Node3D = load("res://models/human/%s_%s.glb" % [outfit, count]).instantiate()
+	model.scale = Vector3.ONE * look.get("height", 1.0)
 	# The model faces +Z, and the game treats -Z as forward.
 	model.rotation.y = PI
 	add_child(model)
@@ -35,10 +59,35 @@ func setup(outfit: String, colour: Color, weapon: String) -> void:
 	_player.animation_finished.connect(func(action: String) -> void:
 		if action != "fall":
 			rest(_resting))
-	match weapon:
+	if outfit == "bandit" and variety >= 0:
+		body.set_instance_shader_parameter("cloth", BANDIT_DYES[variety % BANDIT_DYES.size()])
+		var gear: Array = BANDIT_GEAR[variety % BANDIT_GEAR.size()].duplicate()
+		if weapon == "bow":
+			# Archers need both hands, and carry arrows where others carry a pack.
+			gear.erase("buckler")
+			gear.erase("pack")
+			gear.append("quiver")
+		else:
+			weapon = BANDIT_WEAPONS[variety % BANDIT_WEAPONS.size()]
+			if weapon == "bill":
+				gear.erase("buckler")
+		for item: String in gear:
+			_wear(item)
+	match look.get("weapon", weapon):
 		"staff": _hold("hand_r", _rod(0.018, 1.75, Color("5b4330")), "idle", 0.0, Vector3(0.05, 1, 0.08), 0.12)
 		"sword": _hold("hand_r", _blade(), "idle", 0.0, Vector3(0, 0.45, 1), 0.38)
+		"longsword": _hold("hand_r", _sword(1.02, 0.046, 0.27, 0.24), "idle", 0.0, Vector3(0, 0.40, 1), 0.10)
+		"rapier": _hold("hand_r", _sword(1.05, 0.020, 0.15, 0.13, true), "idle", 0.0, Vector3(0, 0.25, 1), 0.05)
+		"dagger": _hold("hand_r", _sword(0.34, 0.030, 0.12, 0.11), "idle", 0.0, Vector3(0, 0.45, 1), 0.04)
+		"axe": _hold("hand_r", _axe(), "idle", 0.0, Vector3(0, 0.6, 1), 0.18)
+		"bill": _hold("hand_r", _bill(), "idle", 0.0, Vector3(-0.08, 1, 0.10), 0.12)
+		"hammer": _hold("hand_r", _hammer(), "idle", 0.0, Vector3(0, 0.75, 1), 0.16)
+		"club": _hold("hand_r", _club(), "idle", 0.0, Vector3(-0.35, 1, 0.75), 0.20)
+		"boathook": _hold("hand_r", _boathook(), "idle", 0.0, Vector3(-0.06, 1, 0.10), 0.12)
 		"bow": _hold("hand_l", _bow(), "shoot", 0.5, Vector3.UP, 0.0)
+	if not look.get("shadow", true):
+		for part: GeometryInstance3D in model.find_children("*", "GeometryInstance3D", true, false):
+			part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_player.play("idle")
 	_player.seek(randf() * _player.current_animation_length, true)
 
@@ -73,6 +122,71 @@ func _hold(bone: String, item: Node3D, pose: String, time: float, direction: Vec
 	item.position += palm * 0.03
 
 
+## Fixes gear to the body. Positions are for the model at rest, facing +Z.
+func _wear(item: String) -> void:
+	match item:
+		"kettle_hat":
+			var hat := Node3D.new()
+			var iron := Color("5f6265")
+			var dome := SphereMesh.new()
+			dome.radius = 0.134
+			dome.height = 0.15
+			dome.is_hemisphere = true
+			dome.radial_segments = 20
+			dome.rings = 6
+			hat.add_child(_part(dome, iron, true))
+			var brim := CylinderMesh.new()
+			brim.top_radius = 0.134
+			brim.bottom_radius = 0.215
+			brim.height = 0.045
+			brim.radial_segments = 20
+			brim.rings = 1
+			var edge := _part(brim, iron, true)
+			edge.position.y = -0.018
+			hat.add_child(edge)
+			_strap("head", hat, Vector3(0, 1.715, -0.022), Vector3(0.05, 0, 0))
+		"pack":
+			var pack := Node3D.new()
+			var roll := CapsuleMesh.new()
+			roll.radius = 0.085
+			roll.height = 0.46
+			roll.radial_segments = 12
+			roll.rings = 4
+			var blanket := _part(roll, Color("6a5a48"))
+			blanket.rotation.z = PI / 2
+			pack.add_child(blanket)
+			_strap("chest", pack, Vector3(0, 1.30, -0.20), Vector3(0, 0, 0.12))
+		"quiver":
+			var quiver := Node3D.new()
+			_span(quiver, Vector3(0, -0.26, 0), Vector3(0, 0.22, 0), 0.046, Color("4a2f1c"))
+			for i in 5:
+				var at := Vector3(cos(i * 1.257), 0, sin(i * 1.257)) * 0.026
+				_span(quiver, at, at + Vector3(0, 0.33 + 0.02 * (i % 2), 0), 0.009, Color("c9bfa6"))
+			_strap("chest", quiver, Vector3(-0.05, 1.27, -0.175), Vector3(0, 0, 0.5))
+		"buckler":
+			var shield := Node3D.new()
+			var disc := CylinderMesh.new()
+			disc.top_radius = 0.15
+			disc.bottom_radius = 0.165
+			disc.height = 0.02
+			disc.radial_segments = 20
+			disc.rings = 1
+			shield.add_child(_part(disc, Color("5f6265"), true))
+			var boss := _ball(0.055, Color("5f6265"))
+			boss.position.y = 0.01
+			shield.add_child(boss)
+			_hold("hand_l", shield, "idle", 0.0, Vector3(0.75, 0.1, 0.65), 0.05)
+
+
+func _strap(bone: String, item: Node3D, at: Vector3, tilt: Vector3) -> void:
+	var attachment := BoneAttachment3D.new()
+	attachment.bone_name = bone
+	_skeleton.add_child(attachment)
+	attachment.add_child(item)
+	var rest := _skeleton.get_bone_global_rest(_skeleton.find_bone(bone))
+	item.transform = rest.affine_inverse() * Transform3D(Basis.from_euler(tilt), at)
+
+
 static func _part(mesh: PrimitiveMesh, colour: Color, metal := false) -> MeshInstance3D:
 	var node := MeshInstance3D.new()
 	node.mesh = mesh
@@ -104,6 +218,105 @@ static func _blade() -> Node3D:
 	cross.position.y = -0.36
 	sword.add_child(cross)
 	return sword
+
+
+## The origin is where the hand grips, just below the crossguard.
+static func _sword(length: float, width: float, guard: float, grip: float, basket := false) -> Node3D:
+	var steel := Color("aeb4ba")
+	var sword := Node3D.new()
+	var mesh := PrismMesh.new()
+	mesh.size = Vector3(width, length * 0.12, 0.010)
+	var tip := _part(mesh, steel, true)
+	tip.position.y = length * 0.94
+	sword.add_child(tip)
+	var flat := BoxMesh.new()
+	flat.size = Vector3(width, length * 0.88, 0.010)
+	var blade := _part(flat, steel, true)
+	blade.position.y = length * 0.44
+	sword.add_child(blade)
+	_span(sword, Vector3(-guard / 2, 0, 0), Vector3(guard / 2, 0, 0), 0.010, Color("6d6a64"))
+	_span(sword, Vector3(0, -grip, 0), Vector3.ZERO, 0.014, Color("3a2517"))
+	var pommel := _ball(0.024, Color("6d6a64"))
+	pommel.position.y = -grip - 0.01
+	sword.add_child(pommel)
+	if basket:
+		for side: float in [-1.0, 1.0]:
+			_span(sword, Vector3(0, 0.02, 0.045 * side), Vector3(guard * 0.42, -grip * 0.5, 0.03 * side), 0.005, steel)
+			_span(sword, Vector3(guard * 0.42, -grip * 0.5, 0.03 * side), Vector3(0, -grip, 0), 0.005, steel)
+	return sword
+
+
+static func _hammer() -> Node3D:
+	var hammer := Node3D.new()
+	_span(hammer, Vector3(0, -0.30, 0), Vector3(0, 0.36, 0), 0.017, Color("6b4a2c"))
+	var mesh := BoxMesh.new()
+	mesh.size = Vector3(0.075, 0.080, 0.19)
+	var head := _part(mesh, Color("4b4d50"), true)
+	head.position.y = 0.36
+	hammer.add_child(head)
+	return hammer
+
+
+static func _axe() -> Node3D:
+	var axe := Node3D.new()
+	_span(axe, Vector3(0, -0.28, 0), Vector3(0, 0.40, 0), 0.015, Color("6b4a2c"))
+	var mesh := PrismMesh.new()
+	mesh.size = Vector3(0.20, 0.17, 0.018)
+	var head := _part(mesh, Color("8d9296"), true)
+	head.position = Vector3(0, 0.36, 0.075)
+	# The point of the wedge meets the handle, and the wide edge faces out.
+	head.basis = Basis(Vector3.UP, Vector3.FORWARD, Vector3.LEFT)
+	axe.add_child(head)
+	return axe
+
+
+static func _bill() -> Node3D:
+	var bill := Node3D.new()
+	var steel := Color("8d9296")
+	_span(bill, Vector3(0, -0.95, 0), Vector3(0, 0.90, 0), 0.016, Color("6b4a2c"))
+	var mesh := BoxMesh.new()
+	mesh.size = Vector3(0.012, 0.30, 0.075)
+	var blade := _part(mesh, steel, true)
+	blade.position = Vector3(0, 1.02, 0.02)
+	bill.add_child(blade)
+	_span(bill, Vector3(0, 1.15, 0.05), Vector3(0, 1.17, 0.13), 0.013, steel)
+	_span(bill, Vector3(0, 1.17, 0.13), Vector3(0, 1.09, 0.16), 0.010, steel)
+	_span(bill, Vector3(0, 1.15, 0), Vector3(0, 1.34, 0), 0.010, steel)
+	_span(bill, Vector3(0, 1.0, -0.01), Vector3(0, 1.0, -0.12), 0.009, steel)
+	return bill
+
+
+static func _club() -> Node3D:
+	var club := Node3D.new()
+	var wood := Color("4a3420")
+	var points := [Vector3(0, -0.42, 0), Vector3(0.015, 0.0, 0.01), Vector3(-0.015, 0.42, -0.01), Vector3(0.03, 0.66, 0.01)]
+	for i in 3:
+		_span(club, points[i], points[i + 1], 0.019 + 0.008 * i, wood)
+	for knot: Array in [[0.66, 0.062, 0.02], [0.57, 0.052, -0.012], [0.44, 0.040, 0.012], [0.71, 0.046, -0.006]]:
+		var lump := _ball(knot[1], wood)
+		lump.position = Vector3(knot[2], knot[0], -knot[2] * 0.6)
+		club.add_child(lump)
+	return club
+
+
+static func _boathook() -> Node3D:
+	var pole := Node3D.new()
+	var iron := Color("56524c")
+	_span(pole, Vector3(0, -0.95, 0), Vector3(0, 0.95, 0), 0.017, Color("7a6a52"))
+	_span(pole, Vector3(0, 0.92, 0), Vector3(0, 1.16, 0), 0.012, iron)
+	var hook := [Vector3(0, 0.98, 0), Vector3(0, 1.02, 0.09), Vector3(0, 0.96, 0.15), Vector3(0, 0.87, 0.14)]
+	for i in 3:
+		_span(pole, hook[i], hook[i + 1], 0.011, iron)
+	return pole
+
+
+static func _ball(radius: float, colour: Color) -> MeshInstance3D:
+	var mesh := SphereMesh.new()
+	mesh.radius = radius
+	mesh.height = radius * 2.0
+	mesh.radial_segments = 12
+	mesh.rings = 6
+	return _part(mesh, colour)
 
 
 ## The string is on the archer's side, and the tips curve back to meet it.

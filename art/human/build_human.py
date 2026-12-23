@@ -1,11 +1,12 @@
 """Builds the rigged, animated human in Blender and exports it for Godot.
 
 The body is described as blended rounded shapes, turned into one dense surface,
-then reduced to each triangle count. Every version shares one skeleton, one set
-of animations and the same outfits, so they can be compared fairly.
+then reduced to each triangle count. Everyone shares one skeleton and one set of
+animations. The wizard and bandit are built at every count, to compare them. The
+squad, described in squad.py, is built only at the count the game uses.
 
     pip install bpy scikit-image scipy        (or use Blender's own Python)
-    python art/human/build_human.py [wizard] [bandit]
+    python art/human/build_human.py [name ...]
 """
 
 import math
@@ -18,158 +19,32 @@ from mathutils import Matrix, Vector
 from scipy.spatial import cKDTree
 from skimage.measure import marching_cubes
 
+from body import (ANKLE, ARM, BALL, ELBOW, FINGERTIPS, HIP, KNEE, KNUCKLES, REGIONS, SHOULDER, TOE, WRIST,
+                  blend, body, ellipsoid, limb, skirt)
+from squad import SQUAD
+
 OUT = Path(__file__).resolve().parents[2] / "game" / "models" / "human"
 DETAIL = {"1k": 1000, "3k": 3000, "8k": 8000, "20k": 20000, "50k": 50000}
-OUTFITS = ("wizard", "bandit")
+SQUAD_DETAIL = "20k"
+OUTFITS = ("wizard", "bandit", *SQUAD)
 VOXEL = 0.006
 FPS = 30
-
-# Metres, Z up, facing -Y. Only the +X side is listed; the other is mirrored.
-SHOULDER = np.array([0.18, 0.012, 1.42])
-ELBOW = np.array([0.385, 0.018, 1.215])
-WRIST = np.array([0.565, 0.0, 1.035])
-ARM = (WRIST - ELBOW) / np.linalg.norm(WRIST - ELBOW)
-PALM = np.array([-0.707, 0.0, -0.707])
-KNUCKLES = WRIST + ARM * 0.095
-FINGERTIPS = KNUCKLES + ARM * 0.085
-HIP = np.array([0.092, 0.0, 0.93])
-KNEE = np.array([0.103, -0.012, 0.50])
-ANKLE = np.array([0.108, 0.022, 0.09])
-BALL = np.array([0.114, -0.115, 0.035])
-TOE = np.array([0.118, -0.185, 0.03])
-
-# Colour, and how much the class colour tints it.
-REGIONS = {
-    "skin": ((0.56, 0.33, 0.22), 0.0),
-    "eye": ((0.13, 0.10, 0.085), 0.0),
-    "hair": ((0.12, 0.075, 0.045), 0.0),
-    "beard": ((0.42, 0.40, 0.37), 0.0),
-    "cloth": ((1.0, 1.0, 1.0), 1.0),
-    "trim": ((0.55, 0.55, 0.55), 1.0),
-    "trousers": ((0.085, 0.065, 0.05), 0.0),
-    "leather": ((0.10, 0.052, 0.028), 0.0),
-}
 
 
 # --- Shapes ------------------------------------------------------------------
 
-def ellipsoid(p, centre, radii):
-    q = (p - np.asarray(centre, np.float32)) / np.asarray(radii, np.float32)
-    k0 = np.sqrt((q * q).sum(-1))
-    q /= np.asarray(radii, np.float32)
-    k1 = np.sqrt((q * q).sum(-1)) + 1e-6
-    return k0 * (k0 - 1.0) / k1
-
-
-def limb(p, a, b, ra, rb):
-    a = np.asarray(a, np.float32)
-    ab = np.asarray(b, np.float32) - a
-    t = np.clip(((p - a) @ ab) / (ab @ ab), 0, 1)
-    d = p - a - t[..., None] * ab
-    return np.sqrt((d * d).sum(-1)) - (ra + (rb - ra) * t)
-
-
-def blend(shapes, k):
-    result = shapes[0]
-    for d in shapes[1:]:
-        h = np.clip(0.5 + 0.5 * (d - result) / k, 0, 1)
-        result = d + (result - d) * h - k * h * (1 - h)
-    return result
-
-
-def skirt(p, top, bottom, r_top, r_bottom, folds):
-    t = np.clip((top - p[..., 2]) / (top - bottom), 0, 1)
-    x, y = p[..., 0] / 1.2, p[..., 1] - 0.005
-    angle = np.arctan2(y, x)
-    r = (r_top + (r_bottom - r_top) * t ** 0.8) * (1 + folds * t * np.cos(10 * angle))
-    side = (np.hypot(x, y) - r) * 0.85
-    return np.maximum(side, np.maximum(p[..., 2] - top, bottom - p[..., 2]))
-
-
-def shapes(p, outfit):
-    """Signed distance to each region, for points with x >= 0."""
-    def grow(v):
-        return np.asarray(v) + 0.006
-
-    torso = blend([
-        ellipsoid(p, (0, 0.01, 0.97), grow((0.158, 0.112, 0.12))),
-        ellipsoid(p, (0, 0.005, 1.10), grow((0.136, 0.096, 0.15))),
-        ellipsoid(p, (0, 0.012, 1.26), grow((0.158, 0.112, 0.18))),
-        ellipsoid(p, (0.072, -0.052, 1.325), grow((0.088, 0.055, 0.065))),
-        ellipsoid(p, (0.09, 0.055, 1.29), grow((0.08, 0.055, 0.14))),
-        ellipsoid(p, (0.075, 0.065, 0.935), grow((0.085, 0.078, 0.09))),
-        limb(p, (0, 0.022, 1.415), (0.16, 0.015, 1.42), 0.066, 0.056),
-        limb(p, (0.03, 0.03, 1.49), (0.14, 0.022, 1.44), 0.034, 0.034),
-        ellipsoid(p, SHOULDER + (0.012, 0, -0.022), grow((0.062, 0.062, 0.075))),
-    ], 0.035)
-    upper_arm = blend([
-        limb(p, SHOULDER, ELBOW, 0.053, 0.044),
-        ellipsoid(p, SHOULDER * 0.5 + ELBOW * 0.5 + (0, -0.014, 0), (0.05, 0.044, 0.05)),
-    ], 0.03)
-    forearm = limb(p, ELBOW, WRIST, 0.045, 0.031)
-
-    fingers = []
-    for i, length in enumerate((0.074, 0.084, 0.079, 0.062)):
-        y = np.array([0, -0.030 + i * 0.0205, 0])
-        a = WRIST + ARM * 0.088 + y
-        b = a + ARM * length * 0.55 + PALM * 0.008
-        c = b + ARM * length * 0.42 + PALM * 0.022
-        fingers += [limb(p, a, b, 0.0108, 0.0098), limb(p, b, c, 0.0098, 0.0082)]
-    hand = blend([
-        limb(p, WRIST - ARM * 0.02, WRIST + ARM * 0.02, 0.029, 0.029),
-        ellipsoid(p, WRIST + ARM * 0.055, (0.040, 0.042, 0.040)),
-        limb(p, WRIST + ARM * 0.085 - (0, 0.026, 0), WRIST + ARM * 0.085 + (0, 0.026, 0), 0.015, 0.014),
-        limb(p, WRIST + ARM * 0.03 + (0, -0.026, 0), WRIST + ARM * 0.075 + (0, -0.058, 0), 0.015, 0.0125),
-        limb(p, WRIST + ARM * 0.075 + (0, -0.058, 0), WRIST + ARM * 0.108 + (0, -0.066, 0) + PALM * 0.006, 0.0125, 0.0095),
-    ], 0.012)
-    hand = np.minimum(hand, blend([hand, np.minimum.reduce(fingers)], 0.006))
-
-    legs = blend([
-        limb(p, HIP, KNEE, 0.088, 0.057),
-        limb(p, KNEE, ANKLE + (0, 0, 0.06), 0.054, 0.041),
-        ellipsoid(p, (0.106, 0.036, 0.355), (0.050, 0.054, 0.115)),
-        ellipsoid(p, KNEE + (0, -0.018, 0), (0.044, 0.042, 0.05)),
-    ], 0.03)
-    boot = blend([
-        limb(p, (0.108, 0.03, 0.31), ANKLE, 0.064, 0.046),
-        limb(p, (0.108, 0.048, 0.048), BALL, 0.046, 0.041),
-        limb(p, BALL, TOE, 0.041, 0.031),
-    ], 0.03)
-    boot = np.maximum(boot, -p[..., 2])
-
-    head = blend([
-        ellipsoid(p, (0, 0.014, 1.668), (0.078, 0.097, 0.098)),
-        ellipsoid(p, (0, -0.028, 1.615), (0.062, 0.066, 0.082)),
-        ellipsoid(p, (0.028, -0.038, 1.572), (0.032, 0.046, 0.030)),
-        ellipsoid(p, (0, -0.078, 1.548), (0.022, 0.018, 0.017)),
-        ellipsoid(p, (0.040, -0.058, 1.612), (0.024, 0.026, 0.024)),
-        limb(p, (0, 0.018, 1.45), (0, 0.004, 1.57), 0.056, 0.053),
-    ], 0.022)
-    socket = ellipsoid(p, (0.031, -0.102, 1.643), (0.021, 0.024, 0.014))
-    head = -blend([-head, socket], 0.010)
-    head = blend([
-        head,
-        limb(p, (0.010, -0.092, 1.664), (0.044, -0.076, 1.664), 0.009, 0.007),
-        limb(p, (0, -0.094, 1.652), (0, -0.114, 1.612), 0.0075, 0.0125),
-        ellipsoid(p, (0.010, -0.098, 1.607), (0.009, 0.012, 0.008)),
-        ellipsoid(p, (0, -0.092, 1.583), (0.024, 0.010, 0.0065)),
-        ellipsoid(p, (0, -0.090, 1.572), (0.020, 0.010, 0.007)),
-    ], 0.008)
-    head = blend([head, ellipsoid(p, (0.080, 0.008, 1.632), (0.010, 0.021, 0.032))], 0.008)
-    eye = ellipsoid(p, (0.031, -0.076, 1.643), (0.0135, 0.0135, 0.0135))
-
-    hair = ellipsoid(p, (0, 0.022, 1.676), (0.087, 0.101, 0.102))
-    hair = np.maximum(hair, -((p[..., 1] + 0.05) * 0.85 + (p[..., 2] - 1.70) * 0.55))
-
+def plain_shapes(p, outfit):
+    """The robed wizard and hooded bandit used for the polygon-count tests."""
+    b = body(p)
     belt = skirt(p, 1.045, 0.995, 0.134, 0.136, 0.0)
     if outfit == "bandit":
-        legs = np.maximum(legs, p[..., 2] - 0.80)
-    region = {"skin": np.minimum(head, hand), "eye": eye, "hair": hair, "trousers": legs, "leather": boot}
+        b.legs = np.maximum(b.legs, p[..., 2] - 0.80)
+    region = {"skin": np.minimum(b.head, b.hand), "eye": b.eye, "hair": b.hair, "trousers": b.legs, "leather": b.boot}
     if outfit == "wizard":
-        robe = blend([torso, skirt(p, 1.04, 0.035, 0.118, 0.265, 0.045)], 0.03)
+        robe = blend([b.torso, skirt(p, 1.04, 0.035, 0.118, 0.265, 0.045)], 0.03)
         sleeve = limb(p, ELBOW, WRIST - ARM * 0.01, 0.050, 0.088)
         sleeve = np.maximum(sleeve, (p - (WRIST - ARM * 0.015)) @ ARM)
-        region["cloth"] = blend([robe, upper_arm - 0.012, sleeve], 0.03)
+        region["cloth"] = blend([robe, b.upper_arm - 0.012, sleeve], 0.03)
         region["cloth"] = np.maximum(region["cloth"], p[..., 2] - 1.485)
         hat = blend([
             limb(p, (0, 0.012, 1.735), (0, 0.03, 1.91), 0.094, 0.058),
@@ -185,8 +60,8 @@ def shapes(p, outfit):
         ], 0.02)
         del region["trousers"]
     else:
-        tunic = blend([torso, skirt(p, 1.04, 0.70, 0.122, 0.182, 0.03)], 0.03)
-        region["cloth"] = np.minimum(tunic, blend([torso, upper_arm - 0.008, forearm - 0.006], 0.03))
+        tunic = blend([b.torso, skirt(p, 1.04, 0.70, 0.122, 0.182, 0.03)], 0.03)
+        region["cloth"] = np.minimum(tunic, blend([b.torso, b.upper_arm - 0.008, b.forearm - 0.006], 0.03))
         region["cloth"] = np.maximum(region["cloth"], p[..., 2] - 1.485)
         hood = blend([
             ellipsoid(p, (0, 0.024, 1.668), (0.104, 0.122, 0.122)),
@@ -195,30 +70,39 @@ def shapes(p, outfit):
         ], 0.03)
         opening = ellipsoid(p, (0, -0.105, 1.618), (0.064, 0.105, 0.092))
         region["trim"] = -blend([-hood, opening], 0.015)
-        region["leather"] = np.minimum.reduce([boot, belt - 0.004, limb(p, WRIST - ARM * 0.10, WRIST - ARM * 0.004, 0.049, 0.043)])
+        region["leather"] = np.minimum.reduce([b.boot, belt - 0.004, limb(p, WRIST - ARM * 0.10, WRIST - ARM * 0.004, 0.049, 0.043)])
     return region
+
+
+def shapes(p, outfit):
+    """Signed distance to each region. Bodies mirror; clothes need not."""
+    across = p[..., 0]
+    p = np.concatenate([np.abs(across)[..., None], p[..., 1:]], -1)
+    if outfit in SQUAD:
+        return SQUAD[outfit].shapes(p, across)
+    return plain_shapes(p, outfit)
 
 
 def surface(outfit):
     """The outfit as one dense triangle mesh."""
-    xs = np.arange(0, 0.80, VOXEL, np.float32)
+    reach = np.arange(0, 0.80, VOXEL, np.float32)
+    xs = np.concatenate([-reach[:0:-1], reach]) if outfit in SQUAD else reach
     ys = np.arange(-0.36, 0.36, VOXEL, np.float32)
     zs = np.arange(-0.03, 2.12, VOXEL, np.float32)
-    half = np.empty((len(xs), len(ys), len(zs)), np.float32)
+    field = np.empty((len(xs), len(ys), len(zs)), np.float32)
     for i in range(0, len(xs), 16):
         p = np.stack(np.meshgrid(xs[i:i + 16], ys, zs, indexing="ij"), -1)
-        half[i:i + 16] = np.minimum.reduce(list(shapes(p, outfit).values()))
-    whole = np.concatenate([half[:0:-1], half])
-    vertices, faces, _, _ = marching_cubes(whole, 0.0, spacing=(VOXEL,) * 3)
-    vertices += (-xs[-1], ys[0], zs[0])
+        field[i:i + 16] = np.minimum.reduce(list(shapes(p, outfit).values()))
+    if outfit not in SQUAD:
+        field = np.concatenate([field[:0:-1], field])
+    vertices, faces, _, _ = marching_cubes(field, 0.0, spacing=(VOXEL,) * 3)
+    vertices += (-reach[-1], ys[0], zs[0])
     return vertices, faces
 
 
 def outward(points, outfit):
     """Shading directions from the original shape, not the reduced triangles."""
     def value(q):
-        q = q.copy()
-        q[:, 0] = np.abs(q[:, 0])
         return np.minimum.reduce(list(shapes(q, outfit).values()))
     step = 0.004
     slope = [value(points + step * axis) - value(points - step * axis) for axis in np.eye(3, dtype=np.float32)]
@@ -227,8 +111,7 @@ def outward(points, outfit):
 
 
 def region_of(points, outfit):
-    p = np.abs(points * (1, 0, 0)) + points * (0, 1, 1)
-    distances = shapes(p.astype(np.float32), outfit)
+    distances = shapes(points.astype(np.float32), outfit)
     names = list(distances)
     return [names[i] for i in np.argmin(np.stack([distances[n] for n in names]), 0)]
 
@@ -296,10 +179,11 @@ def skin_weights(vertices, outfit, regions):
             distance[:, i] -= 0.03
     loose = np.array([table[n][4] for n in names])
     is_robe = np.zeros(len(vertices), bool)
-    if outfit == "wizard":
-        cloth = np.isin(regions, ["cloth"])
+    hanging = SQUAD[outfit].hanging if outfit in SQUAD else ("cloth",) if outfit == "wizard" else ()
+    if hanging:
+        cloth = np.isin(regions, hanging)
         is_robe = cloth & (vertices[:, 2] < 0.98) & (np.abs(vertices[:, 0]) < 0.36)
-        # A robe hangs from the legs but never follows the feet.
+        # Long clothes hang from the legs but never follow the feet.
         for i, name in enumerate(names):
             if name.startswith(("foot", "toe", "hand", "fingers", "forearm")):
                 distance[is_robe, i] = 9.0
@@ -399,7 +283,11 @@ def dress(obj, outfit, rig, dense_tree, dense_weights, names, material):
     centres = np.empty(len(mesh.polygons) * 3, np.float32)
     mesh.polygons.foreach_get("center", centres)
     face_regions = region_of(centres.reshape(-1, 3), outfit)
-    colours = np.array([(*REGIONS[r][0], REGIONS[r][1]) for r in face_regions], np.float32)
+    palette = {name: (*colour, tint) for name, (colour, tint) in REGIONS.items()}
+    if outfit in SQUAD:
+        palette["eye"] = (0.012, 0.010, 0.010, 0.0)
+        palette.update({name: (*colour, 0.0) for name, colour in SQUAD[outfit].colours.items()})
+    colours = np.array([palette[r] for r in face_regions], np.float32)
     layer = mesh.color_attributes.new("Color", "FLOAT_COLOR", "CORNER")
     layer.data.foreach_set("color", np.repeat(colours, 3, axis=0).ravel())
     mesh.color_attributes.active_color = layer
@@ -591,7 +479,9 @@ def main():
         names, weights = skin_weights(p, outfit, region_of(p, outfit))
         tree = cKDTree(p)
         print(f"{outfit}: {len(dense.data.polygons)} triangles before reduction, {p[:, 2].max():.2f} m tall")
-        for label, target in DETAIL.items():
+        labels = [SQUAD_DETAIL] if outfit in SQUAD else list(DETAIL)
+        for label in labels:
+            target = DETAIL[label]
             obj = reduce_to(dense, "Body", target)
             dress(obj, outfit, rig, tree, weights, names, material)
             bpy.ops.object.select_all(action="DESELECT")

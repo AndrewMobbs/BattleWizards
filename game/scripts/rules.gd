@@ -17,25 +17,35 @@ const MELEE_CHANCE := 0.85
 const ABILITIES := {
 	"strike": {"name": "Strike", "kind": "attack", "melee": true, "mp": 4.0, "energy": 0.5, "cooldown": 0, "range": 1.7, "damage": 4},
 	"firebolt": {"name": "Firebolt", "kind": "attack", "mp": 4.0, "energy": 1.0, "cooldown": 0, "range": 18.0, "damage": 4},
-	"staff_bolt": {"name": "Staff bolt", "kind": "attack", "mp": 4.0, "energy": 0.5, "cooldown": 0, "range": 14.0, "damage": 2},
+	"staff_bolt": {"name": "Bolt", "kind": "attack", "mp": 4.0, "energy": 0.5, "cooldown": 0, "range": 14.0, "damage": 2},
 	"fireball": {"name": "Fireball", "kind": "blast", "mp": 6.0, "energy": 5.0, "cooldown": 3, "range": 20.0, "damage": 9, "radius": 3.0, "structure_damage": 40},
 	"raise_earth": {"name": "Raise earth", "kind": "raise", "mp": 5.0, "energy": 4.0, "cooldown": 2, "range": 14.0, "radius": 1.5, "height": 2.0},
 	"mend": {"name": "Mend", "kind": "heal", "mp": 4.0, "energy": 3.0, "cooldown": 0, "range": 8.0, "damage": 5},
 	"gust": {"name": "Gust", "kind": "push", "mp": 4.0, "energy": 2.0, "cooldown": 1, "range": 12.0, "damage": 1, "distance": 4.0},
 	"drain": {"name": "Drain", "kind": "drain", "mp": 5.0, "energy": 0.0, "cooldown": 2, "range": 10.0, "damage": 3, "gain": 3.0},
-	"sword": {"name": "Sword", "kind": "attack", "melee": true, "mp": 4.0, "energy": 0.0, "cooldown": 0, "range": 1.7, "damage": 4},
+	"sword": {"name": "Strike", "kind": "attack", "melee": true, "mp": 4.0, "energy": 0.0, "cooldown": 0, "range": 1.7, "damage": 4},
 	"bow": {"name": "Bow", "kind": "attack", "mp": 6.0, "energy": 0.0, "cooldown": 0, "range": 20.0, "damage": 3},
 }
 
 const CLASSES := {
-	"magus": {"title": "Magus", "weapon": "staff", "hp": 12, "colour": Color("b5402e"), "abilities": ["strike", "firebolt", "fireball"]},
-	"druid": {"title": "Druid", "weapon": "staff", "hp": 14, "colour": Color("5c7a3a"), "abilities": ["strike", "staff_bolt", "raise_earth"]},
-	"sea_witch": {"title": "Sea Witch", "weapon": "staff", "hp": 12, "colour": Color("2f6f82"), "abilities": ["strike", "staff_bolt", "mend"]},
-	"augur": {"title": "Augur", "weapon": "staff", "hp": 10, "colour": Color("b9b48f"), "abilities": ["strike", "staff_bolt", "gust"]},
-	"warlock": {"title": "Warlock", "weapon": "staff", "hp": 12, "colour": Color("5b3a73"), "abilities": ["strike", "staff_bolt", "drain"]},
+	"magus": {"title": "Magus", "look": "mercenary", "weapon": "staff", "hp": 12, "colour": Color("b5402e"), "abilities": ["strike", "firebolt", "fireball"]},
+	"druid": {"title": "Druid", "look": "woodwose", "weapon": "staff", "hp": 14, "colour": Color("5c7a3a"), "abilities": ["strike", "staff_bolt", "raise_earth"]},
+	"sea_witch": {"title": "Sea Witch", "look": "fishwife", "weapon": "staff", "hp": 12, "colour": Color("2f6f82"), "abilities": ["strike", "staff_bolt", "mend"]},
+	"augur": {"title": "Augur", "look": "falconer", "weapon": "staff", "hp": 10, "colour": Color("b9b48f"), "abilities": ["strike", "staff_bolt", "gust"]},
+	"warlock": {"title": "Warlock", "look": "scholar", "weapon": "staff", "hp": 12, "colour": Color("5b3a73"), "abilities": ["strike", "staff_bolt", "drain"]},
 	"brute": {"title": "Bandit", "weapon": "sword", "hp": 9, "colour": Color("5a4636"), "abilities": ["sword"]},
 	"archer": {"title": "Archer", "weapon": "bow", "hp": 7, "colour": Color("6e6248"), "abilities": ["bow"]},
 }
+
+## The starting squad. Two wizards of one class still look nothing alike.
+const SQUAD := [
+	{"class": "magus", "look": "mercenary"},
+	{"class": "druid", "look": "woodwose"},
+	{"class": "sea_witch", "look": "fishwife"},
+	{"class": "augur", "look": "falconer"},
+	{"class": "warlock", "look": "scholar"},
+	{"class": "magus", "look": "smith"},
+]
 
 
 ## exposure is the share of the target's body the attacker can see, 0 to 1.

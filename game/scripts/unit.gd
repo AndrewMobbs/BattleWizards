@@ -30,7 +30,8 @@ var figure := Figure.new()
 var _label := Label3D.new()
 
 
-func setup(id: String, unit_team: Team, unit_title := "") -> void:
+## look picks one of the squad's models. variety tells bandits apart.
+func setup(id: String, unit_team: Team, unit_title := "", look := "", variety := 0) -> void:
 	var data: Dictionary = Rules.CLASSES[id]
 	class_id = id
 	team = unit_team
@@ -48,7 +49,7 @@ func setup(id: String, unit_team: Team, unit_title := "") -> void:
 	shape.position.y = HEIGHT / 2
 	add_child(shape)
 	add_child(figure)
-	figure.setup("wizard" if team == Team.WIZARDS else "bandit", data["colour"], data["weapon"])
+	figure.setup(look if look else data.get("look", "bandit"), data["colour"], data["weapon"], variety)
 	_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	_label.position.y = 2.3 if team == Team.WIZARDS else 2.0
 	_label.font_size = 40

@@ -159,7 +159,7 @@ The legend of the Cueva de Salamanca is that the devil taught black magic to sev
 - Colour and light follow the setting: warm and solid in the towns, colder, mistier and stranger towards the edges.
 - Menus, maps and spell pages look like woodcuts and early printed books.
 - A budget of about 20,000 triangles for each character, including clothes and equipment, thinned automatically with distance.
-- One humanoid skeleton and animation set shared by all humanoid characters, with swappable hats, robes and staffs.
+- One humanoid skeleton and animation set shared by all humanoid characters, with swappable gear. Squad members have their own bodies and clothes, and differ in height and build.
 - Robes animated with a few extra bones instead of cloth simulation.
 
 ## Camera
@@ -192,6 +192,23 @@ The legend of the Cueva de Salamanca is that the devil taught black magic to sev
 **Decided**
 
 - A squad has 4 to 8 wizards. Six is the normal size, and up to eight gives more flexibility.
+- Every squad member is an individual with an original look that fits the setting. They are not pointy-hatted, staff-wielding copies of Gandalf, and two wizards of the same class look nothing alike.
+- Enemies can share models, with small changes to weapons, gear and cloth colours.
+
+**Proposed**
+
+- A first six, built as rough models in the [prototype](../game/README.md). Each can be recognised by outline alone at normal zoom:
+
+| Class | Who they are | Outline | Weapon |
+|---|---|---|---|
+| Magus | A disgraced mercenary captain | Slashed and puffed sleeves and breeches, wide tilted hat with a plume | Longsword |
+| Magus | A forge-witch, the village smith until the fires answered back | Scorched apron, rolled sleeves, orange headscarf | Hammer |
+| Druid | A huge wild man of the woods | Antlers, long beard, hide mantle, bare feet | Knotted club |
+| Sea Witch | An old woman off the cold coast | Long loose white hair, ragged shawl, bone beads, glass floats at her belt | Boathook |
+| Augur | A young falconer who goes blindfolded and sees through birds | Feathered cape, blindfold, one heavy glove, tall boots | Rapier |
+| Warlock | A gaunt doctor of the college | Black gown with violet facings, white ruff, square cap, chained book | Dagger |
+
+- The Warlock casts no shadow, after the legend of the Marquis of Villena. The game never explains it, and leaves the player to notice.
 
 ## Turns
 

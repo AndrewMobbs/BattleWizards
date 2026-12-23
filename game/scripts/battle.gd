@@ -101,9 +101,9 @@ func _prepare_effects() -> void:
 # --- Units ---
 
 func _spawn_all() -> void:
-	var squad := ["magus", "druid", "sea_witch", "augur", "warlock", "magus"]
-	for i in squad.size():
-		_spawn(squad[i], Unit.Team.WIZARDS, Vector3(-5.0 + i * 2.0, 0, 20.0 + (i % 2) * 1.2))
+	for i in Rules.SQUAD.size():
+		var at := Vector3(-5.0 + i * 2.0, 0, 20.0 + (i % 2) * 1.2)
+		_spawn(Rules.SQUAD[i]["class"], Unit.Team.WIZARDS, at, false, Rules.SQUAD[i]["look"])
 	var foes := {
 		"archer": [Vector3(-14, 0, -12), Vector3(14, 0, -9), Vector3(16, 0, 1), Vector3(-17, 0, 1)],
 		"brute": [Vector3(-12, 0, -4), Vector3(11, 0, -13), Vector3(14, 0, -3), Vector3(-15, 0, -8)],
@@ -116,9 +116,9 @@ func _spawn_all() -> void:
 		_spawn("archer", Unit.Team.FOE, map.house * at, true)
 
 
-func _spawn(id: String, team: Unit.Team, at: Vector3, exact_height := false) -> Unit:
+func _spawn(id: String, team: Unit.Team, at: Vector3, exact_height := false, look := "") -> Unit:
 	var unit := Unit.new()
-	unit.setup(id, team)
+	unit.setup(id, team, "", look, units.size())
 	add_child(unit)
 	units.append(unit)
 	unit.global_position = _free_spot(at, exact_height)
@@ -752,7 +752,7 @@ func toggle_crowd() -> void:
 	var ids := Rules.CLASSES.keys()
 	while units.size() + crowd.size() < 30:
 		var unit := Unit.new()
-		unit.setup(ids[crowd.size() % ids.size()], Unit.Team.WIZARDS if crowd.size() % 2 else Unit.Team.FOE, "Bystander")
+		unit.setup(ids[crowd.size() % ids.size()], Unit.Team.WIZARDS if crowd.size() % 2 else Unit.Team.FOE, "Bystander", "", crowd.size())
 		unit.collision_layer = 0
 		unit._label.visible = false
 		add_child(unit)
