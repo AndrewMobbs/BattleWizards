@@ -17,8 +17,9 @@ var pieces: Array[Piece] = []
 var buildings: Array[Building] = []
 var horses: Array[Horse] = []
 var _crowns: Array[MeshInstance3D] = []
-## The first building's place, for scripted demos and tests.
+## The place of the building that scripted demos and tests use, and which one it is.
 var house := Transform3D()
+var main_building := 0
 ## The level that shows every building whole.
 var highest_level := 0
 var _chunk_meshes: Array[MeshInstance3D] = []
@@ -45,7 +46,7 @@ func build() -> void:
 	for building in buildings:
 		building.build(self)
 		highest_level = maxi(highest_level, building.top())
-	house = buildings[0].place
+	house = buildings[main_building].place
 	_scatter_props()
 
 

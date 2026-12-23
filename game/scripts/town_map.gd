@@ -23,6 +23,8 @@ const OLD_TILE := Color(0.70, 0.78, 0.82)
 
 func _init() -> void:
 	chunks = 4
+	# The inn, which is as big as the house in the fields.
+	main_building = 4
 
 
 # --- Layout ---
