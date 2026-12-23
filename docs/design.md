@@ -127,7 +127,43 @@ Voxel-style art is still possible, because voxel-style models can be rendered as
 - Only major spells have cool-offs. Minor spells are limited by energy alone.
 - The most powerful spells take time to cast: they start on one turn and land on the next, and can be interrupted.
 
-The spells themselves have not been designed yet.
+## Schools of magic
+
+**Decided**
+
+- There are five schools: Earth, Air, Fire, Water and Spirit.
+- Each wizard has one strong primary school, and can learn some spells from the others.
+- The spells a wizard knows are a lasting part of that character. They learn more as the game progresses.
+- Earth changes the landscape by building or levelling terrain, grows plants and controls wild animals.
+- Fire is raw attack and defence, including fireballs and magical barriers.
+- Air gives flight to the caster or others, scries distant areas and summons illusions.
+- Water is primarily healing, with some attack and defence that is weaker than Fire's.
+- The Earth class is called Druid.
+
+**Leaning**
+
+- Spells from outside the primary school cost more to learn.
+
+**Proposed**
+
+- Spirit deals with minds, souls and life energy. It moves energy between wizards, breaks enemy morale, counters magic and speaks to the dead.
+- The most powerful spells of each school can only be learned by its own wizards.
+- Class names for the other schools, and sample spells for all five:
+
+| School | Class | Minor spells | Standard spells | Major spells | Weakness |
+|---|---|---|---|---|---|
+| Earth | Druid | Entangling roots, calm animal | Raise a wall or ramp, grow a thicket, command a beast | Earthquake, open a chasm | Slow; less to work with indoors |
+| Fire | Magus | Firebolt, light or douse flames | Fireball, wall of flame, ward against missiles | Firestorm | Endangers allies and buildings |
+| Air | Augur | Gust that pushes, feather fall | Fly, scry, illusory double | Storm that grounds flyers and blocks missiles, squad-wide illusion | Little direct damage |
+| Water | Tidecaller | Mend a wound, douse | Healing mist, ice patch, fog bank | Flood, bring back a fallen ally | Weak attack |
+| Spirit | Shaman | Sense the living, unsettle | Give or drain energy, dispel, question the dead | Possess an enemy, leave the body as a ghost | Poor against mindless enemies |
+
+- Schools interact through the world. Fire burns thickets, wind spreads fire, water on fire makes steam that blocks sight, and cold freezes standing water.
+- Similar effects have different jobs. An earth wall is solid and lasts, a fire barrier harms whoever crosses it and fades, and fog only blocks sight.
+
+**Open**
+
+- Whether players choose a set of spells before each level or have all known spells available. A chosen set could be explained as spells needing particular artifacts or ingredients.
 
 ## Weapons and melee
 
@@ -178,16 +214,17 @@ Many models will be on screen at once: squad, enemies and terrain. The expected 
 - a free camera
 - freeform movement, with previews of reach and cover
 - one large fireball effect
-- one wall that can be destroyed, to time how long walkable areas take to rebuild
+- one patch of ground that can be raised, and one wall that can be destroyed, to time how long walkable areas take to rebuild
 
 It should show whether performance is acceptable, whether multi-floor buildings are readable, and whether moving and taking cover feel clear without a grid.
 
 ## Open questions
 
-1. **How destructible is the world?** Mostly static, X-Com style (walls and floors break piece by piece), or fully carvable. Proposed: X-Com style, with intact, damaged and destroyed versions of each piece.
+1. **How destructible and changeable is the world?** Earth magic now requires terrain that can be raised and levelled during a level. Mostly static, X-Com style (walls and floors break piece by piece), or fully carvable. Proposed: X-Com style, with intact, damaged and destroyed versions of each piece.
 2. **Which art style?** Low-poly or voxel-style meshes.
 3. **How much camera tilt?** Free, limited or fixed.
 4. **How do turns and combat work in detail?** Turn order, reactions, hit chances, damage and injury.
 5. **How do energy and cool-offs work in detail?** Costs, recovery rate and cool-off lengths.
 6. **How much minor magic is there?** Wizards can fight with weapons between major spells, but cheap utility spells are undecided.
-7. **How do wizards differ from each other?** Fixed classes, schools of magic, or free choice of spells and weapons.
+7. **What is Spirit magic for?** The role in this document is only a proposal.
+8. **Are spells chosen before each level?** Or are all known spells always available.
