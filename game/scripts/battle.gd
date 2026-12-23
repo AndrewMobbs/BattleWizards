@@ -379,7 +379,7 @@ func _walk(unit: Unit, path: PackedVector3Array, sprinting := false) -> void:
 				await _react(enemy, unit, enemy.melee(), true)
 				if not unit.alive:
 					return
-		var cost := Rules.move_cost(unit.global_position.distance_to(point), sprinting)
+		var cost := Rules.move_cost(nav.effort(unit.global_position, point), sprinting)
 		unit.mp = maxf(0.0, unit.mp - cost.x)
 		unit.energy = maxf(0.0, unit.energy - cost.y)
 		if unit.spotted:
@@ -492,7 +492,7 @@ func use_ability(unit: Unit, id: String, point: Vector3, target: Unit, line_end 
 	if aimed:
 		await _show_attack(unit, target)
 	await unit.perform(id)
-	if unit.team == Unit.Team.WIZARDS and not scripted and data["kind"] not in ["heal", "hearten", "fright", "fog", "scry"]:
+	if unit.team == Unit.Team.WIZARDS and not scripted and data["kind"] not in ["heal", "hearten", "fright", "fog", "scry", "swamp"]:
 		watch.noise(unit.global_position, Rules.FIGHT_NOISE, unit.global_position)
 	match data["kind"]:
 		"attack", "drain", "push", "fright":
@@ -511,6 +511,10 @@ func use_ability(unit: Unit, id: String, point: Vector3, target: Unit, line_end 
 			lingering.spread_fog(point, data)
 			hud.say("Fog rolls in")
 			await get_tree().create_timer(0.6).timeout
+		"swamp":
+			lingering.make_swamp(point, data)
+			hud.say("The ground turns to swamp")
+			await get_tree().create_timer(0.8).timeout
 		"scry":
 			await _scry(unit, point, data)
 		"heal":
@@ -542,6 +546,8 @@ func _target_problem(unit: Unit, id: String, point: Vector3, target: Unit, line_
 			return "Out of range"
 		if kind == "raise" and not map.can_raise(point, data["radius"]):
 			return "The ground can't be raised here"
+		if kind == "swamp" and not map.is_soft(point):
+			return "Only grass and soil turn to swamp"
 		if kind == "flame":
 			if nav.node_at(point) < 0:
 				return "Nothing to burn on here"
@@ -581,13 +587,16 @@ func _gap(unit: Unit, data: Dictionary, point: Vector3, target: Unit, line_end :
 
 
 func _light_flames(data: Dictionary, points: PackedVector3Array) -> void:
-	var flame := lingering.light_flames(points, data)
-	watch.noise(flame.middle(), Rules.FIGHT_NOISE, flame.middle())
-	map.startle(flame.middle(), Rules.FLAME_LENGTH)
+	var middle := points[points.size() / 2]
+	lingering.light_flames(points, data)
+	watch.noise(middle, Rules.FIGHT_NOISE, middle)
+	map.startle(middle, Rules.FLAME_LENGTH)
 	hud.say("A wall of flame springs up")
 	for unit in units:
 		if unit.alive:
 			lingering.burn(unit)
+	if lingering.boil_swamps(points, Rules.FLAME_WIDTH):
+		hud.say("The swamp boils away in steam")
 	await get_tree().create_timer(0.6).timeout
 
 
@@ -685,6 +694,9 @@ func _push(target: Unit, from: Vector3, distance: float) -> void:
 	await tween.finished
 	await _settle_units()
 	lingering.burn(target)
+	if target.alive and nav.is_mired(target.global_position):
+		target.stuck = true
+		fx.floating_text(target.eye(), "Stuck in the mire", Color("b9c27a"))
 
 
 func _blast(unit: Unit, data: Dictionary, point: Vector3) -> void:
@@ -697,6 +709,7 @@ func _blast(unit: Unit, data: Dictionary, point: Vector3) -> void:
 	morale.blast(at, data["radius"], unit.team)
 	for victim in blast_victims(at, data):
 		hurt(victim["unit"], victim["damage"])
+	lingering.boil_swamps(PackedVector3Array([at]), data["radius"] * 0.5)
 	var destroyed := map.blast(at, data["radius"], data["structure_damage"])
 	var gone: Array[RID] = []
 	for piece in destroyed:
@@ -735,6 +748,7 @@ func _world_changed(at: Vector3, extent: float) -> void:
 	await _drawings_finished()
 	nav.rebuild(at, extent)
 	lingering.find_hot_ground()
+	lingering.find_mire()
 	await _settle_units()
 
 
@@ -1198,6 +1212,7 @@ func _process(delta: float) -> void:
 		nav.last_rebuild_ms if nav else 0.0])
 	if nav:
 		_show_units_by_level()
+		lingering.sink_people(delta)
 		hover(get_viewport().get_mouse_position())
 
 
@@ -1238,7 +1253,7 @@ func _preview(point: Vector3, target: Unit) -> String:
 	if _hover_path.is_empty():
 		return "Out of reach" + lasting
 	_draw_path(_hover_path)
-	var cost := Rules.move_cost(NavField.length_of(_hover_path), sprint)
+	var cost := Rules.move_cost(nav.effort_of(_hover_path), sprint)
 	var text := "%.1f movement" % cost.x
 	if cost.y > 0:
 		text += ", %.1f energy" % cost.y
@@ -1246,6 +1261,8 @@ func _preview(point: Vector3, target: Unit) -> String:
 		if not lingering.flames_at(spot).is_empty():
 			text += "\nTHROUGH THE FIRE"
 			break
+	if Array(_hover_path).any(nav.is_mired):
+		text += "\nWading through swamp"
 	return text + lasting + "\n" + _cover_text(_hover_path[_hover_path.size() - 1])
 
 
@@ -1283,11 +1300,13 @@ func _preview_ability(point: Vector3, target: Unit) -> String:
 		var at := impact_point(selected.eye(), point) if kind == "blast" else point
 		_area_view.global_position = at
 		_area_view.scale = Vector3.ONE * Rules.faded(data, selected.global_position.distance_to(point))["radius"]
+		if kind == "swamp":
+			_area_view.scale.y = 0.6
 		if kind in ["fog", "scry"]:
 			_area_view.scale.y = Rules.FOG_HEIGHT
 		_area_view.visible = true
 	var problem := _target_problem(selected, ability, point, target)
-	_area_view.material_override.albedo_color = REFUSED_COLOUR if problem else CALM_COLOUR if kind in ["fog", "scry"] else BLAST_COLOUR
+	_area_view.material_override.albedo_color = REFUSED_COLOUR if problem else CALM_COLOUR if kind in ["fog", "scry", "swamp"] else BLAST_COLOUR
 	if problem == "Out of range":
 		var away := selected.global_position.distance_to(target.global_position if target else point)
 		return "Out of range: %.0f m away, dies out at %.0f m" % [away, Rules.furthest(data)]
@@ -1315,6 +1334,8 @@ func _describe_ability(data: Dictionary, target: Unit) -> String:
 		return "\n".join(lines) if lines.size() else "Hits nobody"
 	if kind == "fog":
 		return "Fog that nobody can see through, for %d turns" % data["turns"]
+	if kind == "swamp":
+		return "Turn the ground to swamp, which takes %d times the movement to cross" % roundi(Rules.MIRE_COST)
 	if kind == "scry":
 		return "See everyone in this area, even indoors, until the end of your next turn"
 	if kind == "raise":

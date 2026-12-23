@@ -25,6 +25,9 @@ const OFF_SEAM := Vector3(0.013, 0, 0.017)
 var half_size: float
 var count: int
 var last_rebuild_ms := 0.0
+## Nodes that are swamp, and slow to cross. Replaced, never changed, because
+## other threads read it.
+var mire := {}
 var _columns: Array[PackedFloat32Array] = []
 var _space: PhysicsDirectSpaceState3D
 var _capsule := CapsuleShape3D.new()
@@ -186,7 +189,10 @@ func flood(start: Vector3, max_distance: float, others: Array[Vector3], hot := {
 			if next < 0 or reach.blocked.has(next):
 				continue
 			var climb := _columns[next / LAYERS][next % LAYERS] - y
-			var total := cost + sqrt(flat * flat + climb * climb)
+			var length := sqrt(flat * flat + climb * climb)
+			if not mire.is_empty():
+				length *= (_drag(id) + _drag(next)) / 2.0
+			var total := cost + length
 			if hot.has(next) and not hot.has(id):
 				total += dread
 			if total > max_distance or total >= reach.cost.get(next, INF):
@@ -254,11 +260,13 @@ func path_to(reach: Reach, destination: Vector3) -> PackedVector3Array:
 func _line_is_clear(a: Vector3, b: Vector3, reach: Reach) -> bool:
 	var steps := ceili(a.distance_to(b) / 0.2)
 	var y := a.y
+	var wading := is_mired(a)
 	for i in range(1, steps + 1):
 		var p := a.lerp(b, float(i) / steps)
 		p.y = y
 		var id := node_at(p, 0.45)
-		if id < 0 or reach.blocked.has(id) or reach.hot.has(id):
+		# A route that goes round a swamp mustn't be straightened through it.
+		if id < 0 or reach.blocked.has(id) or reach.hot.has(id) or mire.has(id) != wading:
 			return false
 		y = _columns[id / LAYERS][id % LAYERS]
 	return absf(y - b.y) < 0.6
@@ -280,6 +288,27 @@ func ground_below(p: Vector3, lift := 0.9, depth := 30.0) -> Vector3:
 	var ray := PhysicsRayQueryParameters3D.create(p + OFF_SEAM + Vector3.UP * lift, p + OFF_SEAM + Vector3.DOWN * depth, 1)
 	var hit := _space.intersect_ray(ray)
 	return p if hit.is_empty() else Vector3(p.x, hit.position.y, p.z)
+
+
+func is_mired(p: Vector3) -> bool:
+	return not mire.is_empty() and mire.has(node_at(p))
+
+
+func _drag(id: int) -> float:
+	return Rules.MIRE_COST if mire.has(id) else 1.0
+
+
+## What a short straight walk costs, as metres of firm ground.
+func effort(from: Vector3, to: Vector3) -> float:
+	var length := from.distance_to(to)
+	return length if mire.is_empty() else length * (_drag(node_at(from)) + _drag(node_at(to))) / 2.0
+
+
+func effort_of(path: PackedVector3Array) -> float:
+	var total := 0.0
+	for i in range(1, path.size()):
+		total += effort(path[i - 1], path[i])
+	return total
 
 
 static func length_of(path: PackedVector3Array) -> float:
