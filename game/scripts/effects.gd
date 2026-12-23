@@ -111,8 +111,12 @@ func _scorch(at: Vector3, radius: float) -> void:
 
 
 ## Breaks a piece of scenery into bits of whatever it was made of. They don't
-## come to rest on anything in `gone`.
+## come to rest on anything in `gone`, and rubble already lying on it falls.
 func debris(piece: Piece, gone: Array[RID]) -> void:
+	for chunk in piece.rubble:
+		chunk.reparent(self)
+		_drop(chunk, chunk.global_position + Vector3.UP * 0.3, gone)
+	piece.rubble.clear()
 	var at := piece.global_position + Vector3.UP * 0.8
 	var look: MeshInstance3D
 	for child in piece.get_children():
@@ -132,15 +136,28 @@ func debris(piece: Piece, gone: Array[RID]) -> void:
 		chunk.scale = Vector3(randf_range(0.6, 1.3), randf_range(0.7, 1.3), randf_range(0.6, 1.3))
 		add_child(chunk)
 		chunk.global_position = at + Vector3(randf_range(-0.8, 0.8), randf_range(0.2, 1.8), randf_range(-0.8, 0.8))
-		var landing := chunk.global_position + Vector3(randf_range(-1.6, 1.6), 0, randf_range(-1.6, 1.6))
-		var ray := PhysicsRayQueryParameters3D.create(landing + Vector3.UP, landing + Vector3.DOWN * 12.0, 1, gone)
-		var hit := get_world_3d().direct_space_state.intersect_ray(ray)
-		if not hit.is_empty():
-			landing = hit.position + Vector3.UP * 0.05
-		var time := randf_range(0.35, 0.7)
-		var tween := create_tween().set_parallel()
-		tween.tween_property(chunk, "global_position", landing, time).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
-		tween.tween_property(chunk, "rotation", Vector3(randf_range(-0.2, 0.2), randf() * TAU, randf_range(-0.2, 0.2)), time)
+		_drop(chunk, chunk.global_position + Vector3(randf_range(-1.6, 1.6), 0, randf_range(-1.6, 1.6)), gone)
+
+
+## Lets a bit of rubble fall to whatever is below `from`. It then belongs to the
+## piece it lands on, to be hidden with it or fall again when it's destroyed.
+func _drop(chunk: MeshInstance3D, from: Vector3, gone: Array[RID]) -> void:
+	var ray := PhysicsRayQueryParameters3D.create(from, from + Vector3.DOWN * 30.0, 1, gone)
+	var hit := get_world_3d().direct_space_state.intersect_ray(ray)
+	if hit.is_empty():
+		chunk.queue_free()
+		return
+	var landing: Vector3 = hit.position + hit.normal * 0.05
+	if hit.collider is Piece:
+		hit.collider.hold(chunk)
+	else:
+		chunk.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	var lying := Basis(Quaternion(Vector3.UP, hit.normal)) \
+			* Basis.from_euler(Vector3(randf_range(-0.2, 0.2), randf() * TAU, randf_range(-0.2, 0.2)))
+	var time := randf_range(0.35, 0.7)
+	var tween := chunk.create_tween().set_parallel()
+	tween.tween_property(chunk, "global_position", landing, time).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+	tween.tween_property(chunk, "global_rotation", lying.get_euler(), time)
 
 
 func floating_text(at: Vector3, text: String, colour: Color) -> void:

@@ -4,7 +4,7 @@ extends SceneTree
 
 const TESTS := [
 	"rules", "walks_exactly_where_told", "cannot_exceed_movement", "sprint_spends_energy",
-	"climbs_the_stairs", "units_block_doorways", "walls_give_cover", "fireball_opens_a_wall",
+	"climbs_the_stairs", "units_block_doorways", "walls_give_cover", "fireball_opens_a_wall", "rubble_never_floats",
 	"upper_wall_falls", "fireball_hits_allies", "raised_earth_blocks_sight", "raised_earth_lifts_unit",
 	"units_fall_when_floor_goes", "cooldown_and_energy", "gust_pushes", "foe_turn_finishes", "foes_come_downstairs", "battle_can_be_won", "mouse_and_keys",
 	"hidden_until_seen", "guard_notices", "guard_can_be_passed", "shout_carries", "stops_when_spotting",
@@ -188,6 +188,40 @@ func test_fireball_opens_a_wall() -> void:
 	check(before > 0.0 and after > 0.0 and after < before, "there is a shorter way in: %.1f then %.1f" % [before, after])
 	check(battle.nav.last_rebuild_ms > 0.0, "the rebuild was timed")
 	print("      rebuild after the wall fell: %.1f ms" % battle.nav.last_rebuild_ms)
+
+
+func test_rubble_never_floats() -> void:
+	var magus := wizard("magus")
+	place(magus, in_house(5, 0.1, 15))
+	for shot in [in_house(5, 0.8, 8.1), in_house(5, 3.8, 8.1)]:
+		magus.start_turn()
+		magus.cooldowns.clear()
+		magus.energy = 10
+		await battle.use_ability(magus, "fireball", shot, null)
+	await create_timer(1.0).timeout
+	var bits: Array[MeshInstance3D] = []
+	for child in battle.fx.get_children():
+		if child is MeshInstance3D and not child.mesh.get_meta("broken", []).is_empty():
+			bits.append(child)
+	var indoors := 0
+	for piece in battle.map.pieces:
+		bits.append_array(piece.rubble)
+		indoors += piece.rubble.size()
+	check(indoors > 0, "some rubble lies on what is left of the house")
+	var floating := 0
+	for bit in bits:
+		var from := bit.global_position + Vector3.UP * 0.2
+		var ray := PhysicsRayQueryParameters3D.create(from, from + Vector3.DOWN * 0.5, 1)
+		if battle.get_world_3d().direct_space_state.intersect_ray(ray).is_empty():
+			floating += 1
+	check(floating == 0, "%d of %d bits of rubble hang in the air" % [floating, bits.size()])
+	battle.map.set_view_level(0)
+	var left_showing := 0
+	for piece in battle.map.pieces:
+		for bit in piece.rubble:
+			if piece.level > 0 and bit.is_visible_in_tree():
+				left_showing += 1
+	check(left_showing == 0, "rubble is hidden along with the floor it lies on")
 
 
 func test_upper_wall_falls() -> void:
