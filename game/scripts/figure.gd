@@ -15,6 +15,7 @@ const LOOKS := {
 	"mercenary": {"weapon": "longsword", "height": 1.03},
 	"countess": {"weapon": "", "height": 0.97},
 	"widow": {"weapon": "", "height": 0.97},
+	"lady": {"weapon": "", "height": 0.98},
 	"rider": {"weapon": "", "height": 0.98},
 	"herdsman": {"weapon": "shillelagh", "height": 1.06},
 	"fishwife": {"weapon": "boathook", "height": 0.95},

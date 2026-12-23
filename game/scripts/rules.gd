@@ -44,7 +44,7 @@ const SQUAD := [
 	{"class": "sea_witch", "look": "fishwife"},
 	{"class": "augur", "look": "falconer"},
 	{"class": "warlock", "look": "scholar"},
-	{"class": "magus", "look": "countess"},
+	{"class": "magus", "look": "lady"},
 ]
 
 

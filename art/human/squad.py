@@ -98,15 +98,15 @@ def mercenary(p, across):
     strap = within(b.torso - 0.016, np.abs(across * 0.80 + (z - 1.22) * 0.60 + 0.012) - 0.026, z - 1.46, 1.03 - z)
 
     # The wide hat sits at an angle, with a plume sweeping back over the shoulder.
-    q = with_x(p, across) - np.array([0, 0.012, 1.745], np.float32)
+    q = with_x(p, across) - np.array([0, 0.012, 1.712], np.float32)
     tilted = np.stack([q[..., 0], q[..., 1], q[..., 2] - 0.26 * q[..., 0] + 0.05 * q[..., 1]], -1)
     wave = 0.010 * np.sin(3 * np.arctan2(q[..., 1], q[..., 0]))
     hat = blend([ellipsoid(tilted - np.stack([0 * wave, 0 * wave, wave], -1), (0.012, 0.0, 0.0), (0.205, 0.195, 0.017)),
-                 ellipsoid(tilted, (0, 0.0, 0.022), (0.112, 0.118, 0.058))], 0.015)
+                 ellipsoid(tilted, (0, 0.004, 0.030), (0.108, 0.118, 0.074))], 0.015)
     signed = with_x(p, across)
-    plume = blend([limb(signed, (-0.10, -0.05, 1.745), (-0.18, 0.08, 1.86), 0.024, 0.042),
-                   limb(signed, (-0.18, 0.08, 1.86), (-0.215, 0.23, 1.80), 0.042, 0.040),
-                   limb(signed, (-0.215, 0.23, 1.80), (-0.215, 0.32, 1.66), 0.036, 0.012)], 0.02)
+    plume = blend([limb(signed, (-0.10, -0.05, 1.715), (-0.18, 0.08, 1.835), 0.024, 0.042),
+                   limb(signed, (-0.18, 0.08, 1.835), (-0.215, 0.23, 1.775), 0.042, 0.040),
+                   limb(signed, (-0.215, 0.23, 1.775), (-0.215, 0.32, 1.635), 0.036, 0.012)], 0.02)
     plume = plume + 0.006 * np.sin(150 * p[..., 1] + 70 * z)
     moustache = blend([limb(p, (0.004, -0.103, 1.594), (0.036, -0.094, 1.588), 0.0085, 0.007),
                        limb(p, (0.036, -0.094, 1.588), (0.064, -0.088, 1.604), 0.007, 0.003)], 0.006)
@@ -278,6 +278,57 @@ def rider(p, across):
         "skin": b.head, "lips": b.lips, "eye": b.eye, "hair": union(b.hair, crown, net), "silk": over, "doublet": union(doublet, sleeve, shoulder_roll),
         "under": under, "velvet": cape, "lining": union(facing, guards), "gold": union(buttons, lattice, chain, cord),
         "ember": embers, "linen": ruff, "collar": collar, "leather": union(b.boot, gloves, belt),
+    }
+
+
+def lady(p, across):
+    """Magus: a noblewoman dressed to travel. Costly, tailored, and clear of the mud."""
+    b = noblewoman(p)
+    x, y, z = p[..., 0], p[..., 1], p[..., 2]
+    angle = np.arctan2(y - 0.01, across)
+    # Full skirts without hoops, cut to the ankle and split over a silk underskirt.
+    under = bell(p, 1.03, 0.150, 0.120, 0.232, 0.035)
+    over = bell(p, 1.04, 0.125, 0.128, 0.250, 0.040)
+    parting = 0.016 + 0.105 * np.clip((1.00 - z) / 0.9, 0, 1)
+    front = np.where(y < 0, parting - x, -1.0)
+    over_skirt = within(over - 0.006, front)
+    guard = within(over - 0.0105, union(within(front, np.where(y < 0, x - parting - 0.020, 1.0)),
+                                       within(np.abs(z - 0.185) - 0.010, front)))
+    # A close velvet bodice with short skirts of its own, buttoned to the throat of the shift.
+    bodice = blend([b.bodice - 0.003, skirt(p, 1.045, 0.935, 0.124, 0.170, 0.03)], 0.025)
+    bodice = within(bodice, z - 1.425, 0.935 + 0.010 * np.cos(12 * angle) - z)
+    panel = 0.012 + 0.170 * np.clip(z - 1.06, 0, 1)
+    stomacher = within(bodice - 0.003, y, x - panel, 1.05 - z)
+    trim = within(bodice - 0.006, y, np.abs(x - panel - 0.004) - 0.007, 1.045 - z)
+    buttons = union(*[ellipsoid(p, (0, front_y, h), (0.0095, 0.010, 0.0095)) for h, front_y in
+                      ((1.385, -0.103), (1.335, -0.119), (1.285, -0.128), (1.235, -0.130), (1.185, -0.128), (1.135, -0.124))])
+    # Modest slashed puffs at the shoulder, then a fitted velvet sleeve.
+    puff = blend([ellipsoid(p, SHOULDER + (0.008, 0, 0.002), (0.078, 0.074, 0.058)), along_arm(p, 0.05, 0.24, 0.068, 0.068)], 0.02)
+    puff_angle = np.arctan2((p - SHOULDER)[..., 1], (p - SHOULDER) @ np.array([0.707, 0, 0.707], np.float32))
+    puff, puff_lining = slashed(puff, np.cos(8 * puff_angle), 0.006)
+    sleeve = blend([along_arm(p, 0.1, 1.0, 0.058, 0.051), limb(p, ELBOW, WRIST - ARM * 0.03, 0.050, 0.037)], 0.02)
+    band = within(sleeve - 0.004, np.abs((p - ELBOW) @ ARM + 0.015) - 0.009)
+    gloves = blend([limb(p, WRIST - ARM * 0.060, WRIST - ARM * 0.005, 0.049, 0.039), b.hand - 0.003], 0.010)
+    lace = limb(p, WRIST - ARM * 0.085, WRIST - ARM * 0.050, 0.042, 0.054) + 0.003 * np.sin(12 * np.arctan2(y, z - 1.08))
+    # The same collar as at court, cut down to something she can turn her head in.
+    height = z - 1.425
+    rim = np.arctan2(y - 0.03, across)
+    collar = np.abs(np.hypot(x / 1.08, y - 0.012) - 0.080 - 0.40 * np.clip(height, 0, 1)) * 0.85 - 0.0075
+    top = 0.050 + 0.120 * np.clip((y + 0.070) / 0.13, 0, 1) + 0.007 * np.abs(np.sin(11 * rim))
+    collar = within(collar, height - top, -height, -(y + 0.070))
+    # Copper hair, swept up over a pad and caught behind in a gold net.
+    hair = blend([b.hair, ellipsoid(p, (0.034, -0.004, 1.742), (0.050, 0.062, 0.036)),
+                  ellipsoid(p, (0, 0.024, 1.748), (0.060, 0.070, 0.044))], 0.020) + 0.0022 * np.sin(150 * x + 60 * y)
+    net = ellipsoid(p, (0, 0.105, 1.668), (0.066, 0.048, 0.062))
+    lattice = within(net - 0.003, np.minimum(np.abs(np.sin(62 * (x + z))), np.abs(np.sin(62 * (x - z)))) * 0.016 - 0.0045)
+    circlet = within(hair - 0.004, np.abs(z - 1.722 - 0.30 * (y + 0.05)) - 0.0065, y - 0.075)
+    belt = within(bodice - 0.008, np.abs(z - 1.030 - 0.45 * np.minimum(y, 0)) - 0.011)
+    chain, embers = pomander(p, across, (-0.060, -0.165, 0.985), (-0.090, -0.222, 0.770))
+    return {
+        "skin": b.head, "lips": b.lips, "eye": b.eye, "hair": union(hair, net),
+        "velvet": union(over_skirt, bodice, puff, sleeve), "silk": union(under, stomacher, puff_lining),
+        "gold": union(guard, trim, buttons, band, lattice, circlet, belt, chain), "ember": embers,
+        "linen": union(collar, lace, within(b.torso - 0.002, z - 1.462)), "leather": union(b.boot, gloves),
     }
 
 
@@ -492,6 +543,12 @@ SQUAD = {
         "gold": (0.300, 0.190, 0.070), "ember": (0.550, 0.110, 0.015), "linen": (0.420, 0.400, 0.360),
         "collar": (0.050, 0.030, 0.026), "leather": (0.045, 0.026, 0.018),
     }, ("silk", "under", "velvet", "lining", "gold", "ember"), {"silk": (0.95, 0.20, (0.024, 0.016, 0.015))}),
+    "lady": Look(lady, {
+        "skin": (0.380, 0.268, 0.212), "lips": (0.290, 0.155, 0.120), "hair": (0.190, 0.054, 0.017),
+        "velvet": (0.072, 0.018, 0.015), "silk": (0.250, 0.060, 0.016), "gold": (0.300, 0.190, 0.070),
+        "ember": (0.550, 0.110, 0.015), "linen": (0.430, 0.405, 0.360), "leather": (0.040, 0.024, 0.018),
+    }, ("velvet", "silk", "gold", "ember"), {"silk": (0.90, 0.15, (0.030, 0.014, 0.012)),
+                                             "velvet": (0.60, 0.12, (0.022, 0.012, 0.012))}),
     "herdsman": Look(herdsman, {
         "skin": (0.271, 0.165, 0.118), "hair": (0.075, 0.050, 0.034), "cloth": (0.165, 0.125, 0.078), "hose": (0.050, 0.044, 0.036),
         "mantle": (0.052, 0.062, 0.034), "roll": (0.078, 0.080, 0.046), "leather": (0.062, 0.036, 0.022),

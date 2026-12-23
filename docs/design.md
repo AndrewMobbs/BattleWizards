@@ -207,7 +207,7 @@ The legend of the Cueva de Salamanca is that the devil taught black magic to sev
 | Class | Who they are | Outline | Weapon |
 |---|---|---|---|
 | Magus | A disgraced mercenary captain | Slashed and puffed sleeves and breeches, wide tilted hat with a plume | Longsword |
-| Magus | An aristocrat, used to being obeyed. Three concepts are being compared: a countess in court dress, a rich widow and a landed lady on the road | High lace collar and hooped skirt, or black gown and long veil, or doublet, riding skirts and short cape | None. Her magic is weapon enough. She wears a pomander of live embers at her girdle |
+| Magus | An aristocrat dressed to travel, and used to being obeyed | Low open lace collar, slashed shoulders, oxblood velvet with gold edging, ankle-length split skirts that darken to smoke at the hem, copper hair in a gold net, gloves | None. Her magic is weapon enough. She wears a pomander of live embers at her girdle |
 | Druid | A big, quiet hill herdsman | Shaggy green wool mantle to the calf, loose belted shirt, plain beard | Blackthorn shillelagh |
 | Sea Witch | An old woman off the cold coast | Long white hair with one bound lock, ragged shawl, old fishing net round the hips, wet hem | Boathook |
 | Augur | A weathered young falconer who sees through birds | Cape of barred hawk feathers, leather jerkin, short breeches, slouched thigh boots, one heavy glove | Rapier |
