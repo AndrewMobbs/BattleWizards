@@ -4,6 +4,7 @@ extends Node
 ## Without --out the report goes to the game's user data folder. --quick
 ## shortens every scene, for checking that the demo itself works. --figures
 ## compares figures of different triangle counts instead of playing a battle.
+## --town measures the market town instead of the field.
 ## --no-pictures skips the screenshots, in case saving them disturbs the timing.
 
 const TARGET_MS := 1000.0 / 60.0
@@ -38,6 +39,8 @@ func _ready() -> void:
 			quick = true
 		elif argument == "--figures":
 			figures = true
+		elif argument == "--town":
+			Battle.in_town = true
 		elif argument == "--no-pictures":
 			pictures = false
 	DirAccess.make_dir_recursive_absolute(out)

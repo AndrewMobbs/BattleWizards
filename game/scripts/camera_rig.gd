@@ -4,12 +4,13 @@ extends Node3D
 
 const MIN_TILT := 0.3
 const MAX_TILT := 1.55
-const LIMIT := 26.0
 
 var camera := Camera3D.new()
 var yaw := 0.0
 var tilt := 0.85
 var distance := 24.0
+## How far from the middle of the map the camera may go.
+var limit := 26.0
 var focus := Vector3.ZERO
 var _follow: Node3D
 
@@ -41,8 +42,8 @@ func _process(delta: float) -> void:
 	if pan != Vector3.ZERO:
 		_follow = null
 		focus += pan.normalized().rotated(Vector3.UP, yaw) * distance * 0.8 * delta
-		focus.x = clampf(focus.x, -LIMIT, LIMIT)
-		focus.z = clampf(focus.z, -LIMIT, LIMIT)
+		focus.x = clampf(focus.x, -limit, limit)
+		focus.z = clampf(focus.z, -limit, limit)
 	if is_instance_valid(_follow):
 		focus = focus.lerp(_follow.global_position, 1.0 - exp(-5.0 * delta))
 	_apply()

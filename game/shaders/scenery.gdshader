@@ -1,0 +1,47 @@
+shader_type spatial;
+// Buildings and stones. UV2.x is the layer, and the vertex colour a tint.
+#include "scenery.gdshaderinc"
+
+// Each building's own limewash, timber and roof.
+instance uniform vec3 wash : source_color = vec3(1.0);
+instance uniform vec3 timber : source_color = vec3(1.0);
+instance uniform vec3 roofing = vec3(1.0);
+
+varying flat float layer;
+varying vec3 place;
+
+const float PLASTER = 0.0;
+const float OAK = 1.0;
+const float TILES = 4.0;
+
+void vertex() {
+	layer = UV2.x;
+	place = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+}
+
+void fragment() {
+	vec3 at = vec3(UV, layer);
+	vec3 surface = texture(surface_map, at).rgb;
+	ALBEDO = texture(colour_map, at).rgb * COLOR.rgb;
+	ALBEDO *= layer == PLASTER ? wash : layer == OAK ? timber : layer == TILES ? roofing : vec3(1.0);
+	// Weather, in patches broader than one repeat of the material. On a roof it is moss.
+	vec2 broad = vec2(place.x + place.z * 0.6, place.y * 0.8 + place.z * 0.7);
+	float weather = texture(surface_map, vec3(broad / 17.0, PLASTER)).r + texture(surface_map, vec3(broad.yx / 7.3, PLASTER)).r;
+	weather = clamp((weather - 0.32) * 3.0, -1.0, 1.0);
+	ALBEDO *= 1.0 + 0.16 * weather;
+	if (layer == TILES) {
+		float moss = smoothstep(0.1, 0.9, weather + (0.5 - surface.r) * 0.8);
+		ALBEDO = mix(ALBEDO, vec3(0.085, 0.092, 0.04) * (0.6 + surface.b), moss * 0.6);
+	}
+	ROUGHNESS = surface.g;
+	SPECULAR = 0.3;
+	AO = surface.b;
+	AO_LIGHT_AFFECT = 0.3;
+	vec2 step_x = dFdx(UV);
+	vec2 step_y = dFdy(UV);
+	float far_x = stretch(step_x);
+	float far_y = stretch(step_y);
+	float rise_x = (texture(surface_map, vec3(UV + step_x * far_x, layer)).r - surface.r) / far_x;
+	float rise_y = (texture(surface_map, vec3(UV + step_y * far_y, layer)).r - surface.r) / far_y;
+	NORMAL = bumped(NORMAL, VERTEX, rise_x * RELIEF, rise_y * RELIEF);
+}

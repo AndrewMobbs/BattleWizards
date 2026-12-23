@@ -1,14 +1,22 @@
-# Human model
+# Human models
 
-`build_human.py` builds the game's people in Blender and exports them to `game/models/human`. There are two outfits, wizard and bandit, each at 1k, 3k, 8k, 20k and 50k triangles. All of them share one 23-bone skeleton and the same animations: idle, walk, run, cast, strike, shoot, hit and fall.
+`build_human.py` builds the game's people in Blender and exports them to `game/models/human`. All of them share one 23-bone skeleton and the same animations: idle, walk, run, cast, strike, shoot, hit and fall.
+
+| File | What it holds |
+|---|---|
+| `body.py` | Measurements, rounded shapes, and the parts of a body with adjustable build |
+| `squad.py` | The six squad members: clothes, hair, colours and materials, at 20k triangles |
+| `paint.py` | The squad's textures: velvet, silk, lace, gold, skin and so on, painted from the original shapes |
+| `build_human.py` | The plain wizard and the bandit (1k, 3k, 8k, 20k and 50k triangles), the skeleton, the animations and the export |
 
 ```
-pip install bpy scikit-image scipy
-python art/human/build_human.py
+pip install bpy scikit-image scipy pillow
+python art/human/build_human.py                  # everyone
+python art/human/build_human.py lady falconer     # only these
 ```
 
-`bpy` is Blender as a Python package. Version 5.3.1 needs Python 3.13.
+`bpy` is Blender as a Python package. Version 5.3.1 needs Python 3.13. Each squad member takes a few minutes, mostly for painting. Set `PAINT_SIZE=512` for a quick, rough look.
 
-The body is described by rounded shapes blended together, so proportions and clothing are changed by editing numbers in `shapes`. That suits testing. It is not a substitute for a hand-modelled character: the triangles don't follow the muscles, there are no textures, and faces have no expressions.
+Everything is described by rounded shapes blended together, so proportions and clothing are changed by editing numbers. That suits trying out designs. It is not a substitute for hand-modelled characters: the triangles don't follow the muscles, and faces have no expressions.
 
-In the game, cloth takes the colour of the wizard's class. `Figure.detail` in `game/scripts/figure.gd` chooses the triangle count.
+Weapons, bandit gear and squad heights are set in `game/scripts/figure.gd`. Bandits share one model, and their dye, weapon and gear are mixed there. The plain wizard is now used only for the polygon-count test.

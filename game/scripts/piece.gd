@@ -1,15 +1,20 @@
 class_name Piece
 extends StaticBody3D
-## One part of the scenery: a wall section, floor tile, roof tile, tree or
-## crate. Building pieces have a level, so upper floors can be hidden.
+## One part of the scenery: a wall section, floor tile, part of the roof, tree
+## or stone. Building pieces have a level, so upper floors can be hidden.
 
 const OUTSIDE := -1
 
 var hp := 30
 var level := OUTSIDE
+var building: Building
 ## The piece this one stands on. It falls if that piece is destroyed.
 var support: Piece
 var hidden_by_cutaway := false
+## Everything solid in the piece is within this distance of its origin.
+var reach := 0.0
+
+var _only_shadow := false
 
 
 func _init() -> void:
@@ -17,13 +22,8 @@ func _init() -> void:
 	collision_mask = 0
 
 
-func add_box(size: Vector3, at: Vector3, material: Material, tilt := 0.0) -> void:
-	var mesh := MeshInstance3D.new()
-	mesh.mesh = _box(size)
-	mesh.material_override = material
-	mesh.position = at
-	mesh.rotation.z = tilt
-	add_child(mesh)
+## Part of what stops people, arrows and spells. Not visible by itself.
+func add_block(size: Vector3, at: Vector3, tilt := 0.0) -> void:
 	var shape := CollisionShape3D.new()
 	var box := BoxShape3D.new()
 	box.size = size
@@ -31,29 +31,30 @@ func add_box(size: Vector3, at: Vector3, material: Material, tilt := 0.0) -> voi
 	shape.position = at
 	shape.rotation.z = tilt
 	add_child(shape)
+	reach = maxf(reach, at.length() + size.length() / 2.0)
 
 
-## Decoration with no collision.
-func add_mesh(mesh: Mesh, at: Vector3, material: Material) -> void:
+## What the piece looks like. Meshes come from Masonry and are shared.
+func add_look(mesh: Mesh, material: Material) -> MeshInstance3D:
 	var node := MeshInstance3D.new()
 	node.mesh = mesh
 	node.material_override = material
-	node.position = at
 	add_child(node)
+	return node
 
 
-func set_cutaway(hide_piece: bool) -> void:
+## A piece hidden only because it blocks the camera still casts its shadow, so
+## that the light does not change as the camera turns.
+func set_cutaway(hide_piece: bool, keep_shadow := false) -> void:
+	var only_shadow := hide_piece and keep_shadow
+	if hide_piece == hidden_by_cutaway and only_shadow == _only_shadow:
+		return
 	hidden_by_cutaway = hide_piece
-	visible = not hide_piece
+	_only_shadow = only_shadow
+	visible = keep_shadow or not hide_piece
+	var shadow := GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY if only_shadow \
+			else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	for child in get_children():
+		if child is GeometryInstance3D and child.cast_shadow != shadow:
+			child.cast_shadow = shadow
 
-
-## Boxes of the same size share a mesh, which lets the renderer batch them.
-static var _boxes := {}
-
-
-static func _box(size: Vector3) -> BoxMesh:
-	if not _boxes.has(size):
-		var mesh := BoxMesh.new()
-		mesh.size = size
-		_boxes[size] = mesh
-	return _boxes[size]

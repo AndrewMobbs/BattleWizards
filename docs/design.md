@@ -1,6 +1,6 @@
 # Battle Wizards: design document
 
-Status: early design, with a first [grey-box prototype](../game/README.md). No art exists yet.
+Status: early design, with a first [playable prototype](../game/README.md). The squad, a farmland house, a market town and horses have their first real art.
 Last updated: 2026-12-23
 
 Each point is marked by how settled it is:
@@ -24,6 +24,40 @@ Each point is marked by how settled it is:
 
 - Grim, with room for anti-hero tropes and darker magic. Elric is a reference point.
 
+## Setting
+
+**Decided**
+
+- A fantasy land heavily based on real Europe and Britain in the 15th and 16th centuries. The wars of religion, the witch trials and the start of the age of exploration are all material to draw on.
+- It is a fantasy land, not a historical Europe. Places and faiths are invented but echo real ones, and themes and myths are mixed and matched to suit the story.
+- The myths are mainly Celtic and Norse. This world's equivalent of Christianity reached the north late and weakly, so the northern wastes are still Norse, with Jötunn.
+- The west is a rugged Gaelic coast.
+- Creatures from mythology are real, but have been pushed out of the growing cities and the settled lowlands around them.
+- Forests are still dark and unknown. Wild coasts and barren moors are ethereal, in-between places.
+- Bows and swords are used alongside pike and shot. Technology must not overpower magic.
+- Buildings show how close a place is to the modern world. Half-timbered, tiled buildings are the newest and most prestigious. Medieval castles, monasteries and guildhalls survive. Rural villages have rougher houses, down to turf houses at the wild edge.
+
+**Leaning**
+
+- A coming enlightenment is "unweaving the rainbow" and pushing magic to the edges of the world.
+- The Tuatha Dé Danann, Morgan le Fay and the Cailleach appear in the west. Existing legends already fit: the Tuatha Dé went to live under the hills after they were conquered, and the Cailleach shaped the mountains, brings the winter and herds deer.
+
+**Proposed**
+
+- Mythical beings are not simply monsters. Some are enemies, some can be bargained with, and some have good reason to side with the Foe.
+- Witch-hunters are a third side: ordinary people with pikes, guns and a cause, who hunt the squad and the Foe's servants alike.
+- Guns are frightening but limited. One loud shot goes through armour, then the gun is slow to reload. The smoke blocks sight, and rain or Water magic spoils the powder.
+- Iron weakens magic and hurts fairy folk, as in folklore. This is why the settled, iron-working lowlands have so little magic left.
+- Regions, each with its own set of building and terrain pieces for the map generator:
+
+| Region | Buildings | What lives or fights there | Effect on magic |
+|---|---|---|---|
+| Towns and cities | Half-timbered and tiled houses, guildhalls, walls | Watch, witch-hunters, pike and shot, bandits | Weakest |
+| Settled lowlands | Villages, farms, monasteries, castles | Bandits, soldiers of the religious wars, the possessed | Weak |
+| Dark forest | Charcoal burners' huts, ruins | Outlaws, beasts, older things | Strong |
+| Moors and western coast | Stone and turf cottages, standing stones, mounds | The Tuatha Dé, the Cailleach, sea creatures | Strong and unpredictable |
+| Northern wastes | Turf longhouses, timber halls | Norse raiders, Jötunn, the dead | Strongest |
+
 ## Story and enemies
 
 **Decided**
@@ -33,8 +67,14 @@ Each point is marked by how settled it is:
 - Early levels are against outlaws and bandits under the Foe's influence. The player does not yet know that anything connects them.
 - As the plot unfolds, a single controlling evil becomes clear, and the enemies grow more powerful: possessed individuals, minor wizards, demons and so on.
 
+**Leaning**
+
+- The Foe is trying to stop the enlightenment from driving magic out of the world. The player shares that goal but opposes the Foe's brutal, authoritarian methods, which creates moral tension.
+
 **Proposed**
 
+- The player learns the Foe's reason gradually. At first it is only a darkness. The truth comes out around the time of the enemy wizards, some of whom joined willingly and can argue their case.
+- The squad's victories have a cost: defeating the Foe also removes something that was holding the enlightenment back. The ending asks what the player will save, and how.
 - Each stage of enemy teaches the player something new:
 
 | Stage | Enemies | What they add |
@@ -109,13 +149,23 @@ The legend of the Cueva de Salamanca is that the devil taught black magic to sev
 | Pre-rendered sprites | Image count multiplies with every camera angle, animation and outfit, and rotation is limited to fixed steps |
 | Sprite stacks | Every animation frame needs its own stack of slices, layers overlap heavily when drawn, and they look poor when tilted |
 
-Voxel-style art is still possible, because voxel-style models can be rendered as ordinary 3D meshes.
+**Decided**
+
+- The [setting](#setting) gives the art its subject matter: the buildings, clothes, weapons and landscapes of 15th and 16th century Europe.
 
 **Proposed**
 
-- A stylised look that is quick to produce: either low-poly or voxel-style.
+- Realistic proportions with rich but simplified surfaces, in place of low-poly or voxel-style. Timber framing, tiles, thatch and turf need more detail than those styles give, and tests show the reference machine can draw it.
+- Characters are painted with real materials of the period: velvet, figured silk, lace, wool, felt, leather, fur and gold braid. Each squad member has one set of 2048-pixel textures.
+- Buildings and landscape share one sheet of 16 painted materials, such as lime plaster, oak, brick, rubble stone, clay tile, cobbles and grass. New building types should reuse it, and add a material only when a region needs one, such as thatch, turf or moorland heather.
+- One building kit makes shops, inns, market halls, town houses, barns and churches from 2 m pieces. It varies their size, storeys, wall and roof materials, colours, doors, shop fronts and chimneys. The map generator can use the same kit.
+- Buildings and leaves between the camera and what it looks at are cut away, but keep their shadows.
+- Horses are part of everyday life, for riding, carting and farm work. There are riding, draught and halter-led models. They rear when an explosion goes off nearby.
+- Low, warm sunlight against a cool, clouded sky, so shapes stand out and metal and silk catch the light.
+- Colour and light follow the setting: warm and solid in the towns, colder, mistier and stranger towards the edges.
+- Menus, maps and spell pages look like woodcuts and early printed books.
 - A budget of about 20,000 triangles for each character, including clothes and equipment, thinned automatically with distance.
-- One humanoid skeleton and animation set shared by all humanoid characters, with swappable hats, robes and staffs.
+- One humanoid skeleton and animation set shared by all humanoid characters, with swappable gear. Squad members have their own bodies and clothes, and differ in height and build.
 - Robes animated with a few extra bones instead of cloth simulation.
 
 ## Camera
@@ -148,6 +198,28 @@ Voxel-style art is still possible, because voxel-style models can be rendered as
 **Decided**
 
 - A squad has 4 to 8 wizards. Six is the normal size, and up to eight gives more flexibility.
+- Every squad member is an individual with an original look that fits the setting. They are not pointy-hatted, staff-wielding copies of Gandalf, and two wizards of the same class look nothing alike.
+- Enemies can share models, with small changes to weapons, gear and cloth colours.
+
+- The mercenary Magus and the Warlock below are the standard to match.
+- Characters stay grounded. Avoid horns, fantasy-shaman costume and anything that looks like pantomime.
+- A wizard's school shows through colour, material and small details, never as an overt motif such as painted flames.
+- The squad covers a range of social classes. The main fire wizard is an aristocratic woman in travelling dress, who carries no weapon.
+
+**Proposed**
+
+- A first six, built as rough models in the [prototype](../game/README.md). Each can be recognised by outline alone at normal zoom:
+
+| Class | Who they are | Outline | Weapon |
+|---|---|---|---|
+| Magus | A disgraced mercenary captain | Slashed and puffed sleeves and breeches, wide tilted hat with a plume | Longsword |
+| Magus | An aristocrat dressed to travel, and used to being obeyed | Low open lace collar, slashed shoulders, oxblood velvet with gold edging, ankle-length split skirts that darken to smoke at the hem, copper hair in a gold net, gloves | None. Her magic is weapon enough. She wears a pomander of live embers at her girdle |
+| Druid | A big, quiet hill herdsman | Shaggy green wool mantle to the calf, loose belted shirt, plain beard | Blackthorn shillelagh |
+| Sea Witch | An old woman off the cold coast | Long white hair with one bound lock, ragged shawl, old fishing net round the hips, wet hem | Boathook |
+| Augur | A weathered young falconer who sees through birds | Cape of barred hawk feathers, leather jerkin, short breeches, slouched thigh boots, one heavy glove | Rapier |
+| Warlock | A gaunt doctor of the college | Black gown with violet facings, white ruff, square cap, chained book | Dagger |
+
+- The Warlock casts no shadow, after the legend of the Marquis of Villena. The game never explains it, and leaves the player to notice.
 
 ## Turns
 
@@ -281,6 +353,8 @@ Characters were tested on the reference machine at 1,000 to 50,000 triangles eac
 
 The grey-box battle was measured on the reference machine on 2026-12-23. With 30 placeholder figures it averaged about 237 frames per second, and 159 with four explosions at once. The graphics card needed at most 5.7 ms on average of the 16.7 ms available for each frame. Those figures were simple shapes without skeletons.
 
+With the painted squad and scenery, on the same day and on mains power, 30 people averaged 156 to 181 frames per second in the fields and 154 to 156 in the market town. Four explosions at once gave 103 to 122. The graphics card needed at most 9.1 ms on average, and video memory was about 430 MB. Every scene averaged well above the target, but single slow frames of up to 51 ms followed a fireball. Drawing the walkable area over several frames then cut the worst frame after a fireball in the town from 30 to 34 ms down to 18 to 21 ms, with one or two slow frames each time. One valid run in the fields gave a single slow frame of 18 ms.
+
 The expected limits are:
 
 - **Draw calls**: use shared materials, a texture atlas and instanced terrain, split into chunks by area and floor.
@@ -305,7 +379,7 @@ Performance is acceptable, and walkable areas rebuild in about 9 ms after a wall
 ## Open questions
 
 1. **How destructible and changeable is the world?** Earth magic now requires terrain that can be raised and levelled during a level. Mostly static, X-Com style (walls and floors break piece by piece), or fully carvable. Proposed: X-Com style, with intact, damaged and destroyed versions of each piece.
-2. **Which art style?** Low-poly or voxel-style meshes.
+2. **Which rendering style?** The setting decides what things look like, but not how they are drawn. Proposed: realistic proportions with painterly surfaces.
 3. **How much camera tilt?** Free, limited or fixed.
 4. **How do turns and combat work in detail?** Turn order, reactions, hit chances, damage and injury.
 5. **How do energy and cool-offs work in detail?** Costs, recovery rate and cool-off lengths.
@@ -313,3 +387,4 @@ Performance is acceptable, and walkable areas rebuild in about 9 ms after a wall
 7. **What is the college's backstory?** Deliberately left for later.
 8. **Can wizards die permanently?**
 9. **Are spells chosen before each level?** Or are all known spells always available.
+10. **Can the player side with the Foe, or keep part of what it was protecting?** This decides how far the moral tension goes.

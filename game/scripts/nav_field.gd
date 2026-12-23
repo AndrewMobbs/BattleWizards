@@ -14,6 +14,8 @@ const UNIT_SPACING := 0.75
 const TOP := 20.0
 const BOTTOM := -10.0
 const BUCKET := 0.25
+## Moves each probe off the grid, or it could fall through the seam between two floor tiles.
+const OFF_SEAM := Vector3(0.013, 0, 0.017)
 
 var half_size: float
 var count: int
@@ -55,7 +57,7 @@ func rebuild(centre: Vector3, extent: float) -> void:
 func _scan_column(x: int, z: int) -> PackedFloat32Array:
 	var heights := PackedFloat32Array()
 	var at := Vector3((x + 1) * CELL - half_size, TOP, (z + 1) * CELL - half_size)
-	var ray := PhysicsRayQueryParameters3D.create(at, Vector3(at.x, BOTTOM, at.z), 1)
+	var ray := PhysicsRayQueryParameters3D.create(at + OFF_SEAM, Vector3(at.x, BOTTOM, at.z) + OFF_SEAM, 1)
 	var check := PhysicsShapeQueryParameters3D.new()
 	check.shape = _capsule
 	check.collision_mask = 1
@@ -72,7 +74,7 @@ func _scan_column(x: int, z: int) -> PackedFloat32Array:
 			check.transform = Transform3D(Basis(), Vector3(at.x, y + 1.1, at.z))
 			if _space.intersect_shape(check, 1).is_empty():
 				heights.append(y)
-		ray.from = Vector3(at.x, y - 0.02, at.z)
+		ray.from = Vector3(at.x, y - 0.02, at.z) + OFF_SEAM
 	return heights
 
 
@@ -248,9 +250,9 @@ func _append_ground(path: PackedVector3Array, a: Vector3, b: Vector3) -> void:
 
 ## Drops a point onto the surface beneath it.
 func ground_below(p: Vector3, lift := 0.9, depth := 30.0) -> Vector3:
-	var ray := PhysicsRayQueryParameters3D.create(p + Vector3.UP * lift, p + Vector3.DOWN * depth, 1)
+	var ray := PhysicsRayQueryParameters3D.create(p + OFF_SEAM + Vector3.UP * lift, p + OFF_SEAM + Vector3.DOWN * depth, 1)
 	var hit := _space.intersect_ray(ray)
-	return p if hit.is_empty() else hit.position
+	return p if hit.is_empty() else Vector3(p.x, hit.position.y, p.z)
 
 
 static func length_of(path: PackedVector3Array) -> float:

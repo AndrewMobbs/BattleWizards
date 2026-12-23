@@ -1,0 +1,278 @@
+class_name Masonry
+extends RefCounted
+## Builds the visible shape of scenery from boxes, beams and cards, each made
+## of one painted material. A finished shape is a single mesh, and every piece
+## with the same name shares it, so scenery is cheap to draw.
+
+## In the order of LAYERS in art/scenery/paint_scenery.py.
+enum { PLASTER, OAK, RUBBLE, BOARDS, TILES, GRASS, EARTH, ROCK, BARK, LEAVES, FLAGS, DRY_GRASS,
+		COBBLES, BRICK, ASHLAR, CANVAS }
+
+## Metres covered by one repeat of a building material.
+const METRES := 2.0
+
+static var _meshes := {}
+static var _materials := {}
+
+var _vertices := PackedVector3Array()
+var _normals := PackedVector3Array()
+var _uvs := PackedVector2Array()
+var _layers := PackedVector2Array()
+var _tints := PackedColorArray()
+var _rng := RandomNumberGenerator.new()
+
+
+## The mesh with this name, made by `build` the first time it is asked for.
+static func shape(named: String, build: Callable) -> ArrayMesh:
+	if named not in _meshes:
+		var masonry := Masonry.new()
+		masonry._rng.seed = hash(named)
+		build.call(masonry)
+		_meshes[named] = masonry._finish()
+	return _meshes[named]
+
+
+## `kind` is the name of a shader: scenery, foliage or ground.
+static func material(kind: String) -> ShaderMaterial:
+	if kind not in _materials:
+		var made := ShaderMaterial.new()
+		made.shader = load("res://shaders/%s.gdshader" % kind)
+		made.set_shader_parameter("colour_map", load("res://models/scenery/scenery_colour.webp"))
+		made.set_shader_parameter("surface_map", load("res://models/scenery/scenery_surface.webp"))
+		_materials[kind] = made
+	return _materials[kind]
+
+
+func _finish() -> ArrayMesh:
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = _vertices
+	arrays[Mesh.ARRAY_NORMAL] = _normals
+	arrays[Mesh.ARRAY_TEX_UV] = _uvs
+	arrays[Mesh.ARRAY_TEX_UV2] = _layers
+	arrays[Mesh.ARRAY_COLOR] = _tints
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	# What it breaks into: an equal share of each material it is made of.
+	var broken := PackedInt32Array()
+	for at in _layers:
+		var layer := int(at.x)
+		if layer != LEAVES and layer != CANVAS and layer not in broken:
+			broken.append(layer)
+	mesh.set_meta("broken", broken)
+	return mesh
+
+
+## A piece of rubble: a splinter if the material is wood, or else a lump.
+static func chip(layer: int) -> ArrayMesh:
+	return shape("chip %d" % layer, func(m: Masonry) -> void:
+		var size := Vector3(0.36, 0.22, 0.30)
+		match layer:
+			OAK: size = Vector3(0.85, 0.13, 0.13)
+			BARK: size = Vector3(0.60, 0.13, 0.13)
+			BOARDS: size = Vector3(0.70, 0.04, 0.22)
+			TILES: size = Vector3(0.26, 0.03, 0.20)
+			PLASTER: size = Vector3(0.38, 0.06, 0.30)
+			BRICK: size = Vector3(0.24, 0.08, 0.12)
+		m.block(size, Transform3D(), layer))
+
+
+func random(from: float, to: float) -> float:
+	return _rng.randf_range(from, to)
+
+
+## A flat face. Corners go round the edge, starting anywhere, in either direction.
+func face(corners: Array[Vector3], uvs: Array[Vector2], normal: Vector3, layer: int, tint := Color.WHITE) -> void:
+	for i in range(1, corners.size() - 1):
+		var order := [0, i, i + 1]
+		if (corners[i + 1] - corners[0]).cross(corners[i] - corners[0]).dot(normal) < 0.0:
+			order = [0, i + 1, i]
+		for k: int in order:
+			_add(corners[k], normal, uvs[k], layer, tint)
+
+
+func _add(at: Vector3, normal: Vector3, uv: Vector2, layer: int, tint: Color) -> void:
+	_vertices.append(at)
+	_normals.append(normal)
+	_uvs.append(uv)
+	_layers.append(Vector2(layer, 0))
+	# Cloth is dyed: its tint is a real colour. Other tints only lighten or darken.
+	_tints.append(tint.srgb_to_linear() if layer == CANVAS else tint)
+
+
+## A box whose material lines up with its neighbours: courses of stone run on
+## from one wall section to the next.
+func box(size: Vector3, at: Vector3, layer: int, tint := Color.WHITE) -> void:
+	_box(size, Transform3D(Basis(), at), layer, tint, false)
+
+
+## A timber from one point to another. The grain runs along it. Sizes vary by a
+## hair, so that timbers which overlap don't flicker.
+func beam(from: Vector3, to: Vector3, width: float, depth: float, layer := OAK, facing := Vector3.BACK) -> void:
+	var x := (to - from).normalized()
+	var y := facing.cross(x).normalized()
+	var tint := Color.WHITE.darkened(random(0.0, 0.22))
+	var size := Vector3(from.distance_to(to), width + random(0, 0.006), depth + random(0, 0.006))
+	_box(size, Transform3D(Basis(x, y, x.cross(y)), (from + to) / 2.0), layer, tint, true)
+
+
+## Fills the space above an arch, up to a level top, and lines the curve with
+## a ring of stones. `spring` is where the curve begins, half the width away.
+func arch(half: float, spring: float, top: float, thick: float, layer: int) -> void:
+	const STEPS := 12
+	const RING := 0.15
+	var curve: Array[Vector3] = []
+	for i in STEPS + 1:
+		var a := PI * i / STEPS
+		curve.append(Vector3(-cos(a) * half, spring + sin(a) * (top - spring - RING), 0))
+	for i in STEPS:
+		var a := curve[i]
+		var b := curve[i + 1]
+		for z: float in [-thick / 2, thick / 2]:
+			var corners: Array[Vector3] = [Vector3(a.x, a.y, z), Vector3(b.x, b.y, z), Vector3(b.x, top, z), Vector3(a.x, top, z)]
+			var uvs: Array[Vector2] = []
+			for at in corners:
+				uvs.append(Vector2(at.x, -at.y) / METRES)
+			face(corners, uvs, Vector3(0, 0, signf(z)), layer)
+		# Every other stone stands forward a little, so the ring reads as separate stones.
+		var out := (b - a).cross(Vector3.BACK).normalized() * -RING / 2
+		var tint := Color.WHITE.darkened(random(0.0, 0.18))
+		var x := (b - a).normalized()
+		_box(Vector3(a.distance_to(b) + 0.02, RING, thick + 0.05 + (i % 2) * 0.02), Transform3D(Basis(x, Vector3.BACK.cross(x), Vector3.BACK), (a + b) / 2 + out), layer, tint, true)
+
+
+## A flat disc facing `at`'s z axis.
+func disc(radius: float, at: Transform3D, layer: int, tint := Color.WHITE) -> void:
+	var corners: Array[Vector3] = []
+	var uvs: Array[Vector2] = []
+	for i in 24:
+		var p := Vector2.from_angle(i * TAU / 24) * radius
+		corners.append(at * Vector3(p.x, p.y, 0))
+		uvs.append(p / METRES)
+	face(corners, uvs, at.basis.z.normalized(), layer, tint)
+
+
+## A box set at any angle, with its own patch of the material.
+func block(size: Vector3, at: Transform3D, layer: int, tint := Color.WHITE) -> void:
+	_box(size, at, layer, tint, true)
+
+
+func _box(size: Vector3, at: Transform3D, layer: int, tint: Color, loose: bool) -> void:
+	var shift := Vector2(random(0, 1), random(0, 1)) if loose else Vector2.ZERO
+	var half := size / 2.0
+	for axis in 3:
+		for side: float in [-1.0, 1.0]:
+			# Across and down the face, with U along x wherever it can be.
+			var u := 2 if axis == 0 else 0
+			var v := 1 if axis != 1 else 2
+			var corners: Array[Vector3] = []
+			var uvs: Array[Vector2] = []
+			for corner: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
+				var p := Vector3.ZERO
+				p[axis] = half[axis] * side
+				p[u] = half[u] * corner.x
+				p[v] = half[v] * corner.y
+				corners.append(at * p)
+				var on := p if loose else at * p
+				uvs.append(Vector2(on[u], -on[v] if v == 1 else on[v]) / METRES + shift)
+			var normal := Vector3.ZERO
+			normal[axis] = side
+			face(corners, uvs, at.basis * normal, layer, tint)
+
+
+## A round, tapering limb. Bark runs along it.
+func limb(from: Vector3, to: Vector3, start: float, end: float, sides := 8, layer := BARK, tint := Color.WHITE) -> void:
+	var along := (to - from).normalized()
+	var across := along.cross(Vector3.RIGHT if absf(along.x) < 0.8 else Vector3.UP).normalized()
+	var other := along.cross(across)
+	var length := from.distance_to(to) / METRES
+	var shift := random(0, 1)
+	for i in sides:
+		var quad := []
+		for corner: Vector2 in [Vector2(i, 0), Vector2(i + 1, 0), Vector2(i + 1, 1), Vector2(i, 1)]:
+			var turn := corner.x * TAU / sides
+			var out := across * cos(turn) + other * sin(turn)
+			var at := from.lerp(to, corner.y) + out * lerpf(start, end, corner.y)
+			quad.append([at, out, Vector2(corner.y * length + shift, corner.x / sides)])
+		var order := [0, 1, 2, 0, 2, 3]
+		if (quad[2][0] - quad[0][0]).cross(quad[1][0] - quad[0][0]).dot(quad[0][1]) < 0.0:
+			order = [0, 2, 1, 0, 3, 2]
+		for k: int in order:
+			_add(quad[k][0], quad[k][1], quad[k][2], layer, tint)
+
+
+## A square of leaves facing `out`, but lit as part of a crown around `centre`.
+func card(at: Vector3, out: Vector3, size: float, centre: Vector3, tint: Color) -> void:
+	var across := out.cross(Vector3.UP if absf(out.y) < 0.9 else Vector3.RIGHT).normalized().rotated(out, random(0, TAU))
+	var up := out.cross(across)
+	var corners := [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, -1), Vector2(1, 1), Vector2(-1, 1)]
+	for corner: Vector2 in corners:
+		var p := at + (across * corner.x + up * corner.y) * size / 2.0
+		_add(p, (p - centre).normalized(), corner / 2.0 + Vector2(0.5, 0.5), LEAVES, tint)
+
+
+## A rounded, lumpy stone that nearly fills a box of this size.
+func boulder(size: Vector3, at: Vector3, layer: int, tint := Color.WHITE) -> void:
+	var rings := 9
+	var sides := 14
+	var lumps: Array[Vector4] = []
+	for i in 7:
+		var out := Vector3(random(-1, 1), random(-1, 1), random(-1, 1)).normalized()
+		lumps.append(Vector4(out.x, out.y, out.z, random(0.62, 0.95)))
+	var points: Array[Vector3] = []
+	for r in rings + 1:
+		for s in sides:
+			var a := PI * r / rings
+			var b := TAU * s / sides
+			var out := Vector3(sin(a) * cos(b), cos(a), sin(a) * sin(b))
+			# Between a ball and a box, with flat faces split off it.
+			var reach := 1.0 / pow(pow(absf(out.x), 4) + pow(absf(out.y), 4) + pow(absf(out.z), 4), 0.25)
+			for lump in lumps:
+				var facing := out.dot(Vector3(lump.x, lump.y, lump.z))
+				if facing > 0.01:
+					reach = minf(reach, lump.w * 1.25 / facing)
+			points.append(at + out * reach * size / 2.0)
+	var smooth: Array[Vector3] = []
+	smooth.resize(points.size())
+	var triangles: Array[PackedInt32Array] = []
+	for r in rings:
+		for s in sides:
+			var a := r * sides + s
+			var b := r * sides + (s + 1) % sides
+			for t: PackedInt32Array in [PackedInt32Array([a, b, b + sides]), PackedInt32Array([a, b + sides, a + sides])]:
+				var normal := (points[t[2]] - points[t[0]]).cross(points[t[1]] - points[t[0]])
+				if normal.length() < 0.00001:
+					continue
+				if normal.dot(points[t[0]] + points[t[1]] + points[t[2]] - at * 3.0) < 0.0:
+					t = PackedInt32Array([t[0], t[2], t[1]])
+					normal = -normal
+				triangles.append(t)
+				for k in t:
+					smooth[k] += normal
+	# The points at the poles coincide, so they share a direction.
+	for s in sides:
+		smooth[s] = Vector3.UP
+		smooth[rings * sides + s] = Vector3.DOWN
+	for t in triangles:
+		var n := (smooth[t[0]] + smooth[t[1]] + smooth[t[2]]).abs()
+		var axis := n.max_axis_index()
+		for k in t:
+			var p := points[k]
+			var uv := Vector2(p.z, -p.y) if axis == 0 else (Vector2(p.x, p.z) if axis == 1 else Vector2(p.x, -p.y))
+			_add(p, smooth[k].normalized(), uv / METRES, layer, tint)
+
+
+## A small smooth ball, such as an apple. `squash` flattens it.
+func ball(at: Vector3, radius: float, tint: Color, squash := 1.0) -> void:
+	const SIDES := 7
+	const RINGS := 4
+	for r in RINGS:
+		for i in SIDES:
+			var quad: Array[Vector3] = []
+			for corner: Vector2i in [Vector2i(i, r), Vector2i(i + 1, r), Vector2i(i + 1, r + 1), Vector2i(i, r + 1)]:
+				var a := PI * corner.y / RINGS
+				var b := TAU * corner.x / SIDES
+				quad.append(Vector3(sin(a) * cos(b), cos(a), sin(a) * sin(b)))
+			for k: int in [0, 1, 2, 0, 2, 3]:
+				var out := quad[k]
+				_add(at + out * Vector3(1, squash, 1) * radius, out, Vector2(out.x, out.z) * 0.2, CANVAS, tint)
