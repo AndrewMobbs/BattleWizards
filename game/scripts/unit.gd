@@ -21,6 +21,12 @@ var abilities: Array
 var alive := true
 ## Whether it knows there is a fight. Bandits start unaware.
 var alert := true
+var nerve := Rules.WIZARD_NERVE
+var max_nerve := Rules.WIZARD_NERVE
+## Whether it has lost its nerve and will run.
+var broken := false
+## Whether it ran off the map.
+var fled := false
 ## Whether the player can see it.
 var spotted := true
 ## Where a bandit means to look for trouble, or INF.
@@ -94,6 +100,19 @@ func step_to(point: Vector3) -> void:
 	await tween.finished
 
 
+func is_shaken() -> bool:
+	return nerve < max_nerve * Rules.SHAKEN
+
+
+## Runs off the map, out of the battle.
+func leave() -> void:
+	alive = false
+	fled = true
+	spotted = false
+	visible = false
+	collision_layer = 0
+
+
 ## The attack it makes on someone within arm's reach, or "".
 func melee() -> String:
 	for id: String in abilities:
@@ -153,4 +172,8 @@ func refresh_label() -> void:
 	_label.text = "%s %d/%d" % [title, hp, max_hp] if named else "%d/%d" % [hp, max_hp]
 	if not alert:
 		_label.text += "\nunaware"
+	elif broken:
+		_label.text += "\n%s" % ("fleeing" if team == Team.FOE else "panicking")
+	elif is_shaken():
+		_label.text += "\nshaken"
 	_label.modulate = Color("bfe3ff") if team == Team.WIZARDS else Color("ffb3a1")

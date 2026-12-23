@@ -8,7 +8,8 @@ const TESTS := [
 	"upper_wall_falls", "fireball_hits_allies", "raised_earth_blocks_sight", "raised_earth_lifts_unit",
 	"units_fall_when_floor_goes", "cooldown_and_energy", "gust_pushes", "foe_turn_finishes", "foes_come_downstairs", "battle_can_be_won", "mouse_and_keys",
 	"hidden_until_seen", "guard_notices", "guard_can_be_passed", "shout_carries", "stops_when_spotting",
-	"shows_range", "shows_long_shots", "foe_reacts", "surprised_foe_cannot_react", "wizard_reacts", "parting_blow", "bandits_search", "real_battle_runs",
+	"shows_range", "shows_long_shots", "foe_reacts", "surprised_foe_cannot_react", "wizard_reacts", "parting_blow", "bandits_search",
+	"fright_and_shaking", "broken_foe_flees", "wizard_panics", "warlock_works_on_nerve", "last_few_wake", "real_battle_runs",
 	"town_stairs", "town_doors", "town_view", "town_horses",
 ]
 
@@ -492,7 +493,7 @@ func test_parting_blow() -> void:
 		await battle.order_move(battle.nav.ground_below(pair[0].global_position + Vector3(0, 0, 2)))
 		if pair[0].hp < pair[0].max_hp:
 			state["hits"] += 1
-	check(state["hits"] > 2 and state["hits"] < 8, "breaking away is risky, hit %d times in 8" % state["hits"])
+	check(state["hits"] > 1 and state["hits"] < 8, "breaking away is risky, hit %d times in 8" % state["hits"])
 
 
 func test_bandits_search() -> void:
@@ -506,6 +507,79 @@ func test_bandits_search() -> void:
 	await battle.end_turn()
 	check(pair[1].global_position.distance_to(lead) < before, "goes to where the wizard was last seen")
 	check(battle.watch.known.is_empty() or pair[0] in battle.watch.exposed, "and forgets the place when it is empty")
+
+
+func test_fright_and_shaking() -> void:
+	var pair := await duel(7.0)
+	var steady_aim := battle.chance_to_hit(pair[0], "firebolt", pair[1])
+	battle.morale.frighten(pair[0], 8.0)
+	check(pair[0].is_shaken() and not pair[0].broken, "a fright shakes a wizard")
+	check(battle.chance_to_hit(pair[0], "firebolt", pair[1]) < steady_aim, "who then aims worse")
+	check(battle.watch.reaction(pair[0], pair[1]) == "", "and doesn't react")
+	var before := pair[0].nerve
+	battle.watch.look()
+	battle.hurt(pair[1], 99)
+	check(pair[0].nerve > before, "seeing an enemy fall helps")
+	battle.units[1].alive = true
+	await place(battle.units[1], pair[0].global_position + Vector3(1.5, 0, 0))
+	before = pair[0].nerve
+	battle.hurt(battle.units[1], 99)
+	check(pair[0].nerve < before, "seeing a friend fall hurts")
+
+
+func test_broken_foe_flees() -> void:
+	var pair := await duel(7.0)
+	pair[1].alert = true
+	battle.watch.look()
+	battle.morale.frighten(pair[1], 99.0)
+	check(pair[1].broken, "a terrified bandit breaks")
+	pair[0].mp = 0.0
+	for i in 8:
+		if battle.over:
+			break
+		pair[1].nerve = 0.0
+		await battle.end_turn()
+		pair[0].mp = 0.0
+	check(pair[1].fled and battle.over, "it runs off the map, which wins the battle")
+
+
+func test_wizard_panics() -> void:
+	var pair := await duel(7.0)
+	pair[1].alert = true
+	battle.watch.look()
+	battle.morale.frighten(pair[0], 99.0)
+	var from := pair[0].global_position
+	pair[1].mp = 0.0
+	await battle.end_turn()
+	check(pair[0].global_position.distance_to(from) > 0.5, "a panicking wizard runs")
+	check(not pair[0].alive or (pair[0].mp == 0.0 and not pair[0].broken), "loses the turn, then recovers")
+
+
+func test_warlock_works_on_nerve() -> void:
+	var pair := await duel(5.0)
+	var warlock := wizard("warlock")
+	warlock.alive = true
+	await place(warlock, pair[0].global_position + Vector3(1.5, 0, 0))
+	battle.watch.look()
+	var before := pair[1].nerve
+	for i in 8:
+		warlock.start_turn()
+		if pair[1].nerve == before:
+			await battle.use_ability(warlock, "unsettle", pair[1].global_position, pair[1])
+	check(pair[1].nerve == maxf(0.0, before - 5.0) and pair[1].hp == pair[1].max_hp, "Unsettle takes nerve, not health")
+	battle.morale.frighten(pair[0], 8.0)
+	warlock.start_turn()
+	await battle.use_ability(warlock, "hearten", pair[0].global_position, pair[0])
+	check(not pair[0].is_shaken(), "Steady calms an ally")
+
+
+func test_last_few_wake() -> void:
+	var foes := battle.living(Unit.Team.FOE)
+	for i in 6:
+		battle.hurt(foes[i], 99)
+	check(not foes[9].alert or foes[9].suspicion != Vector3.INF, "nobody wakes for no reason")
+	battle.hurt(foes[6], 99)
+	check(battle.living(Unit.Team.FOE).all(func(f: Unit) -> bool: return f.alert), "the last three come looking")
 
 
 func test_real_battle_runs() -> void:

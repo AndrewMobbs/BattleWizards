@@ -234,6 +234,18 @@ The legend of the Cueva de Salamanca is that the devil taught black magic to sev
 - Holding points back is a choice: walk the full distance, or stop short and cover the others.
 - Anyone who breaks away from an enemy in melee reach suffers a free attack.
 
+## Morale
+
+**Proposed, and playable in the prototype**
+
+- Everyone has nerve. Wounds, seeing a comrade fall and enemy explosions wear it down, and it recovers slowly. Everyone left is shaken when half their side is lost.
+- Below half their nerve people are shaken: they aim worse and don't react.
+- A bandit whose nerve is gone runs for the edge of the map and is out of the battle, unless they recover first. Bandits differ in how brave they are, so a battle can be won without killing everyone.
+- A wizard whose nerve is gone panics: they bolt for safety, lose that turn and then recover.
+- The Warlock works on nerve directly, with Unsettle against enemies and Steady for allies. Unsettle is quiet, so it doesn't give the squad away.
+- The possessed will feel no fear, which takes this tool away from the player and marks them as something new.
+- When only a few bandits are left, those still unaware come looking, so nobody has to search every room.
+
 ## Hidden enemies
 
 **Proposed, and playable in the prototype**

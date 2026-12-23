@@ -21,6 +21,7 @@ static var scripted := false
 var map: BattleMap = TownMap.new() if in_town else BattleMap.new()
 var nav: NavField
 var watch := Watch.new(self)
+var morale := Morale.new(self)
 var fx := Effects.new()
 var rig := CameraRig.new()
 var hud := Hud.new()
@@ -156,6 +157,8 @@ func _spawn(id: String, team: Unit.Team, at: Vector3, exact_height := false, loo
 	if team == Unit.Team.FOE and not scripted:
 		unit.alert = false
 		unit.spotted = false
+		unit.max_nerve = rng.randf_range(Rules.FOE_NERVE.x, Rules.FOE_NERVE.y)
+		unit.nerve = unit.max_nerve
 		unit.face(at + Vector3.FORWARD.rotated(Vector3.UP, rng.randf() * TAU))
 		unit.refresh_label()
 	return unit
@@ -207,7 +210,11 @@ func exposure(from: Vector3, feet: Vector3) -> float:
 
 func chance_to_hit(attacker: Unit, id: String, target: Unit) -> float:
 	var distance := attacker.global_position.distance_to(target.global_position)
-	return Rules.hit_chance(Rules.ABILITIES[id], distance, exposure(attacker.eye(), target.global_position))
+	return Rules.hit_chance(Rules.ABILITIES[id], distance, exposure(attacker.eye(), target.global_position)) * _steadiness(attacker)
+
+
+func _steadiness(attacker: Unit) -> float:
+	return Rules.SHAKEN_AIM if attacker.is_shaken() else 1.0
 
 
 ## Where a thrown spell really lands: the first thing it meets on the way.
@@ -415,14 +422,14 @@ func use_ability(unit: Unit, id: String, point: Vector3, target: Unit) -> bool:
 	refresh()
 	if unit.team == Unit.Team.FOE:
 		unit.spotted = true
-	var aimed: bool = data["kind"] in ["attack", "drain", "push"]
+	var aimed: bool = data["kind"] in ["attack", "drain", "push", "fright"]
 	if aimed:
 		await _show_attack(unit, target)
 	await unit.perform(id)
-	if unit.team == Unit.Team.WIZARDS and not scripted and data["kind"] != "heal":
+	if unit.team == Unit.Team.WIZARDS and not scripted and data["kind"] not in ["heal", "hearten", "fright"]:
 		watch.noise(unit.global_position, Rules.FIGHT_NOISE, unit.global_position)
 	match data["kind"]:
-		"attack", "drain", "push":
+		"attack", "drain", "push", "fright":
 			await _attack(unit, data, target)
 			await _attack_shown()
 		"blast":
@@ -433,6 +440,10 @@ func use_ability(unit: Unit, id: String, point: Vector3, target: Unit) -> bool:
 			fx.burst(target.global_position + Vector3.UP, Color(0.4, 0.8, 0.9), 25, 2.5, 0.2, 0.8)
 			fx.floating_text(target.eye(), "+%d" % mini(data["damage"], target.max_hp - target.hp), Color("9ff0c0"))
 			target.change_hp(data["damage"])
+		"hearten":
+			fx.burst(target.global_position + Vector3.UP, Color(0.75, 0.55, 1.0), 25, 2.5, 0.2, 0.8)
+			morale.steady(target, data["heart"])
+			hud.say("%s is steadied" % target.title)
 	watch.look()
 	busy = not player_turn
 	ability = ""
@@ -457,10 +468,13 @@ func _target_problem(unit: Unit, id: String, point: Vector3, target: Unit) -> St
 		return ""
 	if target == null or not target.alive:
 		return "Choose a target"
-	if (target.team == unit.team) != (kind == "heal"):
-		return "Choose an ally" if kind == "heal" else "Choose an enemy"
+	var friendly := kind in ["heal", "hearten"]
+	if (target.team == unit.team) != friendly:
+		return "Choose an ally" if friendly else "Choose an enemy"
 	if unit.global_position.distance_to(target.global_position) > data["range"]:
 		return "Out of range"
+	if kind == "hearten":
+		return "Already steady" if target.nerve >= target.max_nerve else ""
 	if kind == "heal":
 		return "Already at full health" if target.hp == target.max_hp else ""
 	if chance_to_hit(unit, id, target) <= 0.0 or not target.spotted:
@@ -471,7 +485,7 @@ func _target_problem(unit: Unit, id: String, point: Vector3, target: Unit) -> St
 func _attack(unit: Unit, data: Dictionary, target: Unit, aim_factor := 1.0) -> void:
 	var melee: bool = data.get("melee", false)
 	var distance := unit.global_position.distance_to(target.global_position)
-	var chance := Rules.hit_chance(data, distance, exposure(unit.eye(), target.global_position)) * aim_factor
+	var chance := Rules.hit_chance(data, distance, exposure(unit.eye(), target.global_position)) * aim_factor * _steadiness(unit)
 	if target.team == Unit.Team.FOE:
 		watch.alarm(target, unit.global_position)
 	var hit := rng.randf() < chance
@@ -479,7 +493,9 @@ func _attack(unit: Unit, data: Dictionary, target: Unit, aim_factor := 1.0) -> v
 	if not melee:
 		var aim := chest if hit else chest + Vector3(rng.randf_range(-1, 1), rng.randf_range(0.4, 1.0), rng.randf_range(-1, 1))
 		var colour := Color("d8d2c0") if data["name"] == "Bow" else Color(1.0, 0.5, 0.2)
-		if data["kind"] == "drain":
+		if data["kind"] == "fright":
+			colour = Color(0.45, 0.2, 0.7)
+		elif data["kind"] == "drain":
 			colour = Color(0.65, 0.3, 0.9)
 		elif data["kind"] == "push":
 			colour = Color(0.8, 0.9, 1.0)
@@ -488,6 +504,11 @@ func _attack(unit: Unit, data: Dictionary, target: Unit, aim_factor := 1.0) -> v
 	if not hit:
 		hud.say(shot + "missed")
 		fx.floating_text(target.eye(), "Miss", Color("dddddd"))
+		return
+	if data["kind"] == "fright":
+		hud.say("%s unsettles %s" % [unit.title, target.title])
+		fx.burst(chest, Color(0.45, 0.2, 0.7), 16, 2.0, 0.15, 0.8)
+		morale.frighten(target, data["fright"])
 		return
 	hud.say(shot + "hit for %d" % data["damage"])
 	hurt(target, data["damage"])
@@ -503,6 +524,10 @@ func hurt(target: Unit, damage: int) -> void:
 		return
 	fx.floating_text(target.eye(), "-%d" % damage, Color("ff8d70"))
 	target.change_hp(-damage)
+	if target.alive:
+		morale.frighten(target, damage * Rules.FRIGHT_PER_DAMAGE)
+	else:
+		morale.fallen(target)
 
 
 ## Slides a unit away in a straight line. It can go over an edge.
@@ -533,6 +558,7 @@ func _blast(unit: Unit, data: Dictionary, point: Vector3) -> void:
 	fx.explosion(at, data["radius"])
 	map.startle(at, data["radius"] * 4.0)
 	watch.noise(at, Rules.BLAST_NOISE, at)
+	morale.blast(at, data["radius"], unit.team)
 	for victim in blast_victims(at, data):
 		hurt(victim["unit"], victim["damage"])
 	var destroyed := map.blast(at, data["radius"], data["structure_damage"])
@@ -612,6 +638,14 @@ func end_turn() -> void:
 		if not foe.alert:
 			await _stand_guard(foe)
 			continue
+		if foe.broken:
+			morale.rest(foe)
+			if foe.broken:
+				if foe.spotted:
+					rig.follow(foe)
+				await morale.flee(foe)
+				_check_over()
+				continue
 		var plan: FoeAi.Plan = await FoeAi.plan(self, foe)
 		if plan.path.is_empty() and plan.target == null:
 			continue
@@ -625,11 +659,18 @@ func end_turn() -> void:
 		if plan.target and plan.target.alive and foe.why_not(plan.ability) == "":
 			await use_ability(foe, plan.ability, plan.target.global_position, plan.target)
 			await get_tree().create_timer(0.25).timeout
+	for wizard in living(Unit.Team.WIZARDS):
+		if over:
+			break
+		wizard.start_turn()
+		if wizard.broken:
+			await morale.panic(wizard)
+			_check_over()
+		elif wizard.alive:
+			morale.rest(wizard)
 	busy = false
 	player_turn = true
 	turn += 1
-	for wizard in living(Unit.Team.WIZARDS):
-		wizard.start_turn()
 	watch.look()
 	_check_over()
 	if not over:
@@ -657,7 +698,8 @@ func _check_over() -> void:
 		return
 	if living(Unit.Team.FOE).is_empty():
 		over = true
-		hud.set_banner("The bandits are beaten\nPress R to play again")
+		var gone := units.filter(func(u: Unit) -> bool: return u.fled).size()
+		hud.set_banner("The bandits are beaten\n%s" % ("%d of them ran for it\n" % gone if gone else "") + "Press R to play again")
 	elif living(Unit.Team.WIZARDS).is_empty():
 		over = true
 		hud.set_banner("Your squad has fallen\nPress R to try again")
@@ -670,7 +712,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		_click(pick(event.position))
 	elif event is InputEventKey and event.pressed and not event.echo:
 		match event.keycode:
-			KEY_1, KEY_2, KEY_3, KEY_4:
+			KEY_1, KEY_2, KEY_3, KEY_4, KEY_5:
 				var i: int = event.keycode - KEY_1
 				if selected and i < selected.abilities.size():
 					choose_ability(selected.abilities[i])
@@ -862,7 +904,7 @@ func _draw_range(unit: Unit) -> void:
 	_range_view.mesh = _triangles(vertices, colours)
 	for other in units:
 		if other.alive and other.spotted and data["kind"] not in ["blast", "raise"] and _target_problem(unit, ability, other.global_position, other) == "":
-			_mark_target(unit, other, data["kind"] == "heal")
+			_mark_target(unit, other, data["kind"] in ["heal", "hearten"])
 
 
 ## Range is a straight line, so it reaches less far up or down a slope.
@@ -1043,6 +1085,10 @@ func _preview_ability(point: Vector3, target: Unit) -> String:
 		return "Raise the ground %.0f m" % data["height"]
 	if kind == "heal":
 		return "Heal %s for %d" % [target.title, mini(data["damage"], target.max_hp - target.hp)]
+	if kind == "hearten":
+		return "Steady %s" % target.title
+	if kind == "fright":
+		return "%s: %d%% to frighten%s" % [target.title, roundi(chance_to_hit(selected, ability, target) * 100), ", enough to break them" if target.nerve - data["fright"] <= Rules.BREAKING_POINT else ""]
 	return "%s: %d%% to hit, %d damage" % [target.title, roundi(chance_to_hit(selected, ability, target) * 100), data["damage"]]
 
 

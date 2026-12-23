@@ -28,7 +28,26 @@ const BLAST_NOISE := 30.0
 const REACTION_AIM := 0.75
 const REACTION_MIN_CHANCE := 0.3
 
-## kind: attack, blast, raise, heal, push or drain.
+## Nerve lost for each point of damage, on seeing a comrade fall, and near an
+## enemy's explosion. Seeing an enemy fall gives a little back.
+const FRIGHT_PER_DAMAGE := 1.0
+const FRIGHT_FALLEN := 3.0
+## Nerve everyone left loses when half their side is gone.
+const FRIGHT_HALF_LOST := 3.0
+const FRIGHT_BLAST := 2.0
+## When only this share of the bandits is left, those who are unaware wake up.
+const LAST_FEW := 0.3
+const HEART_FALLEN := 0.5
+const NERVE_PER_TURN := 0.5
+const WIZARD_NERVE := 14.0
+## Bandits differ in how brave they are.
+const FOE_NERVE := Vector2(6.0, 12.0)
+const BREAKING_POINT := 1.0
+## Below this share of their nerve people are shaken: they aim worse and don't react.
+const SHAKEN := 0.5
+const SHAKEN_AIM := 0.8
+
+## kind: attack, blast, raise, heal, push, drain, fright or hearten.
 const ABILITIES := {
 	"strike": {"name": "Strike", "kind": "attack", "melee": true, "mp": 4.0, "energy": 0.5, "cooldown": 0, "range": 1.7, "damage": 4},
 	"firebolt": {"name": "Firebolt", "kind": "attack", "mp": 4.0, "energy": 1.0, "cooldown": 0, "range": 18.0, "damage": 4},
@@ -38,6 +57,8 @@ const ABILITIES := {
 	"mend": {"name": "Mend", "kind": "heal", "mp": 4.0, "energy": 3.0, "cooldown": 0, "range": 8.0, "damage": 5},
 	"gust": {"name": "Gust", "kind": "push", "mp": 4.0, "energy": 2.0, "cooldown": 1, "range": 12.0, "damage": 1, "distance": 4.0},
 	"drain": {"name": "Drain", "kind": "drain", "mp": 5.0, "energy": 0.0, "cooldown": 2, "range": 10.0, "damage": 3, "gain": 3.0},
+	"unsettle": {"name": "Unsettle", "kind": "fright", "mp": 4.0, "energy": 2.0, "cooldown": 0, "range": 16.0, "damage": 0, "fright": 5.0},
+	"hearten": {"name": "Steady", "kind": "hearten", "mp": 4.0, "energy": 2.0, "cooldown": 0, "range": 12.0, "damage": 0, "heart": 6.0},
 	"sword": {"name": "Strike", "kind": "attack", "melee": true, "mp": 4.0, "energy": 0.0, "cooldown": 0, "range": 1.7, "damage": 4},
 	"bow": {"name": "Bow", "kind": "attack", "mp": 6.0, "energy": 0.0, "cooldown": 0, "range": 20.0, "damage": 3},
 }
@@ -47,7 +68,7 @@ const CLASSES := {
 	"druid": {"title": "Druid", "look": "herdsman", "weapon": "staff", "hp": 14, "colour": Color("5c7a3a"), "abilities": ["strike", "staff_bolt", "raise_earth"]},
 	"sea_witch": {"title": "Sea Witch", "look": "fishwife", "weapon": "staff", "hp": 12, "colour": Color("2f6f82"), "abilities": ["strike", "staff_bolt", "mend"]},
 	"augur": {"title": "Augur", "look": "falconer", "weapon": "staff", "hp": 10, "colour": Color("b9b48f"), "abilities": ["strike", "staff_bolt", "gust"]},
-	"warlock": {"title": "Warlock", "look": "scholar", "weapon": "staff", "hp": 12, "colour": Color("5b3a73"), "abilities": ["strike", "staff_bolt", "drain"]},
+	"warlock": {"title": "Warlock", "look": "scholar", "weapon": "staff", "hp": 12, "colour": Color("5b3a73"), "abilities": ["strike", "staff_bolt", "drain", "unsettle", "hearten"]},
 	"brute": {"title": "Bandit", "weapon": "sword", "hp": 9, "colour": Color("5a4636"), "abilities": ["sword"]},
 	"archer": {"title": "Archer", "weapon": "bow", "hp": 7, "colour": Color("6e6248"), "abilities": ["bow"]},
 }

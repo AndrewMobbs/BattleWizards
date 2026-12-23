@@ -95,6 +95,11 @@ static func _approach(battle: Battle, unit: Unit, places: Array[Vector3], budget
 	if goal < 0:
 		return PackedVector3Array()
 	var path := battle.nav.path_to(reach, battle.nav.position_of(goal))
+	return shorten(path, budget)
+
+
+## As much of a path as can be walked this turn.
+static func shorten(path: PackedVector3Array, budget: float) -> PackedVector3Array:
 	var walked := 0.0
 	for i in range(1, path.size()):
 		walked += path[i].distance_to(path[i - 1])
@@ -127,4 +132,4 @@ static func _score(battle: Battle, unit: Unit, id: String, at: Vector3, cost: fl
 				best_attack = value
 				out.target = wizard
 				out.ability = id
-	return best_attack * 3.0 - danger * (0.1 if melee else 0.2) - nearest * (0.5 if melee else 0.3) - cost * 0.02 - breaking_away * 2.0
+	return best_attack * 3.0 - danger * (0.1 if melee else 0.2) * (4.0 if unit.is_shaken() else 1.0) - nearest * (0.5 if melee else 0.3) - cost * 0.02 - breaking_away * 2.0
