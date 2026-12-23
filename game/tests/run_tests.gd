@@ -9,7 +9,7 @@ const TESTS := [
 	"units_fall_when_floor_goes", "cooldown_and_energy", "gust_pushes", "foe_turn_finishes", "foes_come_downstairs", "battle_can_be_won", "mouse_and_keys",
 	"hidden_until_seen", "guard_notices", "guard_can_be_passed", "shout_carries", "stops_when_spotting",
 	"shows_range", "shows_long_shots", "foe_reacts", "surprised_foe_cannot_react", "wizard_reacts", "parting_blow", "bandits_search",
-	"fright_and_shaking", "broken_foe_flees", "wizard_panics", "warlock_works_on_nerve", "last_few_wake", "chief_steadies", "chief_shouts", "chief_keeps_back", "chief_falls", "flames_burn", "flames_are_avoided", "gust_into_fire", "fog_blocks_sight", "fog_puts_out_fire", "scrying_finds", "augur_guides_warlock", "gust_parts_fog", "swamp_slows", "swamp_and_paths", "fire_boils_swamp", "gust_into_swamp", "swamp_needs_soil", "spells_fade_away", "flame_takes_two_clicks", "real_battle_runs",
+	"fright_and_shaking", "broken_foe_flees", "wizard_panics", "warlock_works_on_nerve", "last_few_wake", "chief_steadies", "chief_shouts", "chief_keeps_back", "chief_falls", "flames_burn", "flames_are_avoided", "gust_into_fire", "fog_blocks_sight", "fog_puts_out_fire", "scrying_finds", "augur_guides_warlock", "gust_parts_fog", "swamp_slows", "swamp_and_paths", "fire_boils_swamp", "gust_into_swamp", "swamp_needs_soil", "crows_mob", "crows_driven_off", "augur_guides_crows", "spells_fade_away", "flame_takes_two_clicks", "real_battle_runs",
 	"town_stairs", "town_doors", "town_view", "town_swamp", "town_horses",
 ]
 
@@ -1016,6 +1016,81 @@ func test_swamp_needs_soil() -> void:
 	var druid := wizard("druid")
 	await place(druid, in_house(5, 0.1, 5))
 	check(battle._target_problem(druid, "swamp", in_house(5, 0, 4), null) != "", "a floor can't become swamp")
+
+
+func test_crows_mob() -> void:
+	var foe := lone_foe()
+	var druid := wizard("druid")
+	alone(druid)
+	var at := await bare_ground()
+	await place(druid, at + Vector3.BACK * 5)
+	await place(foe, at + Vector3.FORWARD * 5)
+	foe.alert = true
+	foe.abilities = Rules.CLASSES["archer"]["abilities"]
+	battle.watch.look()
+	var aim := battle.chance_to_hit(foe, "bow", druid)
+	check(battle.watch.reaction(foe, druid) == "bow", "an archer would react")
+	check(await battle.use_ability(druid, "crows", foe.global_position, foe), "the crows are sent")
+	check(foe.mobbed and absf(battle.chance_to_hit(foe, "bow", druid) - aim * Rules.CROW_AIM) < 0.01, "they spoil his aim")
+	check(battle.watch.reaction(foe, druid) == "", "and he can't react")
+	check(battle._target_problem(druid, "crows", foe.global_position, foe) != "", "he can't be mobbed twice")
+	var nerve := foe.nerve
+	battle.lingering.peck(foe)
+	check(foe.hp == foe.max_hp - 5 and foe.nerve < nerve, "they hurt him a little and wear down his nerve")
+	battle.lingering.pass_turn()
+	check(foe.mobbed, "they stay for a second turn")
+	battle.lingering.pass_turn()
+	check(not foe.mobbed and battle.lingering.mobs.is_empty(), "and then leave")
+
+
+func test_crows_driven_off() -> void:
+	var foe := lone_foe()
+	var druid := wizard("druid")
+	alone(druid)
+	var at := await bare_ground()
+	await place(druid, at + Vector3.BACK * 6)
+	await place(foe, at)
+	battle.lingering.mob(druid, foe, Rules.ABILITIES["crows"])
+	battle.lingering.spread_fog(at, Rules.ABILITIES["fog"])
+	check(not foe.mobbed, "fog drives them off")
+	check(battle.lingering.keeps_crows_off(at) != "", "and they won't fly into it")
+	await place(foe, at + Vector3.FORWARD * 7)
+	battle.lingering.mob(druid, foe, Rules.ABILITIES["crows"])
+	await battle._walk(foe, PackedVector3Array([foe.global_position, battle.nav.ground_below(at + Vector3.FORWARD * 3)]))
+	check(not foe.mobbed, "he can shake them off by running into it")
+	battle.lingering.pass_turn()
+	battle.lingering.pass_turn()
+	battle.lingering.pass_turn()
+	await place(foe, at)
+	foe.hp = foe.max_hp
+	battle.lingering.mob(druid, foe, Rules.ABILITIES["crows"])
+	fire_at(at)
+	battle.lingering.burn(foe)
+	check(not foe.mobbed, "fire drives them off")
+	battle.lingering.flames.clear()
+	battle.lingering.mob(druid, foe, Rules.ABILITIES["crows"])
+	battle.hurt(foe, 500)
+	await process_frame
+	await process_frame
+	check(battle.lingering.mobs.is_empty(), "and they leave the dead")
+
+
+func test_augur_guides_crows() -> void:
+	var foe := lone_foe()
+	var augur := wizard("augur")
+	var druid := wizard("druid")
+	alone(druid)
+	augur.alive = true
+	await place(foe, in_house(8, 0.1, 6))
+	for x in range(0, 11):
+		await place(druid, in_house(x, 0.1, 11))
+		if battle.exposure(druid.eye(), foe.global_position) == 0.0:
+			break
+	await place(augur, druid.global_position + battle.map.house.basis.z * 2)
+	check(battle._target_problem(druid, "crows", foe.global_position, foe) != "", "crows can't find a bandit behind a wall")
+	await battle.use_ability(augur, "scry", foe.global_position, null)
+	check(await battle.use_ability(druid, "crows", foe.global_position, foe), "until an augur beside the druid scries him")
+	check(foe.mobbed, "and then they mob him indoors")
 
 
 func test_town_swamp() -> void:

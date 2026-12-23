@@ -98,7 +98,7 @@ Each point is marked by how settled it is:
 - The wizards are characters who develop over the campaign. The player chooses a squad from them for each mission.
 - Injured wizards need time to recover after a mission.
 - Learning new spells means staying at the college and missing missions.
-- The strategy side (world map, college, recovery and learning) is built after the tactical game.
+- The strategy side (world map, college, recovery and learning) is built after the tactical game. The battles have now proved the basic idea, so work on them is paused and the strategy side is next.
 
 **Proposed**
 
@@ -370,7 +370,8 @@ The legend of the Cueva de Salamanca is that the devil taught black magic to sev
 - **Fog (Sea Witch):** a dome 5 m in radius that lasts three turns. Nobody can see through more than 2 m of it, so people close together inside can still fight. It hides nobody from an explosion. It puts out any fire it covers.
 - **Scry (Augur):** birds show every bandit within 9 m of a spot up to 30 m away, through roofs and walls, for this turn and the next. Bandits don't notice. It gives no line of sight for spells that need one.
 - **Swamp (Druid):** grass or soil within 4 m of a spot turns to bog and stays that way. It takes four times the movement to cross, and people in it can be seen and shot as usual. Bandits go round if that is quicker. It can't be made on paving or floors, so the Druid is strongest in open country.
-- Fog, scrying and swamp are quiet, and don't give the squad away. Fire does.
+- **Crows (Druid):** mob one person within 18 m for two of the bandits' turns. He keeps about a third of his aim, can't react or strike people who break away, and loses 5 health and 2 nerve each turn. They silence an archer rather than kill him, and there is a turn's gap before the Druid can send them again.
+- Fog, scrying, swamp and crows are quiet, and don't give the squad away. Fire does.
 - Gust can blow an enemy into a fire.
 - Gust also tears a gap about 3 m wide through fog, up to 12 m from the Augur, that lasts as long as the fog.
 - Cast from beyond their range, fog and scrying cover a smaller area and fire burns less.
@@ -388,6 +389,8 @@ The legend of the Cueva de Salamanca is that the devil taught black magic to sev
 - A victim reached this way is alarmed but can't tell where the spell came from.
 - The Augur's wind and the Sea Witch's fog work together: fog hides the squad, and a gust opens a lane to attack through. The enemy can see back along it.
 - Fire boils a swamp dry. The steam hides people like fog until the end of the bandits' turn, and no fire is left. Swamp also puts out any fire already burning there.
+- Crows need to see their target, but an Augur beside the Druid can guide them to anyone the birds are watching, even indoors.
+- Crows won't fly into fog or fire. A bandit who runs into either shakes them off, and so can the squad's own spells by mistake.
 - Someone blown into a swamp by a gust is stuck, and loses half of their next turn's movement.
 
 **Ideas for later**
@@ -395,7 +398,7 @@ The legend of the Cueva de Salamanca is that the devil taught black magic to sev
 - Someone who loses their nerve while stuck in a swamp surrenders instead of running.
 - Raised earth gives archers and wizards on top of it a longer range, or shelters people from fire.
 - Wind spreads a wall of flame.
-- The Druid calls crows to mob an archer, or panics horses into a charge. The Augur's birds could guide them.
+- The Druid panics horses into a charge.
 
 **Open**
 

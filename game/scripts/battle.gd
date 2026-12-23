@@ -239,8 +239,8 @@ func chance_to_hit(attacker: Unit, id: String, target: Unit) -> float:
 	return Rules.hit_chance(Rules.ABILITIES[id], distance, _clear_shot(attacker, Rules.ABILITIES[id], target)) * _steadiness(attacker)
 
 
-## Share of the target an attack can reach. Spirit magic needs no line of sight
-## when an Augur guides it.
+## Share of the target an attack can reach. Spirit magic and crows need no line
+## of sight when an Augur guides them.
 func _clear_shot(attacker: Unit, data: Dictionary, target: Unit) -> float:
 	if _is_guided(attacker, data, target):
 		return 1.0
@@ -248,11 +248,11 @@ func _clear_shot(attacker: Unit, data: Dictionary, target: Unit) -> float:
 
 
 func _is_guided(attacker: Unit, data: Dictionary, target: Unit) -> bool:
-	return data.get("spirit", false) and lingering.guided(attacker, target)
+	return data.get("guided", false) and lingering.guided(attacker, target)
 
 
 func _steadiness(attacker: Unit) -> float:
-	return Rules.SHAKEN_AIM if attacker.is_shaken() else 1.0
+	return (Rules.SHAKEN_AIM if attacker.is_shaken() else 1.0) * (Rules.CROW_AIM if attacker.mobbed else 1.0)
 
 
 ## Where a thrown spell really lands: the first thing it meets on the way.
@@ -488,11 +488,11 @@ func use_ability(unit: Unit, id: String, point: Vector3, target: Unit, line_end 
 	refresh()
 	if unit.team == Unit.Team.FOE:
 		unit.spotted = true
-	var aimed: bool = target != null and data["kind"] in ["attack", "drain", "push", "fright"]
+	var aimed: bool = target != null and data["kind"] in ["attack", "drain", "push", "fright", "crows"]
 	if aimed:
 		await _show_attack(unit, target)
 	await unit.perform(id)
-	if unit.team == Unit.Team.WIZARDS and not scripted and data["kind"] not in ["heal", "hearten", "fright", "fog", "scry", "swamp"]:
+	if unit.team == Unit.Team.WIZARDS and not scripted and data["kind"] not in ["heal", "hearten", "fright", "fog", "scry", "swamp", "crows"]:
 		watch.noise(unit.global_position, Rules.FIGHT_NOISE, unit.global_position)
 	match data["kind"]:
 		"attack", "drain", "push", "fright":
@@ -517,6 +517,9 @@ func use_ability(unit: Unit, id: String, point: Vector3, target: Unit, line_end 
 			await get_tree().create_timer(0.8).timeout
 		"scry":
 			await _scry(unit, point, data)
+		"crows":
+			await _send_crows(unit, data, target)
+			await _attack_shown()
 		"heal":
 			fx.burst(target.global_position + Vector3.UP, Color(0.4, 0.8, 0.9), 25, 2.5, 0.2, 0.8)
 			fx.floating_text(target.eye(), "+%d" % mini(data["damage"], target.max_hp - target.hp), Color("9ff0c0"))
@@ -563,11 +566,17 @@ func _target_problem(unit: Unit, id: String, point: Vector3, target: Unit, line_
 		return "Choose an ally" if friendly else "Choose an enemy"
 	if Rules.strength(data, unit.global_position.distance_to(target.global_position)) <= 0.0:
 		return "Out of range"
+	if kind == "crows":
+		if target.mobbed:
+			return "Already mobbed by crows"
+		var refused := lingering.keeps_crows_off(target.global_position)
+		if refused:
+			return refused
 	if kind == "hearten":
 		return "Already steady" if target.nerve >= target.max_nerve else ""
 	if kind == "heal":
 		return "Already at full health" if target.hp == target.max_hp else ""
-	if data.get("spirit", false) and target.scried and _clear_shot(unit, data, target) <= 0.0:
+	if data.get("guided", false) and target.scried and _clear_shot(unit, data, target) <= 0.0:
 		return "No line of sight. An Augur within %d m could guide it" % Rules.GUIDE_REACH
 	if chance_to_hit(unit, id, target) <= 0.0 or not target.spotted:
 		return "No line of sight"
@@ -605,6 +614,14 @@ func _blow_through_fog(unit: Unit, point: Vector3) -> void:
 	lingering.clear_fog(path)
 	hud.say("The wind tears a gap in the fog")
 	await fx.projectile(unit.eye(), path[1] + Vector3.UP * Unit.EYE, Color(0.8, 0.9, 1.0), 0.16, 26.0, 2.5)
+
+
+## Nobody can tell who sent them.
+func _send_crows(unit: Unit, data: Dictionary, target: Unit) -> void:
+	lingering.mob(unit, target, data)
+	watch.alarm(target, target.global_position)
+	hud.say("Crows mob %s" % target.title)
+	await get_tree().create_timer(Flock.ARRIVAL + 0.6).timeout
 
 
 func _scry(unit: Unit, point: Vector3, data: Dictionary) -> void:
@@ -797,6 +814,7 @@ func end_turn() -> void:
 		if over or not foe.alive:
 			continue
 		lingering.burn(foe)
+		lingering.peck(foe)
 		_check_over()
 		if over or not foe.alive:
 			continue
@@ -1245,7 +1263,7 @@ func _preview(point: Vector3, target: Unit) -> String:
 	if ability:
 		return _preview_ability(point, target)
 	if target:
-		return "%s  %d/%d%s" % [target.title, target.hp, target.max_hp, "" if target.alert else "\nUnaware of you"]
+		return "%s  %d/%d%s" % [target.title, target.hp, target.max_hp, "" if target.alert else "\nUnaware of you"] + ("\n" + lingering.crows_left(target) if target.mobbed else "")
 	_hover_path = _route(point)
 	var lasting := lingering.describe(point)
 	if lasting:
@@ -1277,7 +1295,7 @@ func _cover_text(at: Vector3) -> String:
 		if seen > 0.0:
 			watchers += 1
 			var shot := Rules.hit_chance(Rules.ABILITIES[foe.abilities[0]], foe.global_position.distance_to(at), seen)
-			if foe.alert and foe.why_not(foe.abilities[0]) == "" and shot * Rules.REACTION_AIM >= Rules.REACTION_MIN_CHANCE:
+			if foe.alert and not foe.mobbed and not foe.is_shaken() and foe.why_not(foe.abilities[0]) == "" and shot * Rules.REACTION_AIM >= Rules.REACTION_MIN_CHANCE:
 				ready += 1
 			worst = maxf(worst, seen)
 	if watchers == 0:
@@ -1345,6 +1363,8 @@ func _describe_ability(data: Dictionary, target: Unit) -> String:
 	if kind == "hearten":
 		return "Steady %s" % target.title
 	var guide := "\nGuided by the Augur" if _is_guided(selected, data, target) else ""
+	if kind == "crows":
+		return "Mob %s for %d %s: about a third of its aim, and no reactions" % [target.title, data["turns"], "turn" if data["turns"] == 1 else "turns"] + guide
 	if kind == "fright":
 		return "%s: %d%% to frighten%s" % [target.title, roundi(chance_to_hit(selected, ability, target) * 100), ", enough to break them" if target.nerve - morale.felt(target, data["fright"]) <= Rules.BREAKING_POINT else ""] + guide
 	return "%s: %d%% to hit, %d damage" % [target.title, roundi(chance_to_hit(selected, ability, target) * 100), data["damage"]] + guide

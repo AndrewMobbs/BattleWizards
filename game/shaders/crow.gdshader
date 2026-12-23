@@ -4,6 +4,8 @@ shader_type spatial;
 render_mode cull_disabled;
 
 instance uniform float phase = 0.0;
+// 1 for a crow that never stops to glide.
+instance uniform float frenzy = 0.0;
 
 const float SHOULDER = 0.04;
 const float ARM = 0.27;
@@ -11,6 +13,7 @@ const float ARM = 0.27;
 void vertex() {
 	float beat = TIME * 13.0 + phase * 7.0;
 	float effort = smoothstep(-0.35, 0.25, sin(TIME * 0.8 + phase * 2.3));
+	effort = max(effort, frenzy);
 	float arm = mix(0.16 + 0.03 * sin(TIME * 2.0 + phase), 0.12 + 0.62 * sin(beat), effort);
 	float hand = mix(0.02, 0.10 + 0.85 * sin(beat - 1.0), effort);
 	if (UV.x > 0.0) {

@@ -1,7 +1,7 @@
 class_name Lingering
 extends Node3D
 ## Spells that stay on the battlefield: walls of flame, banks of fog and the
-## Augur's birds for a few turns, and swamps until something dries them.
+## Augur's and Druid's birds for a few turns, and swamps until something dries them.
 
 ## Metres between the points that make up a wall of flame.
 const FLAME_STEP := 0.25
@@ -14,6 +14,7 @@ var flames: Array[Flame] = []
 var fogs: Array[Fog] = []
 var sights: Array[Sight] = []
 var swamps: Array[Swamp] = []
+var mobs: Array[Mob] = []
 ## Places to stand or walk that are on fire, as nodes of the walkable area.
 var hot := {}
 
@@ -103,6 +104,15 @@ class Sight:
 		return Vector2(p.x - at.x, p.z - at.z).length() < radius
 
 
+## Crows around one person.
+class Mob:
+	var target: Unit
+	var damage := 0
+	var fright := 0.0
+	var turns := 0
+	var view: Flock
+
+
 func _init(for_battle: Battle) -> void:
 	battle = for_battle
 
@@ -160,6 +170,7 @@ static func near(points: PackedVector3Array, p: Vector3) -> bool:
 
 ## Burns someone who is in a fire, once for each fire that isn't in `already`.
 func burn(unit: Unit, already: Array[Flame] = []) -> void:
+	drive_off_crows()
 	for flame in flames_at(unit.global_position):
 		if flame in already or not unit.alive:
 			continue
@@ -206,6 +217,7 @@ func spread_fog(at: Vector3, data: Dictionary) -> void:
 	add_child(fog.view)
 	fogs.append(fog)
 	_put_out(fog.covers)
+	drive_off_crows()
 
 
 ## Puts out fire wherever `covers` says so.
@@ -367,6 +379,68 @@ func guided(unit: Unit, target: Unit) -> bool:
 				and sight.caster.global_position.distance_to(unit.global_position) <= Rules.GUIDE_REACH)
 
 
+# --- Crows ---
+
+func mob(caster: Unit, target: Unit, data: Dictionary) -> void:
+	var crows := Mob.new()
+	crows.target = target
+	crows.damage = data["damage"]
+	crows.fright = data["fright"]
+	crows.turns = data["turns"]
+	crows.view = Flock.new(caster.eye(), target)
+	add_child(crows.view)
+	mobs.append(crows)
+	target.mobbed = true
+
+
+## Pecks at someone at the start of their turn.
+func peck(unit: Unit) -> void:
+	for crows: Mob in mobs.duplicate():
+		if crows.target != unit or not unit.alive:
+			continue
+		if unit.spotted:
+			battle.hud.say("The crows tear at %s" % unit.title)
+			battle.fx.burst(unit.eye(), Crow.PLUMAGE, 10, 1.5, 0.1, 0.9)
+		battle.hurt(unit, crows.damage)
+		if unit.alive:
+			battle.morale.frighten(unit, crows.fright)
+
+
+## Why crows won't go near a spot, or empty if they will.
+func keeps_crows_off(p: Vector3) -> String:
+	if fogs.any(func(fog: Fog) -> bool: return fog.covers(p)):
+		return "Crows won't fly into fog"
+	return "" if flames_at(p).is_empty() else "Crows won't fly into fire"
+
+
+## Sends away crows whose target is in fog or fire, or gone.
+func drive_off_crows() -> void:
+	for crows: Mob in mobs.duplicate():
+		if not crows.target.alive or keeps_crows_off(crows.target.global_position):
+			_call_off(crows)
+
+
+func _call_off(crows: Mob) -> void:
+	mobs.erase(crows)
+	crows.target.mobbed = false
+	crows.view.scatter()
+
+
+func _process(_delta: float) -> void:
+	for crows: Mob in mobs.duplicate():
+		if crows.target.alive:
+			crows.view.visible = crows.target.spotted and battle.in_view(crows.target.global_position)
+		else:
+			_call_off(crows)
+
+
+func crows_left(unit: Unit) -> String:
+	for crows in mobs:
+		if crows.target == unit:
+			return "Mobbed by crows: %s" % _left(crows.turns)
+	return ""
+
+
 # --- All of them ---
 
 ## Counts down at the start of each of the player's turns.
@@ -377,6 +451,10 @@ func pass_turn() -> void:
 			if spell.turns <= 0:
 				spell.view.queue_free()
 				all.erase(spell)
+	for crows: Mob in mobs.duplicate():
+		crows.turns -= 1
+		if crows.turns <= 0:
+			_call_off(crows)
 	find_hot_ground()
 
 

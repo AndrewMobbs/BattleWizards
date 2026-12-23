@@ -29,6 +29,11 @@ var max_nerve := Rules.WIZARD_NERVE
 var broken := false
 ## Whether it was thrown into a swamp, and must struggle to its feet.
 var stuck := false
+## Whether crows are mobbing it. It aims badly and can't react.
+var mobbed := false:
+	set(value):
+		mobbed = value
+		refresh_label()
 ## Whether it ran off the map.
 var fled := false
 ## Whether the player can see it.
@@ -192,4 +197,6 @@ func refresh_label() -> void:
 		_label.text += "\n%s" % ("fleeing" if team == Team.FOE else "panicking")
 	elif is_shaken():
 		_label.text += "\nshaken"
+	if mobbed:
+		_label.text += "\nmobbed"
 	_label.modulate = Color("bfe3ff") if team == Team.WIZARDS else Color("ffb3a1")
