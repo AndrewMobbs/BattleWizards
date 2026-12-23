@@ -187,7 +187,11 @@ func impact_point(from: Vector3, to: Vector3) -> Vector3:
 # --- Orders ---
 
 func select(unit: Unit) -> void:
+	if is_instance_valid(selected):
+		selected.named = false
 	selected = unit
+	if unit:
+		unit.named = true
 	ability = ""
 	if unit:
 		rig.follow(unit)
@@ -265,7 +269,7 @@ func use_ability(unit: Unit, id: String, point: Vector3, target: Unit) -> bool:
 	unit.pay(id)
 	unit.face(target.global_position if target else point)
 	refresh()
-	await unit.swing()
+	await unit.perform(id)
 	match data["kind"]:
 		"attack", "drain", "push":
 			await _attack(unit, data, target)
@@ -750,7 +754,8 @@ func toggle_crowd() -> void:
 		var unit := Unit.new()
 		unit.setup(ids[crowd.size() % ids.size()], Unit.Team.WIZARDS if crowd.size() % 2 else Unit.Team.FOE, "Bystander")
 		unit.collision_layer = 0
+		unit._label.visible = false
 		add_child(unit)
 		crowd.append(unit)
 		unit.global_position = _free_spot(Vector3(rng.randf_range(-18, 18), 0, rng.randf_range(6, 18)), false)
-		unit.moving = true
+		unit.figure.rest("walk")

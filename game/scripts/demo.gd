@@ -2,13 +2,15 @@ extends Node
 ## Plays a scripted battle and measures it, then writes a report and quits.
 ##   godot --path game res://scenes/demo.tscn -- --out=C:/some/folder
 ## Without --out the report goes to the game's user data folder. --quick
-## shortens every scene, for checking that the demo itself works.
+## shortens every scene, for checking that the demo itself works. --figures
+## compares figures of different triangle counts instead of playing a battle.
 
 const TARGET_MS := 1000.0 / 60.0
 
 var battle: Battle
 var out := "user://demo"
 var quick := false
+var figures := false
 var results: Array[Dictionary] = []
 var logic := {}
 
@@ -17,6 +19,8 @@ var _last_tick := 0
 var _frames := PackedFloat32Array()
 var _gpu := PackedFloat32Array()
 var _draw_calls := 0
+var _triangles := 0
+var _cpu := PackedFloat32Array()
 var _orbit := 0.0
 var _viewport: RID
 
@@ -27,6 +31,8 @@ func _ready() -> void:
 			out = argument.trim_prefix("--out=")
 		elif argument == "--quick":
 			quick = true
+		elif argument == "--figures":
+			figures = true
 	DirAccess.make_dir_recursive_absolute(out)
 	seed(1)
 	# Uncapped, so the numbers show the real headroom.
@@ -40,7 +46,10 @@ func _ready() -> void:
 		await get_tree().process_frame
 	logic["Work out walkable ground for the whole map"] = battle.nav.last_rebuild_ms
 	await _seconds(2.0)
-	await _play()
+	if figures:
+		await _compare_figures()
+	else:
+		await _play()
 	_write_report()
 	get_tree().quit()
 
@@ -52,6 +61,8 @@ func _process(delta: float) -> void:
 	if _recording:
 		_frames.append((now - _last_tick) / 1000.0)
 		_gpu.append(RenderingServer.viewport_get_measured_render_time_gpu(_viewport))
+		_cpu.append(RenderingServer.viewport_get_measured_render_time_cpu(_viewport) + RenderingServer.get_frame_setup_time_cpu())
+		_triangles = maxi(_triangles, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME))
 		_draw_calls = maxi(_draw_calls, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME))
 	_last_tick = now
 
@@ -63,7 +74,7 @@ func _play() -> void:
 	var druid := battle.units[1]
 	var house := battle.map.house
 
-	_view(Vector3(0, 0, 4), 0.35, 0.75, 34)
+	_view(Vector3(0, 0, 7), 0.35, 0.75, 38)
 	await _measure("Whole map, 16 figures", _seconds.bind(5.0))
 
 	battle.toggle_crowd()
@@ -99,6 +110,55 @@ func _play() -> void:
 		slowest = maxf(slowest, (Time.get_ticks_usec() - began) / 1000.0)
 	logic["Slowest single bandit decision, spread over frames"] = slowest
 	await _measure("The bandits' whole turn", battle.end_turn)
+
+
+## Crowds of animated figures at each triangle count, on the battle map.
+func _compare_figures() -> void:
+	for unit in battle.units:
+		unit.queue_free()
+	battle.units.clear()
+	battle.set_process(false)
+	battle.busy = true
+	battle._reach_view.visible = false
+	battle._ring.visible = false
+	battle.hud.visible = false
+	_view(Vector3(0, battle.map.ground_height(Vector3(0, 0, 10)), 10), 0.35, 0.8, 22)
+	# Godot thins out distant models by default. Off here, to see the true cost.
+	get_viewport().mesh_lod_threshold = 0.0
+	await _crowd("No figures", "1k", 0)
+	for count: int in [16, 30, 60]:
+		for detail: String in Figure.DETAILS:
+			await _crowd("%d figures, %s triangles" % [count, detail], detail, count)
+	await _crowd("30 figures, 50k triangles, no shadows from figures", "50k", 30, false)
+	get_viewport().mesh_lod_threshold = 1.0
+	for detail: String in ["8k", "20k", "50k"]:
+		await _crowd("30 figures, %s triangles, thinned with distance" % detail, detail, 30)
+	# Shows how far heat has slowed the graphics card since the start.
+	get_viewport().mesh_lod_threshold = 0.0
+	await _crowd("16 figures, 1k triangles, repeated", "1k", 16)
+
+
+func _crowd(title: String, detail: String, count: int, shadows := true) -> void:
+	Figure.detail = detail
+	var looks := Rules.CLASSES.values()
+	var crowd: Array[Figure] = []
+	var across := ceili(sqrt(count * 1.6))
+	for i in count:
+		var figure := Figure.new()
+		add_child(figure)
+		var look: Dictionary = looks[i % looks.size()]
+		figure.setup("wizard" if i % looks.size() < 5 else "bandit", look["colour"], look["weapon"])
+		if not shadows:
+			figure.body.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var at := Vector3((i % across - across / 2.0) * 1.5, 0, 10 + (i / across - count / across / 2.0) * 1.7)
+		figure.position = Vector3(at.x, battle.map.ground_height(at), at.z)
+		figure.rest(["idle", "walk", "run"][i % 3])
+		crowd.append(figure)
+	await _seconds(0.5)
+	await _measure(title, _seconds.bind(3.0))
+	for figure in crowd:
+		figure.queue_free()
+	await get_tree().process_frame
 
 
 func _view(at: Vector3, yaw: float, tilt: float, distance: float) -> void:
@@ -153,6 +213,8 @@ func _measure(title: String, action: Callable, picture := "") -> void:
 	_frames.clear()
 	_gpu.clear()
 	_draw_calls = 0
+	_triangles = 0
+	_cpu.clear()
 	_last_tick = Time.get_ticks_usec()
 	_recording = true
 	if picture:
@@ -170,6 +232,9 @@ func _measure(title: String, action: Callable, picture := "") -> void:
 	var gpu_total := 0.0
 	for ms in _gpu:
 		gpu_total += ms
+	var cpu_total := 0.0
+	for ms in _cpu:
+		cpu_total += ms
 	var count := maxi(frames.size(), 1)
 	results.append({
 		"scene": title,
@@ -179,7 +244,9 @@ func _measure(title: String, action: Callable, picture := "") -> void:
 		"worst_ms": frames[count - 1] if frames.size() else 0.0,
 		"frames_over_16_7_ms": late,
 		"average_gpu_ms": gpu_total / count,
+		"average_cpu_render_ms": cpu_total / count,
 		"most_draw_calls": _draw_calls,
+		"most_triangles": _triangles,
 	})
 	print("%s: %.0f fps" % [title, results[-1]["average_fps"]])
 
@@ -213,16 +280,17 @@ func _write_report() -> void:
 		"godot": Engine.get_version_info()["string"],
 		"resolution": "%d x %d" % [get_window().size.x, get_window().size.y],
 		"video_memory_mb": RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_VIDEO_MEM_USED) / 1048576.0,
+		"figure_detail": Figure.detail,
 		"quick": quick,
 	}
 	var lines := PackedStringArray(["# Demo report", ""])
 	for key: String in machine:
 		lines.append("- %s: %s" % [key.replace("_", " "), machine[key]])
-	lines.append_array(["", "| Scene | Average fps | Slowest 1% (ms) | Worst (ms) | Frames over 16.7 ms | GPU (ms) | Draw calls |", "|---|---|---|---|---|---|---|"])
+	lines.append_array(["", "| Scene | Average fps | Slowest 1% (ms) | Worst (ms) | Frames over 16.7 ms | GPU (ms) | CPU drawing (ms) | Draw calls | Triangles |", "|---|---|---|---|---|---|---|---|---|"])
 	for r in results:
-		lines.append("| %s | %.0f | %.1f | %.1f | %d of %d | %.1f | %d |" % [
+		lines.append("| %s | %.0f | %.1f | %.1f | %d of %d | %.1f | %.1f | %d | %d |" % [
 			r["scene"], r["average_fps"], r["slowest_1_percent_ms"], r["worst_ms"],
-			r["frames_over_16_7_ms"], r["frames"], r["average_gpu_ms"], r["most_draw_calls"]])
+			r["frames_over_16_7_ms"], r["frames"], r["average_gpu_ms"], r["average_cpu_render_ms"], r["most_draw_calls"], r["most_triangles"]])
 	lines.append_array(["", "| Calculation | ms |", "|---|---|"])
 	for what: String in logic:
 		lines.append("| %s | %.1f |" % [what, logic[what]])
