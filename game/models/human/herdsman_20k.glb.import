@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://cujx0q7ed1v4g"
-path="res://.godot/imported/woodwose_20k.glb-b928ad484d155c0e4dc7bf76850b0c7d.scn"
+uid="uid://drvfmddqm1wjj"
+path="res://.godot/imported/herdsman_20k.glb-47d954c10d4d94685eadbd33d5f6205d.scn"
 
 [deps]
 
-source_file="res://models/human/woodwose_20k.glb"
-dest_files=["res://.godot/imported/woodwose_20k.glb-b928ad484d155c0e4dc7bf76850b0c7d.scn"]
+source_file="res://models/human/herdsman_20k.glb"
+dest_files=["res://.godot/imported/herdsman_20k.glb-47d954c10d4d94685eadbd33d5f6205d.scn"]
 
 [params]
 

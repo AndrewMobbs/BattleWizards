@@ -11,7 +11,7 @@
 ```
 pip install bpy scikit-image scipy
 python art/human/build_human.py                  # everyone
-python art/human/build_human.py smith falconer   # only these
+python art/human/build_human.py condemned falconer # only these
 ```
 
 `bpy` is Blender as a Python package. Version 5.3.1 needs Python 3.13. Each squad member takes about a minute.

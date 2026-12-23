@@ -29,7 +29,7 @@ const ABILITIES := {
 
 const CLASSES := {
 	"magus": {"title": "Magus", "look": "mercenary", "weapon": "staff", "hp": 12, "colour": Color("b5402e"), "abilities": ["strike", "firebolt", "fireball"]},
-	"druid": {"title": "Druid", "look": "woodwose", "weapon": "staff", "hp": 14, "colour": Color("5c7a3a"), "abilities": ["strike", "staff_bolt", "raise_earth"]},
+	"druid": {"title": "Druid", "look": "herdsman", "weapon": "staff", "hp": 14, "colour": Color("5c7a3a"), "abilities": ["strike", "staff_bolt", "raise_earth"]},
 	"sea_witch": {"title": "Sea Witch", "look": "fishwife", "weapon": "staff", "hp": 12, "colour": Color("2f6f82"), "abilities": ["strike", "staff_bolt", "mend"]},
 	"augur": {"title": "Augur", "look": "falconer", "weapon": "staff", "hp": 10, "colour": Color("b9b48f"), "abilities": ["strike", "staff_bolt", "gust"]},
 	"warlock": {"title": "Warlock", "look": "scholar", "weapon": "staff", "hp": 12, "colour": Color("5b3a73"), "abilities": ["strike", "staff_bolt", "drain"]},
@@ -40,11 +40,11 @@ const CLASSES := {
 ## The starting squad. Two wizards of one class still look nothing alike.
 const SQUAD := [
 	{"class": "magus", "look": "mercenary"},
-	{"class": "druid", "look": "woodwose"},
+	{"class": "druid", "look": "herdsman"},
 	{"class": "sea_witch", "look": "fishwife"},
 	{"class": "augur", "look": "falconer"},
 	{"class": "warlock", "look": "scholar"},
-	{"class": "magus", "look": "smith"},
+	{"class": "magus", "look": "condemned"},
 ]
 
 

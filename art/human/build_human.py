@@ -79,7 +79,11 @@ def shapes(p, outfit):
     across = p[..., 0]
     p = np.concatenate([np.abs(across)[..., None], p[..., 1:]], -1)
     if outfit in SQUAD:
-        return SQUAD[outfit].shapes(p, across)
+        region = SQUAD[outfit].shapes(p, across)
+        region["iris"] = ellipsoid(p, (0.0305, -0.0868, 1.6415), (0.0062, 0.0040, 0.0062))
+        lid = np.maximum(ellipsoid(p, (0.031, -0.076, 1.643), (0.0153, 0.0153, 0.0148)), 1.6465 - p[..., 2])
+        region["skin"] = np.minimum(region["skin"], lid)
+        return region
     return plain_shapes(p, outfit)
 
 
@@ -285,7 +289,8 @@ def dress(obj, outfit, rig, dense_tree, dense_weights, names, material):
     face_regions = region_of(centres.reshape(-1, 3), outfit)
     palette = {name: (*colour, tint) for name, (colour, tint) in REGIONS.items()}
     if outfit in SQUAD:
-        palette["eye"] = (0.012, 0.010, 0.010, 0.0)
+        palette["eye"] = (0.260, 0.235, 0.210, 0.0)
+        palette["iris"] = (0.030, 0.022, 0.016, 0.0)
         palette.update({name: (*colour, 0.0) for name, colour in SQUAD[outfit].colours.items()})
     colours = np.array([palette[r] for r in face_regions], np.float32)
     layer = mesh.color_attributes.new("Color", "FLOAT_COLOR", "CORNER")

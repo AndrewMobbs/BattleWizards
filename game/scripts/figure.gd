@@ -13,8 +13,8 @@ const IMPACT := {"cast": 0.47, "strike": 0.40, "shoot": 0.66}
 const SQUAD_DETAIL := "20k"
 const LOOKS := {
 	"mercenary": {"weapon": "longsword", "height": 1.03},
-	"smith": {"weapon": "hammer", "height": 0.98},
-	"woodwose": {"weapon": "club", "height": 1.07},
+	"condemned": {"weapon": "headsman", "height": 0.97},
+	"herdsman": {"weapon": "shillelagh", "height": 1.06},
 	"fishwife": {"weapon": "boathook", "height": 0.95},
 	"falconer": {"weapon": "rapier", "height": 0.94},
 	# The price of what the scholar learned: nothing they stand in front of goes dark.
@@ -81,8 +81,8 @@ func setup(outfit: String, colour: Color, weapon: String, variety := -1) -> void
 		"dagger": _hold("hand_r", _sword(0.34, 0.030, 0.12, 0.11), "idle", 0.0, Vector3(0, 0.45, 1), 0.04)
 		"axe": _hold("hand_r", _axe(), "idle", 0.0, Vector3(0, 0.6, 1), 0.18)
 		"bill": _hold("hand_r", _bill(), "idle", 0.0, Vector3(-0.08, 1, 0.10), 0.12)
-		"hammer": _hold("hand_r", _hammer(), "idle", 0.0, Vector3(0, 0.75, 1), 0.16)
-		"club": _hold("hand_r", _club(), "idle", 0.0, Vector3(-0.35, 1, 0.75), 0.20)
+		"headsman": _hold("hand_r", _headsman(), "idle", 0.0, Vector3(-0.1, -0.55, 1), 0.06)
+		"shillelagh": _hold("hand_r", _shillelagh(), "idle", 0.0, Vector3(-0.12, 0.75, 1), 0.10)
 		"boathook": _hold("hand_r", _boathook(), "idle", 0.0, Vector3(-0.06, 1, 0.10), 0.12)
 		"bow": _hold("hand_l", _bow(), "shoot", 0.5, Vector3.UP, 0.0)
 	if not look.get("shadow", true):
@@ -246,15 +246,26 @@ static func _sword(length: float, width: float, guard: float, grip: float, baske
 	return sword
 
 
-static func _hammer() -> Node3D:
-	var hammer := Node3D.new()
-	_span(hammer, Vector3(0, -0.30, 0), Vector3(0, 0.36, 0), 0.017, Color("6b4a2c"))
+## An executioner's sword: broad, with a square end, because it was never meant to stab.
+static func _headsman() -> Node3D:
+	var steel := Color("8f9498")
+	var sword := Node3D.new()
 	var mesh := BoxMesh.new()
-	mesh.size = Vector3(0.075, 0.080, 0.19)
-	var head := _part(mesh, Color("4b4d50"), true)
-	head.position.y = 0.36
-	hammer.add_child(head)
-	return hammer
+	mesh.size = Vector3(0.066, 0.84, 0.010)
+	var blade := _part(mesh, steel, true)
+	blade.position.y = 0.42
+	sword.add_child(blade)
+	var groove := BoxMesh.new()
+	groove.size = Vector3(0.016, 0.50, 0.013)
+	var fuller := _part(groove, Color("5a5e62"), true)
+	fuller.position.y = 0.27
+	sword.add_child(fuller)
+	_span(sword, Vector3(-0.10, 0, 0), Vector3(0.10, 0, 0), 0.012, Color("4c4a46"))
+	_span(sword, Vector3(0, -0.23, 0), Vector3.ZERO, 0.015, Color("2a1a12"))
+	var pommel := _ball(0.028, Color("4c4a46"))
+	pommel.position.y = -0.24
+	sword.add_child(pommel)
+	return sword
 
 
 static func _axe() -> Node3D:
@@ -286,17 +297,22 @@ static func _bill() -> Node3D:
 	return bill
 
 
-static func _club() -> Node3D:
-	var club := Node3D.new()
-	var wood := Color("4a3420")
-	var points := [Vector3(0, -0.42, 0), Vector3(0.015, 0.0, 0.01), Vector3(-0.015, 0.42, -0.01), Vector3(0.03, 0.66, 0.01)]
+## A blackthorn stick, a little crooked, with a root knob and the stubs of thorns.
+static func _shillelagh() -> Node3D:
+	var stick := Node3D.new()
+	var bark := Color("2b1a12")
+	var points := [Vector3(0, -0.34, 0), Vector3(0.010, -0.05, 0.004), Vector3(-0.008, 0.25, -0.006), Vector3(0.006, 0.55, 0)]
 	for i in 3:
-		_span(club, points[i], points[i + 1], 0.019 + 0.008 * i, wood)
-	for knot: Array in [[0.66, 0.062, 0.02], [0.57, 0.052, -0.012], [0.44, 0.040, 0.012], [0.71, 0.046, -0.006]]:
-		var lump := _ball(knot[1], wood)
-		lump.position = Vector3(knot[2], knot[0], -knot[2] * 0.6)
-		club.add_child(lump)
-	return club
+		_span(stick, points[i], points[i + 1], 0.0125 + 0.002 * i, bark)
+	for stub: Array in [[-0.20, 0.4], [-0.02, 2.6], [0.12, 4.4], [0.27, 1.3], [0.38, 3.5], [0.46, 5.6]]:
+		var out := Vector3(cos(stub[1]), 0.5, sin(stub[1])) * 0.024
+		var at := Vector3(0, stub[0], 0)
+		_span(stick, at, at + out, 0.007, bark)
+	for lump: Array in [[0.585, 0.044, 0.0], [0.600, 0.034, 0.026], [0.562, 0.030, -0.022]]:
+		var knob := _ball(lump[1], bark)
+		knob.position = Vector3(0.006 + lump[2], lump[0], lump[2] * 0.4)
+		stick.add_child(knob)
+	return stick
 
 
 static func _boathook() -> Node3D:

@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://oincfsihnggp"
-path="res://.godot/imported/smith_20k.glb-3483891938db4e80e3105ae0e68ded58.scn"
+uid="uid://dgyclhrfplwjn"
+path="res://.godot/imported/condemned_20k.glb-f1fe198ff36c54e6fd9d0c07d8686e88.scn"
 
 [deps]
 
-source_file="res://models/human/smith_20k.glb"
-dest_files=["res://.godot/imported/smith_20k.glb-3483891938db4e80e3105ae0e68ded58.scn"]
+source_file="res://models/human/condemned_20k.glb"
+dest_files=["res://.godot/imported/condemned_20k.glb-f1fe198ff36c54e6fd9d0c07d8686e88.scn"]
 
 [params]
 

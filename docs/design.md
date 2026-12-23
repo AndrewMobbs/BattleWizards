@@ -195,6 +195,8 @@ The legend of the Cueva de Salamanca is that the devil taught black magic to sev
 - Every squad member is an individual with an original look that fits the setting. They are not pointy-hatted, staff-wielding copies of Gandalf, and two wizards of the same class look nothing alike.
 - Enemies can share models, with small changes to weapons, gear and cloth colours.
 
+- The mercenary Magus and the Warlock below are the standard to match.
+
 **Proposed**
 
 - A first six, built as rough models in the [prototype](../game/README.md). Each can be recognised by outline alone at normal zoom:
@@ -202,12 +204,13 @@ The legend of the Cueva de Salamanca is that the devil taught black magic to sev
 | Class | Who they are | Outline | Weapon |
 |---|---|---|---|
 | Magus | A disgraced mercenary captain | Slashed and puffed sleeves and breeches, wide tilted hat with a plume | Longsword |
-| Magus | A forge-witch, the village smith until the fires answered back | Scorched apron, rolled sleeves, orange headscarf | Hammer |
-| Druid | A huge wild man of the woods | Antlers, long beard, hide mantle, bare feet | Knotted club |
-| Sea Witch | An old woman off the cold coast | Long loose white hair, ragged shawl, bone beads, glass floats at her belt | Boathook |
-| Augur | A young falconer who goes blindfolded and sees through birds | Feathered cape, blindfold, one heavy glove, tall boots | Rapier |
+| Magus | A woman condemned as a witch and sent to the stake. The fire took her side | Tabard painted with flames, burnt ragged hem, iron collar and cuffs, cropped hair, bare feet | The executioner's sword, broad and square-ended |
+| Druid | A big, quiet hill herdsman | Shaggy green wool mantle to the calf, loose belted shirt, plain beard | Blackthorn shillelagh |
+| Sea Witch | An old woman off the cold coast | Long white hair with one bound lock, ragged shawl, old fishing net round the hips, wet hem | Boathook |
+| Augur | A weathered young falconer who sees through birds | Cape of barred hawk feathers, leather jerkin, short breeches, slouched thigh boots, one heavy glove | Rapier |
 | Warlock | A gaunt doctor of the college | Black gown with violet facings, white ruff, square cap, chained book | Dagger |
 
+- Characters stay grounded and practical. Avoid horns, fantasy-shaman costume and anything that looks like pantomime.
 - The Warlock casts no shadow, after the legend of the Marquis of Villena. The game never explains it, and leaves the player to notice.
 
 ## Turns
