@@ -19,6 +19,12 @@ var energy := Rules.MAX_ENERGY
 var cooldowns := {}
 var abilities: Array
 var alive := true
+## Whether it knows there is a fight. Bandits start unaware.
+var alert := true
+## Whether the player can see it.
+var spotted := true
+## Where a bandit means to look for trouble, or INF.
+var suspicion := Vector3.INF
 var moving := false
 ## Whether the name is shown with the health. Off for most, to avoid clutter.
 var named := false:
@@ -70,16 +76,30 @@ func face(point: Vector3) -> void:
 		figure.look_at(flat, Vector3.UP)
 
 
-func walk(path: PackedVector3Array) -> void:
-	moving = true
-	figure.rest("run")
-	for i in range(1, path.size()):
-		face(path[i])
-		var tween := create_tween()
-		tween.tween_property(self, "global_position", path[i], path[i].distance_to(path[i - 1]) / RUN_SPEED)
-		await tween.finished
-	moving = false
-	figure.rest("idle")
+## The way it is looking, along the ground.
+func facing() -> Vector3:
+	var ahead := -figure.global_basis.z
+	return Vector3(ahead.x, 0, ahead.z).normalized()
+
+
+func set_moving(on: bool) -> void:
+	moving = on
+	figure.rest("run" if on else "idle")
+
+
+func step_to(point: Vector3) -> void:
+	face(point)
+	var tween := create_tween()
+	tween.tween_property(self, "global_position", point, global_position.distance_to(point) / RUN_SPEED)
+	await tween.finished
+
+
+## The attack it makes on someone within arm's reach, or "".
+func melee() -> String:
+	for id: String in abilities:
+		if Rules.ABILITIES[id].get("melee", false):
+			return id
+	return ""
 
 
 ## Plays an attack or spell, returning at the moment it takes effect.
@@ -131,4 +151,6 @@ func change_hp(amount: int) -> void:
 
 func refresh_label() -> void:
 	_label.text = "%s %d/%d" % [title, hp, max_hp] if named else "%d/%d" % [hp, max_hp]
+	if not alert:
+		_label.text += "\nunaware"
 	_label.modulate = Color("bfe3ff") if team == Team.WIZARDS else Color("ffb3a1")

@@ -45,6 +45,7 @@ func _ready() -> void:
 			pictures = false
 	DirAccess.make_dir_recursive_absolute(out)
 	seed(1)
+	Battle.scripted = true
 	# Uncapped, so the numbers show the real headroom.
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 	DisplayServer.window_set_size(Vector2i(1920, 1080))

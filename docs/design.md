@@ -228,6 +228,22 @@ The legend of the Cueva de Salamanca is that the devil taught black magic to sev
 - Each side moves all its units in its own turn, as in the original X-Com.
 - Movement points also pay for casting and other actions, and unspent points can pay for reactions in the enemy's turn.
 
+**Proposed, and playable in the prototype**
+
+- A reaction is a basic attack on an enemy who moves in view. It costs its normal points and energy, is three quarters as accurate, and each unit makes at most one for each enemy move. Fireballs and other major spells are never used as reactions.
+- Holding points back is a choice: walk the full distance, or stop short and cover the others.
+- Anyone who breaks away from an enemy in melee reach suffers a free attack.
+
+## Hidden enemies
+
+**Proposed, and playable in the prototype**
+
+- Enemies appear only while a wizard can see them, up to 26 m away. The squad shares what it sees. A question mark shows where a lost enemy was last seen.
+- A wizard who spots a new enemy stops, and keeps the rest of their movement.
+- Bandits start unaware. They stand guard or wander, see 16 m ahead and not behind, and can be crept up on. A surprised bandit can't react until its own turn.
+- One that sees a wizard shouts to those within 10 m. A fight is heard 8 m away and an explosion 30 m, so a fireball is powerful but wakes everyone.
+- Alert bandits share what they see too. They go to where a wizard was last seen or heard, and then search. This is what puts pressure on a squad that rests.
+
 ## Movement
 
 **Decided**
@@ -322,7 +338,7 @@ The legend of the Cueva de Salamanca is that the devil taught black magic to sev
 **Proposed**
 
 - Melee attacks cost movement points and a little energy, and have no cool-off.
-- Moving away from an enemy in melee reach risks a free attack, so closing in and breaking away both matter.
+- Moving away from an enemy in melee reach risks a free attack (see [Turns](#turns)), so closing in and breaking away both matter.
 - Weapons shape how a wizard plays. A staff favours casting, a sword favours fighting up close.
 - A few rare weapons have a power and a price, such as an Elric-style blade that restores energy on a kill but harms its wielder.
 

@@ -18,8 +18,9 @@ static func plan(battle: Battle, unit: Unit) -> Plan:
 	var id: String = unit.abilities[0]
 	var ability: Dictionary = Rules.ABILITIES[id]
 	var melee: bool = ability.get("melee", false)
-	var wizards := battle.living(Unit.Team.WIZARDS)
+	var wizards := battle.watch.targets()
 	if wizards.is_empty():
+		best.path = await _search(battle, unit)
 		return best
 	var reach: NavField.Reach = await battle.nav.flood_in_background(battle.get_tree(), unit.global_position, unit.mp, battle.positions_except(unit))
 
@@ -52,13 +53,31 @@ static func plan(battle: Battle, unit: Unit) -> Plan:
 			best_score = score
 			best = trial
 	if best.target == null:
-		best.path = await _approach(battle, unit, wizards)
+		best.path = await _search(battle, unit)
 	return best
 
 
-## With nobody to attack, heads for the wizard with the shortest walking route,
-## so stairs and doors are used even when they lead away at first.
-static func _approach(battle: Battle, unit: Unit, wizards: Array[Unit]) -> PackedVector3Array:
+## Where to go with nobody to attack: to the last place a wizard was seen or
+## heard, or else anywhere, to look around.
+static func _search(battle: Battle, unit: Unit) -> PackedVector3Array:
+	var places := battle.watch.leads(unit)
+	# Archers keep enough back for a shot at whoever they flush out.
+	var budget := unit.mp
+	var ability: Dictionary = Rules.ABILITIES[unit.abilities[0]]
+	if not ability.get("melee", false) and not battle.scripted:
+		budget -= ability["mp"]
+	if not places.is_empty():
+		return await _approach(battle, unit, places, budget)
+	var reach: NavField.Reach = await battle.nav.flood_in_background(battle.get_tree(), unit.global_position, maxf(budget, 1.0), battle.positions_except(unit))
+	if reach.cost.is_empty():
+		return PackedVector3Array()
+	var ids := reach.cost.keys()
+	return battle.nav.path_to(reach, battle.nav.position_of(ids[battle.rng.randi() % ids.size()]))
+
+
+## Heads for the place with the shortest walking route, so stairs and doors are
+## used even when they lead away at first.
+static func _approach(battle: Battle, unit: Unit, places: Array[Vector3], budget: float) -> PackedVector3Array:
 	var reach: NavField.Reach = await battle.nav.flood_in_background(battle.get_tree(), unit.global_position, 90.0, battle.positions_except(unit))
 	var goal := -1
 	var slice_began := Time.get_ticks_usec()
@@ -69,8 +88,8 @@ static func _approach(battle: Battle, unit: Unit, wizards: Array[Unit]) -> Packe
 		if goal >= 0 and reach.cost[node] >= reach.cost[goal]:
 			continue
 		var p := battle.nav.position_of(node)
-		for wizard in wizards:
-			if p.distance_to(wizard.global_position) < 1.4:
+		for place in places:
+			if p.distance_to(place) < 1.4:
 				goal = node
 				break
 	if goal < 0:
@@ -79,7 +98,7 @@ static func _approach(battle: Battle, unit: Unit, wizards: Array[Unit]) -> Packe
 	var walked := 0.0
 	for i in range(1, path.size()):
 		walked += path[i].distance_to(path[i - 1])
-		if walked > unit.mp:
+		if walked > budget:
 			path = path.slice(0, i)
 			break
 	return path if path.size() > 1 else PackedVector3Array()
@@ -92,8 +111,11 @@ static func _score(battle: Battle, unit: Unit, id: String, at: Vector3, cost: fl
 	var nearest := INF
 	var danger := 0.0
 	var best_attack := 0.0
+	var breaking_away := 0
 	for wizard in wizards:
 		var distance := at.distance_to(wizard.global_position)
+		if distance > 1.7 and unit.global_position.distance_to(wizard.global_position) <= 1.7:
+			breaking_away += 1
 		nearest = minf(nearest, distance)
 		var exposure := battle.exposure(at + Vector3.UP * Unit.EYE, wizard.global_position)
 		danger += exposure
@@ -105,4 +127,4 @@ static func _score(battle: Battle, unit: Unit, id: String, at: Vector3, cost: fl
 				best_attack = value
 				out.target = wizard
 				out.ability = id
-	return best_attack * 3.0 - danger * (0.1 if melee else 0.2) - nearest * (0.5 if melee else 0.3) - cost * 0.02
+	return best_attack * 3.0 - danger * (0.1 if melee else 0.2) - nearest * (0.5 if melee else 0.3) - cost * 0.02 - breaking_away * 2.0

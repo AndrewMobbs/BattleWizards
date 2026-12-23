@@ -1,0 +1,196 @@
+class_name Watch
+extends RefCounted
+## Who has seen whom. Wizards share what they see, and so do bandits. Bandits
+## start unaware, and only join the fight once they notice something.
+
+var battle: Battle
+## Bandits in sight of any wizard.
+var spotted := {}
+## Where a bandit was when the squad lost sight of it.
+var last_seen := {}
+## Wizards in sight of an alert bandit.
+var exposed := {}
+## Where the bandits last saw each wizard.
+var known := {}
+
+var _markers := {}
+
+
+func _init(for_battle: Battle) -> void:
+	battle = for_battle
+
+
+func sees(watcher: Unit, target: Unit) -> bool:
+	if battle.scripted:
+		return true
+	return _sees_point(watcher, target.global_position)
+
+
+func _sees_point(watcher: Unit, feet: Vector3) -> bool:
+	var gap := feet - watcher.global_position
+	if gap.length() > (Rules.SIGHT if watcher.alert else Rules.UNAWARE_SIGHT):
+		return false
+	if not watcher.alert and gap.length() > Rules.ALWAYS_NOTICED:
+		gap.y = 0.0
+		if watcher.facing().angle_to(gap) > Rules.UNAWARE_ARC:
+			return false
+	return battle.exposure(watcher.eye(), feet) > 0.0
+
+
+## Works out everything afresh, without waking anyone who is unaware.
+func look() -> void:
+	exposed.clear()
+	var wizards := battle.living(Unit.Team.WIZARDS)
+	for foe in battle.living(Unit.Team.FOE):
+		_set_spotted(foe, wizards.any(func(wizard: Unit) -> bool: return sees(wizard, foe)))
+		if foe.alert:
+			for wizard in wizards:
+				if wizard not in exposed and sees(foe, wizard):
+					_expose(wizard)
+	_forget_the_dead()
+	for foe: Unit in last_seen.keys():
+		var place: Vector3 = last_seen[foe]
+		if wizards.any(func(wizard: Unit) -> bool: return _sees_point(wizard, place)):
+			last_seen.erase(foe)
+	_mark()
+
+
+## Called as someone moves. Returns the bandits that have just come into view.
+func notice(mover: Unit) -> Array[Unit]:
+	var fresh: Array[Unit] = []
+	if mover.team == Unit.Team.WIZARDS:
+		for foe in battle.living(Unit.Team.FOE):
+			if foe not in spotted and sees(mover, foe):
+				_set_spotted(foe, true)
+				fresh.append(foe)
+			if sees(foe, mover):
+				alarm(foe, mover.global_position, true)
+				_expose(mover)
+	else:
+		var wizards := battle.living(Unit.Team.WIZARDS)
+		var was_spotted := mover in spotted
+		_set_spotted(mover, wizards.any(func(wizard: Unit) -> bool: return sees(wizard, mover)))
+		if mover in spotted and not was_spotted:
+			fresh.append(mover)
+		for wizard in wizards:
+			if wizard not in exposed and sees(mover, wizard):
+				alarm(mover, wizard.global_position, true)
+				_expose(wizard)
+		_forget_empty_places(mover)
+	_mark()
+	return fresh
+
+
+## Rouses a bandit and tells it where to look. One that sees a wizard shouts.
+func alarm(foe: Unit, place: Vector3, shout := false) -> void:
+	foe.suspicion = place
+	if foe.alert:
+		return
+	foe.alert = true
+	foe.refresh_label()
+	if battle.player_turn:
+		# Taken by surprise: no reactions until its own turn comes round.
+		foe.mp = 0.0
+	if foe in spotted:
+		battle.fx.floating_text(foe.eye(), "!", Color("ffd34d"))
+	if shout:
+		noise(foe.global_position, Rules.SHOUT, place)
+
+
+## Everyone close enough to hear goes to look at `place`.
+func noise(at: Vector3, reach: float, place: Vector3) -> void:
+	for foe in battle.living(Unit.Team.FOE):
+		if not foe.alert and foe.global_position.distance_to(at) < reach:
+			alarm(foe, place)
+
+
+## Wizards that the bandits can aim at now.
+func targets() -> Array[Unit]:
+	return battle.living(Unit.Team.WIZARDS).filter(func(wizard: Unit) -> bool: return battle.scripted or wizard in exposed)
+
+
+## Places worth searching.
+func leads(foe: Unit) -> Array[Vector3]:
+	var places: Array[Vector3] = []
+	for wizard: Unit in known:
+		if wizard.alive:
+			places.append(known[wizard])
+	if battle.scripted:
+		for wizard in battle.living(Unit.Team.WIZARDS):
+			places.append(wizard.global_position)
+	if places.is_empty() and foe.suspicion != Vector3.INF:
+		places.append(foe.suspicion)
+	return places
+
+
+## The best attack a watcher could make on someone moving past, or "".
+func reaction(watcher: Unit, mover: Unit) -> String:
+	var best := ""
+	var best_value := 0.0
+	if not watcher.alert or not sees(watcher, mover):
+		return best
+	for id: String in watcher.abilities:
+		if Rules.ABILITIES[id]["kind"] != "attack" or watcher.why_not(id):
+			continue
+		var chance := battle.chance_to_hit(watcher, id, mover) * Rules.REACTION_AIM
+		if chance >= Rules.REACTION_MIN_CHANCE and chance * Rules.ABILITIES[id]["damage"] > best_value:
+			best = id
+			best_value = chance * Rules.ABILITIES[id]["damage"]
+	return best
+
+
+## Whether an enemy stands close enough to strike a unit at this spot.
+func holds(watcher: Unit, mover: Unit, at: Vector3) -> bool:
+	return watcher.alert and watcher.melee() != "" \
+			and watcher.global_position.distance_to(at) <= Rules.ABILITIES[watcher.melee()]["range"] \
+			and battle.exposure(watcher.eye(), mover.global_position) > 0.0
+
+
+func _set_spotted(foe: Unit, now: bool) -> void:
+	if now:
+		spotted[foe] = true
+		last_seen.erase(foe)
+	elif foe in spotted:
+		spotted.erase(foe)
+		last_seen[foe] = foe.global_position
+	foe.spotted = now
+
+
+func _expose(wizard: Unit) -> void:
+	exposed[wizard] = true
+	known[wizard] = wizard.global_position
+
+
+func _forget_the_dead() -> void:
+	for memory: Dictionary in [spotted, last_seen, exposed, known]:
+		for unit: Unit in memory.keys():
+			if not unit.alive:
+				memory.erase(unit)
+
+
+func _forget_empty_places(foe: Unit) -> void:
+	for wizard: Unit in known.keys():
+		if wizard not in exposed and _sees_point(foe, known[wizard]):
+			known.erase(wizard)
+	if foe.suspicion != Vector3.INF and foe.global_position.distance_to(foe.suspicion) < 2.0:
+		foe.suspicion = Vector3.INF
+
+
+## A question mark stands where each lost bandit was last seen.
+func _mark() -> void:
+	for foe: Unit in _markers.keys():
+		if foe not in last_seen or not foe.alive:
+			_markers[foe].queue_free()
+			_markers.erase(foe)
+	for foe: Unit in last_seen:
+		if foe not in _markers:
+			var marker := Label3D.new()
+			marker.text = "?"
+			marker.modulate = Color("ffb3a1")
+			marker.font_size = 90
+			marker.outline_size = 20
+			marker.pixel_size = 0.008
+			marker.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+			battle.add_child(marker)
+			_markers[foe] = marker
+		_markers[foe].global_position = last_seen[foe] + Vector3.UP * 1.3
