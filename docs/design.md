@@ -104,7 +104,7 @@ Each point is marked by how settled it is:
 - The wizards are characters who develop over the campaign. The player chooses a squad from them for each mission.
 - Injured wizards need time to recover after a mission, so the player rotates squads and needs depth on the bench.
 - If the college falls, the game is lost.
-- The game is won by taking or freeing every region, including the Foe's base. That lies in a dark forest beside tall mountains, at the edge of civilization.
+- The game is won by taking or freeing every county, including the Foe's base. That lies in a dark forest beside tall mountains, at the edge of civilization.
 - Learning new spells means staying at the college and missing missions.
 - The strategy side (world map, college, recovery and learning) is built after the tactical game. The battles have now proved the basic idea, so work on them is paused and the strategy side is next.
 
@@ -117,24 +117,34 @@ Each point is marked by how settled it is:
 - Every generated map is checked before use: the goal can be reached, both sides have cover, and nobody starts exposed.
 - The world map is turn-based. One squad is out at a time, and the Foe's forces move and spread while it travels.
 - The roster is about 12 to 16 wizards, so that injuries and study force real choices about who goes.
-- The first strategy version is a plain map of about a dozen regions, a roster and injuries, with battles on the maps that already exist. Regions come first because the main decisions are about them. Study comes after that.
+- The first strategy version is a plain map of about a dozen counties, a roster and injuries, with battles on the maps that already exist. Counties come first because the main decisions are about them. Study comes after that.
 
-### Regions
+### Counties and hundreds
 
 **Decided**
 
-- The world map is made of regions. Most start independent. The player and the Foe each start with a foothold.
-- The Foe takes regions. The player and the witchfinders fight back.
-- The longer the Foe has held a region, the more corrupt it is: its people are enslaved to dark magic overlords, monsters roam freely, and the dark magic elite build magical castles and palaces. Regions that haven't been held for long are easier to recover.
-- Population feeds power and riches. The lightly populated outlying regions are easier for either side to take. Cities and lowlands naturally resist more.
-- The player chooses whether to rule a region. Ruling brings its benefits but leaves it open to magical takeover by the Foe. An independent region gives the player nothing.
-- Witchfinders are independent factions of ordinary people with pikes, guns and a cause. They free every region that is controlled by magic, the player's included.
-- The player can fight the witchfinders to take a region.
-- Ruling a region has a cost, so that the player doesn't become the Foe in disguise and take the whole map for magic.
-- Most regions don't accept magic, and will rebel against a magical ruler. The player starts in regions that do accept it. The Foe starts in a region already under their thumb.
+- The world map is made of counties, and each county of hundreds, the old English word for a small district. A battle is fought over one hundred.
+- The map has about a dozen counties of six hundreds each. It must feel big, with the wild west, the settled lowlands and the northern wastes each a place of its own.
+- Each county is ruled from a castle or palace. To take the county, a side must take the castle and at least half of the hundreds.
+- A hundred's battle map is generated, and is the same every time anyone fights there. Damage to its buildings and land lasts.
+- Buildings are gradually repaired as time passes.
+- Most counties start independent. The player and the Foe each start with a foothold.
+- The Foe takes counties. The player and the witchfinders fight back.
+- The longer the Foe has held a county, the more corrupt it is: its people are enslaved to dark magic overlords, monsters roam freely, and the dark magic elite build magical castles and palaces. Counties that haven't been held for long are easier to recover.
+- Population feeds power and riches. The lightly populated outlying counties are easier for either side to take. Cities and lowlands naturally resist more.
+- The player chooses whether to rule a county. Ruling brings its benefits but leaves it open to magical takeover by the Foe. An independent county gives the player nothing.
+- Witchfinders are independent factions of ordinary people with pikes, guns and a cause. They free every county that is controlled by magic, the player's included.
+- The player can fight the witchfinders to take a county.
+- Ruling a county has a cost, so that the player doesn't become the Foe in disguise and take the whole map for magic.
+- Most counties don't accept magic, and will rebel against a magical ruler. The player starts in counties that do accept it. The Foe starts in a county already under their thumb.
 
 **Proposed**
 
+- The castle stands in one of the county's hundreds.
+- Not every hundred needs a battle. Those that welcome magic, or that the player has protected, can declare for them.
+- The castle can be attacked at any time, but each hundred taken weakens its garrison.
+- The castle shows who rules: a plain keep at first, and a magical palace once the Foe has held it for long.
+- Repairs go from the ground up, faster in a town than on a farm, and not at all in the wild or in an enslaved county. Raised earth wears away in about five months and swamp dries in two. Trees take two years to grow back.
 - Corruption has stages, which also set what the squad meets in battle there:
 
 | Stage | What it is like | Who fights there |
@@ -145,11 +155,31 @@ Each point is marked by how settled it is:
 | Enslaved | Overlords rule openly and monsters roam | Wizards, monsters and lesser demons |
 | Seat of power | Magical castles and palaces | The elite and greater demons |
 
-- A region that is freed keeps scars for a while, and is easier to corrupt again.
-- Every region has a level of consent to the player's rule. It rises when the player protects people, and falls the longer they are ruled against their will. Wild regions that still live alongside magic consent easily. Cities are the richest, but resent magical rule the fastest.
-- A region whose consent runs out rebels. The player can grant it independence, spend riches to win it back, or send wizards to crush the rebels.
-- Force works at once, but corrupts. Each use moves the region a step towards the Foe, until it goes over to them. The Foe uses force freely, because corruption is what they want.
+- A county that is freed keeps scars for a while, and is easier to corrupt again.
+- Every county has a level of consent to the player's rule. It rises when the player protects people, and falls the longer they are ruled against their will. Wild counties that still live alongside magic consent easily. Cities are the richest, but resent magical rule the fastest.
+- A county whose consent runs out rebels. The player can grant it independence, spend riches to win it back, or send wizards to crush the rebels.
+- Force works at once, but corrupts. Each use moves the county a step towards the Foe, until it goes over to them. The Foe uses force freely, because corruption is what they want.
 - So the whole map can't be held by force. What holds is wild lands ruled by consent and cities left free, which is the divided land the player is fighting for.
+
+### Keeping battles different
+
+**Decided**
+
+- Battles must not feel too much alike, which XCom and Total War both suffer from. This is the main risk of a map this big.
+
+**Proposed**
+
+- Four things vary from battle to battle:
+
+| What varies | Examples |
+|---|---|
+| The job | Stop a ritual in six turns, free a prisoner and get out, hold a village against a raid, ambush a convoy, kill a leader and vanish |
+| The enemy | Bandits lose their nerve. The possessed never do, so fear is useless against them. Witchfinders bring guns, and iron that blunts magic |
+| The land | Bog and sea mist in the west, snow and frozen lakes in the north, tight streets and townsfolk in the lowlands |
+| History | A village the player burned, or one that declared for them and sends people to help |
+
+- The job comes from what is happening on the map. Where the Foe is infiltrating, the squad breaks a ritual. Where the player is losing a hundred, they hold a village.
+- The player can settle one-sided battles without fighting them.
 
 ### Fallen wizards
 
@@ -219,7 +249,7 @@ The legend of the Cueva de Salamanca is that the devil taught black magic to sev
 
 - Realistic proportions with rich but simplified surfaces, in place of low-poly or voxel-style. Timber framing, tiles, thatch and turf need more detail than those styles give, and tests show the reference machine can draw it.
 - Characters are painted with real materials of the period: velvet, figured silk, lace, wool, felt, leather, fur and gold braid. Each squad member has one set of 2048-pixel textures.
-- Buildings and landscape share one sheet of 16 painted materials, such as lime plaster, oak, brick, rubble stone, clay tile, cobbles and grass. New building types should reuse it, and add a material only when a region needs one, such as thatch, turf or moorland heather.
+- Buildings and landscape share one sheet of 16 painted materials, such as lime plaster, oak, brick, rubble stone, clay tile, cobbles and grass. New building types should reuse it, and add a material only when a county needs one, such as thatch, turf or moorland heather.
 - One building kit makes shops, inns, market halls, town houses, barns and churches from 2 m pieces. It varies their size, storeys, wall and roof materials, colours, doors, shop fronts and chimneys. The map generator can use the same kit.
 - Buildings and leaves between the camera and what it looks at are cut away, but keep their shadows.
 - Horses are part of everyday life, for riding, carting and farm work. There are riding, draught and halter-led models. They rear when an explosion goes off nearby.
@@ -539,6 +569,6 @@ Performance is acceptable, and walkable areas rebuild in about 9 ms after a wall
 5. **How do energy and cool-offs work in detail?** Costs, recovery rate and cool-off lengths.
 6. **How much minor magic is there?** Wizards can fight with weapons between major spells, but cheap utility spells are undecided.
 7. **What is the college's backstory?** Deliberately left for later.
-8. **What does the truce look like?** Proposed: the ending depends on how the land is divided. A win with almost every region under magic looks like the Foe's world, one with almost none looks like ours, and a real balance is the best ending.
+8. **What does the truce look like?** Proposed: the ending depends on how the land is divided. A win with almost every county under magic looks like the Foe's world, one with almost none looks like ours, and a real balance is the best ending.
 9. **Are spells chosen before each level?** Or are all known spells always available.
 10. **Can the player side with the Foe, or keep part of what it was protecting?** This decides how far the moral tension goes.

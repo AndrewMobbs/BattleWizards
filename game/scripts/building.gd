@@ -171,6 +171,8 @@ func _section(side: int, i: int, y: float) -> Transform3D:
 func _wall(side: int, i: int, level: int, kind: String) -> Piece:
 	var wall := _piece(level)
 	wall.transform = _section(side, i, level * STOREY)
+	if level == 0:
+		wall.remains = "rubble"
 	var made := ground if level == 0 else upper
 	if made != Walls.FRAMED:
 		wall.hp = 45

@@ -9,6 +9,8 @@ const ENERGY_PER_TURN := 1.5
 ## Sprinting halves the movement cost of each metre but spends energy.
 const SPRINT_MOVE_FACTOR := 0.5
 const SPRINT_ENERGY_PER_METRE := 0.3
+## Time between battles, until there is a strategic game to say.
+const DAYS_AWAY := 28.0
 ## Turns the player has to save a dying wizard, how close another must come to
 ## use the sleep-thorn on them, and what it costs in movement.
 const DYING_TURNS := 3

@@ -9,7 +9,7 @@ const TESTS := [
 	"units_fall_when_floor_goes", "cooldown_and_energy", "gust_pushes", "foe_turn_finishes", "foes_come_downstairs", "battle_can_be_won", "mouse_and_keys",
 	"hidden_until_seen", "guard_notices", "guard_can_be_passed", "shout_carries", "stops_when_spotting",
 	"shows_range", "shows_long_shots", "foe_reacts", "surprised_foe_cannot_react", "wizard_reacts", "parting_blow", "bandits_search",
-	"fright_and_shaking", "broken_foe_flees", "wizard_panics", "warlock_works_on_nerve", "last_few_wake", "chief_steadies", "chief_shouts", "chief_keeps_back", "chief_falls", "flames_burn", "flames_are_avoided", "gust_into_fire", "fog_blocks_sight", "fog_puts_out_fire", "scrying_finds", "augur_guides_warlock", "gust_parts_fog", "swamp_slows", "swamp_and_paths", "fire_boils_swamp", "gust_into_swamp", "swamp_needs_soil", "crows_mob", "crows_driven_off", "augur_guides_crows", "spells_fade_away", "flame_takes_two_clicks", "dying_wizard_saved", "dying_wizard_dies", "dragged_off_the_map", "withdrawing", "winning_saves_the_fallen", "real_battle_runs",
+	"fright_and_shaking", "broken_foe_flees", "wizard_panics", "warlock_works_on_nerve", "last_few_wake", "chief_steadies", "chief_shouts", "chief_keeps_back", "chief_falls", "flames_burn", "flames_are_avoided", "gust_into_fire", "fog_blocks_sight", "fog_puts_out_fire", "scrying_finds", "augur_guides_warlock", "gust_parts_fog", "swamp_slows", "swamp_and_paths", "fire_boils_swamp", "gust_into_swamp", "swamp_needs_soil", "crows_mob", "crows_driven_off", "augur_guides_crows", "spells_fade_away", "flame_takes_two_clicks", "dying_wizard_saved", "dying_wizard_dies", "dragged_off_the_map", "withdrawing", "winning_saves_the_fallen", "land_is_the_same", "damage_lasts", "repairs_go_upwards", "land_recovers", "real_battle_runs",
 	"town_stairs", "town_doors", "town_view", "town_swamp", "town_horses",
 ]
 
@@ -31,6 +31,7 @@ func _run() -> void:
 		var before := failures
 		Battle.scripted = TESTS.find(test) < TESTS.find("hidden_until_seen") or test.begins_with("town")
 		Battle.in_town = test.begins_with("town")
+		Battle.hundred = null
 		battle = load("res://scenes/main.tscn").instantiate()
 		root.add_child(battle)
 		while battle.busy:
@@ -1197,6 +1198,109 @@ func test_winning_saves_the_fallen() -> void:
 	battle.hurt(battle.living(Unit.Team.FOE)[0], 500)
 	battle._check_over()
 	check(battle.over and battle.fallen.fates[two[1]] == Fallen.COMA, "winning saves the dying")
+
+
+## Starts a new battle in a hundred, in place of the present one.
+func go_to(hundred: Hundred) -> void:
+	battle.queue_free()
+	await process_frame
+	Battle.hundred = hundred
+	battle = load("res://scenes/main.tscn").instantiate()
+	root.add_child(battle)
+	while battle.busy:
+		await process_frame
+
+
+## Where every piece stands, and what kind each is.
+func layout() -> Array:
+	return battle.map.pieces.map(func(piece: Piece) -> Array: return [piece.index, piece.global_transform, piece.whole])
+
+
+func test_land_is_the_same() -> void:
+	for kind: Hundred.Kind in [Hundred.Kind.FARM, Hundred.Kind.WILD]:
+		await go_to(Hundred.create("A", kind, 3))
+		var first := layout()
+		var ground := battle.map.heights.duplicate()
+		await go_to(Hundred.create("A", kind, 3))
+		check(layout() == first and battle.map.heights == ground, "one seed gives one landscape")
+		await go_to(Hundred.create("B", kind, 4))
+		check(layout() != first, "another seed gives another")
+		# Everyone must be able to walk to everyone else.
+		for seed in range(20, 26):
+			await go_to(Hundred.create("C", kind, seed))
+			var start := battle.units[0]
+			var reach := battle.nav.flood(start.global_position, 400.0, [] as Array[Vector3])
+			var stranded := battle.units.filter(func(unit: Unit) -> bool: return battle.nav.path_to(reach, unit.global_position).is_empty() and unit != start)
+			check(stranded.is_empty(), "seed %d leaves %d people cut off" % [seed, stranded.size()])
+			check(battle.living(Unit.Team.FOE).size() == 10, "and has all its bandits")
+
+
+func test_damage_lasts() -> void:
+	var hundred := Hundred.create("Farm", Hundred.Kind.FARM, 3)
+	await go_to(hundred)
+	var whole := battle.map.pieces.size()
+	var walls := battle.map.pieces.filter(func(piece: Piece) -> bool: return piece.remains == "rubble")
+	var at: Vector3 = walls[0].global_position
+	await battle._blast(battle.units[0], Rules.ABILITIES["fireball"], at)
+	var gone := battle.map.lost.duplicate()
+	check(not gone.is_empty(), "the fireball breaks something: %d" % gone.size())
+	var mound := Vector3(12, 0, 14)
+	mound.y = battle.map.ground_height(mound)
+	battle.map.raise_ground(mound, 1.5, 2.0)
+	battle.lingering.make_swamp(Vector3(-12, 0, 14), Rules.ABILITIES["swamp"])
+	hundred.remember(battle)
+	await go_to(hundred)
+	check(battle.map.pieces.size() == whole - gone.size(), "it is still broken on the next visit")
+	check(not battle.map.pieces.any(func(piece: Piece) -> bool: return piece.index in gone), "and the same pieces are missing")
+	check(absf(battle.map.ground_height(mound) - mound.y - 2.0) < 0.1, "the mound is still there")
+	check(battle.nav.is_mired(battle.nav.ground_below(Vector3(-12, 8, 14))), "and so is the swamp")
+	# A visit that changes nothing should leave the same record.
+	var before := [hundred.ruined.size(), hundred.mounds.size(), hundred.swamps.size(), hundred.scorches.size()]
+	hundred.remember(battle)
+	check(before == [hundred.ruined.size(), hundred.mounds.size(), hundred.swamps.size(), hundred.scorches.size()], "coming back does not double anything")
+
+
+func test_repairs_go_upwards() -> void:
+	var hundred := Hundred.create("Farm", Hundred.Kind.FARM, 3)
+	await go_to(hundred)
+	var home := battle.map.buildings[battle.map.main_building]
+	for piece in battle.map.pieces:
+		if piece.building == home:
+			hundred.ruined[piece.index] = 0.0
+	var all := hundred.ruined.size()
+	var last := all
+	for visit in 3:
+		hundred.pass_days(80)
+		await go_to(hundred)
+		check(hundred.mended == 20 and hundred.ruined.size() == last - 20, "eighty days mend twenty pieces")
+		last = hundred.ruined.size()
+		var floating := battle.map.pieces.filter(func(piece: Piece) -> bool: return is_instance_valid(piece.support) and piece.support.index in hundred.ruined)
+		check(floating.is_empty(), "and nothing is put back before what holds it up")
+	hundred.pass_days(4000)
+	await go_to(hundred)
+	check(hundred.ruined.is_empty(), "in the end it is whole again")
+
+
+func test_land_recovers() -> void:
+	var wild := Hundred.create("Wild", Hundred.Kind.WILD, 5)
+	await go_to(wild)
+	var tree := -1
+	var rock := -1
+	for piece in battle.map.pieces:
+		if piece.remains == "stump":
+			tree = piece.index
+		elif piece.remains == "stones":
+			rock = piece.index
+	wild.ruined = {tree: 0.0, rock: 0.0}
+	wild.mounds = [{"at": Vector3(12, 0, 14), "radius": 1.5, "height": 2.0, "days": 0.0}]
+	wild.swamps = [{"at": Vector3(-12, 0, 14), "radius": 4.0, "days": 0.0}]
+	wild.pass_days(80)
+	check(wild.mounds.size() == 1 and wild.swamps.is_empty(), "a swamp dries before a mound wears away")
+	await go_to(wild)
+	check(wild.ruined.size() == 2, "nobody mends anything in the wild")
+	wild.pass_days(700)
+	await go_to(wild)
+	check(wild.ruined.keys() == [rock], "but trees grow back in two years")
 
 
 func test_town_swamp() -> void:

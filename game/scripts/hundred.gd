@@ -1,0 +1,144 @@
+class_name Hundred
+extends RefCounted
+## A small district of a county, and the ground a battle is fought over. Its
+## map is built afresh from its seed each time, so all it has to remember is
+## what has changed: ruins, raised earth, swamps and burns. People repair their
+## buildings as time passes, and the land slowly recovers.
+
+enum Kind { HOUSE, TOWN, FARM, WILD }
+
+## Broken pieces that the people of a place put back each day. Nobody lives in
+## the wild, so nothing is mended there.
+const REPAIRS := {Kind.HOUSE: 0.25, Kind.FARM: 0.25, Kind.TOWN: 0.5, Kind.WILD: 0.0}
+## Days for each of these to disappear.
+const MOUND_DAYS := 160.0
+const SWAMP_DAYS := 60.0
+const SCORCH_DAYS := 45.0
+## Days for a tree to grow again from its stump.
+const TREE_DAYS := 700.0
+
+var title := ""
+var kind := Kind.HOUSE
+var seed := 0
+## Days since each broken piece was broken, by its number.
+var ruined := {}
+## The health left in pieces that were only damaged.
+var worn := {}
+## Each has a place and a number of days, and what else it takes to draw it.
+var mounds: Array[Dictionary] = []
+var swamps: Array[Dictionary] = []
+var scorches: Array[Dictionary] = []
+## Repairs that have been done, but not yet to any particular piece.
+var labour := 0.0
+## How many pieces the last visit found mended, and still broken.
+var mended := 0
+var broken := 0
+
+
+static func create(called: String, of_kind: Kind, from_seed := 0) -> Hundred:
+	var hundred := Hundred.new()
+	hundred.title = called
+	hundred.kind = of_kind
+	hundred.seed = from_seed
+	return hundred
+
+
+## Places to fight until there is a county map to choose them from.
+static func examples() -> Array[Hundred]:
+	return [create("Hollin Hundred", Kind.HOUSE), create("Market Averel", Kind.TOWN), create("Thornwick Hundred", Kind.FARM, 11),
+			create("The Nine Sisters", Kind.WILD, 5), create("Barrowdene Hundred", Kind.FARM, 23), create("Withy Moss", Kind.WILD, 8)]
+
+
+func make_map() -> BattleMap:
+	match kind:
+		Kind.TOWN: return TownMap.new()
+		Kind.FARM: return CountryMap.new(seed, false)
+		Kind.WILD: return CountryMap.new(seed, true)
+	return BattleMap.new()
+
+
+## Lets time go by. The pieces that get mended are chosen on the next visit,
+## because only the map knows what stands on what.
+func pass_days(days: float) -> void:
+	labour += days * REPAIRS[kind]
+	for index: int in ruined:
+		ruined[index] += days
+	for each: Array in [[mounds, MOUND_DAYS], [swamps, SWAMP_DAYS], [scorches, SCORCH_DAYS]]:
+		for mark: Dictionary in each[0].duplicate():
+			mark["days"] += days
+			if mark["days"] >= each[1]:
+				each[0].erase(mark)
+
+
+## Makes a new map look as this place was left, less whatever has been mended.
+## The walkable area must be worked out after this.
+func restore_land(map: BattleMap) -> void:
+	_mend(map)
+	var gone: Array[Piece] = []
+	for piece in map.pieces:
+		if piece.index in ruined:
+			gone.append(piece)
+		elif piece.index in worn:
+			piece.hp = worn[piece.index]
+	map.remove(gone)
+	broken = gone.size()
+	for mound in mounds:
+		map.raise_ground(mound["at"], mound["radius"], mound["height"] * (1.0 - mound["days"] / MOUND_DAYS))
+	# Raising them again made a second list of the same mounds.
+	map.mounds.clear()
+
+
+## Builds from the bottom up: nothing goes back before what it stands on.
+func _mend(map: BattleMap) -> void:
+	var before := ruined.size()
+	for piece in map.pieces:
+		if piece.index not in ruined:
+			continue
+		if piece.remains == "stump":
+			if ruined[piece.index] >= TREE_DAYS:
+				ruined.erase(piece.index)
+		elif labour >= 1.0 and (piece.support == null or piece.support.index not in ruined):
+			ruined.erase(piece.index)
+			labour -= 1.0
+	mended = before - ruined.size()
+	if labour >= 1.0:
+		worn.clear()
+		labour = 0.0
+
+
+## Brings back what needs a battle to be under way.
+func restore_marks(battle: Battle) -> void:
+	for swamp in swamps:
+		battle.lingering.make_swamp(swamp["at"], {"radius": swamp["radius"] * (1.0 - 0.6 * swamp["days"] / SWAMP_DAYS)})
+	for scorch in scorches:
+		battle.fx.scorch(scorch["at"], scorch["radius"], 1.0 - scorch["days"] / SCORCH_DAYS)
+	battle.fx.scorches.clear()
+
+
+## Notes down everything that a battle has changed.
+func remember(battle: Battle) -> void:
+	for piece in battle.map.pieces:
+		if piece.hp < piece.whole:
+			worn[piece.index] = piece.hp
+	for index in battle.map.lost:
+		ruined[index] = 0.0
+		worn.erase(index)
+	mounds.append_array(battle.map.mounds)
+	scorches.append_array(battle.fx.scorches)
+	# Swamps can be boiled away, so the list is made again each time.
+	var before := swamps
+	swamps = []
+	for swamp in battle.lingering.swamps:
+		var known := before.filter(func(old: Dictionary) -> bool: return old["at"] == swamp.at)
+		swamps.append(known[0] if known else {"at": swamp.at, "radius": swamp.radius, "days": 0.0})
+
+
+func describe() -> String:
+	if mended + broken == 0:
+		return title
+	var parts := PackedStringArray()
+	if mended:
+		parts.append("%d repaired" % mended)
+	if broken:
+		parts.append("%d still in ruins" % broken)
+	return "%s: %s" % [title, ", ".join(parts)]

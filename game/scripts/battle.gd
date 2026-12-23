@@ -14,11 +14,14 @@ const STRIDE := 0.6
 
 ## Set before the scene loads. M switches between them.
 static var in_town := false
+## Where the battle is, which remembers the damage. Null for the plain map.
+static var hundred: Hundred
+static var hundreds: Array[Hundred] = []
 ## Everyone is seen and alert, and nobody reacts. For the performance demo, and
 ## for tests of other rules.
 static var scripted := false
 
-var map: BattleMap = TownMap.new() if in_town else BattleMap.new()
+var map: BattleMap = hundred.make_map() if hundred else TownMap.new() if in_town else BattleMap.new()
 var nav: NavField
 var watch := Watch.new(self)
 var morale := Morale.new(self)
@@ -80,6 +83,8 @@ func _ready() -> void:
 	add_child(hud)
 	_light()
 	map.build()
+	if hundred:
+		hundred.restore_land(map)
 	view_level = map.highest_level
 	rig.limit = map.half_size + 2.0
 	await _physics_settled()
@@ -95,7 +100,9 @@ func _ready() -> void:
 	watch.look()
 	busy = false
 	select(units[0])
-	hud.say("Drive the bandits off")
+	if hundred:
+		hundred.restore_marks(self)
+	hud.say("Drive the bandits off" if hundred == null else hundred.describe())
 
 
 ## The map goes too, so nothing may still be reading it.
@@ -927,12 +934,12 @@ func _check_over() -> void:
 		over = true
 		fallen.settle(true)
 		var gone := units.filter(func(u: Unit) -> bool: return u.fled).size()
-		hud.set_banner("The bandits are beaten", fallen.report() + ("\n%d bandits ran for it" % gone if gone else "") + "\n\nPress R to play again")
+		hud.set_banner("The bandits are beaten", fallen.report() + ("\n%d bandits ran for it" % gone if gone else "") + "\n\nPress R to come back in four weeks, or M to go elsewhere")
 	elif living(Unit.Team.WIZARDS).is_empty():
 		over = true
 		fallen.settle(false)
 		var escaped := units.any(func(u: Unit) -> bool: return u.fled and u.team == Unit.Team.WIZARDS)
-		hud.set_banner("Your squad has withdrawn" if escaped else "Your squad has fallen", fallen.report() + "\n\nPress R to try again")
+		hud.set_banner("Your squad has withdrawn" if escaped else "Your squad has fallen", fallen.report() + "\n\nPress R to come back in four weeks, or M to go elsewhere")
 
 
 # --- Input ---
@@ -966,10 +973,35 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_P:
 				toggle_crowd()
 			KEY_R:
-				get_tree().reload_current_scene()
+				_fight_again()
 			KEY_M:
-				in_town = not in_town
-				get_tree().reload_current_scene()
+				_travel()
+
+
+## Starts again, or if the battle is over, comes back to the same place later.
+func _fight_again() -> void:
+	if over:
+		if hundred == null:
+			_choose_hundred(1 if in_town else 0)
+		hundred.remember(self)
+		hundred.pass_days(Rules.DAYS_AWAY)
+	get_tree().reload_current_scene()
+
+
+## Goes on to the next place. A battle that isn't over leaves no trace.
+func _travel() -> void:
+	if over and hundred:
+		hundred.remember(self)
+	for each in hundreds:
+		each.pass_days(Rules.DAYS_AWAY)
+	_choose_hundred((hundreds.find(hundred) if hundred else 1 if in_town else 0) + 1)
+	get_tree().reload_current_scene()
+
+
+func _choose_hundred(index: int) -> void:
+	if hundreds.is_empty():
+		hundreds = Hundred.examples()
+	hundred = hundreds[index % hundreds.size()]
 
 
 func _select_next() -> void:

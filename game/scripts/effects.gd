@@ -3,6 +3,8 @@ extends Node3D
 ## Spell visuals. None of this affects the rules.
 
 ## Materials held so the engine doesn't discard what it prepared for them.
+## Every burn mark so far, for places that remember them.
+var scorches: Array[Dictionary] = []
 var kept_ready: Array[Material] = []
 
 static var _turbulence: ImageTexture3D
@@ -95,12 +97,14 @@ func explosion(at: Vector3, radius: float) -> void:
 	var tween := create_tween()
 	tween.tween_property(light, "light_energy", 0.0, 1.1).set_ease(Tween.EASE_IN)
 	tween.tween_callback(light.queue_free)
-	_scorch(at, radius)
+	scorch(at, radius)
 
 
-func _scorch(at: Vector3, radius: float) -> void:
+func scorch(at: Vector3, radius: float, strength := 1.0) -> void:
+	scorches.append({"at": at, "radius": radius, "days": 0.0})
 	var decal := Decal.new()
 	decal.texture_albedo = _soft_spot(Color(0.03, 0.02, 0.02, 0.9))
+	decal.albedo_mix = strength
 	decal.size = Vector3(radius * 1.8, 2.0, radius * 1.8)
 	add_child(decal)
 	decal.global_position = at
@@ -338,7 +342,7 @@ static func _smoke() -> StandardMaterial3D:
 ## Burnt ground along a line, which stays after the fire is out.
 func char_line(points: PackedVector3Array) -> void:
 	for i in range(0, points.size(), 4):
-		_scorch(points[i], 0.85)
+		scorch(points[i], 0.85)
 
 
 ## Soft puffs filling a low dome. The caller removes it.
