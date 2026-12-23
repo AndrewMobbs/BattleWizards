@@ -274,13 +274,13 @@ def reduce_to(dense, name, target):
 
 
 def wrap(obj):
-    """Flattens the surface on to a texture."""
+    """Flattens the surface on to a texture. Wide gaps stop one patch bleeding into the next at a distance."""
     bpy.context.view_layer.objects.active = obj
     bpy.ops.object.select_all(action="DESELECT")
     obj.select_set(True)
     bpy.ops.object.mode_set(mode="EDIT")
     bpy.ops.mesh.select_all(action="SELECT")
-    bpy.ops.uv.smart_project(angle_limit=math.radians(66), island_margin=0.0015, scale_to_bounds=False)
+    bpy.ops.uv.smart_project(angle_limit=math.radians(75), island_margin=0.005, scale_to_bounds=False)
     bpy.ops.object.mode_set(mode="OBJECT")
 
 
