@@ -4,7 +4,7 @@ shader_type spatial;
 // filaments and loose licks, from any angle.
 render_mode unshaded, cull_front, shadows_disabled, depth_draw_never, depth_test_disabled, blend_premul_alpha;
 
-const int STEPS = 32;
+const int STEPS = 28;
 const int MOST = 40;
 
 uniform sampler3D turbulence : filter_linear, repeat_enable;
@@ -26,14 +26,15 @@ void vertex() {
 	eye = (inverse(MODEL_MATRIX) * vec4(CAMERA_POSITION_WORLD, 1.0)).xyz;
 }
 
-// Dull red through orange to a yellow that is almost white.
+// Dull red through strong orange to yellow. Large fires show very little white.
 vec3 glow(float heat) {
-	vec3 colour = mix(vec3(0.30, 0.018, 0.0), vec3(1.0, 0.20, 0.012), smoothstep(0.05, 0.38, heat));
-	colour = mix(colour, vec3(1.6, 0.58, 0.06), smoothstep(0.38, 0.8, heat));
-	return mix(colour, vec3(2.3, 1.5, 0.5), smoothstep(0.78, 1.0, heat));
+	vec3 colour = mix(vec3(0.16, 0.008, 0.0), vec3(0.75, 0.07, 0.002), smoothstep(0.0, 0.35, heat));
+	colour = mix(colour, vec3(1.35, 0.27, 0.008), smoothstep(0.3, 0.65, heat));
+	return mix(colour, vec3(1.8, 0.78, 0.07), smoothstep(0.65, 1.0, heat));
 }
 
-float heat_at(vec3 p, float time) {
+// How thick the fire is at a point, and how hot.
+vec2 fire_at(vec3 p, float time) {
 	float share = clamp(p.x / spacing, 0.0, float(count - 1));
 	int here = int(share);
 	int next = min(here + 1, count - 1);
@@ -42,10 +43,9 @@ float heat_at(vec3 p, float time) {
 	// It tapers off past either end.
 	float past = max(-p.x, p.x - float(count - 1) * spacing);
 	burning *= 1.0 - smoothstep(-0.25, 0.35, past);
-	if (up < -0.1 || burning <= 0.01) {
-		return 0.0;
+	if (up < 0.0 || burning <= 0.01) {
+		return vec2(0.0);
 	}
-	up = max(up, 0.0);
 	// Broad surges make some parts leap higher than others.
 	float surge = texture(turbulence, vec3(p.x * 0.11, time * 0.16, 0.3)).r;
 	float height = mix(1.15, 2.9, smoothstep(0.3, 0.7, surge)) * burning;
@@ -54,11 +54,20 @@ float heat_at(vec3 p, float time) {
 	vec3 eddy = texture(turbulence, vec3(p.x * 0.16, up * 0.13 - time * 0.42, p.z * 0.16 + 0.5)).rgb - 0.5;
 	p.x += eddy.r * 1.5 * min(up, 1.2);
 	p.z += (texture(turbulence, vec3(p.x * 0.16 + 0.4, up * 0.13 - time * 0.42, p.z * 0.16)).r - 0.5) * 1.3 * min(up, 1.2);
-	// Drawn out upwards, into filaments.
-	float n = texture(turbulence, vec3(p.x * 0.42, up * 0.17 - time * 0.62, p.z * 0.42)).r * 0.6
-			+ texture(turbulence, vec3(p.x * 1.05, up * 0.38 - time * 1.15, p.z * 1.05 + 0.3)).r * 0.4;
-	float across = abs(p.z) / mix(0.55, 0.28, min(rise, 1.0));
-	return clamp(0.58 - across * across * 0.55 + (n - 0.5) * 3.8 - rise * 0.85, 0.0, 1.0) * smoothstep(1.35, 0.9, rise);
+	float across = abs(p.z) / mix(0.58, 0.32, min(rise, 1.0));
+	// Nothing burns this far out, so skip the detail.
+	if (rise > 1.3 || across > 2.0) {
+		return vec2(0.0);
+	}
+	// Billows, drawn out upwards, with crinkled detail that rises faster.
+	float n = texture(turbulence, vec3(p.x * 0.40, up * 0.20 - time * 0.55, p.z * 0.40)).r * 0.55
+			+ texture(turbulence, vec3(p.x * 0.95, up * 0.50 - time * 1.05, p.z * 0.95 + 0.3)).r * 0.45;
+	float fine = texture(turbulence, vec3(p.x * 2.3, up * 1.35 - time * 2.1, p.z * 2.3 + 0.6)).r * 0.6
+			+ texture(turbulence, vec3(p.x * 4.7, up * 2.9 - time * 3.6, p.z * 4.7)).r * 0.4;
+	float thick = 0.80 - across * across * 0.6 + (n - 0.5) * 3.0 + (fine - 0.5) * 1.3 - rise * 0.95;
+	thick = clamp(thick, 0.0, 1.0) * smoothstep(1.3, 0.9, rise);
+	float heat = clamp(0.50 + (n - 0.5) * 1.5 + (fine - 0.5) * 3.0 - rise * 0.34, 0.0, 1.0) * smoothstep(0.0, 0.45, thick);
+	return vec2(thick, heat);
 }
 
 void fragment() {
@@ -82,11 +91,11 @@ void fragment() {
 	vec3 light = vec3(0.0);
 	float through = 1.0;
 	for (int i = 0; i < STEPS; i++) {
-		float heat = heat_at(eye + along * (from + (float(i) + jitter) * stride), TIME);
-		if (heat > 0.0) {
-			float thick = 1.0 - exp(-heat * 4.2 * stride);
-			light += through * thick * glow(heat);
-			through *= 1.0 - thick * 0.85;
+		vec2 fire = fire_at(eye + along * (from + (float(i) + jitter) * stride), TIME);
+		if (fire.x > 0.0) {
+			float thick = 1.0 - exp(-fire.x * 9.0 * stride);
+			light += through * thick * glow(fire.y);
+			through *= 1.0 - thick * 0.93;
 			if (through < 0.03) {
 				break;
 			}

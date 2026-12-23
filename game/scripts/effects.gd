@@ -192,7 +192,7 @@ func flames(points: PackedVector3Array) -> Node3D:
 	var root := Node3D.new()
 	root.add_child(_fire(points))
 	root.add_child(_rising(points, 40, 1.5, 0.04, 1.7, _glow(Color(1.0, 0.22, 0.03), 2.5), false))
-	root.add_child(_rising(points, 26, 2.6, 1.1, 1.0, _smoke(), true))
+	root.add_child(_rising(points, 34, 3.2, 1.7, 1.2, _smoke(), true))
 	for share: float in [0.2, 0.8]:
 		var light := OmniLight3D.new()
 		light.light_color = Color(1.0, 0.58, 0.26)
@@ -314,7 +314,7 @@ func _rising(points: PackedVector3Array, amount: int, life: float, size: float, 
 	particles.preprocess = life
 	particles.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	particles.visibility_aabb = AABB(Vector3.ZERO, Vector3.ZERO).grow(7.0)
-	particles.position = middle + Vector3.UP * (1.3 if swells else 0.5)
+	particles.position = middle + Vector3.UP * (1.7 if swells else 0.5)
 	if Vector2(along.x, along.z).length() > 0.01:
 		particles.rotation.y = -atan2(along.z, along.x)
 	return particles
@@ -322,12 +322,14 @@ func _rising(points: PackedVector3Array, amount: int, life: float, size: float, 
 
 static func _smoke() -> StandardMaterial3D:
 	var material := StandardMaterial3D.new()
-	material.albedo_color = Color(0.16, 0.145, 0.135, 0.22)
+	material.albedo_color = Color(0.40, 0.36, 0.32, 0.5)
 	material.albedo_texture = _soft_spot(Color.WHITE)
 	material.vertex_color_use_as_albedo = true
 	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	material.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	material.billboard_keep_scale = true
+	material.render_priority = 1
 	return material
 
 
