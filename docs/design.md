@@ -145,7 +145,7 @@ Voxel-style art is still possible, because voxel-style models can be rendered as
 - Air gives flight to the caster or others, scries distant areas and summons illusions.
 - Water is primarily healing, with some attack and defence that is weaker than Fire's.
 - Spirit's main skill is summoning demons, to spy or to attack. It also helps with energy and morale, and can possess enemies.
-- Class names: Druid for Earth and Magus for Fire.
+- Class names: Druid for Earth, Magus for Fire and Sea Witch for Water. Classes are not named after individuals from mythology.
 
 **Leaning**
 
@@ -154,8 +154,7 @@ Voxel-style art is still possible, because voxel-style models can be rendered as
 
 **Proposed**
 
-- Morgen as the Water class name. In Geoffrey of Monmouth's *Vita Merlini*, Morgen is the healer of Avalon, the figure who became Morgan le Fay. The name probably means "sea-born", and morgens are also Breton and Welsh water spirits who drown sailors.
-- Water's darker side is drowning, floods and healing that has a price.
+- Water's darker side is drowning, floods and healing that has a price. The Breton and British folklore of sea and weather witches is a source to draw on.
 - Spirit also counters magic and speaks to the dead.
 - A summoned demon costs its Warlock energy every turn, and each Warlock can hold only one at a time.
 - If the Warlock is knocked out or runs out of energy, the demon breaks free and attacks whoever is nearest.
@@ -167,7 +166,7 @@ Voxel-style art is still possible, because voxel-style models can be rendered as
 | Earth | Druid | Entangling roots, calm animal | Raise a wall or ramp, grow a thicket, command a beast | Earthquake, open a chasm | Slow; less to work with indoors |
 | Fire | Magus | Firebolt, light or douse flames | Fireball, wall of flame, ward against missiles | Firestorm | Endangers allies and buildings |
 | Air | Augur (leaning) | Gust that pushes, feather fall | Fly, scry, illusory double | Storm that grounds flyers and blocks missiles, squad-wide illusion | Little direct damage |
-| Water | Morgen (proposed) | Mend a wound, douse | Healing mist, ice patch, fog bank | Flood, bring back a fallen ally | Weak attack |
+| Water | Sea Witch | Mend a wound, douse | Healing mist, ice patch, fog bank | Flood, bring back a fallen ally | Weak attack |
 | Spirit | Warlock (leaning) | Summon an imp to spy, unsettle | Give or drain energy, dispel, summon a lesser demon | Summon a greater demon, possess an enemy | Demons drain energy and can break free |
 
 - Schools interact through the world. Fire burns thickets, wind spreads fire, water on fire makes steam that blocks sight, and cold freezes standing water.
@@ -175,7 +174,6 @@ Voxel-style art is still possible, because voxel-style models can be rendered as
 
 **Open**
 
-- The Water class name, if not Morgen. Alternatives are Sea Witch, Sage and Undine. Leech was rejected as neither clearly magical nor clearly a healer to a modern audience.
 - Whether the class names stay a mix of traditions or the game takes on a stronger single theme. Proposed: keep the mix.
 - Whether players choose a set of spells before each level or have all known spells available. A chosen set could be explained as spells needing particular artifacts or ingredients.
 
@@ -240,5 +238,5 @@ It should show whether performance is acceptable, whether multi-floor buildings 
 4. **How do turns and combat work in detail?** Turn order, reactions, hit chances, damage and injury.
 5. **How do energy and cool-offs work in detail?** Costs, recovery rate and cool-off lengths.
 6. **How much minor magic is there?** Wizards can fight with weapons between major spells, but cheap utility spells are undecided.
-7. **What is the Water class called, and how strong is the overall theme?**
+7. **Who are the enemies, and what is the squad fighting for?** This drives the setting, level types and enemy design.
 8. **Are spells chosen before each level?** Or are all known spells always available.
