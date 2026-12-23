@@ -6,6 +6,7 @@ Last updated: 2026-12-23
 Each point is marked by how settled it is:
 
 - **Decided**: agreed, and only changed deliberately.
+- **Leaning**: the current preference, still being explored.
 - **Proposed**: a recommendation that has not been agreed yet.
 - **Open**: still needs a decision (see [Open questions](#open-questions)).
 
@@ -72,9 +73,18 @@ Voxel-style art is still possible, because voxel-style models can be rendered as
 - A hidden fine grid tracks spreading effects such as fire, smoke and gas.
 - Building pieces tagged by floor, so the roof and upper storeys can be hidden depending on the camera or selected wizard.
 
+## Turns
+
+**Proposed**
+
+- Each side moves all its units in its own turn, as in the original X-Com.
+- Movement points also pay for casting and other actions, and unspent points can pay for reactions in the enemy's turn.
+
 ## Movement
 
 **Decided**
+
+- Each wizard has their own pool of movement points, as in X-Com. Points are not shared across the squad.
 
 - Movement is freeform, and distances and ranges are measured directly instead of counted in cells.
 - When a squad member moves, the player watches an animation of the movement.
@@ -82,7 +92,7 @@ Voxel-style art is still possible, because voxel-style models can be rendered as
 
 **Proposed**
 
-- Movement costs distance in metres, from a per-turn budget shared with other actions. This keeps the X-Com trade-off between moving and acting.
+- Movement points are spent by distance in metres.
 - Each unit occupies a small circle, so units can't overlap and can block doorways.
 - Before the player commits, the game previews the reachable area, path, cover, line of sight and the targets a spell will hit.
 - Destinations snap to good cover spots, and range edges are forgiving, so players don't have to hunt for the perfect position.
@@ -94,7 +104,26 @@ Voxel-style art is still possible, because voxel-style models can be rendered as
 
 - Cover depends on how much of the target's body the attacker can see, found by tracing several lines between them.
 
-## Magic and visual effects
+## Magic
+
+**Decided**
+
+- Magic should feel powerful and purposeful. The game must not reward simply spamming fireballs at enemies.
+
+**Leaning**
+
+- Energy combined with spell cool-offs, in preference to mana points.
+- Each wizard's energy pays for spells and for physical effort such as fast movement and climbing.
+
+**Proposed**
+
+- Movement points refill every turn. Energy carries over between turns and recovers slowly.
+- Only major spells have cool-offs. Minor spells are limited by energy alone.
+- The most powerful spells take time to cast: they start on one turn and land on the next, and can be interrupted.
+
+The spells themselves have not been designed yet.
+
+## Visual effects
 
 **Decided**
 
@@ -104,8 +133,6 @@ Voxel-style art is still possible, because voxel-style models can be rendered as
 
 - Spell areas use true shapes, such as circles, cones and lines.
 - Spells light their surroundings and cast shadows, and leave marks such as scorching as decals.
-
-The spells themselves, and the rules for casting them, have not been designed yet.
 
 ## Performance
 
@@ -133,5 +160,6 @@ It should show whether performance is acceptable, whether multi-floor buildings 
 1. **How destructible is the world?** Mostly static, X-Com style (walls and floors break piece by piece), or fully carvable. Proposed: X-Com style, with intact, damaged and destroyed versions of each piece.
 2. **Which art style?** Low-poly or voxel-style meshes.
 3. **How much camera tilt?** Free, limited or fixed.
-4. **How do turns, actions and combat work?** Only movement and cover have been discussed so far.
-5. **How does magic work?** Not discussed yet.
+4. **How do turns and combat work in detail?** Turn order, reactions, hit chances, damage and injury.
+5. **How do energy and cool-offs work in detail?** Costs, recovery rate, and how to stop players waiting around to recover before each fight.
+6. **What does a wizard do when not casting a major spell?** This decides how much minor magic exists.
