@@ -8,6 +8,8 @@ A small playable battle that tests the riskiest ideas in the [design document](.
 2. In Godot's project manager, choose Import and pick `game/project.godot`.
 3. Press F5.
 
+On Windows, `play.cmd` in the top folder does all of this: it gets the latest version, prepares it and starts the game. It needs Git and Godot 4.8 on the path. After updating by hand, let Godot import the project again before playing, or new scripts won't be found.
+
 Controls are shown at the top of the screen. Six wizards face ten bandits, two of them upstairs. Press M to switch between a house in the fields and a market town.
 
 ## What to look at
