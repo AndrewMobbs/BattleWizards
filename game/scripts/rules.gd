@@ -53,6 +53,22 @@ const WIZARD_NERVE := 14.0
 ## Bandits differ in how brave they are.
 const FOE_NERVE := Vector2(6.0, 12.0)
 const BREAKING_POINT := 1.0
+## Bandits this close to their chief feel only a share of any fright, and are
+## calmed a little every turn. His shouts carry further, and so does his fall.
+const CHIEF_REACH := 12.0
+const CHIEF_COVER := 0.5
+const CHIEF_STEADIES := 2.0
+const CHIEF_NERVE := 20.0
+const CHIEF_SHOUT := 20.0
+const FRIGHT_CHIEF_LOST := 5.0
+const SHOUT_COST := 4.0
+## How much more bandits want to attack whoever the chief has pointed out.
+const POINTED_OUT := 1.15
+## He joins the fight if a wizard is this close, or he has fewer men than this.
+const CHIEF_CORNERED := 5.0
+const CHIEF_FEWEST_MEN := 3
+## Otherwise he tries to keep this far from every wizard.
+const CHIEF_KEEPS_AWAY := 11.0
 ## Below this share of their nerve people are shaken: they aim worse and don't react.
 const SHAKEN := 0.5
 const SHAKEN_AIM := 0.8
@@ -70,6 +86,7 @@ const ABILITIES := {
 	"unsettle": {"name": "Unsettle", "kind": "fright", "mp": 4.0, "energy": 2.0, "cooldown": 0, "range": 16.0, "damage": 0, "fright": 5.0},
 	"hearten": {"name": "Steady", "kind": "hearten", "mp": 4.0, "energy": 2.0, "cooldown": 0, "range": 12.0, "damage": 0, "heart": 6.0},
 	"sword": {"name": "Strike", "kind": "attack", "melee": true, "mp": 4.0, "energy": 0.0, "cooldown": 0, "range": 1.7, "damage": 40},
+	"great_axe": {"name": "Great axe", "kind": "attack", "melee": true, "mp": 5.0, "energy": 0.0, "cooldown": 0, "range": 1.9, "damage": 55},
 	"bow": {"name": "Bow", "kind": "attack", "mp": 6.0, "energy": 0.0, "cooldown": 0, "range": 20.0, "damage": 30},
 }
 
@@ -80,6 +97,7 @@ const CLASSES := {
 	"augur": {"title": "Augur", "look": "falconer", "weapon": "staff", "hp": 100, "colour": Color("b9b48f"), "abilities": ["strike", "staff_bolt", "gust"]},
 	"warlock": {"title": "Warlock", "look": "scholar", "weapon": "staff", "hp": 120, "colour": Color("5b3a73"), "abilities": ["strike", "staff_bolt", "drain", "unsettle", "hearten"]},
 	"brute": {"title": "Bandit", "weapon": "sword", "hp": 90, "colour": Color("5a4636"), "abilities": ["sword"]},
+	"chief": {"title": "Bandit chief", "weapon": "headsman", "hp": 140, "colour": Color("6d1f1c"), "abilities": ["great_axe"], "chief": true},
 	"archer": {"title": "Archer", "weapon": "bow", "hp": 70, "colour": Color("6e6248"), "abilities": ["bow"]},
 }
 

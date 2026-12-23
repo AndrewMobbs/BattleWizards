@@ -18,6 +18,9 @@ static func plan(battle: Battle, unit: Unit) -> Plan:
 	var id: String = unit.abilities[0]
 	var ability: Dictionary = Rules.ABILITIES[id]
 	var melee: bool = ability.get("melee", false)
+	if unit.is_chief and not battle.scripted and not battle.morale.must_fight(unit):
+		best.path = await _command(battle, unit)
+		return best
 	var wizards := battle.watch.targets()
 	if wizards.is_empty():
 		best.path = await _search(battle, unit)
@@ -55,6 +58,39 @@ static func plan(battle: Battle, unit: Unit) -> Plan:
 	if best.target == null:
 		best.path = await _search(battle, unit)
 	return best
+
+
+## The chief keeps close to as many of his men as he can, out of the wizards'
+## sight and well away from them.
+static func _command(battle: Battle, unit: Unit) -> PackedVector3Array:
+	var reach: NavField.Reach = await battle.nav.flood_in_background(battle.get_tree(), unit.global_position, unit.mp, battle.positions_except(unit))
+	var men := battle.living(Unit.Team.FOE).filter(func(foe: Unit) -> bool: return foe != unit and foe.alert)
+	var wizards := battle.watch.targets()
+	var ids := reach.cost.keys()
+	var goal := -1
+	var best := -INF
+	var slice_began := Time.get_ticks_usec()
+	for i in mini(SAMPLES, ids.size()) + 1:
+		if Time.get_ticks_usec() - slice_began > SLICE_USEC:
+			await battle.get_tree().process_frame
+			slice_began = Time.get_ticks_usec()
+		# Staying put is always a choice.
+		var here := i == 0
+		var id: int = -1 if here else ids[battle.rng.randi_range(0, ids.size() - 1)]
+		var p := unit.global_position if here else battle.nav.position_of(id)
+		var score: float = 0.0 if here else -0.03 * reach.cost[id]
+		for man: Unit in men:
+			score += clampf(2.0 - p.distance_to(man.global_position) / Rules.CHIEF_REACH, 0.0, 1.0)
+		for wizard in wizards:
+			score -= battle.exposure(wizard.eye(), p) * 1.5
+			score -= maxf(0.0, Rules.CHIEF_KEEPS_AWAY - p.distance_to(wizard.global_position)) * 0.5
+		if score > best:
+			best = score
+			goal = id
+	if goal < 0:
+		return PackedVector3Array()
+	var path := battle.nav.path_to(reach, battle.nav.position_of(goal))
+	return path if path.size() > 1 else PackedVector3Array()
 
 
 ## Where to go with nobody to attack: to the last place a wizard was seen or
@@ -129,6 +165,8 @@ static func _score(battle: Battle, unit: Unit, id: String, at: Vector3, cost: fl
 			var value := Rules.hit_chance(ability, distance, exposure) * damage
 			if value < Rules.WORTH_A_SHOT * ability["damage"]:
 				continue
+			if wizard == battle.morale.pointed_out:
+				value *= Rules.POINTED_OUT
 			if wizard.hp <= damage:
 				value *= 1.6
 			if value > best_attack:

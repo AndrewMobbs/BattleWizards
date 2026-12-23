@@ -3,7 +3,11 @@ extends RefCounted
 ## Nerve: what frightens people, what steadies them, and what they do when
 ## they break. Wounds, falling comrades and explosions all wear it down.
 
+const RALLYING := ["Stand and fight!", "Turn round, you cowards!", "They bleed like anyone!", "Run and I'll find you!"]
+
 var battle: Battle
+## The wizard that the chief has told everyone to attack this turn.
+var pointed_out: Unit
 
 
 func _init(for_battle: Battle) -> void:
@@ -14,13 +18,79 @@ func frighten(unit: Unit, amount: float) -> void:
 	if battle.scripted or not unit.alive:
 		return
 	var was_shaken := unit.is_shaken()
-	unit.nerve = maxf(0.0, unit.nerve - amount)
+	unit.nerve = maxf(0.0, unit.nerve - felt(unit, amount))
 	if not unit.broken and unit.nerve <= Rules.BREAKING_POINT:
 		unit.broken = true
 		_announce(unit, "Breaks!")
 	elif unit.is_shaken() and not was_shaken:
 		_announce(unit, "Shaken")
 	unit.refresh_label()
+
+
+## What is left of a fright once the chief's presence has taken the edge off it.
+func felt(unit: Unit, amount: float) -> float:
+	if unit.team == Unit.Team.FOE and not unit.is_chief:
+		for foe in battle.living(Unit.Team.FOE):
+			if foe.is_chief and not foe.broken and foe.global_position.distance_to(unit.global_position) < Rules.CHIEF_REACH:
+				return amount * Rules.CHIEF_COVER
+	return amount
+
+
+## The chief calms everyone near him, then shouts one thing: at a man who is
+## running, at those who haven't noticed the fight, or about whom to attack.
+func lead(chief: Unit) -> void:
+	pointed_out = null
+	var runner: Unit
+	var unaware := false
+	for foe in battle.living(Unit.Team.FOE):
+		var gap := foe.global_position.distance_to(chief.global_position)
+		if foe == chief or gap > Rules.CHIEF_SHOUT:
+			continue
+		if not foe.alert:
+			unaware = unaware or gap < Rules.CHIEF_REACH
+		elif gap < Rules.CHIEF_REACH:
+			steady(foe, Rules.CHIEF_STEADIES)
+		if foe.broken and (runner == null or gap < runner.global_position.distance_to(chief.global_position)):
+			runner = foe
+	var words := ""
+	if runner:
+		steady(runner, runner.max_nerve * Rules.SHAKEN - runner.nerve + 1.0)
+		words = RALLYING[battle.rng.randi() % RALLYING.size()]
+	elif unaware and not battle.watch.leads(chief).is_empty():
+		battle.watch.noise(chief.global_position, Rules.CHIEF_REACH, battle.watch.leads(chief)[0])
+		words = "To arms!"
+	else:
+		for wizard in battle.watch.targets():
+			if pointed_out == null or wizard.hp < pointed_out.hp:
+				pointed_out = wizard
+		if pointed_out:
+			words = "Bring down the %s!" % pointed_out.title
+	if words:
+		chief.mp = maxf(0.0, chief.mp - Rules.SHOUT_COST)
+		await _shout(chief, words)
+
+
+## Everyone hears it, even if they can't see him.
+func _shout(chief: Unit, words: String) -> void:
+	battle.hud.say("%s: \"%s\"" % [chief.title if chief.spotted else "A voice", words])
+	if chief.spotted:
+		battle.rig.follow(chief)
+		battle.fx.floating_text(chief.eye() + Vector3.UP * 0.8, words, Color("ffd34d"))
+	await battle.get_tree().create_timer(1.0).timeout
+
+
+## Whether the chief has to fight for himself.
+func must_fight(chief: Unit) -> bool:
+	var men := battle.living(Unit.Team.FOE).filter(func(foe: Unit) -> bool: return foe != chief and not foe.broken)
+	return men.size() < Rules.CHIEF_FEWEST_MEN or battle.watch.targets().any(func(wizard: Unit) -> bool:
+		return wizard.global_position.distance_to(chief.global_position) < Rules.CHIEF_CORNERED)
+
+
+func _chief_lost(chief: Unit) -> void:
+	battle.hud.say("%s %s" % [chief.title, "has fled" if chief.fled else "is down"])
+	for foe in battle.living(Unit.Team.FOE):
+		if foe.alert and foe.global_position.distance_to(chief.global_position) < Rules.CHIEF_SHOUT:
+			frighten(foe, Rules.FRIGHT_CHIEF_LOST)
 
 
 func steady(unit: Unit, amount: float) -> void:
@@ -45,6 +115,8 @@ func fallen(unit: Unit) -> void:
 		else:
 			steady(other, Rules.HEART_FALLEN)
 	lost(unit.team)
+	if unit.is_chief:
+		_chief_lost(unit)
 
 
 ## Called when someone dies or runs. Losing half the side shakes the rest.
@@ -107,6 +179,8 @@ func flee(foe: Unit) -> void:
 		foe.leave()
 		lost(foe.team)
 		battle.hud.say("%s has fled" % foe.title)
+		if foe.is_chief:
+			_chief_lost(foe)
 
 
 ## A broken wizard bolts for the safest place in reach, loses the turn, and

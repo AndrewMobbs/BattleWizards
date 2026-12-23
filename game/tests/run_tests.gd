@@ -9,7 +9,7 @@ const TESTS := [
 	"units_fall_when_floor_goes", "cooldown_and_energy", "gust_pushes", "foe_turn_finishes", "foes_come_downstairs", "battle_can_be_won", "mouse_and_keys",
 	"hidden_until_seen", "guard_notices", "guard_can_be_passed", "shout_carries", "stops_when_spotting",
 	"shows_range", "shows_long_shots", "foe_reacts", "surprised_foe_cannot_react", "wizard_reacts", "parting_blow", "bandits_search",
-	"fright_and_shaking", "broken_foe_flees", "wizard_panics", "warlock_works_on_nerve", "last_few_wake", "real_battle_runs",
+	"fright_and_shaking", "broken_foe_flees", "wizard_panics", "warlock_works_on_nerve", "last_few_wake", "chief_steadies", "chief_shouts", "chief_keeps_back", "chief_falls", "real_battle_runs",
 	"town_stairs", "town_doors", "town_view", "town_horses",
 ]
 
@@ -594,6 +594,78 @@ func test_last_few_wake() -> void:
 	check(not foes[9].alert or foes[9].suspicion != Vector3.INF, "nobody wakes for no reason")
 	battle.hurt(foes[6], 999)
 	check(battle.living(Unit.Team.FOE).all(func(f: Unit) -> bool: return f.alert), "the last three come looking")
+
+
+## The chief with two bandits beside him, all alert, and one wizard to watch.
+func warband() -> Array[Unit]:
+	var chief: Unit
+	var men: Array[Unit] = []
+	for foe in battle.living(Unit.Team.FOE):
+		if foe.is_chief:
+			chief = foe
+		elif men.size() < 2:
+			men.append(foe)
+	var centre := clearing(4.0)
+	await place(chief, centre)
+	await place(men[0], centre + Vector3(2, 0, 0))
+	await place(men[1], centre + Vector3(-2, 0, 0))
+	for foe: Unit in [chief, men[0], men[1]]:
+		foe.alert = true
+		foe.max_nerve = 10.0
+		foe.nerve = 10.0
+	return [chief, men[0], men[1]]
+
+
+func test_chief_steadies() -> void:
+	var band := await warband()
+	battle.morale.frighten(band[1], 4.0)
+	check(band[1].nerve == 8.0, "a fright counts for half near the chief")
+	battle.morale.frighten(band[1], 99.0)
+	check(band[1].broken, "but enough of it still breaks a bandit")
+	band[0].broken = true
+	check(battle.morale.felt(band[1], 4.0) == 4.0, "a chief who has broken helps nobody")
+
+
+func test_chief_shouts() -> void:
+	var band := await warband()
+	await place(band[1], band[0].global_position + Vector3(0, 0, -15))
+	battle.morale.frighten(band[1], 99.0)
+	band[2].nerve = 6.0
+	band[0].start_turn()
+	await battle.morale.lead(band[0])
+	check(not band[1].broken and not band[1].is_shaken(), "he turns back a man running 15 m away")
+	check(band[2].nerve == 8.0, "and calms the one beside him")
+	check(band[0].mp == Rules.MOVE_POINTS - Rules.SHOUT_COST, "at a cost")
+	for foe in battle.living(Unit.Team.FOE):
+		foe.alert = true
+	battle.watch.exposed[battle.units[0]] = true
+	await battle.morale.lead(band[0])
+	check(battle.morale.pointed_out == battle.units[0], "with nobody running, he points out a wizard")
+
+
+func test_chief_keeps_back() -> void:
+	var band := await warband()
+	var centre := band[0].global_position
+	for i in range(1, 6):
+		battle.units[i].alive = false
+	await place(battle.units[0], centre + Vector3(0, 0, 7))
+	band[0].start_turn()
+	battle.watch.exposed[battle.units[0]] = true
+	check(not battle.morale.must_fight(band[0]), "with men about him he doesn't need to fight")
+	var plan := await FoeAi.plan(battle, band[0])
+	check(plan.target == null and not plan.path.is_empty(), "so he moves instead of attacking")
+	if not plan.path.is_empty():
+		check(plan.path[-1].distance_to(battle.units[0].global_position) > 7.0, "and moves away")
+	await place(battle.units[0], centre + Vector3(0, 0, 3))
+	check(battle.morale.must_fight(band[0]), "a wizard at close quarters is another matter")
+	plan = await FoeAi.plan(battle, band[0])
+	check(plan.target == battle.units[0], "and he attacks")
+
+
+func test_chief_falls() -> void:
+	var band := await warband()
+	battle.hurt(band[0], 999)
+	check(band[1].nerve <= 5.0 and band[2].nerve <= 5.0, "his fall shakes the men near him")
 
 
 func test_real_battle_runs() -> void:
