@@ -24,6 +24,30 @@ Each point is marked by how settled it is:
 
 - Grim, with room for anti-hero tropes and darker magic. Elric is a reference point.
 
+## Story and enemies
+
+**Decided**
+
+- The theme is holding back the dark.
+- The enemy behind everything is the Foe: unknown, ethereal, and in the mould of a Lord of the Dark.
+- Early levels are against outlaws and bandits under the Foe's influence. The player does not yet know that anything connects them.
+- As the plot unfolds, a single controlling evil becomes clear, and the enemies grow more powerful: possessed individuals, minor wizards, demons and so on.
+
+**Proposed**
+
+- Each stage of enemy teaches the player something new:
+
+| Stage | Enemies | What they add |
+|---|---|---|
+| 1. Bandits | Outlaws with blades and bows | Movement, cover, melee and basic spells. Small signs that something is wrong |
+| 2. Possessed | Villagers, soldiers and former bandits | They feel no fear or pain. The squad can kill them or try to free them |
+| 3. Wizards | Minor wizards serving the Foe | Enemy magic, wards and counterspells |
+| 4. Demons | Lesser, then greater demons | Creatures that ignore normal rules, such as cover or walls |
+| 5. The Foe | Its chosen servants, and finally the Foe | Everything combined |
+
+- The Foe learns. It has watched the squad through its servants, so later enemies respond to the tactics the player relies on.
+- The demons that Warlocks summon come from the same darkness as the Foe, so using them has a story cost as well as an energy cost.
+
 ## Platform and technology
 
 **Decided**
@@ -238,5 +262,6 @@ It should show whether performance is acceptable, whether multi-floor buildings 
 4. **How do turns and combat work in detail?** Turn order, reactions, hit chances, damage and injury.
 5. **How do energy and cool-offs work in detail?** Costs, recovery rate and cool-off lengths.
 6. **How much minor magic is there?** Wizards can fight with weapons between major spells, but cheap utility spells are undecided.
-7. **Who are the enemies, and what is the squad fighting for?** This drives the setting, level types and enemy design.
-8. **Are spells chosen before each level?** Or are all known spells always available.
+7. **How is the campaign structured?** A fixed series of levels, a map with a choice of missions, or a full strategy layer.
+8. **Can wizards die permanently?**
+9. **Are spells chosen before each level?** Or are all known spells always available.
