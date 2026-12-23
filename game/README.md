@@ -25,6 +25,7 @@ Controls are shown at the top of the screen. Six wizards face ten bandits, two o
 - **Wall of flame (Magus):** click one end and then the other. It burns anyone who crosses it or stays in it. Your wizards walk round it unless there is no other way.
 - **Fog (Sea Witch):** nobody can see through it, and it puts out fire.
 - **Scry (Augur):** birds show you every bandit in an area, even indoors, until the end of your next turn.
+- **Working together:** once the Augur has scried a bandit, a Warlock within 5 m of the Augur can Unsettle or Drain him through any wall. The Augur's Gust, aimed at fog, blows a gap that you can see through.
 - **Hidden enemies:** bandits marked "unaware" haven't noticed you. Come from behind, or use walls. A question mark is where one was last seen.
 - **Reactions:** end a turn with movement points left, and your wizards attack bandits that move in view. Bandits do the same to you. Walking away from one in reach gives it a free blow.
 

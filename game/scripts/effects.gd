@@ -213,6 +213,19 @@ func fog(at: Vector3, radius: float) -> Node3D:
 	return many
 
 
+## Opens lanes through a bank of fog, given as pairs of ends.
+func part_fog(view: Node3D, gaps: PackedVector3Array, width: float) -> void:
+	var lanes := PackedVector4Array()
+	# The shader has room for the latest eight.
+	for i in range(maxi(0, gaps.size() - 16), gaps.size(), 2):
+		lanes.append(Vector4(gaps[i].x, gaps[i].z, gaps[i + 1].x, gaps[i + 1].z))
+	var material: ShaderMaterial = view.material_override
+	material.set_shader_parameter("lane_count", lanes.size())
+	lanes.resize(8)
+	material.set_shader_parameter("lanes", lanes)
+	material.set_shader_parameter("lane_width", width)
+
+
 ## Birds circling over a place, and a ring on the ground around what they see.
 func birds(at: Vector3, radius: float) -> Node3D:
 	var root := Node3D.new()

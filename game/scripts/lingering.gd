@@ -33,6 +33,21 @@ class Fog:
 	var radius := 0.0
 	var turns := 0
 	var view: Node3D
+	## Where gusts have blown through, as pairs of ends.
+	var gaps := PackedVector3Array()
+
+
+	func covers(p: Vector3) -> bool:
+		return absf(p.y - at.y) < Rules.FOG_HEIGHT and Vector2(p.x - at.x, p.z - at.z).length() < radius and not in_gap(p)
+
+
+	func in_gap(p: Vector3) -> bool:
+		var flat := Vector2(p.x, p.z)
+		for i in range(0, gaps.size(), 2):
+			var nearest := Geometry2D.get_closest_point_to_segment(flat, Vector2(gaps[i].x, gaps[i].z), Vector2(gaps[i + 1].x, gaps[i + 1].z))
+			if nearest.distance_to(flat) < Rules.GUST_WIDTH:
+				return true
+		return false
 
 
 	## Metres of fog on a straight line between two points. The bank is a dome.
@@ -50,10 +65,20 @@ class Fog:
 		var root := sqrt(inside)
 		var enter := clampf((-b - root) / a, 0.0, 1.0)
 		var leave := clampf((-b + root) / a, 0.0, 1.0)
-		return (leave - enter) * from.distance_to(to)
+		var length := (leave - enter) * from.distance_to(to)
+		if gaps.is_empty() or length <= 0.0:
+			return length
+		# Add up the parts that no gust has cleared.
+		var steps := ceili(length / 0.4)
+		var thick := 0
+		for i in steps:
+			if not in_gap(from.lerp(to, lerpf(enter, leave, (i + 0.5) / steps))):
+				thick += 1
+		return length * thick / steps
 
 
 class Sight:
+	var caster: Unit
 	var at := Vector3.ZERO
 	var radius := 0.0
 	var turns := 0
@@ -85,7 +110,7 @@ func flame_line(from: Vector3, to: Vector3) -> PackedVector3Array:
 		if battle.nav.node_at(p) < 0:
 			break
 		y = p.y
-		if not fogs.any(func(fog: Fog) -> bool: return _in_fog(fog, p)):
+		if not fogs.any(func(fog: Fog) -> bool: return fog.covers(p)):
 			points.append(p)
 	return points
 
@@ -164,7 +189,7 @@ func spread_fog(at: Vector3, data: Dictionary) -> void:
 	for flame: Flame in flames.duplicate():
 		var left := PackedVector3Array()
 		for point in flame.points:
-			if not _in_fog(fog, point):
+			if not fog.covers(point):
 				left.append(point)
 		if left.size() == flame.points.size():
 			continue
@@ -178,8 +203,24 @@ func spread_fog(at: Vector3, data: Dictionary) -> void:
 	find_hot_ground()
 
 
-func _in_fog(fog: Fog, p: Vector3) -> bool:
-	return absf(p.y - fog.at.y) < Rules.FOG_HEIGHT and Vector2(p.x - fog.at.x, p.z - fog.at.z).length() < fog.radius
+## Where a gust blown towards a point would go.
+func gust_path(from: Vector3, towards: Vector3) -> PackedVector3Array:
+	var along := Vector3(towards.x - from.x, 0.0, towards.z - from.z).normalized()
+	return PackedVector3Array([from, from + along * Rules.ABILITIES["gust"]["range"]])
+
+
+## The banks of fog in a gust's way.
+func fogs_across(path: PackedVector3Array) -> Array[Fog]:
+	return fogs.filter(func(fog: Fog) -> bool:
+		var nearest := Geometry3D.get_closest_point_to_segment(fog.at, path[0], path[1])
+		return Vector2(nearest.x - fog.at.x, nearest.z - fog.at.z).length() < fog.radius)
+
+
+## Blows a gap through any fog on the way.
+func clear_fog(path: PackedVector3Array) -> void:
+	for fog in fogs_across(path):
+		fog.gaps.append_array(path)
+		battle.fx.part_fog(fog.view, fog.gaps, Rules.GUST_WIDTH)
 
 
 ## Whether there is too much fog between two points to see through.
@@ -192,8 +233,9 @@ func hides(from: Vector3, to: Vector3) -> bool:
 
 # --- Scrying ---
 
-func scry(at: Vector3, data: Dictionary) -> void:
+func scry(caster: Unit, at: Vector3, data: Dictionary) -> void:
 	var sight := Sight.new()
+	sight.caster = caster
 	sight.at = at
 	sight.radius = data["radius"]
 	sight.turns = data["turns"]
@@ -204,6 +246,14 @@ func scry(at: Vector3, data: Dictionary) -> void:
 
 func scried(p: Vector3) -> bool:
 	return sights.any(func(sight: Sight) -> bool: return sight.covers(p))
+
+
+## Whether an Augur close to `unit` can guide its spell to someone that the
+## Augur's own birds are watching.
+func guided(unit: Unit, target: Unit) -> bool:
+	return sights.any(func(sight: Sight) -> bool:
+		return sight.caster.alive and sight.caster.team == unit.team and sight.covers(target.global_position) \
+				and sight.caster.global_position.distance_to(unit.global_position) <= Rules.GUIDE_REACH)
 
 
 # --- All of them ---
@@ -233,7 +283,7 @@ func describe(p: Vector3) -> String:
 	for flame in flames_at(p):
 		lines.append("Wall of flame: burns for %d, %s" % [flame.damage, _left(flame.turns)])
 	for fog in fogs:
-		if _in_fog(fog, p):
+		if fog.covers(p):
 			lines.append("Fog: %s" % _left(fog.turns))
 	for sight in sights:
 		if sight.covers(p):

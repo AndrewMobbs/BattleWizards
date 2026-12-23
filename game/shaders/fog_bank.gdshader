@@ -4,6 +4,10 @@ shader_type spatial;
 render_mode unshaded, cull_disabled, shadows_disabled, depth_draw_never;
 
 uniform sampler2D depth_texture : hint_depth_texture, repeat_disable, filter_nearest;
+// Lanes that gusts have cleared: both ends of each, seen from above.
+uniform vec4 lanes[8];
+uniform int lane_count = 0;
+uniform float lane_width = 1.6;
 varying float seed;
 
 float hash(vec2 p) {
@@ -33,4 +37,10 @@ void fragment() {
 	float thick = noise(cloud) * 0.6 + noise(cloud * 2.3) * 0.4;
 	ALBEDO = mix(vec3(0.60, 0.65, 0.69), vec3(0.86, 0.88, 0.89), 0.35 + 0.65 * (1.0 - UV.y));
 	ALPHA = edge * mix(0.25, 1.0, thick) * 0.32 * smoothstep(0.0, 0.8, room);
+	vec2 place = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xz;
+	for (int i = 0; i < lane_count; i++) {
+		vec2 along = lanes[i].zw - lanes[i].xy;
+		float share = clamp(dot(place - lanes[i].xy, along) / max(dot(along, along), 0.001), 0.0, 1.0);
+		ALPHA *= smoothstep(lane_width * 0.7, lane_width * 1.3, distance(place, lanes[i].xy + along * share));
+	}
 }

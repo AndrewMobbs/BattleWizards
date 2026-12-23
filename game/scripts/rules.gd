@@ -81,9 +81,15 @@ const FLAME_DREAD := 10.0
 ## Fog is a dome this high. Nobody can see through more than this much of it.
 const FOG_HEIGHT := 3.5
 const FOG_SIGHT := 2.0
+## A gust clears fog this far to either side of its path.
+const GUST_WIDTH := 1.6
+## How close an Augur must be to guide another wizard's spell to someone the
+## birds can see.
+const GUIDE_REACH := 5.0
 
 ## kind: attack, blast, raise, heal, push, drain, fright, hearten, flame, fog
 ## or scry. Those with `turns` stay that many turns of the bandits.
+## Those that work on the `spirit` can be guided by an Augur, past any wall.
 const ABILITIES := {
 	"strike": {"name": "Strike", "kind": "attack", "melee": true, "mp": 4.0, "energy": 0.5, "cooldown": 0, "range": 1.7, "damage": 40},
 	"firebolt": {"name": "Firebolt", "kind": "attack", "mp": 4.0, "energy": 1.0, "cooldown": 0, "range": 18.0, "damage": 40},
@@ -95,8 +101,8 @@ const ABILITIES := {
 	"raise_earth": {"name": "Raise earth", "kind": "raise", "mp": 5.0, "energy": 4.0, "cooldown": 2, "range": 14.0, "radius": 1.5, "height": 2.0},
 	"mend": {"name": "Mend", "kind": "heal", "mp": 4.0, "energy": 3.0, "cooldown": 0, "range": 8.0, "damage": 50},
 	"gust": {"name": "Gust", "kind": "push", "mp": 4.0, "energy": 2.0, "cooldown": 1, "range": 12.0, "damage": 10, "distance": 4.0},
-	"drain": {"name": "Drain", "kind": "drain", "mp": 5.0, "energy": 0.0, "cooldown": 2, "range": 10.0, "damage": 30, "gain": 3.0},
-	"unsettle": {"name": "Unsettle", "kind": "fright", "mp": 4.0, "energy": 2.0, "cooldown": 0, "range": 16.0, "damage": 0, "fright": 5.0},
+	"drain": {"name": "Drain", "kind": "drain", "mp": 5.0, "energy": 0.0, "cooldown": 2, "range": 10.0, "damage": 30, "gain": 3.0, "spirit": true},
+	"unsettle": {"name": "Unsettle", "kind": "fright", "mp": 4.0, "energy": 2.0, "cooldown": 0, "range": 16.0, "damage": 0, "fright": 5.0, "spirit": true},
 	"hearten": {"name": "Steady", "kind": "hearten", "mp": 4.0, "energy": 2.0, "cooldown": 0, "range": 12.0, "damage": 0, "heart": 6.0},
 	"sword": {"name": "Strike", "kind": "attack", "melee": true, "mp": 4.0, "energy": 0.0, "cooldown": 0, "range": 1.7, "damage": 40},
 	"great_axe": {"name": "Great axe", "kind": "attack", "melee": true, "mp": 5.0, "energy": 0.0, "cooldown": 0, "range": 1.9, "damage": 55},

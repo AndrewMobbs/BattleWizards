@@ -224,7 +224,19 @@ func exposure(from: Vector3, feet: Vector3, through_fog := false) -> float:
 
 func chance_to_hit(attacker: Unit, id: String, target: Unit) -> float:
 	var distance := attacker.global_position.distance_to(target.global_position)
-	return Rules.hit_chance(Rules.ABILITIES[id], distance, exposure(attacker.eye(), target.global_position)) * _steadiness(attacker)
+	return Rules.hit_chance(Rules.ABILITIES[id], distance, _clear_shot(attacker, Rules.ABILITIES[id], target)) * _steadiness(attacker)
+
+
+## Share of the target an attack can reach. Spirit magic needs no line of sight
+## when an Augur guides it.
+func _clear_shot(attacker: Unit, data: Dictionary, target: Unit) -> float:
+	if _is_guided(attacker, data, target):
+		return 1.0
+	return exposure(attacker.eye(), target.global_position)
+
+
+func _is_guided(attacker: Unit, data: Dictionary, target: Unit) -> bool:
+	return data.get("spirit", false) and lingering.guided(attacker, target)
 
 
 func _steadiness(attacker: Unit) -> float:
@@ -462,7 +474,7 @@ func use_ability(unit: Unit, id: String, point: Vector3, target: Unit, line_end 
 	refresh()
 	if unit.team == Unit.Team.FOE:
 		unit.spotted = true
-	var aimed: bool = data["kind"] in ["attack", "drain", "push", "fright"]
+	var aimed: bool = target != null and data["kind"] in ["attack", "drain", "push", "fright"]
 	if aimed:
 		await _show_attack(unit, target)
 	await unit.perform(id)
@@ -470,8 +482,11 @@ func use_ability(unit: Unit, id: String, point: Vector3, target: Unit, line_end 
 		watch.noise(unit.global_position, Rules.FIGHT_NOISE, unit.global_position)
 	match data["kind"]:
 		"attack", "drain", "push", "fright":
-			await _attack(unit, data, target)
-			await _attack_shown()
+			if target:
+				await _attack(unit, data, target)
+				await _attack_shown()
+			else:
+				await _blow_through_fog(unit, point)
 		"blast":
 			await _blast(unit, data, point)
 		"raise":
@@ -483,7 +498,7 @@ func use_ability(unit: Unit, id: String, point: Vector3, target: Unit, line_end 
 			hud.say("Fog rolls in")
 			await get_tree().create_timer(0.6).timeout
 		"scry":
-			await _scry(point, data)
+			await _scry(unit, point, data)
 		"heal":
 			fx.burst(target.global_position + Vector3.UP, Color(0.4, 0.8, 0.9), 25, 2.5, 0.2, 0.8)
 			fx.floating_text(target.eye(), "+%d" % mini(data["damage"], target.max_hp - target.hp), Color("9ff0c0"))
@@ -519,6 +534,8 @@ func _target_problem(unit: Unit, id: String, point: Vector3, target: Unit, line_
 			if line_end != Vector3.INF and lingering.flame_line(point, line_end).size() < 3:
 				return "No room for a fire here"
 		return ""
+	if target == null and kind == "push" and not lingering.fogs_across(lingering.gust_path(unit.global_position, point)).is_empty():
+		return ""
 	if target == null or not target.alive:
 		return "Choose a target"
 	var friendly := kind in ["heal", "hearten"]
@@ -530,6 +547,8 @@ func _target_problem(unit: Unit, id: String, point: Vector3, target: Unit, line_
 		return "Already steady" if target.nerve >= target.max_nerve else ""
 	if kind == "heal":
 		return "Already at full health" if target.hp == target.max_hp else ""
+	if data.get("spirit", false) and target.scried and _clear_shot(unit, data, target) <= 0.0:
+		return "No line of sight. An Augur within %d m could guide it" % Rules.GUIDE_REACH
 	if chance_to_hit(unit, id, target) <= 0.0 or not target.spotted:
 		return "No line of sight"
 	return ""
@@ -558,9 +577,16 @@ func _light_flames(data: Dictionary, points: PackedVector3Array) -> void:
 	await get_tree().create_timer(0.6).timeout
 
 
-func _scry(point: Vector3, data: Dictionary) -> void:
+func _blow_through_fog(unit: Unit, point: Vector3) -> void:
+	var path := lingering.gust_path(unit.global_position, point)
+	lingering.clear_fog(path)
+	hud.say("The wind tears a gap in the fog")
+	await fx.projectile(unit.eye(), path[1] + Vector3.UP * Unit.EYE, Color(0.8, 0.9, 1.0), 0.16, 26.0, 2.5)
+
+
+func _scry(unit: Unit, point: Vector3, data: Dictionary) -> void:
 	var before := watch.spotted.size()
-	lingering.scry(point, data)
+	lingering.scry(unit, point, data)
 	watch.look()
 	var found := watch.spotted.size() - before
 	hud.say("The birds see nobody new" if found == 0 else "The birds find %d %s" % [found, "bandit" if found == 1 else "bandits"])
@@ -569,10 +595,14 @@ func _scry(point: Vector3, data: Dictionary) -> void:
 
 func _attack(unit: Unit, data: Dictionary, target: Unit, aim_factor := 1.0) -> void:
 	var melee: bool = data.get("melee", false)
+	if data["kind"] == "push":
+		lingering.clear_fog(lingering.gust_path(unit.global_position, target.global_position))
 	var distance := unit.global_position.distance_to(target.global_position)
-	var chance := Rules.hit_chance(data, distance, exposure(unit.eye(), target.global_position)) * aim_factor * _steadiness(unit)
+	var chance := Rules.hit_chance(data, distance, _clear_shot(unit, data, target)) * aim_factor * _steadiness(unit)
+	# Struck through a wall, nobody can tell where it came from.
+	var unseen := _is_guided(unit, data, target) and exposure(unit.eye(), target.global_position) <= 0.0
 	if target.team == Unit.Team.FOE:
-		watch.alarm(target, unit.global_position)
+		watch.alarm(target, target.global_position if unseen else unit.global_position)
 	var hit := rng.randf() < chance
 	var chest := target.global_position + Vector3.UP * 1.1
 	if not melee:
@@ -584,7 +614,12 @@ func _attack(unit: Unit, data: Dictionary, target: Unit, aim_factor := 1.0) -> v
 			colour = Color(0.65, 0.3, 0.9)
 		elif data["kind"] == "push":
 			colour = Color(0.8, 0.9, 1.0)
-		await fx.projectile(unit.eye(), aim, colour, 0.16, 26.0, 1.5)
+		if unseen:
+			fx.burst(unit.eye(), colour, 16, 2.0, 0.15, 0.6)
+			await get_tree().create_timer(0.4).timeout
+			fx.burst(aim, colour, 16, 2.0, 0.15, 0.6)
+		else:
+			await fx.projectile(unit.eye(), aim, colour, 0.16, 26.0, 1.5)
 	var shot := "%s attacks %s: " % [unit.title, target.title]
 	if not hit:
 		hud.say(shot + "missed")
@@ -878,6 +913,12 @@ func _click(found: Dictionary) -> void:
 func pick(screen: Vector2) -> Dictionary:
 	var from := rig.camera.project_ray_origin(screen)
 	var ray := PhysicsRayQueryParameters3D.create(from, from + rig.camera.project_ray_normal(screen) * 150.0, 3)
+	# Someone the birds are watching can be pointed at through a roof or wall.
+	if ability == "" or Rules.ABILITIES[ability]["kind"] not in Rules.AT_GROUND:
+		var people := PhysicsRayQueryParameters3D.create(from, ray.to, 2)
+		var found := get_world_3d().direct_space_state.intersect_ray(people)
+		if not found.is_empty() and found.collider is Unit and found.collider.scried:
+			return {"unit": found.collider, "point": found.collider.global_position}
 	var skip: Array[RID] = []
 	for i in 40:
 		var hit := get_world_3d().direct_space_state.intersect_ray(ray)
@@ -1200,6 +1241,12 @@ func _preview_ability(point: Vector3, target: Unit) -> String:
 	var kind: String = data["kind"]
 	if kind == "flame":
 		return _preview_flame(point)
+	if kind == "push" and target == null:
+		var path := lingering.gust_path(selected.global_position, point)
+		if not lingering.fogs_across(path).is_empty():
+			_line_view.mesh = _band(_along_ground(path), Rules.GUST_WIDTH)
+			_line_view.material_override.albedo_color = CALM_COLOUR
+			return "Blow a gap through the fog"
 	if kind in Rules.AT_GROUND:
 		var at := impact_point(selected.eye(), point) if kind == "blast" else point
 		_area_view.global_position = at
@@ -1244,9 +1291,10 @@ func _describe_ability(data: Dictionary, target: Unit) -> String:
 		return "Heal %s for %d" % [target.title, mini(data["damage"], target.max_hp - target.hp)]
 	if kind == "hearten":
 		return "Steady %s" % target.title
+	var guide := "\nGuided by the Augur" if _is_guided(selected, data, target) else ""
 	if kind == "fright":
-		return "%s: %d%% to frighten%s" % [target.title, roundi(chance_to_hit(selected, ability, target) * 100), ", enough to break them" if target.nerve - morale.felt(target, data["fright"]) <= Rules.BREAKING_POINT else ""]
-	return "%s: %d%% to hit, %d damage" % [target.title, roundi(chance_to_hit(selected, ability, target) * 100), data["damage"]]
+		return "%s: %d%% to frighten%s" % [target.title, roundi(chance_to_hit(selected, ability, target) * 100), ", enough to break them" if target.nerve - morale.felt(target, data["fright"]) <= Rules.BREAKING_POINT else ""] + guide
+	return "%s: %d%% to hit, %d damage" % [target.title, roundi(chance_to_hit(selected, ability, target) * 100), data["damage"]] + guide
 
 
 ## Before the first click this shows where the fire would start, and after it,
@@ -1274,6 +1322,17 @@ func _preview_flame(point: Vector3) -> String:
 	if left < 1.0:
 		lines.append("Beyond its range: %d%% strength" % roundi(left * 100))
 	return "\n".join(lines)
+
+
+## A straight line laid over the ground.
+func _along_ground(ends: PackedVector3Array) -> PackedVector3Array:
+	var points := PackedVector3Array()
+	var steps := ceili(ends[0].distance_to(ends[1]))
+	for i in steps + 1:
+		var p := ends[0].lerp(ends[1], float(i) / steps)
+		p.y = map.surface_height(p)
+		points.append(p)
+	return points
 
 
 ## A strip along the ground, or a square around a single point.

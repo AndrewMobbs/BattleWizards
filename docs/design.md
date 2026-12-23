@@ -371,7 +371,21 @@ The legend of the Cueva de Salamanca is that the devil taught black magic to sev
 - **Scry (Augur):** birds show every bandit within 9 m of a spot up to 30 m away, through roofs and walls, for this turn and the next. Bandits don't notice. It gives no line of sight for spells that need one.
 - Fog and scrying are quiet, and don't give the squad away. Fire does.
 - Gust can blow an enemy into a fire.
+- Gust also tears a gap about 3 m wide through fog, up to 12 m from the Augur, that lasts as long as the fog.
 - Cast from beyond their range, fog and scrying cover a smaller area and fire burns less.
+
+### Working together
+
+**Decided**
+
+- Wizards of different schools can combine their spells, and new spells are designed with that in mind. It makes for more complex teamwork and gives a reason to keep particular wizards together.
+- A Warlock can Unsettle or Drain someone they can't see if he is in range and a nearby Augur has scried him. Spells that fly through the air still need a clear line.
+
+**Proposed, and playable in the prototype**
+
+- "Nearby" is within 5 m, so the pair have to move together and one fireball or charge threatens both.
+- A victim reached this way is alarmed but can't tell where the spell came from.
+- The Augur's wind and the Sea Witch's fog work together: fog hides the squad, and a gust opens a lane to attack through. The enemy can see back along it.
 
 **Open**
 

@@ -9,7 +9,7 @@ const TESTS := [
 	"units_fall_when_floor_goes", "cooldown_and_energy", "gust_pushes", "foe_turn_finishes", "foes_come_downstairs", "battle_can_be_won", "mouse_and_keys",
 	"hidden_until_seen", "guard_notices", "guard_can_be_passed", "shout_carries", "stops_when_spotting",
 	"shows_range", "shows_long_shots", "foe_reacts", "surprised_foe_cannot_react", "wizard_reacts", "parting_blow", "bandits_search",
-	"fright_and_shaking", "broken_foe_flees", "wizard_panics", "warlock_works_on_nerve", "last_few_wake", "chief_steadies", "chief_shouts", "chief_keeps_back", "chief_falls", "flames_burn", "flames_are_avoided", "gust_into_fire", "fog_blocks_sight", "fog_puts_out_fire", "scrying_finds", "spells_fade_away", "flame_takes_two_clicks", "real_battle_runs",
+	"fright_and_shaking", "broken_foe_flees", "wizard_panics", "warlock_works_on_nerve", "last_few_wake", "chief_steadies", "chief_shouts", "chief_keeps_back", "chief_falls", "flames_burn", "flames_are_avoided", "gust_into_fire", "fog_blocks_sight", "fog_puts_out_fire", "scrying_finds", "augur_guides_warlock", "gust_parts_fog", "spells_fade_away", "flame_takes_two_clicks", "real_battle_runs",
 	"town_stairs", "town_doors", "town_view", "town_horses",
 ]
 
@@ -857,6 +857,62 @@ func test_scrying_finds() -> void:
 	battle.watch.look()
 	check(foe not in battle.watch.spotted and foe in battle.watch.last_seen, "then leave, and he is only remembered")
 	check(not foe.scried, "without the glow")
+
+
+func test_augur_guides_warlock() -> void:
+	var foe := lone_foe()
+	var augur := wizard("augur")
+	var warlock := wizard("warlock")
+	for other in battle.living(Unit.Team.WIZARDS):
+		if other != augur and other != warlock:
+			other.alive = false
+			other.collision_layer = 0
+	foe.alert = false
+	await place(foe, in_house(8, 0.1, 6))
+	for x in range(0, 11):
+		await place(warlock, in_house(x, 0.1, 11))
+		if battle.exposure(warlock.eye(), foe.global_position) == 0.0:
+			break
+	await place(augur, warlock.global_position + battle.map.house.basis.z * 2)
+	check(battle._target_problem(warlock, "unsettle", foe.global_position, foe) != "", "the warlock can't reach a bandit behind a wall")
+	await battle.use_ability(augur, "scry", foe.global_position, null)
+	check(battle._target_problem(warlock, "unsettle", foe.global_position, foe) == "", "until an augur beside them scries him")
+	check(battle._target_problem(warlock, "drain", foe.global_position, foe) == "", "and can drain him too")
+	check(battle._target_problem(warlock, "staff_bolt", foe.global_position, foe) != "", "but a bolt is still stopped by the wall")
+	battle.select(warlock)
+	battle.choose_ability("unsettle")
+	battle.rig.look_at_point(foe.global_position)
+	await create_timer(0.5).timeout
+	await battle._physics_settled()
+	var pointed := battle.rig.camera.unproject_position(foe.global_position + Vector3.UP)
+	check(battle.pick(pointed).get("unit") == foe, "the player can point at him through the house")
+	var near := augur.global_position
+	await place(augur, warlock.global_position + battle.map.house.basis.z * 7)
+	check("Augur" in battle._target_problem(warlock, "unsettle", foe.global_position, foe), "the augur has to stay close")
+	await place(augur, near)
+	battle.rng.seed = 3
+	var nerve := foe.nerve
+	for i in 4:
+		warlock.start_turn()
+		await battle.use_ability(warlock, "unsettle", foe.global_position, foe)
+	check(foe.nerve < nerve, "the spell takes effect")
+	check(foe.suspicion.distance_to(foe.global_position) < 1.0 or foe.broken, "and he can't tell where it came from")
+
+
+func test_gust_parts_fog() -> void:
+	lone_foe()
+	var augur := wizard("augur")
+	alone(augur)
+	var at := await bare_ground()
+	await place(augur, at + Vector3.BACK * 6)
+	var beyond := battle.nav.ground_below(at + Vector3.FORWARD * 6 + Vector3.UP * 5)
+	check(battle._target_problem(augur, "gust", at, null) != "", "a gust needs a target when there is no fog")
+	battle.lingering.spread_fog(at, Rules.ABILITIES["fog"])
+	check(battle.exposure(augur.eye(), beyond) == 0.0, "fog is in the way")
+	check(await battle.use_ability(augur, "gust", at, null), "a gust can be aimed at the fog")
+	check(battle.exposure(augur.eye(), beyond) > 0.5, "and lets them see through the gap")
+	var across := at + Vector3.LEFT * 6 + Vector3.UP * Unit.EYE
+	check(battle.lingering.hides(across, across + Vector3.RIGHT * 12), "but not through the rest of it")
 
 
 func test_spells_fade_away() -> void:
