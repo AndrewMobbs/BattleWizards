@@ -10,6 +10,8 @@ const RUN_SPEED := 4.4
 enum Team { WIZARDS, FOE }
 
 var team: Team
+## Who it is in the strategic game, if it is one of the college's wizards.
+var wizard: Wizard
 var class_id: String
 var title: String
 var hp: int

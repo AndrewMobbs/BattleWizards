@@ -117,7 +117,15 @@ Each point is marked by how settled it is:
 - Every generated map is checked before use: the goal can be reached, both sides have cover, and nobody starts exposed.
 - The world map is turn-based. One squad is out at a time, and the Foe's forces move and spread while it travels.
 - The roster is about 12 to 16 wizards, so that injuries and study force real choices about who goes.
-- The first strategy version is a plain map of about a dozen counties, a roster and injuries, with battles on the maps that already exist. Counties come first because the main decisions are about them. Study comes after that.
+- The first strategy version is playable. Its rules are below as a starting point to tune:
+  - A turn is a week. The squad crosses up to three hundreds, and takes at most one action.
+  - A ruled county pays 10 riches a week for each level of its people. Unwilling people pay half. Riches buy gifts, garrisons and new wizards.
+  - Attacks by the Foe and the witchfinders are shown a week ahead, so the player chooses which to meet.
+  - Hundreds with at least 60% consent join without a fight.
+  - The castles of ruled counties are doors to the college, where the squad can be changed.
+  - Rebellion has three answers: independence, gifts, or force. Force adds 30 to corruption, and at 75 the county goes to the Foe.
+- In simulated campaigns, doing nothing loses in about 70 weeks. Ruling only the counties that accept magic and freeing the rest won most often. Ruling everything by force hardly ever won, because it feeds the Foe. A win took about 90 weeks and 60 battles.
+- Still to come: castles with maps of their own, varied towns, study, and enemies other than bandits.
 
 ### Counties and hundreds
 

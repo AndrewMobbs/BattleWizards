@@ -1,6 +1,6 @@
 # Playable prototype
 
-A small playable battle that tests the riskiest ideas in the [design document](../docs/design.md): freeform movement, multi-floor buildings, destruction and performance. The people are rigged models, built by [art/human](../art/human/README.md). The house, trees, stones and ground are built by the game from materials painted by [art/scenery](../art/scenery/README.md).
+A strategic map and the battles fought on it, which test the riskiest ideas in the [design document](../docs/design.md): freeform movement, multi-floor buildings, destruction and performance. The people are rigged models, built by [art/human](../art/human/README.md). The house, trees, stones and ground are built by the game from materials painted by [art/scenery](../art/scenery/README.md).
 
 ## Run it
 
@@ -9,6 +9,19 @@ A small playable battle that tests the riskiest ideas in the [design document](.
 3. Press F5.
 
 On Windows, `play.cmd` in the top folder does all of this: it gets the latest version, prepares it and starts the game. It needs Git and Godot 4.8 on the path. After updating by hand, let Godot import the project again before playing, or new scripts won't be found.
+
+The game opens on the county map. Click a hundred to see who holds it, then march the squad there, attack, or ask its people to join. End the week with the button or Space. F5 saves and F9 loads, and the game also saves itself every week. Choose "A single battle" on the first screen to fight without the map.
+
+On the map:
+
+- **Your aim** is to drive the Foe out of every hundred. If the hundred with the star falls, the college is lost.
+- **Taking a county** needs its castle and two more of its six hundreds. Then you choose to rule it, for riches, or set it free, for its people's trust.
+- **Consent** falls in counties that dislike magic. At nothing they rebel, and crushing them brings them closer to the Foe.
+- **Crossed swords** mark where an attack will fall this week. Put the squad there to meet it.
+- **The squad** can only be changed at the college or in a castle you rule. The wounded need up to six weeks, and a coma takes twelve.
+- **Battles** can be fought or settled at the odds shown.
+
+In a battle:
 
 Controls are shown at the top of the screen. Six wizards face ten bandits, two of them upstairs. Press M to go on to another place.
 
@@ -26,7 +39,7 @@ Controls are shown at the top of the screen. Six wizards face ten bandits, two o
 - **Fog (Sea Witch):** nobody can see through it, and it puts out fire.
 - **Scry (Augur):** birds show you every bandit in an area, even indoors, until the end of your next turn.
 - **Swamp (Druid):** grass and soil turn to bog, which takes four times the movement to cross but doesn't block sight. Fire boils it away in a cloud of steam.
-- **Hundreds:** press M to go on to the next of six places: a farmhouse, a market town, two farms and two wild places. Each looks the same whenever you return. When a battle is over, R brings you back to the same place four weeks later, with the damage still there and some of it repaired. R during a battle starts it again. Damage is forgotten when you close the game.
+- **Hundreds:** press M to go on to the next of six places: a farmhouse, a market town, two farms and two wild places. Each looks the same whenever you return. When a battle is over, R brings you back to the same place four weeks later, with the damage still there and some of it repaired. R during a battle starts it again. In a game on the county map, damage is saved with the game.
 - **Fallen wizards:** a wizard with no health left is dying, and you have three turns to bring another next to them. Click the fallen wizard, or use the button that appears, to put them into a coma with the sleep-thorn. Click again to drag them. Anyone at the edge of the map can leave, with whoever they are dragging. Winning saves everyone who isn't dead yet.
 - **Crows (Druid):** mob one bandit for two turns. He keeps about a third of his aim, can't react to anyone moving past, and loses a little health and nerve each turn. Fog and fire drive them off. Beside an Augur who has scried him, the Druid can send them indoors.
 - **Working together:** once the Augur has scried a bandit, a Warlock within 5 m of the Augur can Unsettle or Drain him through any wall. The Augur's Gust, aimed at fog, blows a gap that you can see through.
@@ -54,6 +67,7 @@ Snapping to cover, wind-up spells, demons and sound.
 ```
 godot --headless --path game --import
 godot --headless --path game --script res://tests/run_tests.gd
+godot --headless --path game --script res://tests/run_realm_tests.gd
 ```
 
 Add `-- test_name` to run only some of them, using the names at the top of `tests/run_tests.gd`.

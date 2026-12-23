@@ -9,7 +9,7 @@ const TESTS := [
 	"units_fall_when_floor_goes", "cooldown_and_energy", "gust_pushes", "foe_turn_finishes", "foes_come_downstairs", "battle_can_be_won", "mouse_and_keys",
 	"hidden_until_seen", "guard_notices", "guard_can_be_passed", "shout_carries", "stops_when_spotting",
 	"shows_range", "shows_long_shots", "foe_reacts", "surprised_foe_cannot_react", "wizard_reacts", "parting_blow", "bandits_search",
-	"fright_and_shaking", "broken_foe_flees", "wizard_panics", "warlock_works_on_nerve", "last_few_wake", "chief_steadies", "chief_shouts", "chief_keeps_back", "chief_falls", "flames_burn", "flames_are_avoided", "gust_into_fire", "fog_blocks_sight", "fog_puts_out_fire", "scrying_finds", "augur_guides_warlock", "gust_parts_fog", "swamp_slows", "swamp_and_paths", "fire_boils_swamp", "gust_into_swamp", "swamp_needs_soil", "crows_mob", "crows_driven_off", "augur_guides_crows", "spells_fade_away", "flame_takes_two_clicks", "dying_wizard_saved", "dying_wizard_dies", "dragged_off_the_map", "withdrawing", "winning_saves_the_fallen", "land_is_the_same", "damage_lasts", "repairs_go_upwards", "land_recovers", "real_battle_runs",
+	"fright_and_shaking", "broken_foe_flees", "wizard_panics", "warlock_works_on_nerve", "last_few_wake", "chief_steadies", "chief_shouts", "chief_keeps_back", "chief_falls", "flames_burn", "flames_are_avoided", "gust_into_fire", "fog_blocks_sight", "fog_puts_out_fire", "scrying_finds", "augur_guides_warlock", "gust_parts_fog", "swamp_slows", "swamp_and_paths", "fire_boils_swamp", "gust_into_swamp", "swamp_needs_soil", "crows_mob", "crows_driven_off", "augur_guides_crows", "spells_fade_away", "flame_takes_two_clicks", "dying_wizard_saved", "dying_wizard_dies", "dragged_off_the_map", "withdrawing", "winning_saves_the_fallen", "land_is_the_same", "damage_lasts", "repairs_go_upwards", "land_recovers", "mission", "real_battle_runs",
 	"town_stairs", "town_doors", "town_view", "town_swamp", "town_horses",
 ]
 
@@ -32,6 +32,7 @@ func _run() -> void:
 		Battle.scripted = TESTS.find(test) < TESTS.find("hidden_until_seen") or test.begins_with("town")
 		Battle.in_town = test.begins_with("town")
 		Battle.hundred = null
+		Battle.mission = {}
 		battle = load("res://scenes/main.tscn").instantiate()
 		root.add_child(battle)
 		while battle.busy:
@@ -1301,6 +1302,45 @@ func test_land_recovers() -> void:
 	wild.pass_days(700)
 	await go_to(wild)
 	check(wild.ruined.keys() == [rock], "but trees grow back in two years")
+
+
+func test_mission() -> void:
+	Realm.current = Realm.create(5)
+	var realm := Realm.current
+	realm.squad_at = 12
+	realm.party[0].recovery = 9.0
+	var about := realm.mission()
+	battle.queue_free()
+	await process_frame
+	Battle.mission = about
+	Battle.hundred = about["hundred"]
+	battle = load("res://scenes/main.tscn").instantiate()
+	root.add_child(battle)
+	while battle.busy:
+		await process_frame
+	var squad := battle.living(Unit.Team.WIZARDS)
+	check(squad.size() == 5, "only the fit go into battle")
+	check(squad[0].wizard == realm.party[1] and squad[0].title == realm.party[1].title, "each as themselves")
+	var foes := battle.living(Unit.Team.FOE)
+	check(foes.size() == realm.garrison(12) and foes[0].is_chief, "against the garrison and its leader")
+	battle.hurt(squad[1], 60)
+	battle.hurt(squad[2], 500)
+	for foe in foes:
+		battle.hurt(foe, 500)
+	battle._check_over()
+	check(battle.over, "the battle ends")
+	var hurt := squad[1].wizard
+	var fallen := squad[2].wizard
+	battle._go_home()
+	check(realm.holder(12) == Realm.Faction.PLAYER, "and the hundred is taken")
+	check(not hurt.is_fit() and hurt in realm.party, "the wounded need rest")
+	check(fallen.recovery == Realm.COMA_DAYS and fallen not in realm.party, "and those in a coma are sent home")
+	check(Battle.mission.is_empty(), "the battle leaves nothing behind")
+	await process_frame
+	await process_frame
+	if current_scene:
+		current_scene.queue_free()
+	Realm.current = null
 
 
 func test_town_swamp() -> void:

@@ -141,6 +141,13 @@ const CLASSES := {
 	"archer": {"title": "Archer", "weapon": "bow", "hp": 70, "colour": Color("6e6248"), "abilities": ["bow"]},
 }
 
+## What bandits of each class are called when they serve someone, by faction.
+const FOLLOWERS := {
+	Realm.Faction.NOBODY: {"brute": "Militiaman", "archer": "Archer", "chief": "Reeve"},
+	Realm.Faction.FOE: {"brute": "Bandit", "archer": "Archer", "chief": "Bandit chief"},
+	Realm.Faction.WITCHFINDERS: {"brute": "Zealot", "archer": "Archer", "chief": "Witchfinder"},
+}
+
 ## The starting squad. Two wizards of one class still look nothing alike.
 const SQUAD := [
 	{"class": "magus", "look": "mercenary"},
