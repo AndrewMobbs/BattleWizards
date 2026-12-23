@@ -50,6 +50,7 @@ func _ready() -> void:
 	hud.end_turn_pressed.connect(end_turn)
 	hud.sprint_toggled.connect(toggle_sprint)
 	await _physics_settled()
+	await _prepare_effects()
 	busy = false
 	select(units[0])
 	hud.say("Drive the bandits off")
@@ -81,6 +82,20 @@ func _light() -> void:
 func _physics_settled() -> void:
 	await get_tree().physics_frame
 	await get_tree().physics_frame
+
+
+## Shows every kind of effect once behind a loading screen. The graphics driver
+## prepares each on first use, which would otherwise freeze the first fireball.
+func _prepare_effects() -> void:
+	hud.set_loading(true)
+	rig.look_at_point(units[0].global_position)
+	await get_tree().process_frame
+	var rehearsal := Effects.new()
+	add_child(rehearsal)
+	fx.kept_ready = rehearsal.rehearse(units[0].global_position + Vector3.UP)
+	await get_tree().create_timer(0.3).timeout
+	rehearsal.queue_free()
+	hud.set_loading(false)
 
 
 # --- Units ---
@@ -427,7 +442,7 @@ func end_turn() -> void:
 	for foe in living(Unit.Team.FOE):
 		if over or not foe.alive:
 			continue
-		var plan := FoeAi.plan(self, foe)
+		var plan: FoeAi.Plan = await FoeAi.plan(self, foe)
 		if plan.path.is_empty() and plan.target == null:
 			continue
 		rig.follow(foe)

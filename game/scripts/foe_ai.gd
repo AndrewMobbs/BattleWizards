@@ -3,6 +3,8 @@ extends RefCounted
 ## Chooses a bandit's turn by scoring a limited set of reachable positions.
 
 const SAMPLES := 40
+## Longest time to spend thinking before letting a frame be drawn.
+const SLICE_USEC := 3000
 
 
 class Plan:
@@ -19,7 +21,7 @@ static func plan(battle: Battle, unit: Unit) -> Plan:
 	var wizards := battle.living(Unit.Team.WIZARDS)
 	if wizards.is_empty():
 		return best
-	var reach := battle.nav.flood(unit.global_position, unit.mp, battle.positions_except(unit))
+	var reach: NavField.Reach = await battle.nav.flood_in_background(battle.get_tree(), unit.global_position, unit.mp, battle.positions_except(unit))
 
 	var candidates: Array[int] = []
 	var ids := reach.cost.keys()
@@ -34,7 +36,11 @@ static func plan(battle: Battle, unit: Unit) -> Plan:
 					candidates.append(node)
 
 	var best_score := _score(battle, unit, id, unit.global_position, 0.0, wizards, best)
+	var slice_began := Time.get_ticks_usec()
 	for node in candidates:
+		if Time.get_ticks_usec() - slice_began > SLICE_USEC:
+			await battle.get_tree().process_frame
+			slice_began = Time.get_ticks_usec()
 		var trial := Plan.new()
 		var p := battle.nav.position_of(node)
 		var score := _score(battle, unit, id, p, reach.cost[node], wizards, trial)
@@ -46,16 +52,20 @@ static func plan(battle: Battle, unit: Unit) -> Plan:
 			best_score = score
 			best = trial
 	if best.target == null:
-		best.path = _approach(battle, unit, wizards)
+		best.path = await _approach(battle, unit, wizards)
 	return best
 
 
 ## With nobody to attack, heads for the wizard with the shortest walking route,
 ## so stairs and doors are used even when they lead away at first.
 static func _approach(battle: Battle, unit: Unit, wizards: Array[Unit]) -> PackedVector3Array:
-	var reach := battle.nav.flood(unit.global_position, 90.0, battle.positions_except(unit))
+	var reach: NavField.Reach = await battle.nav.flood_in_background(battle.get_tree(), unit.global_position, 90.0, battle.positions_except(unit))
 	var goal := -1
+	var slice_began := Time.get_ticks_usec()
 	for node: int in reach.cost:
+		if Time.get_ticks_usec() - slice_began > SLICE_USEC:
+			await battle.get_tree().process_frame
+			slice_began = Time.get_ticks_usec()
 		if goal >= 0 and reach.cost[node] >= reach.cost[goal]:
 			continue
 		var p := battle.nav.position_of(node)

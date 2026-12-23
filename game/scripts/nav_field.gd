@@ -180,6 +180,17 @@ func flood(start: Vector3, max_distance: float, others: Array[Vector3]) -> Reach
 	return reach
 
 
+## As flood, but on another thread, so the picture keeps moving. The world must
+## not be rebuilt until it returns.
+func flood_in_background(tree: SceneTree, start: Vector3, max_distance: float, others: Array[Vector3]) -> Reach:
+	var result: Array[Reach] = [null]
+	var task := WorkerThreadPool.add_task(func() -> void: result[0] = flood(start, max_distance, others))
+	while not WorkerThreadPool.is_task_completed(task):
+		await tree.process_frame
+	WorkerThreadPool.wait_for_task_completion(task)
+	return result[0]
+
+
 func can_stand(p: Vector3, reach: Reach) -> bool:
 	var id := node_at(p)
 	return id >= 0 and not reach.blocked.has(id)

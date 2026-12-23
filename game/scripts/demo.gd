@@ -95,9 +95,9 @@ func _play() -> void:
 	for foe in battle.living(Unit.Team.FOE):
 		foe.start_turn()
 		var began := Time.get_ticks_usec()
-		FoeAi.plan(battle, foe)
+		await FoeAi.plan(battle, foe)
 		slowest = maxf(slowest, (Time.get_ticks_usec() - began) / 1000.0)
-	logic["Slowest single bandit decision"] = slowest
+	logic["Slowest single bandit decision, spread over frames"] = slowest
 	await _measure("The bandits' whole turn", battle.end_turn)
 
 
@@ -205,6 +205,7 @@ func _photograph(file: String) -> void:
 
 func _write_report() -> void:
 	var machine := {
+		"renderer": "%s on %s" % [RenderingServer.get_current_rendering_method(), RenderingServer.get_current_rendering_driver_name()],
 		"graphics": RenderingServer.get_video_adapter_name(),
 		"driver": " ".join(OS.get_video_adapter_driver_info()),
 		"processor": OS.get_processor_name(),

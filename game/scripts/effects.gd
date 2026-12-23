@@ -2,6 +2,9 @@ class_name Effects
 extends Node3D
 ## Spell visuals. None of this affects the rules.
 
+## Materials held so the engine doesn't discard what it prepared for them.
+var kept_ready: Array[Material] = []
+
 var _spark_mesh := SphereMesh.new()
 
 
@@ -140,6 +143,21 @@ func floating_text(at: Vector3, text: String, colour: Color) -> void:
 	tween.tween_property(label, "global_position", at + Vector3.UP * 1.2, 1.3)
 	tween.parallel().tween_property(label, "modulate:a", 0.0, 1.3).set_ease(Tween.EASE_IN)
 	tween.tween_callback(label.queue_free)
+
+
+## Shows one of everything, and returns the materials to keep.
+func rehearse(at: Vector3) -> Array[Material]:
+	projectile(at, at + Vector3.UP, Color.WHITE, 0.3, 10.0)
+	explosion(at, 3.0)
+	debris(at)
+	floating_text(at, "-0123456789", Color.WHITE)
+	var materials: Array[Material] = []
+	for child in get_children():
+		if child is GeometryInstance3D and child.material_override:
+			materials.append(child.material_override)
+		if child is GPUParticles3D:
+			materials.append(child.process_material)
+	return materials
 
 
 func _remove_later(node: Node, seconds: float) -> void:

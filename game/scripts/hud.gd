@@ -19,6 +19,7 @@ var _help := Label.new()
 var _end := Button.new()
 var _sprint := Button.new()
 var _buttons := HBoxContainer.new()
+var _loading := ColorRect.new()
 
 
 func _ready() -> void:
@@ -50,6 +51,20 @@ func _ready() -> void:
 	root.add_child(_end)
 	_end.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT, Control.PRESET_MODE_MINSIZE, 20)
 	_end.pressed.connect(func() -> void: end_turn_pressed.emit())
+
+	_loading.color = Color("1b1d22")
+	_loading.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_loading.visible = false
+	add_child(_loading)
+	var text := Label.new()
+	_style(text, 28)
+	text.text = "Preparing the battle"
+	_loading.add_child(text)
+	text.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+
+
+func set_loading(on: bool) -> void:
+	_loading.visible = on
 
 
 func _style(label: Label, size: int) -> void:

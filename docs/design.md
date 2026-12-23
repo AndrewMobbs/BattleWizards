@@ -91,11 +91,13 @@ The legend of the Cueva de Salamanca is that the devil taught black magic to sev
 
 - Engine: Godot.
 - Models are created in Blender.
-- The game must run on relatively low-end hardware. The reference machine has a GTX 1650 Ti.
+- The low end of the hardware target is the reference machine, a laptop with a GTX 1650 Ti. No extra margin is needed beyond what it can manage.
+- Rendering uses Vulkan on the graphics card from the start of development. The project does not fall back to another renderer, so a problem shows up at once.
 
 **Proposed**
 
-- Start with Godot's Forward+ renderer, which handles many small lights well. Leave costly features such as SDFGI and volumetric fog off.
+- The performance target is a steady 60 frames per second at 1920 x 1080 on that machine.
+- Use Godot's Forward+ renderer, which handles many small lights well. Leave costly features such as SDFGI and volumetric fog off.
 
 ## Visual approach
 
@@ -272,7 +274,11 @@ Voxel-style art is still possible, because voxel-style models can be rendered as
 
 ## Performance
 
-Many models will be on screen at once: squad, enemies and terrain. The expected limits, none of them measured yet, are:
+Many models will be on screen at once: squad, enemies and terrain.
+
+The grey-box battle was measured on the reference machine on 2026-12-23. With 30 placeholder figures it averaged about 237 frames per second, and 159 with four explosions at once. The graphics card needed at most 5.7 ms on average of the 16.7 ms available for each frame. Animated skeletons and finished art are not included in that.
+
+The expected limits are:
 
 - **Draw calls**: use shared materials, a texture atlas and instanced terrain, split into chunks by area and floor.
 - **Shadow-casting lights**: allow only a few at once.
@@ -280,7 +286,7 @@ Many models will be on screen at once: squad, enemies and terrain. The expected 
 
 ## Prototypes
 
-**Built, awaiting a test on the reference machine**: a [grey-box battle](../game/README.md), built before making much art and meant to run on the reference machine. It contains:
+**Built, and fast enough on the reference machine**: a [grey-box battle](../game/README.md), built before making much art and meant to run on the reference machine. It contains:
 
 - one two-storey building on sloped terrain
 - about 30 animated placeholder units
@@ -289,7 +295,7 @@ Many models will be on screen at once: squad, enemies and terrain. The expected 
 - one large fireball effect
 - one patch of ground that can be raised, and one wall that can be destroyed, to time how long walkable areas take to rebuild
 
-It should show whether performance is acceptable, whether multi-floor buildings are readable, and whether moving and taking cover feel clear without a grid.
+Performance is acceptable, and walkable areas rebuild in about 9 ms after a wall falls. Playing it should show whether multi-floor buildings are readable, and whether moving and taking cover feel clear without a grid.
 
 **Proposed second**: a map generator test using the same grey-box pieces. It should show whether generated maps are varied, fair and fun to fight on.
 
