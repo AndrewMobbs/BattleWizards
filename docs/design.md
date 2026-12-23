@@ -54,6 +54,11 @@ Each point is marked by how settled it is:
 
 - The campaign is played on a world map, in the style of Total War. Battles take place on separate tactical maps.
 - Tactical maps are procedurally generated.
+- A college of magic is the squad's base and home. Its model is the Cueva de Salamanca, and emphatically not Hogwarts.
+- The wizards are characters who develop over the campaign. The player chooses a squad from them for each mission.
+- Injured wizards need time to recover after a mission.
+- Learning new spells means staying at the college and missing missions.
+- The strategy side (world map, college, recovery and learning) is built after the tactical game.
 
 **Proposed**
 
@@ -62,7 +67,20 @@ Each point is marked by how settled it is:
 - Buildings and landmarks are hand-designed templates placed by the generator, so interiors make tactical sense.
 - Major story battles use a hand-designed centrepiece inside generated surroundings.
 - Every generated map is checked before use: the goal can be reached, both sides have cover, and nobody starts exposed.
-- The world map is turn-based. The squad travels as one group, and the Foe's forces move and spread at the same time.
+- The world map is turn-based. One squad is out at a time, and the Foe's forces move and spread while it travels.
+- The roster is about 12 to 16 wizards, so that injuries and study force real choices about who goes.
+- The first strategy version is only a mission list, a roster, injuries and study. The world map comes after that works.
+
+### The college
+
+The legend of the Cueva de Salamanca is that the devil taught black magic to seven students in a crypt for seven years, and kept one of them as payment. The Marquis of Villena escaped, but lost his shadow.
+
+**Proposed**
+
+- The college is hidden, old and underground. It is a place of bargains and secrets, not a cheerful school.
+- Power has a price. Wizards can take a dangerous shortcut to a spell and be marked by it, for example by losing their shadow.
+- The college was founded on a bargain with the Foe, and the debt is now due. The player discovers this partway through the campaign.
+
 
 ## Platform and technology
 
@@ -280,6 +298,6 @@ It should show whether performance is acceptable, whether multi-floor buildings 
 4. **How do turns and combat work in detail?** Turn order, reactions, hit chances, damage and injury.
 5. **How do energy and cool-offs work in detail?** Costs, recovery rate and cool-off lengths.
 6. **How much minor magic is there?** Wizards can fight with weapons between major spells, but cheap utility spells are undecided.
-7. **How deep is the world map?** One travelling squad, or territory, resources and several groups to manage.
+7. **Is the college itself tied to the Foe?**
 8. **Can wizards die permanently?**
 9. **Are spells chosen before each level?** Or are all known spells always available.
