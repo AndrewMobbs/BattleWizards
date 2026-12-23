@@ -3,7 +3,7 @@ extends SceneTree
 ##   godot --headless --path game --script res://tests/run_tests.gd
 
 const TESTS := [
-	"rules", "walks_exactly_where_told", "cannot_exceed_movement", "sprint_spends_energy",
+	"rules", "walks_exactly_where_told", "cannot_exceed_movement", "reach_is_round", "sprint_spends_energy",
 	"climbs_the_stairs", "units_block_doorways", "walls_give_cover", "fireball_opens_a_wall", "rubble_never_floats",
 	"upper_wall_falls", "fireball_hits_allies", "raised_earth_blocks_sight", "raised_earth_lifts_unit",
 	"units_fall_when_floor_goes", "cooldown_and_energy", "gust_pushes", "foe_turn_finishes", "foes_come_downstairs", "battle_can_be_won", "mouse_and_keys",
@@ -138,6 +138,32 @@ func test_cannot_exceed_movement() -> void:
 	var unit := battle.selected
 	check(not await battle.order_move(Vector3(0, battle.map.ground_height(Vector3(0, 0, -18)), -18)), "a distant point is refused")
 	check(unit.mp == Rules.MOVE_POINTS, "a refused move costs nothing")
+
+
+func test_reach_is_round() -> void:
+	var druid := wizard("druid")
+	alone(druid)
+	for foe in battle.living(Unit.Team.FOE):
+		foe.alive = false
+	var at := await bare_ground()
+	await place(druid, at)
+	druid.mp = 6.0
+	battle.select(druid)
+	await create_timer(1.0).timeout
+	var shape := battle._reach_shape
+	check(battle._reach_view.mesh != null, "the area is drawn")
+	var nearest := INF
+	var furthest := 0.0
+	for p in shape.edge:
+		nearest = minf(nearest, flat_gap(p, at))
+		furthest = maxf(furthest, flat_gap(p, at))
+	check(nearest > 5.2 and furthest < 6.3, "on open ground the area is a circle, from %.1f to %.1f m" % [nearest, furthest])
+	var refused := 0
+	for i in range(0, shape.inside.size(), 3):
+		var middle := (shape.inside[i] + shape.inside[i + 1] + shape.inside[i + 2]) / 3.0
+		if battle._route(middle).is_empty():
+			refused += 1
+	check(refused < shape.inside.size() / 3 * 0.02, "nearly everywhere inside it can be walked to, but %d of %d can't" % [refused, shape.inside.size() / 3])
 
 
 func test_sprint_spends_energy() -> void:

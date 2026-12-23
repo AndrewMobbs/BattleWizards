@@ -8,8 +8,7 @@ const CALM_COLOUR := Color(0.7, 0.85, 1.0, 0.3)
 const REFUSED_COLOUR := Color(0.9, 0.12, 0.1, 0.4)
 const RANGE_COLOUR := Color(1.0, 0.72, 0.25)
 const REACH_COLOUR := Color(0.35, 0.65, 1.0, 0.28)
-## Microseconds a frame may spend drawing the walkable area.
-const DRAWING_TIME := 2000
+const REACH_EDGE_COLOUR := Color(0.65, 0.85, 1.0, 0.75)
 ## Metres walked between looks around.
 const STRIDE := 0.6
 
@@ -55,6 +54,10 @@ var _line_view := MeshInstance3D.new()
 var _reach_view := MeshInstance3D.new()
 ## Goes up when a drawing of the walkable area is out of date.
 var _reach_drawing := 0
+var _drawings_at_work := 0
+var _reach_shape: ReachView
+## Drawings under way on other threads, which read the map.
+var _reach_tasks: Array[int] = []
 var _path_view := MeshInstance3D.new()
 var _area_view := MeshInstance3D.new()
 var _ring := MeshInstance3D.new()
@@ -91,6 +94,15 @@ func _ready() -> void:
 	busy = false
 	select(units[0])
 	hud.say("Drive the bandits off")
+
+
+## The map goes too, so nothing may still be reading it.
+func _exit_tree() -> void:
+	if _reach_shape:
+		_reach_shape.cancelled = true
+	for task in _reach_tasks:
+		WorkerThreadPool.wait_for_task_completion(task)
+	_reach_tasks.clear()
 
 
 func _light() -> void:
@@ -293,6 +305,8 @@ func refresh() -> void:
 	_reach_view.mesh = null
 	_clear_range()
 	_reach_drawing += 1
+	if _reach_shape:
+		_reach_shape.cancelled = true
 	_reach = null
 	_safe_reach = null
 	var names := "Turn %d: %s" % [turn, "your wizards" if player_turn else "the bandits"]
@@ -311,7 +325,7 @@ func refresh() -> void:
 		_reach = nav.flood(active.global_position, distance, positions_except(active))
 		if not lingering.hot.is_empty():
 			_safe_reach = nav.flood(active.global_position, distance, positions_except(active), lingering.hot)
-		_draw_reach()
+		_draw_reach(active, distance)
 	elif not busy:
 		_draw_range(active)
 
@@ -709,6 +723,7 @@ func blast_victims(at: Vector3, data: Dictionary) -> Array[Dictionary]:
 
 
 func _raise(data: Dictionary, point: Vector3) -> void:
+	await _drawings_finished()
 	var extent := map.raise_ground(point, data["radius"], data["height"])
 	fx.burst(point + Vector3.UP, Color("7a6449"), 40, 4.0, 0.3, 0.9)
 	await _world_changed(point, extent + 1.0)
@@ -717,6 +732,7 @@ func _raise(data: Dictionary, point: Vector3) -> void:
 ## Rebuilds walkable ground near a change and lets units find their footing.
 func _world_changed(at: Vector3, extent: float) -> void:
 	await _physics_settled()
+	await _drawings_finished()
 	nav.rebuild(at, extent)
 	lingering.find_hot_ground()
 	await _settle_units()
@@ -987,7 +1003,9 @@ func _overlay(node: MeshInstance3D, colour: Color, on_top := false) -> void:
 
 
 func _make_overlays() -> void:
-	_overlay(_reach_view, REACH_COLOUR)
+	_overlay(_reach_view, Color.WHITE)
+	_reach_view.material_override.vertex_color_use_as_albedo = true
+	_reach_view.material_override.vertex_color_is_srgb = true
 	_overlay(_path_view, Color(1.0, 0.95, 0.7, 0.9), true)
 	_overlay(_area_view, BLAST_COLOUR)
 	_overlay(_line_view, BLAST_COLOUR, true)
@@ -1005,30 +1023,44 @@ func _make_overlays() -> void:
 	_ring.mesh = torus
 
 
-## Shows where the selected wizard can walk. It takes a few frames, so that a
-## large area doesn't hold up the picture.
-func _draw_reach() -> void:
+## Shows where the selected wizard can walk. The work is done on another thread,
+## so that it doesn't hold up the picture.
+func _draw_reach(unit: Unit, distance: float) -> void:
 	var drawing := _reach_drawing
-	var began := Time.get_ticks_usec()
-	var vertices := PackedVector3Array()
-	var half := NavField.CELL / 2.0
-	for id: int in _reach.cost.keys():
-		if Time.get_ticks_usec() - began > DRAWING_TIME:
+	_drawings_at_work += 1
+	# A truer measure than the quick one that orders use until this is ready. It
+	# goes a little further than they can walk, to know how the edge runs.
+	var others := positions_except(unit)
+	var exact := await nav.flood_in_background(get_tree(), unit.global_position, distance + 1.0, others, {}, INF, true)
+	exact.limit = distance
+	var safe: NavField.Reach = null
+	if drawing == _reach_drawing and _safe_reach:
+		safe = await nav.flood_in_background(get_tree(), unit.global_position, distance, others, lingering.hot.duplicate(), INF, true)
+	if drawing == _reach_drawing:
+		_reach = exact
+		_safe_reach = safe
+		_reach_shape = ReachView.new(map, nav, exact, view_level, _viewed, _blocking.duplicate())
+		var shape := _reach_shape
+		var task := WorkerThreadPool.add_task(shape.build)
+		_reach_tasks.append(task)
+		while not WorkerThreadPool.is_task_completed(task):
 			await get_tree().process_frame
-			if drawing != _reach_drawing:
-				return
-			began = Time.get_ticks_usec()
-		var p := nav.position_of(id) + Vector3.UP * 0.07
-		if not in_view(p):
-			continue
-		var quad: Array[Vector3] = []
-		for corner: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
-			var q := p + Vector3(corner.x, 0, corner.y) * half
-			if map.level_at(p) == Piece.OUTSIDE:
-				q.y = map.surface_height(q) + 0.07
-			quad.append(q)
-		vertices.append_array([quad[0], quad[1], quad[2], quad[0], quad[2], quad[3]])
-	_reach_view.mesh = _triangles(vertices)
+		WorkerThreadPool.wait_for_task_completion(task)
+		_reach_tasks.erase(task)
+		if drawing == _reach_drawing:
+			var colours := PackedColorArray()
+			colours.resize(shape.inside.size() + shape.edge.size())
+			colours.fill(REACH_COLOUR)
+			for i in range(shape.inside.size(), colours.size()):
+				colours[i] = REACH_EDGE_COLOUR
+			_reach_view.mesh = _triangles(shape.inside + shape.edge, colours)
+	_drawings_at_work -= 1
+
+
+## The ground must not change while another thread is reading it.
+func _drawings_finished() -> void:
+	while _drawings_at_work > 0:
+		await get_tree().process_frame
 
 
 func _clear_range() -> void:
