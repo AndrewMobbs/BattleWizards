@@ -61,21 +61,38 @@ Voxel-style art is still possible, because voxel-style models can be rendered as
 
 **Decided**
 
-- Hex grid with pointy-top hexes.
+- No grid for units. They stand and move anywhere there is room (see [Movement](#movement)). This replaces the original idea of a hex grid, which didn't fit straight walls and rectangular rooms.
+- Buildings can be any shape and sit at any angle.
 - Finer height steps and smoother transitions between levels than the original X-Com.
 
 **Proposed**
 
-- Height steps of about 0.25 m, with several walkable surfaces allowed in one hex column. Stairs, slopes, ledges and upper floors then all use one system.
-- Terrain and buildings assembled from a modular kit of pieces.
+- Height steps of about 0.25 m, with walkable surfaces allowed above one another. Stairs, slopes, ledges and upper floors then all use one system.
+- Terrain and buildings assembled from a modular kit of pieces. The pieces snap to a square grid in the map editor, which players never see.
+- A hidden fine grid tracks spreading effects such as fire, smoke and gas.
 - Building pieces tagged by floor, so the roof and upper storeys can be hidden depending on the camera or selected wizard.
 
-## Movement and animation
+## Movement
 
 **Decided**
 
+- Movement is freeform, and distances and ranges are measured directly instead of counted in cells.
 - When a squad member moves, the player watches an animation of the movement.
 - Few things move at once, because the game is turn-based.
+
+**Proposed**
+
+- Movement costs distance in metres, from a per-turn budget shared with other actions. This keeps the X-Com trade-off between moving and acting.
+- Each unit occupies a small circle, so units can't overlap and can block doorways.
+- Before the player commits, the game previews the reachable area, path, cover, line of sight and the targets a spell will hit.
+- Destinations snap to good cover spots, and range edges are forgiving, so players don't have to hunt for the perfect position.
+- Enemy AI generates and scores a limited set of candidate positions.
+
+## Cover and line of sight
+
+**Proposed**
+
+- Cover depends on how much of the target's body the attacker can see, found by tracing several lines between them.
 
 ## Magic and visual effects
 
@@ -85,6 +102,7 @@ Voxel-style art is still possible, because voxel-style models can be rendered as
 
 **Proposed**
 
+- Spell areas use true shapes, such as circles, cones and lines.
 - Spells light their surroundings and cast shadows, and leave marks such as scorching as decals.
 
 The spells themselves, and the rules for casting them, have not been designed yet.
@@ -101,18 +119,19 @@ Many models will be on screen at once: squad, enemies and terrain. The expected 
 
 **Proposed**: a grey-box test, built before making much art and run on the reference machine. It would contain:
 
-- one two-storey building on sloped hex terrain
+- one two-storey building on sloped terrain
 - about 30 animated placeholder units
 - a free camera
+- freeform movement, with previews of reach and cover
 - one large fireball effect
+- one wall that can be destroyed, to time how long walkable areas take to rebuild
 
-It should show whether performance is acceptable, whether multi-floor buildings are readable, and how buildings sit on the hex grid.
+It should show whether performance is acceptable, whether multi-floor buildings are readable, and whether moving and taking cover feel clear without a grid.
 
 ## Open questions
 
-1. **How do buildings fit the hex grid?** Straight walls and rectangular rooms don't line up neatly with hexes. This affects movement, cover and the whole building kit.
-2. **How destructible is the world?** Mostly static, X-Com style (walls and floors break piece by piece), or fully carvable. Proposed: X-Com style, with intact, damaged and destroyed versions of each piece.
-3. **Which art style?** Low-poly or voxel-style meshes.
-4. **How much camera tilt?** Free, limited or fixed.
-5. **How do turns, actions and combat work?** Not discussed yet.
-6. **How does magic work?** Not discussed yet.
+1. **How destructible is the world?** Mostly static, X-Com style (walls and floors break piece by piece), or fully carvable. Proposed: X-Com style, with intact, damaged and destroyed versions of each piece.
+2. **Which art style?** Low-poly or voxel-style meshes.
+3. **How much camera tilt?** Free, limited or fixed.
+4. **How do turns, actions and combat work?** Only movement and cover have been discussed so far.
+5. **How does magic work?** Not discussed yet.
