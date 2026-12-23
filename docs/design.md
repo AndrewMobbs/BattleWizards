@@ -353,6 +353,8 @@ Characters were tested on the reference machine at 1,000 to 50,000 triangles eac
 
 The grey-box battle was measured on the reference machine on 2026-12-23. With 30 placeholder figures it averaged about 237 frames per second, and 159 with four explosions at once. The graphics card needed at most 5.7 ms on average of the 16.7 ms available for each frame. Those figures were simple shapes without skeletons.
 
+With the painted squad and scenery, on the same day and on mains power, 30 people averaged 156 to 181 frames per second in the fields and 154 to 156 in the market town. Four explosions at once gave 103 to 122. The graphics card needed at most 9.1 ms on average, and video memory was about 430 MB. Every scene averaged well above the target, but single slow frames of up to 51 ms followed a fireball. Code changed since then should remove most of that stutter, which has not been timed again yet.
+
 The expected limits are:
 
 - **Draw calls**: use shared materials, a texture atlas and instanced terrain, split into chunks by area and floor.
