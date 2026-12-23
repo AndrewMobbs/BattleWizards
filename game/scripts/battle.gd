@@ -4,15 +4,23 @@ extends Node3D
 ## player commits to anything.
 
 const BLAST_COLOUR := Color(1.0, 0.45, 0.15, 0.35)
+const REFUSED_COLOUR := Color(0.9, 0.12, 0.1, 0.4)
+const RANGE_COLOUR := Color(1.0, 0.72, 0.25)
 const REACH_COLOUR := Color(0.35, 0.65, 1.0, 0.28)
 ## Microseconds a frame may spend drawing the walkable area.
 const DRAWING_TIME := 2000
+## Metres walked between looks around.
+const STRIDE := 0.6
 
 ## Set before the scene loads. M switches between them.
 static var in_town := false
+## Everyone is seen and alert, and nobody reacts. For the performance demo, and
+## for tests of other rules.
+static var scripted := false
 
 var map: BattleMap = TownMap.new() if in_town else BattleMap.new()
 var nav: NavField
+var watch := Watch.new(self)
 var fx := Effects.new()
 var rig := CameraRig.new()
 var hud := Hud.new()
@@ -42,6 +50,11 @@ var _reach_drawing := 0
 var _path_view := MeshInstance3D.new()
 var _area_view := MeshInstance3D.new()
 var _ring := MeshInstance3D.new()
+## How far the chosen ability reaches, and a mark on everyone it could hit.
+var _range_view := MeshInstance3D.new()
+var _target_marks: Array[Node3D] = []
+## The person whose floor is shown during an attack, in place of the selected one.
+var _subject: Unit
 var _hover_key := ""
 var _hover_path := PackedVector3Array()
 
@@ -65,6 +78,7 @@ func _ready() -> void:
 	hud.sprint_toggled.connect(toggle_sprint)
 	await _physics_settled()
 	await _prepare_effects()
+	watch.look()
 	busy = false
 	select(units[0])
 	hud.say("Drive the bandits off")
@@ -139,6 +153,11 @@ func _spawn(id: String, team: Unit.Team, at: Vector3, exact_height := false, loo
 	units.append(unit)
 	unit.global_position = _free_spot(at, exact_height)
 	unit.face(Vector3.ZERO)
+	if team == Unit.Team.FOE and not scripted:
+		unit.alert = false
+		unit.spotted = false
+		unit.face(at + Vector3.FORWARD.rotated(Vector3.UP, rng.randf() * TAU))
+		unit.refresh_label()
 	return unit
 
 
@@ -237,9 +256,12 @@ func refresh() -> void:
 	_path_view.mesh = null
 	_area_view.visible = false
 	_reach_view.mesh = null
+	_clear_range()
 	_reach_drawing += 1
 	_reach = null
 	var names := "Turn %d: %s" % [turn, "your wizards" if player_turn else "the bandits"]
+	if not scripted and player_turn:
+		names += "    Bandits in sight: %d" % watch.spotted.size()
 	hud.set_turn(names, player_turn and not busy and not over)
 	var active := selected if player_turn and is_instance_valid(selected) and selected.alive else null
 	hud.show_unit(active, ability, sprint)
@@ -252,6 +274,8 @@ func refresh() -> void:
 		var distance := Rules.max_distance(active.mp, active.energy, sprint)
 		_reach = nav.flood(active.global_position, distance, positions_except(active))
 		_draw_reach()
+	elif not busy:
+		_draw_range(active)
 
 
 func order_move(destination: Vector3) -> bool:
@@ -260,17 +284,120 @@ func order_move(destination: Vector3) -> bool:
 	var path := nav.path_to(_reach, destination)
 	if path.is_empty():
 		return false
-	var cost := Rules.move_cost(NavField.length_of(path), sprint)
 	busy = true
 	var unit := selected
-	unit.mp = maxf(0.0, unit.mp - cost.x)
-	unit.energy = maxf(0.0, unit.energy - cost.y)
 	refresh()
 	_ring.visible = false
-	await unit.walk(path)
+	await _walk(unit, path, sprint)
+	watch.look()
 	busy = false
-	refresh()
+	_check_over()
+	if not unit.alive and not over:
+		select(living(Unit.Team.WIZARDS)[0])
+	else:
+		refresh()
 	return true
+
+
+## Walks a path, paying as it goes. Enemies who see it may react, and a wizard
+## stops when a new enemy comes into view.
+func _walk(unit: Unit, path: PackedVector3Array, sprinting := false) -> void:
+	var reacted := {}
+	unit.set_moving(true)
+	for point in _strides(path):
+		for enemy in _enemies_of(unit):
+			if enemy not in reacted and not scripted and watch.holds(enemy, unit, unit.global_position) and not watch.holds(enemy, unit, point):
+				reacted[enemy] = true
+				await _react(enemy, unit, enemy.melee(), true)
+				if not unit.alive:
+					return
+		var cost := Rules.move_cost(unit.global_position.distance_to(point), sprinting)
+		unit.mp = maxf(0.0, unit.mp - cost.x)
+		unit.energy = maxf(0.0, unit.energy - cost.y)
+		if unit.spotted:
+			await unit.step_to(point)
+		else:
+			unit.face(point)
+			unit.global_position = point
+			await get_tree().process_frame
+		if scripted:
+			continue
+		var fresh := watch.notice(unit)
+		if unit.team == Unit.Team.FOE and not fresh.is_empty():
+			rig.follow(unit)
+		for enemy in _enemies_of(unit):
+			if enemy in reacted:
+				continue
+			var id := watch.reaction(enemy, unit)
+			if id:
+				reacted[enemy] = true
+				await _react(enemy, unit, id)
+				if not unit.alive:
+					return
+		if unit.team == Unit.Team.WIZARDS and not fresh.is_empty():
+			hud.say("%s spotted" % fresh[0].title if fresh.size() == 1 else "%d bandits spotted" % fresh.size())
+			break
+	unit.set_moving(false)
+
+
+## The path in short steps, so that it can be interrupted.
+func _strides(path: PackedVector3Array) -> PackedVector3Array:
+	var points := PackedVector3Array()
+	for i in range(1, path.size()):
+		var parts := maxi(1, ceili(path[i].distance_to(path[i - 1]) / STRIDE))
+		for part in parts:
+			points.append(path[i - 1].lerp(path[i], float(part + 1) / parts))
+	return points
+
+
+func _enemies_of(unit: Unit) -> Array[Unit]:
+	return living(Unit.Team.FOE if unit.team == Unit.Team.WIZARDS else Unit.Team.WIZARDS)
+
+
+## An attack in the other side's turn. Striking someone who breaks away is free.
+func _react(watcher: Unit, mover: Unit, id: String, free := false) -> void:
+	mover.set_moving(false)
+	if not free:
+		watcher.pay(id)
+	if watcher.team == Unit.Team.FOE:
+		watcher.spotted = true
+	watcher.face(mover.global_position)
+	await _show_attack(watcher, mover)
+	fx.floating_text(watcher.eye(), "Parting blow" if free else "Reaction", Color("ffd34d"))
+	await watcher.perform(id)
+	await _attack(watcher, Rules.ABILITIES[id], mover, Rules.REACTION_AIM)
+	await _attack_shown()
+	if mover.alive:
+		mover.set_moving(true)
+
+
+## Brings an attacker and target into view together and marks the target. The
+## player's own attacks only move the camera if one of the two is off screen.
+func _show_attack(attacker: Unit, target: Unit) -> void:
+	if scripted:
+		return
+	var mark := MeshInstance3D.new()
+	mark.mesh = _ring.mesh
+	_overlay(mark, Color("ff5a3c"), true)
+	mark.global_position = target.global_position + Vector3.UP * 0.05
+	_target_marks.append(mark)
+	if player_turn and attacker.team == Unit.Team.WIZARDS and rig.shows(attacker.global_position) and rig.shows(target.global_position):
+		return
+	_subject = attacker if map.building_at(attacker.global_position) else target
+	_update_view_level()
+	await rig.frame(attacker.global_position, target.global_position)
+
+
+## Leaves time to see the result, then lets the camera go back.
+func _attack_shown() -> void:
+	if scripted:
+		await get_tree().create_timer(0.3).timeout
+		return
+	await get_tree().create_timer(0.7).timeout
+	_clear_range()
+	rig.unframe()
+	_subject = null
+	_update_view_level()
 
 
 ## Casts or attacks. Returns false if it isn't allowed.
@@ -286,10 +413,18 @@ func use_ability(unit: Unit, id: String, point: Vector3, target: Unit) -> bool:
 	unit.pay(id)
 	unit.face(target.global_position if target else point)
 	refresh()
+	if unit.team == Unit.Team.FOE:
+		unit.spotted = true
+	var aimed: bool = data["kind"] in ["attack", "drain", "push"]
+	if aimed:
+		await _show_attack(unit, target)
 	await unit.perform(id)
+	if unit.team == Unit.Team.WIZARDS and not scripted and data["kind"] != "heal":
+		watch.noise(unit.global_position, Rules.FIGHT_NOISE, unit.global_position)
 	match data["kind"]:
 		"attack", "drain", "push":
 			await _attack(unit, data, target)
+			await _attack_shown()
 		"blast":
 			await _blast(unit, data, point)
 		"raise":
@@ -298,7 +433,8 @@ func use_ability(unit: Unit, id: String, point: Vector3, target: Unit) -> bool:
 			fx.burst(target.global_position + Vector3.UP, Color(0.4, 0.8, 0.9), 25, 2.5, 0.2, 0.8)
 			fx.floating_text(target.eye(), "+%d" % mini(data["damage"], target.max_hp - target.hp), Color("9ff0c0"))
 			target.change_hp(data["damage"])
-	busy = false
+	watch.look()
+	busy = not player_turn
 	ability = ""
 	_check_over()
 	if player_turn:
@@ -327,15 +463,17 @@ func _target_problem(unit: Unit, id: String, point: Vector3, target: Unit) -> St
 		return "Out of range"
 	if kind == "heal":
 		return "Already at full health" if target.hp == target.max_hp else ""
-	if chance_to_hit(unit, id, target) <= 0.0:
+	if chance_to_hit(unit, id, target) <= 0.0 or not target.spotted:
 		return "No line of sight"
 	return ""
 
 
-func _attack(unit: Unit, data: Dictionary, target: Unit) -> void:
+func _attack(unit: Unit, data: Dictionary, target: Unit, aim_factor := 1.0) -> void:
 	var melee: bool = data.get("melee", false)
 	var distance := unit.global_position.distance_to(target.global_position)
-	var chance := Rules.hit_chance(data, distance, exposure(unit.eye(), target.global_position))
+	var chance := Rules.hit_chance(data, distance, exposure(unit.eye(), target.global_position)) * aim_factor
+	if target.team == Unit.Team.FOE:
+		watch.alarm(target, unit.global_position)
 	var hit := rng.randf() < chance
 	var chest := target.global_position + Vector3.UP * 1.1
 	if not melee:
@@ -345,10 +483,13 @@ func _attack(unit: Unit, data: Dictionary, target: Unit) -> void:
 			colour = Color(0.65, 0.3, 0.9)
 		elif data["kind"] == "push":
 			colour = Color(0.8, 0.9, 1.0)
-		await fx.projectile(unit.eye(), aim, colour, 0.16, 26.0)
+		await fx.projectile(unit.eye(), aim, colour, 0.16, 26.0, 1.5)
+	var shot := "%s attacks %s: " % [unit.title, target.title]
 	if not hit:
+		hud.say(shot + "missed")
 		fx.floating_text(target.eye(), "Miss", Color("dddddd"))
 		return
+	hud.say(shot + "hit for %d" % data["damage"])
 	hurt(target, data["damage"])
 	fx.burst(chest, Color(0.7, 0.12, 0.08), 12, 2.5, 0.12, 0.5)
 	if data["kind"] == "drain":
@@ -391,6 +532,7 @@ func _blast(unit: Unit, data: Dictionary, point: Vector3) -> void:
 	await fx.projectile(unit.eye(), at, Color(1.0, 0.45, 0.1), 0.45, 18.0)
 	fx.explosion(at, data["radius"])
 	map.startle(at, data["radius"] * 4.0)
+	watch.noise(at, Rules.BLAST_NOISE, at)
 	for victim in blast_victims(at, data):
 		hurt(victim["unit"], victim["damage"])
 	var destroyed := map.blast(at, data["radius"], data["structure_damage"])
@@ -467,14 +609,20 @@ func end_turn() -> void:
 	for foe in living(Unit.Team.FOE):
 		if over or not foe.alive:
 			continue
+		if not foe.alert:
+			await _stand_guard(foe)
+			continue
 		var plan: FoeAi.Plan = await FoeAi.plan(self, foe)
 		if plan.path.is_empty() and plan.target == null:
 			continue
-		rig.follow(foe)
+		if foe.spotted:
+			rig.follow(foe)
 		if not plan.path.is_empty():
-			foe.mp = maxf(0.0, foe.mp - NavField.length_of(plan.path))
-			await foe.walk(plan.path)
-		if plan.target and foe.why_not(plan.ability) == "":
+			await _walk(foe, plan.path)
+			_check_over()
+		if over or not foe.alive:
+			continue
+		if plan.target and plan.target.alive and foe.why_not(plan.ability) == "":
 			await use_ability(foe, plan.ability, plan.target.global_position, plan.target)
 			await get_tree().create_timer(0.25).timeout
 	busy = false
@@ -482,11 +630,26 @@ func end_turn() -> void:
 	turn += 1
 	for wizard in living(Unit.Team.WIZARDS):
 		wizard.start_turn()
+	watch.look()
 	_check_over()
 	if not over:
 		if selected == null or not selected.alive:
 			selected = living(Unit.Team.WIZARDS)[0]
 		select(selected)
+
+
+## An unaware bandit looks about, or wanders a few steps if it isn't upstairs.
+func _stand_guard(foe: Unit) -> void:
+	var ahead := foe.facing().rotated(Vector3.UP, rng.randf_range(-1.6, 1.6))
+	var path := PackedVector3Array()
+	if units.find(foe) % 2 == 0 and map.level_at(foe.global_position) <= 0:
+		var reach := nav.flood(foe.global_position, 5.0, positions_except(foe))
+		path = nav.path_to(reach, nav.position_of(reach.cost.keys()[rng.randi() % reach.cost.size()]))
+	if path.size() > 1:
+		await _walk(foe, path)
+	elif foe.alive:
+		foe.face(foe.global_position + ahead)
+		watch.notice(foe)
 
 
 func _check_over() -> void:
@@ -590,10 +753,11 @@ func _update_view_level() -> void:
 	if auto_view:
 		view_level = map.highest_level
 		_viewed = null
-		if is_instance_valid(selected) and selected.alive:
-			_viewed = map.building_at(selected.global_position)
+		var subject := _subject if is_instance_valid(_subject) else selected
+		if is_instance_valid(subject) and subject.alive:
+			_viewed = map.building_at(subject.global_position)
 			if _viewed:
-				view_level = map.level_at(selected.global_position)
+				view_level = map.level_at(subject.global_position)
 	else:
 		_viewed = null
 	map.set_view_level(view_level, _viewed, _blocking)
@@ -602,7 +766,7 @@ func _update_view_level() -> void:
 
 func _show_units_by_level() -> void:
 	for unit in units + crowd:
-		unit.visible = map.in_view(unit.global_position, view_level, _viewed, _blocking)
+		unit.visible = unit.spotted and map.in_view(unit.global_position, view_level, _viewed, _blocking)
 
 
 # --- Previews ---
@@ -624,6 +788,8 @@ func _make_overlays() -> void:
 	_overlay(_path_view, Color(1.0, 0.95, 0.7, 0.9), true)
 	_overlay(_area_view, BLAST_COLOUR)
 	_overlay(_ring, Color(1.0, 0.9, 0.4, 0.9))
+	_overlay(_range_view, Color.WHITE, true)
+	_range_view.material_override.vertex_color_use_as_albedo = true
 	var sphere := SphereMesh.new()
 	sphere.radius = 1.0
 	sphere.height = 2.0
@@ -661,13 +827,96 @@ func _draw_reach() -> void:
 	_reach_view.mesh = _triangles(vertices)
 
 
-func _triangles(vertices: PackedVector3Array) -> ArrayMesh:
+func _clear_range() -> void:
+	_range_view.mesh = null
+	for mark in _target_marks:
+		mark.queue_free()
+	_target_marks.clear()
+
+
+## A line on the ground at the edge of the chosen ability's range, fading
+## inwards, and a mark on everyone it could be used on from here.
+func _draw_range(unit: Unit) -> void:
+	const STEPS := 96
+	var data: Dictionary = Rules.ABILITIES[ability]
+	var line := minf(0.12, data["range"] * 0.05)
+	var fade := minf(1.6, data["range"] * 0.4)
+	var rows: Array[PackedVector3Array] = [PackedVector3Array(), PackedVector3Array(), PackedVector3Array()]
+	for i in STEPS + 1:
+		var out := Vector3.FORWARD.rotated(Vector3.UP, TAU * i / STEPS)
+		var edge := _range_edge(unit, out, data["range"])
+		for row in 3:
+			var p := unit.global_position + out * maxf(0.0, edge - [0.0, line, fade][row])
+			p.y = _drawing_height(unit, p)
+			rows[row].append(p)
+	var vertices := PackedVector3Array()
+	var colours := PackedColorArray()
+	for band: Array in [[0, 0.95, 0.95], [1, 0.32, 0.0]]:
+		var outer := rows[band[0]]
+		var inner := rows[band[0] + 1]
+		var strong := Color(RANGE_COLOUR, band[1])
+		var weak := Color(RANGE_COLOUR, band[2])
+		for i in STEPS:
+			vertices.append_array([outer[i], outer[i + 1], inner[i + 1], outer[i], inner[i + 1], inner[i]])
+			colours.append_array([strong, strong, weak, strong, weak, weak])
+	_range_view.mesh = _triangles(vertices, colours)
+	for other in units:
+		if other.alive and other.spotted and data["kind"] not in ["blast", "raise"] and _target_problem(unit, ability, other.global_position, other) == "":
+			_mark_target(unit, other, data["kind"] == "heal")
+
+
+## Range is a straight line, so it reaches less far up or down a slope.
+func _range_edge(unit: Unit, out: Vector3, reach: float) -> float:
+	var edge := reach
+	for i in 4:
+		var p := unit.global_position + out * edge
+		var climb := _drawing_height(unit, p) - unit.global_position.y
+		edge = lerpf(edge, sqrt(maxf(0.0, reach * reach - climb * climb)), 0.7)
+	# Stop at the edge of the map.
+	for axis in [0, 2]:
+		if absf(out[axis]) > 0.001:
+			edge = minf(edge, (map.half_size * signf(out[axis]) - unit.global_position[axis]) / out[axis])
+	return maxf(0.0, edge)
+
+
+## The floor that the unit stands on, within its building, or else the ground.
+func _drawing_height(unit: Unit, p: Vector3) -> float:
+	var building := map.building_at(unit.global_position)
+	if building and map.building_at(Vector3(p.x, unit.global_position.y, p.z)) == building:
+		return unit.global_position.y + 0.08
+	return map.surface_height(p) + 0.08
+
+
+func _mark_target(unit: Unit, target: Unit, friendly: bool) -> void:
+	var mark := MeshInstance3D.new()
+	mark.mesh = _ring.mesh
+	_overlay(mark, Color("7ff0b0") if friendly else Color("ff5a3c"), true)
+	mark.global_position = target.global_position + Vector3.UP * 0.05
+	_target_marks.append(mark)
+	if friendly:
+		return
+	var label := Label3D.new()
+	label.text = "%d%%" % roundi(chance_to_hit(unit, ability, target) * 100)
+	label.modulate = Color("ffd9a0")
+	label.font_size = 48
+	label.outline_size = 16
+	label.fixed_size = true
+	label.pixel_size = 0.0004
+	label.no_depth_test = true
+	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	label.position.y = 0.35
+	mark.add_child(label)
+
+
+func _triangles(vertices: PackedVector3Array, colours := PackedColorArray()) -> ArrayMesh:
 	var mesh := ArrayMesh.new()
 	if vertices.is_empty():
 		return mesh
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = vertices
+	if not colours.is_empty():
+		arrays[Mesh.ARRAY_COLOR] = colours
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	return mesh
 
@@ -678,11 +927,19 @@ func _look_past_buildings(delta: float) -> void:
 	if busy and nav == null or _next_look > 0.0:
 		return
 	_next_look = 0.15
-	map.clear_leaves(rig.camera.global_position, rig.focus + Vector3.UP)
+	var eye := rig.camera.global_position
+	var points: Array[Vector3] = [rig.focus + Vector3.UP]
+	for feet in rig.framed:
+		points.append(feet + Vector3.UP)
+	map.clear_leaves(eye, points)
 	var blocking: Array[Building] = []
 	if auto_view:
-		blocking = map.buildings_between(rig.camera.global_position, rig.focus + Vector3.UP)
-		blocking.erase(map.building_at(rig.focus + Vector3.UP * 0.3))
+		for point in points:
+			for building in map.buildings_between(eye, point):
+				if building not in blocking:
+					blocking.append(building)
+		for point in points:
+			blocking.erase(map.building_at(point + Vector3.DOWN * 0.7))
 	if blocking != _blocking:
 		_blocking = blocking
 		map.set_view_level(view_level, _viewed, _blocking)
@@ -728,7 +985,7 @@ func _preview(point: Vector3, target: Unit) -> String:
 	if ability:
 		return _preview_ability(point, target)
 	if target:
-		return "%s  %d/%d" % [target.title, target.hp, target.max_hp]
+		return "%s  %d/%d%s" % [target.title, target.hp, target.max_hp, "" if target.alert else "\nUnaware of you"]
 	_hover_path = nav.path_to(_reach, point) if _reach else PackedVector3Array()
 	if _hover_path.is_empty():
 		return "Out of reach"
@@ -743,14 +1000,20 @@ func _preview(point: Vector3, target: Unit) -> String:
 func _cover_text(at: Vector3) -> String:
 	var watchers := 0
 	var worst := 0.0
+	var ready := 0
 	for foe in living(Unit.Team.FOE):
+		if not foe.spotted:
+			continue
 		var seen := exposure(foe.eye(), at)
 		if seen > 0.0:
 			watchers += 1
+			var shot := Rules.hit_chance(Rules.ABILITIES[foe.abilities[0]], foe.global_position.distance_to(at), seen)
+			if foe.alert and foe.why_not(foe.abilities[0]) == "" and shot * Rules.REACTION_AIM >= Rules.REACTION_MIN_CHANCE:
+				ready += 1
 			worst = maxf(worst, seen)
 	if watchers == 0:
-		return "Out of sight"
-	return "Seen by %d, at most %d%% exposed" % [watchers, roundi(worst * 100)]
+		return "Out of sight of known bandits"
+	return "In view of %d, at most %d%% exposed\n%d could react" % [watchers, roundi(worst * 100), ready]
 
 
 func _preview_ability(point: Vector3, target: Unit) -> String:
@@ -762,12 +1025,18 @@ func _preview_ability(point: Vector3, target: Unit) -> String:
 		_area_view.scale = Vector3.ONE * data["radius"]
 		_area_view.visible = true
 	var problem := _target_problem(selected, ability, point, target)
+	_area_view.material_override.albedo_color = REFUSED_COLOUR if problem else BLAST_COLOUR
+	if problem == "Out of range":
+		var away := selected.global_position.distance_to(target.global_position if target else point)
+		return "Out of range: %.0f m away, reaches %.0f m" % [away, data["range"]]
 	if problem:
 		return problem
 	if kind == "blast":
 		var lines := PackedStringArray()
 		for victim in blast_victims(_area_view.global_position, data):
 			var who: Unit = victim["unit"]
+			if not who.spotted:
+				continue
 			lines.append("%s%s: %d damage" % ["ALLY " if who.team == Unit.Team.WIZARDS else "", who.title, victim["damage"]])
 		return "\n".join(lines) if lines.size() else "Hits nobody"
 	if kind == "raise":

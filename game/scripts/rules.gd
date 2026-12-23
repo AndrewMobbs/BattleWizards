@@ -13,6 +13,21 @@ const FALL_DAMAGE_PER_METRE := 1.5
 const SAFE_FALL := 1.0
 const MELEE_CHANCE := 0.85
 
+## How far anyone on the alert can see, in metres, and an unaware bandit.
+const SIGHT := 26.0
+const UNAWARE_SIGHT := 16.0
+## An unaware bandit only sees this far to either side of straight ahead.
+const UNAWARE_ARC := deg_to_rad(65)
+## Nobody gets closer than this unnoticed, unless there is something between.
+const ALWAYS_NOTICED := 2.5
+## How far away others hear a shout, a fight and an explosion.
+const SHOUT := 10.0
+const FIGHT_NOISE := 8.0
+const BLAST_NOISE := 30.0
+## Attacks in the other side's turn are hurried, and not tried if hopeless.
+const REACTION_AIM := 0.75
+const REACTION_MIN_CHANCE := 0.3
+
 ## kind: attack, blast, raise, heal, push or drain.
 const ABILITIES := {
 	"strike": {"name": "Strike", "kind": "attack", "melee": true, "mp": 4.0, "energy": 0.5, "cooldown": 0, "range": 1.7, "damage": 4},

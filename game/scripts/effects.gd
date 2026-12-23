@@ -24,13 +24,17 @@ static func _glow(colour: Color, energy := 3.0) -> StandardMaterial3D:
 	return material
 
 
-func projectile(from: Vector3, to: Vector3, colour: Color, size: float, speed: float) -> void:
+## `streak` draws it out into a line this many metres long, so it can be followed.
+func projectile(from: Vector3, to: Vector3, colour: Color, size: float, speed: float, streak := 0.0) -> void:
 	var ball := MeshInstance3D.new()
 	ball.mesh = _spark_mesh
 	ball.scale = Vector3.ONE * size
 	ball.material_override = _glow(colour)
 	add_child(ball)
 	ball.global_position = from
+	if streak > 0.0 and absf((to - from).normalized().y) < 0.99:
+		ball.look_at_from_position(from, to)
+		ball.scale = Vector3(size, size, streak)
 	var light := OmniLight3D.new()
 	light.light_color = colour
 	light.light_energy = 3.0 * size + 0.5
@@ -145,7 +149,9 @@ func floating_text(at: Vector3, text: String, colour: Color) -> void:
 	label.modulate = colour
 	label.font_size = 72
 	label.outline_size = 18
-	label.pixel_size = 0.007
+	# The same size on screen at any distance.
+	label.fixed_size = true
+	label.pixel_size = 0.00045
 	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	label.no_depth_test = true
 	add_child(label)

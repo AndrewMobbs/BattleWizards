@@ -7,6 +7,8 @@ const TESTS := [
 	"climbs_the_stairs", "units_block_doorways", "walls_give_cover", "fireball_opens_a_wall",
 	"upper_wall_falls", "fireball_hits_allies", "raised_earth_blocks_sight", "raised_earth_lifts_unit",
 	"units_fall_when_floor_goes", "cooldown_and_energy", "gust_pushes", "foe_turn_finishes", "foes_come_downstairs", "battle_can_be_won", "mouse_and_keys",
+	"hidden_until_seen", "guard_notices", "guard_can_be_passed", "shout_carries", "stops_when_spotting",
+	"shows_range", "shows_long_shots", "foe_reacts", "surprised_foe_cannot_react", "wizard_reacts", "parting_blow", "bandits_search", "real_battle_runs",
 	"town_stairs", "town_doors", "town_view", "town_horses",
 ]
 
@@ -26,6 +28,7 @@ func _run() -> void:
 		if not only.is_empty() and test not in only:
 			continue
 		var before := failures
+		Battle.scripted = TESTS.find(test) < TESTS.find("hidden_until_seen") or test.begins_with("town")
 		Battle.in_town = test.begins_with("town")
 		battle = load("res://scenes/main.tscn").instantiate()
 		root.add_child(battle)
@@ -337,6 +340,197 @@ func press(key: Key) -> void:
 	event.keycode = key
 	event.pressed = true
 	battle._unhandled_input(event)
+
+
+# --- Seeing and reacting ---
+
+## Two units facing each other across open ground.
+func duel(gap: float, foe_class := "brute") -> Array[Unit]:
+	var foe: Unit
+	for unit in battle.living(Unit.Team.FOE):
+		if unit.class_id == foe_class and foe == null:
+			foe = unit
+		else:
+			unit.alive = false
+			unit.collision_layer = 0
+	var centre := clearing(4.0)
+	for i in range(1, 6):
+		battle.units[i].alive = false
+	await place(battle.selected, centre + Vector3(0, 0, gap / 2))
+	await place(foe, centre + Vector3(0, 0, -gap / 2))
+	foe.face(battle.selected.global_position)
+	foe.start_turn()
+	return [battle.selected, foe]
+
+
+func test_hidden_until_seen() -> void:
+	var pair := await duel(6.0)
+	battle.watch.look()
+	check(pair[1].spotted, "a bandit in the open is seen")
+	await place(pair[1], in_house(1, 0, 6))
+	await place(pair[0], in_house(1, 0, 13))
+	battle.watch.look()
+	battle._show_units_by_level()
+	check(not pair[1].spotted and not pair[1].visible, "a wall hides it")
+	check(pair[1] in battle.watch._markers, "a mark shows where it was")
+	check(battle._target_problem(pair[0], "firebolt", Vector3.ZERO, pair[1]) != "", "it can't be aimed at")
+
+
+func test_guard_notices() -> void:
+	var pair := await duel(7.0)
+	check(not pair[1].alert, "starts unaware")
+	battle.watch.notice(pair[0])
+	check(pair[1].alert and pair[0] in battle.watch.exposed, "notices a wizard in front of it")
+
+
+func test_guard_can_be_passed() -> void:
+	var pair := await duel(7.0)
+	pair[1].face(pair[1].global_position + Vector3(0, 0, -5))
+	battle.watch.notice(pair[0])
+	check(not pair[1].alert, "does not see behind it")
+	battle.watch.noise(pair[0].global_position, 8.0, pair[0].global_position)
+	check(pair[1].alert, "but hears a fight")
+
+
+func test_shout_carries() -> void:
+	var foes := battle.living(Unit.Team.FOE)
+	var centre := clearing(4.0)
+	await place(foes[0], centre)
+	await place(foes[1], centre + Vector3(3, 0, 0))
+	for i in range(2, foes.size()):
+		foes[i].global_position = Vector3(500, 0, 0)
+	battle.watch.alarm(foes[0], centre, true)
+	check(foes[1].alert, "a comrade nearby is roused")
+	check(not foes[2].alert, "one far away is not")
+
+
+func test_stops_when_spotting() -> void:
+	var pair := await duel(6.0)
+	await place(pair[1], in_house(1, 0, 6.5))
+	pair[1].alert = false
+	pair[1].face(in_house(1, 0, 0))
+	await place(pair[0], in_house(1, 0, 13))
+	battle.watch.look()
+	check(not pair[1].spotted, "hidden at first")
+	pair[0].mp = 30.0
+	battle.refresh()
+	await battle.order_move(in_house(3, 0, 6.5))
+	check(pair[1].spotted, "comes into view")
+	check(pair[0].global_position.distance_to(in_house(3, 0, 6.5)) > 0.5 and pair[0].mp > 0.0, "the wizard stops and keeps the rest of its movement")
+
+
+func test_shows_range() -> void:
+	var pair := await duel(7.0)
+	battle.watch.look()
+	battle.choose_ability("firebolt")
+	check(battle._range_view.mesh != null, "choosing a spell shows its range")
+	check(battle._target_marks.size() == 1, "and marks the bandit it can hit")
+	var reach: float = Rules.ABILITIES["firebolt"]["range"]
+	var furthest := 0.0
+	for p in battle._range_view.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
+		furthest = maxf(furthest, p.distance_to(pair[0].global_position))
+	check(absf(furthest - reach) < 0.3, "the line is at the true range, %.2f of %.0f m" % [furthest, reach])
+	battle.choose_ability("strike")
+	check(battle._target_marks.is_empty(), "nobody is marked beyond a sword's reach")
+	battle.choose_ability("strike")
+	check(battle._range_view.mesh == null and battle._reach != null, "putting it away shows where to walk again")
+
+
+func test_shows_long_shots() -> void:
+	var pair := await duel(7.0, "archer")
+	pair[1].global_position = battle.nav.ground_below(pair[0].global_position + Vector3(0, 6, -19), 8.0)
+	battle.rig.distance = 9.0
+	battle.rig.follow(pair[1])
+	await battle._show_attack(pair[1], pair[0])
+	check(battle.rig.shows(pair[0].global_position) and battle.rig.shows(pair[1].global_position), "the archer and the target are both on screen")
+	check(battle._target_marks.size() == 1, "the target is marked")
+	await battle._attack_shown()
+	check(battle._target_marks.is_empty() and battle.rig.distance == 9.0, "the mark goes, and the player's zoom is kept")
+	for i in 40:
+		await process_frame
+	check(battle.rig._further < 0.5, "the camera comes back in")
+
+
+func test_foe_reacts() -> void:
+	var pair := await duel(7.0, "archer")
+	pair[1].alert = true
+	battle.watch.look()
+	battle.refresh()
+	await battle.order_move(battle.nav.ground_below(pair[0].global_position + Vector3(2, 0, 0)))
+	check(pair[1].mp == Rules.MOVE_POINTS - 6.0, "an archer spends points on one shot, has %.1f" % pair[1].mp)
+
+
+func test_surprised_foe_cannot_react() -> void:
+	var pair := await duel(7.0, "archer")
+	battle.watch.look()
+	battle.refresh()
+	await battle.order_move(battle.nav.ground_below(pair[0].global_position + Vector3(2, 0, 0)))
+	check(pair[1].alert and pair[1].mp == 0.0, "it notices but is caught off guard")
+	check(pair[0].hp == pair[0].max_hp, "nobody was shot")
+
+
+func test_wizard_reacts() -> void:
+	var pair := await duel(8.0)
+	pair[1].alert = true
+	battle.watch.look()
+	pair[0].energy = 5.0
+	await battle.end_turn()
+	check(pair[0].energy < 5.0 + Rules.ENERGY_PER_TURN, "a wizard with points left answers an advance")
+
+
+func test_parting_blow() -> void:
+	var pair := await duel(1.4)
+	pair[1].alert = true
+	pair[1].mp = 0.0
+	battle.watch.look()
+	var state := {"hits": 0}
+	for i in 8:
+		await place(pair[0], pair[1].global_position + Vector3(0, 0, 1.4))
+		pair[0].hp = pair[0].max_hp
+		pair[0].mp = 12.0
+		battle.refresh()
+		await battle.order_move(battle.nav.ground_below(pair[0].global_position + Vector3(0, 0, 2)))
+		if pair[0].hp < pair[0].max_hp:
+			state["hits"] += 1
+	check(state["hits"] > 2 and state["hits"] < 8, "breaking away is risky, hit %d times in 8" % state["hits"])
+
+
+func test_bandits_search() -> void:
+	var pair := await duel(7.0)
+	var lead := pair[0].global_position
+	pair[1].alert = true
+	battle.watch.known[pair[0]] = lead
+	await place(pair[0], in_house(9, 0, 3))
+	battle.watch.look()
+	var before := pair[1].global_position.distance_to(lead)
+	await battle.end_turn()
+	check(pair[1].global_position.distance_to(lead) < before, "goes to where the wizard was last seen")
+	check(battle.watch.known.is_empty() or pair[0] in battle.watch.exposed, "and forgets the place when it is empty")
+
+
+func test_real_battle_runs() -> void:
+	# Both sides, by the real rules, with wizards that walk forward and attack.
+	for i in 6:
+		for unit in battle.living(Unit.Team.WIZARDS):
+			if battle.over or not unit.alive:
+				break
+			battle.select(unit)
+			for foe: Unit in battle.watch.spotted.keys():
+				if foe.alive and battle._target_problem(unit, unit.abilities[1], foe.global_position, foe) == "":
+					await battle.use_ability(unit, unit.abilities[1], foe.global_position, foe)
+			if battle._reach and unit.alive and not battle.over:
+				var best := unit.global_position
+				for id: int in battle._reach.cost:
+					var p := battle.nav.position_of(id)
+					if p.z < best.z and battle._reach.cost[id] < 7.0:
+						best = p
+				await battle.order_move(best)
+		if battle.over:
+			break
+		await battle.end_turn()
+		check(battle.over or battle.player_turn, "turn %d comes round" % battle.turn)
+	print("      health left: %s" % [battle.units.slice(0, 6).map(func(u: Unit) -> int: return u.hp)])
+	print("      after %d turns: %d wizards, %d bandits, %d alert" % [battle.turn, battle.living(Unit.Team.WIZARDS).size(), battle.living(Unit.Team.FOE).size(), battle.living(Unit.Team.FOE).filter(func(f: Unit) -> bool: return f.alert).size()])
 
 
 # --- The town ---
