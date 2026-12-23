@@ -33,6 +33,8 @@ const BANDIT_GEAR := [["buckler"], ["kettle_hat"], [], ["kettle_hat", "pack"], [
 static var detail := "20k"
 static var _material: ShaderMaterial
 static var _painted := {}
+static var _gear_material: ShaderMaterial
+static var _gear := {}
 
 var body: MeshInstance3D
 var _player: AnimationPlayer
@@ -78,17 +80,17 @@ func setup(outfit: String, colour: Color, weapon: String, variety := -1) -> void
 		for item: String in gear:
 			_wear(item)
 	match look.get("weapon", weapon):
-		"staff": _hold("hand_r", _rod(0.018, 1.75, Color("5b4330")), "idle", 0.0, Vector3(0.05, 1, 0.08), 0.12)
-		"sword": _hold("hand_r", _blade(), "idle", 0.0, Vector3(0, 0.45, 1), 0.38)
-		"longsword": _hold("hand_r", _sword(1.02, 0.046, 0.27, 0.24), "idle", 0.0, Vector3(0, 0.40, 1), 0.10)
-		"rapier": _hold("hand_r", _sword(1.05, 0.020, 0.15, 0.13, true), "idle", 0.0, Vector3(0, 0.25, 1), 0.05)
-		"dagger": _hold("hand_r", _sword(0.34, 0.030, 0.12, 0.11), "idle", 0.0, Vector3(0, 0.45, 1), 0.04)
-		"axe": _hold("hand_r", _axe(), "idle", 0.0, Vector3(0, 0.6, 1), 0.18)
-		"bill": _hold("hand_r", _bill(), "idle", 0.0, Vector3(-0.08, 1, 0.10), 0.12)
-		"headsman": _hold("hand_r", _headsman(), "idle", 0.0, Vector3(-0.1, -0.55, 1), 0.06)
-		"shillelagh": _hold("hand_r", _shillelagh(), "idle", 0.0, Vector3(-0.12, 0.75, 1), 0.10)
-		"boathook": _hold("hand_r", _boathook(), "idle", 0.0, Vector3(-0.06, 1, 0.10), 0.12)
-		"bow": _hold("hand_l", _bow(), "shoot", 0.5, Vector3.UP, 0.0)
+		"staff": _hold("hand_r", _joined("staff", _rod.bind(0.018, 1.75, Color("5b4330"))), "idle", 0.0, Vector3(0.05, 1, 0.08), 0.12)
+		"sword": _hold("hand_r", _joined("sword", _blade), "idle", 0.0, Vector3(0, 0.45, 1), 0.38)
+		"longsword": _hold("hand_r", _joined("longsword", _sword.bind(1.02, 0.046, 0.27, 0.24)), "idle", 0.0, Vector3(0, 0.40, 1), 0.10)
+		"rapier": _hold("hand_r", _joined("rapier", _sword.bind(1.05, 0.020, 0.15, 0.13, true)), "idle", 0.0, Vector3(0, 0.25, 1), 0.05)
+		"dagger": _hold("hand_r", _joined("dagger", _sword.bind(0.34, 0.030, 0.12, 0.11)), "idle", 0.0, Vector3(0, 0.45, 1), 0.04)
+		"axe": _hold("hand_r", _joined("axe", _axe), "idle", 0.0, Vector3(0, 0.6, 1), 0.18)
+		"bill": _hold("hand_r", _joined("bill", _bill), "idle", 0.0, Vector3(-0.08, 1, 0.10), 0.12)
+		"headsman": _hold("hand_r", _joined("headsman", _headsman), "idle", 0.0, Vector3(-0.1, -0.55, 1), 0.06)
+		"shillelagh": _hold("hand_r", _joined("shillelagh", _shillelagh), "idle", 0.0, Vector3(-0.12, 0.75, 1), 0.10)
+		"boathook": _hold("hand_r", _joined("boathook", _boathook), "idle", 0.0, Vector3(-0.06, 1, 0.10), 0.12)
+		"bow": _hold("hand_l", _joined("bow", _bow), "shoot", 0.5, Vector3.UP, 0.0)
 	if look.get("weapon") == "":
 		_open_hand()
 	if not look.get("shadow", true):
@@ -154,57 +156,10 @@ func _hold(bone: String, item: Node3D, pose: String, time: float, direction: Vec
 ## Fixes gear to the body. Positions are for the model at rest, facing +Z.
 func _wear(item: String) -> void:
 	match item:
-		"kettle_hat":
-			var hat := Node3D.new()
-			var iron := Color("5f6265")
-			var dome := SphereMesh.new()
-			dome.radius = 0.134
-			dome.height = 0.15
-			dome.is_hemisphere = true
-			dome.radial_segments = 20
-			dome.rings = 6
-			hat.add_child(_part(dome, iron, true))
-			var brim := CylinderMesh.new()
-			brim.top_radius = 0.134
-			brim.bottom_radius = 0.215
-			brim.height = 0.045
-			brim.radial_segments = 20
-			brim.rings = 1
-			var edge := _part(brim, iron, true)
-			edge.position.y = -0.018
-			hat.add_child(edge)
-			_strap("head", hat, Vector3(0, 1.715, -0.022), Vector3(0.05, 0, 0))
-		"pack":
-			var pack := Node3D.new()
-			var roll := CapsuleMesh.new()
-			roll.radius = 0.085
-			roll.height = 0.46
-			roll.radial_segments = 12
-			roll.rings = 4
-			var blanket := _part(roll, Color("6a5a48"))
-			blanket.rotation.z = PI / 2
-			pack.add_child(blanket)
-			_strap("chest", pack, Vector3(0, 1.30, -0.20), Vector3(0, 0, 0.12))
-		"quiver":
-			var quiver := Node3D.new()
-			_span(quiver, Vector3(0, -0.26, 0), Vector3(0, 0.22, 0), 0.046, Color("4a2f1c"))
-			for i in 5:
-				var at := Vector3(cos(i * 1.257), 0, sin(i * 1.257)) * 0.026
-				_span(quiver, at, at + Vector3(0, 0.33 + 0.02 * (i % 2), 0), 0.009, Color("c9bfa6"))
-			_strap("chest", quiver, Vector3(-0.05, 1.27, -0.175), Vector3(0, 0, 0.5))
-		"buckler":
-			var shield := Node3D.new()
-			var disc := CylinderMesh.new()
-			disc.top_radius = 0.15
-			disc.bottom_radius = 0.165
-			disc.height = 0.02
-			disc.radial_segments = 20
-			disc.rings = 1
-			shield.add_child(_part(disc, Color("5f6265"), true))
-			var boss := _ball(0.055, Color("5f6265"))
-			boss.position.y = 0.01
-			shield.add_child(boss)
-			_hold("hand_l", shield, "idle", 0.0, Vector3(0.75, 0.1, 0.65), 0.05)
+		"kettle_hat": _strap("head", _joined(item, _kettle_hat), Vector3(0, 1.715, -0.022), Vector3(0.05, 0, 0))
+		"pack": _strap("chest", _joined(item, _pack), Vector3(0, 1.30, -0.20), Vector3(0, 0, 0.12))
+		"quiver": _strap("chest", _joined(item, _quiver), Vector3(-0.05, 1.27, -0.175), Vector3(0, 0, 0.5))
+		"buckler": _hold("hand_l", _joined(item, _buckler), "idle", 0.0, Vector3(0.75, 0.1, 0.65), 0.05)
 
 
 func _strap(bone: String, item: Node3D, at: Vector3, tilt: Vector3) -> void:
@@ -219,12 +174,113 @@ func _strap(bone: String, item: Node3D, at: Vector3, tilt: Vector3) -> void:
 static func _part(mesh: PrimitiveMesh, colour: Color, metal := false) -> MeshInstance3D:
 	var node := MeshInstance3D.new()
 	node.mesh = mesh
-	var material := StandardMaterial3D.new()
-	material.albedo_color = colour
-	material.roughness = 0.35 if metal else 0.85
-	material.metallic = 0.6 if metal else 0.0
-	node.material_override = material
+	node.set_meta("paint", Color(colour, 1.0 if metal else 0.0))
 	return node
+
+
+## Joins the parts of an item into one mesh, so that it is drawn in one go.
+## Everyone carrying the same item shares the mesh.
+static func _joined(item: String, build: Callable) -> MeshInstance3D:
+	if item not in _gear:
+		var parts: Node3D = build.call()
+		var arrays := []
+		arrays.resize(Mesh.ARRAY_MAX)
+		var vertices := PackedVector3Array()
+		var normals := PackedVector3Array()
+		var colours := PackedColorArray()
+		var indices := PackedInt32Array()
+		_collect(parts, Transform3D.IDENTITY, vertices, normals, colours, indices)
+		arrays[Mesh.ARRAY_VERTEX] = vertices
+		arrays[Mesh.ARRAY_NORMAL] = normals
+		arrays[Mesh.ARRAY_COLOR] = colours
+		arrays[Mesh.ARRAY_INDEX] = indices
+		var mesh := ArrayMesh.new()
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+		_gear[item] = mesh
+		parts.free()
+	if _gear_material == null:
+		_gear_material = ShaderMaterial.new()
+		_gear_material.shader = load("res://shaders/gear.gdshader")
+	var node := MeshInstance3D.new()
+	node.mesh = _gear[item]
+	node.material_override = _gear_material
+	return node
+
+
+static func _collect(node: Node3D, at: Transform3D, vertices: PackedVector3Array, normals: PackedVector3Array,
+		colours: PackedColorArray, indices: PackedInt32Array) -> void:
+	if node is MeshInstance3D:
+		var arrays: Array = node.mesh.surface_get_arrays(0)
+		var first := vertices.size()
+		var turn := at.basis.inverse().transposed()
+		for vertex: Vector3 in arrays[Mesh.ARRAY_VERTEX]:
+			vertices.append(at * vertex)
+			colours.append(node.get_meta("paint"))
+		for normal: Vector3 in arrays[Mesh.ARRAY_NORMAL]:
+			normals.append((turn * normal).normalized())
+		for index: int in arrays[Mesh.ARRAY_INDEX]:
+			indices.append(first + index)
+	for child: Node3D in node.get_children():
+		_collect(child, at * child.transform, vertices, normals, colours, indices)
+
+
+static func _kettle_hat() -> Node3D:
+	var hat := Node3D.new()
+	var iron := Color("5f6265")
+	var dome := SphereMesh.new()
+	dome.radius = 0.134
+	dome.height = 0.15
+	dome.is_hemisphere = true
+	dome.radial_segments = 20
+	dome.rings = 6
+	hat.add_child(_part(dome, iron, true))
+	var brim := CylinderMesh.new()
+	brim.top_radius = 0.134
+	brim.bottom_radius = 0.215
+	brim.height = 0.045
+	brim.radial_segments = 20
+	brim.rings = 1
+	var edge := _part(brim, iron, true)
+	edge.position.y = -0.018
+	hat.add_child(edge)
+	return hat
+
+
+static func _pack() -> Node3D:
+	var pack := Node3D.new()
+	var roll := CapsuleMesh.new()
+	roll.radius = 0.085
+	roll.height = 0.46
+	roll.radial_segments = 12
+	roll.rings = 4
+	var blanket := _part(roll, Color("6a5a48"))
+	blanket.rotation.z = PI / 2
+	pack.add_child(blanket)
+	return pack
+
+
+static func _quiver() -> Node3D:
+	var quiver := Node3D.new()
+	_span(quiver, Vector3(0, -0.26, 0), Vector3(0, 0.22, 0), 0.046, Color("4a2f1c"))
+	for i in 5:
+		var at := Vector3(cos(i * 1.257), 0, sin(i * 1.257)) * 0.026
+		_span(quiver, at, at + Vector3(0, 0.33 + 0.02 * (i % 2), 0), 0.009, Color("c9bfa6"))
+	return quiver
+
+
+static func _buckler() -> Node3D:
+	var shield := Node3D.new()
+	var disc := CylinderMesh.new()
+	disc.top_radius = 0.15
+	disc.bottom_radius = 0.165
+	disc.height = 0.02
+	disc.radial_segments = 20
+	disc.rings = 1
+	shield.add_child(_part(disc, Color("5f6265"), true))
+	var boss := _ball(0.055, Color("5f6265"))
+	boss.position.y = 0.01
+	shield.add_child(boss)
+	return shield
 
 
 static func _rod(radius: float, length: float, colour: Color) -> Node3D:
