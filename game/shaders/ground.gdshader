@@ -25,6 +25,7 @@ void fragment() {
 	vec2 uv = place / METRES;
 	// Broad, irregular variation, so that the repeat does not show from above.
 	float broad = texture(surface_map, vec3(place / 23.0, PLASTER)).r + texture(surface_map, vec3(place.yx / 9.7, PLASTER)).r;
+	broad /= LIFT[0];
 	broad = clamp((broad - 0.32) * 3.0, -1.0, 1.0);
 	vec3 grass_surface = texture(surface_map, vec3(uv, GRASS)).rgb;
 	// Blades of grass stand up through the earth where the two meet.
@@ -48,8 +49,8 @@ void fragment() {
 	AO = surface.b;
 	AO_LIGHT_AFFECT = 0.4;
 	float here = dot(share, vec3(grass_surface.r, earth_surface.r, dry_surface.r));
-	float far_x = stretch(dFdx(uv));
-	float far_y = stretch(dFdy(uv));
+	float far_x = stretch(dFdx(uv), 3.0);
+	float far_y = stretch(dFdy(uv), 3.0);
 	vec2 at_x = uv + dFdx(uv) * far_x;
 	vec2 at_y = uv + dFdy(uv) * far_y;
 	float rise_x = mix(height_at(at_x, share) - here, texture(surface_map, vec3(at_x, COBBLES)).r - stones.r, paved) / far_x;

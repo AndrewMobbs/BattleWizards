@@ -26,7 +26,7 @@ void fragment() {
 	ALBEDO *= layer == PLASTER ? wash : layer == OAK ? timber : layer == TILES ? roofing : vec3(1.0);
 	// Weather, in patches broader than one repeat of the material. On a roof it is moss.
 	vec2 broad = vec2(place.x + place.z * 0.6, place.y * 0.8 + place.z * 0.7);
-	float weather = texture(surface_map, vec3(broad / 17.0, PLASTER)).r + texture(surface_map, vec3(broad.yx / 7.3, PLASTER)).r;
+	float weather = (texture(surface_map, vec3(broad / 17.0, PLASTER)).r + texture(surface_map, vec3(broad.yx / 7.3, PLASTER)).r) / LIFT[0];
 	weather = clamp((weather - 0.32) * 3.0, -1.0, 1.0);
 	ALBEDO *= 1.0 + 0.16 * weather;
 	if (layer == TILES) {
@@ -39,9 +39,12 @@ void fragment() {
 	AO_LIGHT_AFFECT = 0.3;
 	vec2 step_x = dFdx(UV);
 	vec2 step_y = dFdy(UV);
-	float far_x = stretch(step_x);
-	float far_y = stretch(step_y);
+	float lift = LIFT[int(layer + 0.5)];
+	// The smoother the material, the wider the step.
+	float texels = 2.0 + 2.0 * lift;
+	float far_x = stretch(step_x, texels);
+	float far_y = stretch(step_y, texels);
 	float rise_x = (texture(surface_map, vec3(UV + step_x * far_x, layer)).r - surface.r) / far_x;
 	float rise_y = (texture(surface_map, vec3(UV + step_y * far_y, layer)).r - surface.r) / far_y;
-	NORMAL = bumped(NORMAL, VERTEX, rise_x * RELIEF, rise_y * RELIEF);
+	NORMAL = bumped(NORMAL, VERTEX, rise_x * RELIEF / lift, rise_y * RELIEF / lift);
 }

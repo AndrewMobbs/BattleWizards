@@ -324,6 +324,9 @@ def canvas():
 LAYERS = (plaster, oak, rubble, boards, tiles, grass, earth, rock, bark, leaves, flags, dry_grass,
           cobbles, brick, ashlar, canvas)
 RELIEF = 0.05
+# Shallow materials are stored with their height exaggerated, or rounding would
+# turn it into steps. LIFT in game/shaders/scenery.gdshaderinc undoes this.
+LIFT = {plaster: 3.0, oak: 2.0, brick: 2.5, ashlar: 3.0, canvas: 2.5}
 
 
 def paint(index):
@@ -332,7 +335,7 @@ def paint(index):
     # Hollows are darker than their surroundings.
     hollow = gaussian_filter(height, SIZE / 90, mode="wrap") - height
     shade = np.clip(1 - np.clip(hollow, 0, None) * 45, 0.35, 1)
-    height = np.clip((height - height.min()) / RELIEF, 0, 1)
+    height = np.clip((height - height.min()) / RELIEF * LIFT.get(LAYERS[index], 1.0), 0, 1)
     colour = np.dstack([np.clip(colour, 0, 1), np.broadcast_to(opacity, U.shape)])
     surface = np.dstack([height, np.broadcast_to(rough, U.shape), shade])
     return index, (colour * 255 + 0.5).astype(np.uint8), (surface * 255 + 0.5).astype(np.uint8)
