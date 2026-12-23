@@ -24,6 +24,40 @@ Each point is marked by how settled it is:
 
 - Grim, with room for anti-hero tropes and darker magic. Elric is a reference point.
 
+## Setting
+
+**Decided**
+
+- A fantasy land heavily based on real Europe and Britain in the 15th and 16th centuries. The wars of religion, the witch trials and the start of the age of exploration are all material to draw on.
+- The myths are Celtic and Norse. Christianity reached the north later and more weakly than in our history, so the northern wastes are still Norse, with Jötunn.
+- The west is a rugged Gaelic coast.
+- Creatures from mythology are real, but have been pushed out of the growing cities and the settled lowlands around them.
+- Forests are still dark and unknown. Wild coasts and barren moors are ethereal, in-between places.
+- Bows and swords are used alongside pike and shot. Technology must not overpower magic.
+- Buildings show how close a place is to the modern world. Half-timbered, tiled buildings are the newest and most prestigious. Medieval castles, monasteries and guildhalls survive. Rural villages have rougher houses, down to turf houses at the wild edge.
+
+**Leaning**
+
+- A coming enlightenment is "unweaving the rainbow" and pushing magic to the edges of the world.
+- The Tuatha Dé Danann, Morgan le Fay and the Cailleach appear in the west. Existing legends already fit: the Tuatha Dé went to live under the hills after they were conquered, and the Cailleach shaped the mountains, brings the winter and herds deer.
+
+**Proposed**
+
+- Invented place names and faiths that echo the real ones. The game can then use the wars of religion and the witch trials without portraying real churches or rewriting real events.
+- Mythical beings are not simply monsters. Some are enemies, some can be bargained with, and some have good reason to side with the Foe.
+- Witch-hunters are a third side: ordinary people with pikes, guns and a cause, who hunt the squad and the Foe's servants alike.
+- Guns are frightening but limited. One loud shot goes through armour, then the gun is slow to reload. The smoke blocks sight, and rain or Water magic spoils the powder.
+- Iron weakens magic and hurts fairy folk, as in folklore. This is why the settled, iron-working lowlands have so little magic left.
+- Regions, each with its own set of building and terrain pieces for the map generator:
+
+| Region | Buildings | What lives or fights there | Effect on magic |
+|---|---|---|---|
+| Towns and cities | Half-timbered and tiled houses, guildhalls, walls | Watch, witch-hunters, pike and shot, bandits | Weakest |
+| Settled lowlands | Villages, farms, monasteries, castles | Bandits, soldiers of the religious wars, the possessed | Weak |
+| Dark forest | Charcoal burners' huts, ruins | Outlaws, beasts, older things | Strong |
+| Moors and western coast | Stone and turf cottages, standing stones, mounds | The Tuatha Dé, the Cailleach, sea creatures | Strong and unpredictable |
+| Northern wastes | Turf longhouses, timber halls | Norse raiders, Jötunn, the dead | Strongest |
+
 ## Story and enemies
 
 **Decided**
@@ -33,8 +67,14 @@ Each point is marked by how settled it is:
 - Early levels are against outlaws and bandits under the Foe's influence. The player does not yet know that anything connects them.
 - As the plot unfolds, a single controlling evil becomes clear, and the enemies grow more powerful: possessed individuals, minor wizards, demons and so on.
 
+**Leaning**
+
+- The Foe is trying to stop the enlightenment from driving magic out of the world. The player shares that goal but opposes the Foe's brutal, authoritarian methods, which creates moral tension.
+
 **Proposed**
 
+- The player learns the Foe's reason gradually. At first it is only a darkness. The truth comes out around the time of the enemy wizards, some of whom joined willingly and can argue their case.
+- The squad's victories have a cost: defeating the Foe also removes something that was holding the enlightenment back. The ending asks what the player will save, and how.
 - Each stage of enemy teaches the player something new:
 
 | Stage | Enemies | What they add |
@@ -109,11 +149,15 @@ The legend of the Cueva de Salamanca is that the devil taught black magic to sev
 | Pre-rendered sprites | Image count multiplies with every camera angle, animation and outfit, and rotation is limited to fixed steps |
 | Sprite stacks | Every animation frame needs its own stack of slices, layers overlap heavily when drawn, and they look poor when tilted |
 
-Voxel-style art is still possible, because voxel-style models can be rendered as ordinary 3D meshes.
+**Decided**
+
+- The [setting](#setting) gives the art its subject matter: the buildings, clothes, weapons and landscapes of 15th and 16th century Europe.
 
 **Proposed**
 
-- A stylised look that is quick to produce: either low-poly or voxel-style.
+- Realistic proportions with simplified, painterly surfaces, in place of low-poly or voxel-style. Timber framing, tiles, thatch and turf need more detail than those styles give, and tests show the reference machine can draw it.
+- Colour and light follow the setting: warm and solid in the towns, colder, mistier and stranger towards the edges.
+- Menus, maps and spell pages look like woodcuts and early printed books.
 - A budget of about 20,000 triangles for each character, including clothes and equipment, thinned automatically with distance.
 - One humanoid skeleton and animation set shared by all humanoid characters, with swappable hats, robes and staffs.
 - Robes animated with a few extra bones instead of cloth simulation.
@@ -305,7 +349,7 @@ Performance is acceptable, and walkable areas rebuild in about 9 ms after a wall
 ## Open questions
 
 1. **How destructible and changeable is the world?** Earth magic now requires terrain that can be raised and levelled during a level. Mostly static, X-Com style (walls and floors break piece by piece), or fully carvable. Proposed: X-Com style, with intact, damaged and destroyed versions of each piece.
-2. **Which art style?** Low-poly or voxel-style meshes.
+2. **Which rendering style?** The setting decides what things look like, but not how they are drawn. Proposed: realistic proportions with painterly surfaces.
 3. **How much camera tilt?** Free, limited or fixed.
 4. **How do turns and combat work in detail?** Turn order, reactions, hit chances, damage and injury.
 5. **How do energy and cool-offs work in detail?** Costs, recovery rate and cool-off lengths.
@@ -313,3 +357,5 @@ Performance is acceptable, and walkable areas rebuild in about 9 ms after a wall
 7. **What is the college's backstory?** Deliberately left for later.
 8. **Can wizards die permanently?**
 9. **Are spells chosen before each level?** Or are all known spells always available.
+10. **How closely does the world follow real places and faiths?** Proposed: invented names that echo the real ones.
+11. **Can the player side with the Foe, or keep part of what it was protecting?** This decides how far the moral tension goes.
