@@ -5,6 +5,8 @@ extends Node3D
 
 const BLAST_COLOUR := Color(1.0, 0.45, 0.15, 0.35)
 const REACH_COLOUR := Color(0.35, 0.65, 1.0, 0.28)
+## Microseconds a frame may spend drawing the walkable area.
+const DRAWING_TIME := 2000
 
 ## Set before the scene loads. M switches between them.
 static var in_town := false
@@ -35,6 +37,8 @@ var _next_look := 0.0
 
 var _reach: NavField.Reach
 var _reach_view := MeshInstance3D.new()
+## Goes up when a drawing of the walkable area is out of date.
+var _reach_drawing := 0
 var _path_view := MeshInstance3D.new()
 var _area_view := MeshInstance3D.new()
 var _ring := MeshInstance3D.new()
@@ -233,6 +237,7 @@ func refresh() -> void:
 	_path_view.mesh = null
 	_area_view.visible = false
 	_reach_view.mesh = null
+	_reach_drawing += 1
 	_reach = null
 	var names := "Turn %d: %s" % [turn, "your wizards" if player_turn else "the bandits"]
 	hud.set_turn(names, player_turn and not busy and not over)
@@ -627,10 +632,19 @@ func _make_overlays() -> void:
 	_ring.mesh = torus
 
 
+## Shows where the selected wizard can walk. It takes a few frames, so that a
+## large area doesn't hold up the picture.
 func _draw_reach() -> void:
+	var drawing := _reach_drawing
+	var began := Time.get_ticks_usec()
 	var vertices := PackedVector3Array()
 	var half := NavField.CELL / 2.0
-	for id: int in _reach.cost:
+	for id: int in _reach.cost.keys():
+		if Time.get_ticks_usec() - began > DRAWING_TIME:
+			await get_tree().process_frame
+			if drawing != _reach_drawing:
+				return
+			began = Time.get_ticks_usec()
 		var p := nav.position_of(id) + Vector3.UP * 0.07
 		if not map.in_view(p, view_level, _viewed, _blocking):
 			continue

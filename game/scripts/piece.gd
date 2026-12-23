@@ -11,6 +11,10 @@ var building: Building
 ## The piece this one stands on. It falls if that piece is destroyed.
 var support: Piece
 var hidden_by_cutaway := false
+## Everything solid in the piece is within this distance of its origin.
+var reach := 0.0
+
+var _only_shadow := false
 
 
 func _init() -> void:
@@ -27,6 +31,7 @@ func add_block(size: Vector3, at: Vector3, tilt := 0.0) -> void:
 	shape.position = at
 	shape.rotation.z = tilt
 	add_child(shape)
+	reach = maxf(reach, at.length() + size.length() / 2.0)
 
 
 ## What the piece looks like. Meshes come from Masonry and are shared.
@@ -41,9 +46,13 @@ func add_look(mesh: Mesh, material: Material) -> MeshInstance3D:
 ## A piece hidden only because it blocks the camera still casts its shadow, so
 ## that the light does not change as the camera turns.
 func set_cutaway(hide_piece: bool, keep_shadow := false) -> void:
+	var only_shadow := hide_piece and keep_shadow
+	if hide_piece == hidden_by_cutaway and only_shadow == _only_shadow:
+		return
 	hidden_by_cutaway = hide_piece
+	_only_shadow = only_shadow
 	visible = keep_shadow or not hide_piece
-	var shadow := GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY if hide_piece and keep_shadow \
+	var shadow := GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY if only_shadow \
 			else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	for child in get_children():
 		if child is GeometryInstance3D and child.cast_shadow != shadow:

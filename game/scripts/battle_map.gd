@@ -387,6 +387,8 @@ func _draw_low_wall(m: Masonry) -> void:
 func blast(centre: Vector3, radius: float, damage: int) -> Array[Piece]:
 	var destroyed: Array[Piece] = []
 	for piece in pieces:
+		if piece.global_position.distance_to(centre) > piece.reach + radius:
+			continue
 		if _gap_to(piece, centre) < radius * 0.75:
 			piece.hp -= damage
 			if piece.hp <= 0:
@@ -395,7 +397,7 @@ func blast(centre: Vector3, radius: float, damage: int) -> Array[Piece]:
 	while changed:
 		changed = false
 		for piece in pieces:
-			if piece.support in destroyed and piece not in destroyed:
+			if piece.support and piece.support in destroyed and piece not in destroyed:
 				destroyed.append(piece)
 				changed = true
 	for piece in destroyed:
