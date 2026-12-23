@@ -138,31 +138,37 @@ Voxel-style art is still possible, because voxel-style models can be rendered as
 - Fire is raw attack and defence, including fireballs and magical barriers.
 - Air gives flight to the caster or others, scries distant areas and summons illusions.
 - Water is primarily healing, with some attack and defence that is weaker than Fire's.
-- The Earth class is called Druid.
+- Spirit's main skill is summoning demons, to spy or to attack. It also helps with energy and morale, and can possess enemies.
+- Class names: Druid for Earth, Magus for Fire and Shaman for Spirit.
 
 **Leaning**
 
 - Spells from outside the primary school cost more to learn.
+- Augur as the Air class name. Clairvoyant is the alternative.
 
 **Proposed**
 
-- Spirit deals with minds, souls and life energy. It moves energy between wizards, breaks enemy morale, counters magic and speaks to the dead.
+- Spirit also counters magic and speaks to the dead.
+- A summoned demon costs its Shaman energy every turn, and each Shaman can hold only one at a time.
+- If the Shaman is knocked out or runs out of energy, the demon breaks free and attacks whoever is nearest.
 - The most powerful spells of each school can only be learned by its own wizards.
-- Class names for the other schools, and sample spells for all five:
+- Sample spells for each school:
 
 | School | Class | Minor spells | Standard spells | Major spells | Weakness |
 |---|---|---|---|---|---|
 | Earth | Druid | Entangling roots, calm animal | Raise a wall or ramp, grow a thicket, command a beast | Earthquake, open a chasm | Slow; less to work with indoors |
 | Fire | Magus | Firebolt, light or douse flames | Fireball, wall of flame, ward against missiles | Firestorm | Endangers allies and buildings |
-| Air | Augur | Gust that pushes, feather fall | Fly, scry, illusory double | Storm that grounds flyers and blocks missiles, squad-wide illusion | Little direct damage |
-| Water | Tidecaller | Mend a wound, douse | Healing mist, ice patch, fog bank | Flood, bring back a fallen ally | Weak attack |
-| Spirit | Shaman | Sense the living, unsettle | Give or drain energy, dispel, question the dead | Possess an enemy, leave the body as a ghost | Poor against mindless enemies |
+| Air | Augur (leaning) | Gust that pushes, feather fall | Fly, scry, illusory double | Storm that grounds flyers and blocks missiles, squad-wide illusion | Little direct damage |
+| Water | Undecided | Mend a wound, douse | Healing mist, ice patch, fog bank | Flood, bring back a fallen ally | Weak attack |
+| Spirit | Shaman | Summon an imp to spy, unsettle | Give or drain energy, dispel, summon a lesser demon | Summon a greater demon, possess an enemy | Demons drain energy and can break free |
 
 - Schools interact through the world. Fire burns thickets, wind spreads fire, water on fire makes steam that blocks sight, and cold freezes standing water.
 - Similar effects have different jobs. An earth wall is solid and lasts, a fire barrier harms whoever crosses it and fades, and fog only blocks sight.
 
 **Open**
 
+- The Water class name. Candidates are Leech (an old word for a healer), Sage, Undine and Tidecaller. Cailleach was considered, but is much more distinctly Gaelic than the others.
+- Whether the class names stay a mix of traditions or the game takes on a stronger single theme. Proposed: keep the mix.
 - Whether players choose a set of spells before each level or have all known spells available. A chosen set could be explained as spells needing particular artifacts or ingredients.
 
 ## Weapons and melee
@@ -226,5 +232,5 @@ It should show whether performance is acceptable, whether multi-floor buildings 
 4. **How do turns and combat work in detail?** Turn order, reactions, hit chances, damage and injury.
 5. **How do energy and cool-offs work in detail?** Costs, recovery rate and cool-off lengths.
 6. **How much minor magic is there?** Wizards can fight with weapons between major spells, but cheap utility spells are undecided.
-7. **What is Spirit magic for?** The role in this document is only a proposal.
+7. **What is the Water class called, and how strong is the overall theme?**
 8. **Are spells chosen before each level?** Or are all known spells always available.
