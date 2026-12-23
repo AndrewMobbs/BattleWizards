@@ -104,10 +104,17 @@ func test_rules() -> void:
 	var bow: Dictionary = Rules.ABILITIES["bow"]
 	check(Rules.hit_chance(bow, 5, 1.0) > Rules.hit_chance(bow, 18, 1.0), "closer shots are more accurate")
 	check(Rules.hit_chance(bow, 5, 0.3) < Rules.hit_chance(bow, 5, 1.0), "cover lowers the chance to hit")
-	check(Rules.hit_chance(bow, 25, 1.0) == 0.0, "no hits beyond range")
+	var at := func(d: float) -> float: return Rules.hit_chance(bow, d, 1.0)
+	check(at.call(20.0) - at.call(20.1) < 0.02, "no cliff at the edge of the range")
+	check(at.call(21.0) < at.call(20.0) and at.call(25.0) < 0.2 and at.call(25.0) > 0.1, "accuracy dies away beyond it")
+	check(at.call(20.0) - at.call(22.0) > at.call(22.0) - at.call(24.0), "fastest at first")
+	check(at.call(30.0) == 0.0, "and ends at nothing")
+	check(Rules.faded(bow, 20.0)["damage"] == bow["damage"] and Rules.faded(bow, 25.0)["damage"] == 8, "so does damage")
+	check(Rules.strength(Rules.ABILITIES["sword"], 1.8) == 0.0, "melee has no such fade")
+	check(Rules.faded(Rules.ABILITIES["raise_earth"], 17.5)["height"] == 0.5, "and other effects weaken too")
 	check(Rules.blast_damage(9, 0, 3, 1) == 9, "full damage at the centre")
 	check(Rules.blast_damage(9, 3, 3, 1) == 0, "no damage at the edge")
-	check(Rules.fall_damage(0.9) == 0 and Rules.fall_damage(3.0) == 3, "falls hurt beyond a safe drop")
+	check(Rules.fall_damage(0.9) == 0 and Rules.fall_damage(3.0) == 30, "falls hurt beyond a safe drop")
 
 
 func test_walks_exactly_where_told() -> void:
@@ -300,14 +307,21 @@ func test_foe_turn_finishes() -> void:
 func test_foes_come_downstairs() -> void:
 	var archer := lone_foe()
 	await place(archer, in_house(2.6, 3, 7.0))
+	# One wizard, below the archer and out of its sight.
+	for i in range(1, 6):
+		battle.units[i].alive = false
+		battle.units[i].collision_layer = 0
+	await place(battle.units[0], in_house(9, 0, 3))
+	check(battle.exposure(archer.eye(), battle.units[0].global_position) == 0.0, "the archer can't see anyone")
 	for i in 3:
-		await battle.end_turn()
+		if not battle.over and battle.map.level_at(archer.global_position) == 1:
+			await battle.end_turn()
 	check(battle.map.level_at(archer.global_position) != 1, "an archer with no target leaves the upper floor")
 
 
 func test_battle_can_be_won() -> void:
 	for foe in battle.living(Unit.Team.FOE):
-		battle.hurt(foe, 99)
+		battle.hurt(foe, 999)
 	battle._check_over()
 	check(battle.over, "the battle ends when the bandits are gone")
 
@@ -426,11 +440,11 @@ func test_shows_range() -> void:
 	battle.choose_ability("firebolt")
 	check(battle._range_view.mesh != null, "choosing a spell shows its range")
 	check(battle._target_marks.size() == 1, "and marks the bandit it can hit")
-	var reach: float = Rules.ABILITIES["firebolt"]["range"]
+	var reach := Rules.furthest(Rules.ABILITIES["firebolt"])
 	var furthest := 0.0
 	for p in battle._range_view.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
 		furthest = maxf(furthest, p.distance_to(pair[0].global_position))
-	check(absf(furthest - reach) < 0.3, "the line is at the true range, %.2f of %.0f m" % [furthest, reach])
+	check(absf(furthest - reach) < 0.3, "the glow ends where the spell does, %.2f of %.0f m" % [furthest, reach])
 	battle.choose_ability("strike")
 	check(battle._target_marks.is_empty(), "nobody is marked beyond a sword's reach")
 	battle.choose_ability("strike")
@@ -518,12 +532,12 @@ func test_fright_and_shaking() -> void:
 	check(battle.watch.reaction(pair[0], pair[1]) == "", "and doesn't react")
 	var before := pair[0].nerve
 	battle.watch.look()
-	battle.hurt(pair[1], 99)
+	battle.hurt(pair[1], 999)
 	check(pair[0].nerve > before, "seeing an enemy fall helps")
 	battle.units[1].alive = true
 	await place(battle.units[1], pair[0].global_position + Vector3(1.5, 0, 0))
 	before = pair[0].nerve
-	battle.hurt(battle.units[1], 99)
+	battle.hurt(battle.units[1], 999)
 	check(pair[0].nerve < before, "seeing a friend fall hurts")
 
 
@@ -576,9 +590,9 @@ func test_warlock_works_on_nerve() -> void:
 func test_last_few_wake() -> void:
 	var foes := battle.living(Unit.Team.FOE)
 	for i in 6:
-		battle.hurt(foes[i], 99)
+		battle.hurt(foes[i], 999)
 	check(not foes[9].alert or foes[9].suspicion != Vector3.INF, "nobody wakes for no reason")
-	battle.hurt(foes[6], 99)
+	battle.hurt(foes[6], 999)
 	check(battle.living(Unit.Team.FOE).all(func(f: Unit) -> bool: return f.alert), "the last three come looking")
 
 

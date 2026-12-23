@@ -133,9 +133,10 @@ func reaction(watcher: Unit, mover: Unit) -> String:
 		if Rules.ABILITIES[id]["kind"] != "attack" or watcher.why_not(id):
 			continue
 		var chance := battle.chance_to_hit(watcher, id, mover) * Rules.REACTION_AIM
-		if chance >= Rules.REACTION_MIN_CHANCE and chance * Rules.ABILITIES[id]["damage"] > best_value:
+		var damage: int = Rules.faded(Rules.ABILITIES[id], watcher.global_position.distance_to(mover.global_position))["damage"]
+		if chance >= Rules.REACTION_MIN_CHANCE and chance * damage > best_value:
 			best = id
-			best_value = chance * Rules.ABILITIES[id]["damage"]
+			best_value = chance * damage
 	return best
 
 

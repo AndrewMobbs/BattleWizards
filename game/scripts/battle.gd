@@ -372,7 +372,7 @@ func _react(watcher: Unit, mover: Unit, id: String, free := false) -> void:
 	await _show_attack(watcher, mover)
 	fx.floating_text(watcher.eye(), "Parting blow" if free else "Reaction", Color("ffd34d"))
 	await watcher.perform(id)
-	await _attack(watcher, Rules.ABILITIES[id], mover, Rules.REACTION_AIM)
+	await _attack(watcher, Rules.faded(Rules.ABILITIES[id], watcher.global_position.distance_to(mover.global_position)), mover, Rules.REACTION_AIM)
 	await _attack_shown()
 	if mover.alive:
 		mover.set_moving(true)
@@ -416,6 +416,7 @@ func use_ability(unit: Unit, id: String, point: Vector3, target: Unit) -> bool:
 	if problem:
 		hud.say(problem)
 		return false
+	data = Rules.faded(data, unit.global_position.distance_to(target.global_position if target and data["kind"] not in ["blast", "raise"] else point))
 	busy = true
 	unit.pay(id)
 	unit.face(target.global_position if target else point)
@@ -461,7 +462,7 @@ func _target_problem(unit: Unit, id: String, point: Vector3, target: Unit) -> St
 		return reason.capitalize()
 	var kind: String = data["kind"]
 	if kind in ["blast", "raise"]:
-		if unit.global_position.distance_to(point) > data["range"]:
+		if Rules.strength(data, unit.global_position.distance_to(point)) <= 0.0:
 			return "Out of range"
 		if kind == "raise" and not map.can_raise(point, data["radius"]):
 			return "The ground can't be raised here"
@@ -471,7 +472,7 @@ func _target_problem(unit: Unit, id: String, point: Vector3, target: Unit) -> St
 	var friendly := kind in ["heal", "hearten"]
 	if (target.team == unit.team) != friendly:
 		return "Choose an ally" if friendly else "Choose an enemy"
-	if unit.global_position.distance_to(target.global_position) > data["range"]:
+	if Rules.strength(data, unit.global_position.distance_to(target.global_position)) <= 0.0:
 		return "Out of range"
 	if kind == "hearten":
 		return "Already steady" if target.nerve >= target.max_nerve else ""
@@ -553,7 +554,8 @@ func _push(target: Unit, from: Vector3, distance: float) -> void:
 
 
 func _blast(unit: Unit, data: Dictionary, point: Vector3) -> void:
-	var at := impact_point(unit.eye(), point)
+	var astray: Vector3 = Vector3.FORWARD.rotated(Vector3.UP, rng.randf() * TAU) * rng.randf() * data.get("scatter", 0.0)
+	var at := impact_point(unit.eye(), point + astray)
 	await fx.projectile(unit.eye(), at, Color(1.0, 0.45, 0.1), 0.45, 18.0)
 	fx.explosion(at, data["radius"])
 	map.startle(at, data["radius"] * 4.0)
@@ -876,28 +878,32 @@ func _clear_range() -> void:
 	_target_marks.clear()
 
 
-## A line on the ground at the edge of the chosen ability's range, fading
-## inwards, and a mark on everyone it could be used on from here.
+## A line on the ground where the chosen ability starts to weaken, a glow that
+## fades with it beyond, and a mark on everyone it could be used on from here.
 func _draw_range(unit: Unit) -> void:
 	const STEPS := 96
 	var data: Dictionary = Rules.ABILITIES[ability]
-	var line := minf(0.12, data["range"] * 0.05)
-	var fade := minf(1.6, data["range"] * 0.4)
-	var rows: Array[PackedVector3Array] = [PackedVector3Array(), PackedVector3Array(), PackedVector3Array()]
-	for i in STEPS + 1:
-		var out := Vector3.FORWARD.rotated(Vector3.UP, TAU * i / STEPS)
-		var edge := _range_edge(unit, out, data["range"])
-		for row in 3:
-			var p := unit.global_position + out * maxf(0.0, edge - [0.0, line, fade][row])
+	# The line, then the glow beyond it, as strong as the ability is there.
+	var reaches: Array[float] = [data["range"] - minf(0.12, data["range"] * 0.05), data["range"]]
+	if not data.get("melee", false):
+		for share: float in [0.15, 0.3, 0.5, 0.7, 1.0]:
+			reaches.append(lerpf(data["range"], Rules.furthest(data), share))
+	var rows: Array[PackedVector3Array] = []
+	for reach in reaches:
+		var row := PackedVector3Array()
+		for i in STEPS + 1:
+			var out := Vector3.FORWARD.rotated(Vector3.UP, TAU * i / STEPS)
+			var p := unit.global_position + out * _range_edge(unit, out, reach)
 			p.y = _drawing_height(unit, p)
-			rows[row].append(p)
+			row.append(p)
+		rows.append(row)
 	var vertices := PackedVector3Array()
 	var colours := PackedColorArray()
-	for band: Array in [[0, 0.95, 0.95], [1, 0.32, 0.0]]:
-		var outer := rows[band[0]]
-		var inner := rows[band[0] + 1]
-		var strong := Color(RANGE_COLOUR, band[1])
-		var weak := Color(RANGE_COLOUR, band[2])
+	for band in rows.size() - 1:
+		var outer := rows[band + 1]
+		var inner := rows[band]
+		var strong := Color(RANGE_COLOUR, 0.95 if band == 0 else 0.3 * Rules.strength(data, reaches[band + 1]))
+		var weak := Color(RANGE_COLOUR, 0.95 if band == 0 else 0.3 * Rules.strength(data, reaches[band]))
 		for i in STEPS:
 			vertices.append_array([outer[i], outer[i + 1], inner[i + 1], outer[i], inner[i + 1], inner[i]])
 			colours.append_array([strong, strong, weak, strong, weak, weak])
@@ -938,7 +944,10 @@ func _mark_target(unit: Unit, target: Unit, friendly: bool) -> void:
 	if friendly:
 		return
 	var label := Label3D.new()
+	var data := Rules.faded(Rules.ABILITIES[ability], unit.global_position.distance_to(target.global_position))
 	label.text = "%d%%" % roundi(chance_to_hit(unit, ability, target) * 100)
+	if data["damage"] > 0:
+		label.text += "  -%d" % data["damage"]
 	label.modulate = Color("ffd9a0")
 	label.font_size = 48
 	label.outline_size = 16
@@ -1070,9 +1079,19 @@ func _preview_ability(point: Vector3, target: Unit) -> String:
 	_area_view.material_override.albedo_color = REFUSED_COLOUR if problem else BLAST_COLOUR
 	if problem == "Out of range":
 		var away := selected.global_position.distance_to(target.global_position if target else point)
-		return "Out of range: %.0f m away, reaches %.0f m" % [away, data["range"]]
+		return "Out of range: %.0f m away, dies out at %.0f m" % [away, Rules.furthest(data)]
 	if problem:
 		return problem
+	var gap := selected.global_position.distance_to(target.global_position if target and kind not in ["blast", "raise"] else point)
+	var left := Rules.strength(data, gap)
+	data = Rules.faded(data, gap)
+	var text := _describe_ability(data, target)
+	return text if left >= 1.0 else text + "\nBeyond its range: %d%% strength" % roundi(left * 100)
+
+
+## What an ability would do, at the strength it has left.
+func _describe_ability(data: Dictionary, target: Unit) -> String:
+	var kind: String = data["kind"]
 	if kind == "blast":
 		var lines := PackedStringArray()
 		for victim in blast_victims(_area_view.global_position, data):
@@ -1080,9 +1099,11 @@ func _preview_ability(point: Vector3, target: Unit) -> String:
 			if not who.spotted:
 				continue
 			lines.append("%s%s: %d damage" % ["ALLY " if who.team == Unit.Team.WIZARDS else "", who.title, victim["damage"]])
+		if data.get("scatter", 0.0) > 0.3:
+			lines.append("May land up to %.1f m away" % data["scatter"])
 		return "\n".join(lines) if lines.size() else "Hits nobody"
 	if kind == "raise":
-		return "Raise the ground %.0f m" % data["height"]
+		return "Raise the ground %.1f m" % data["height"]
 	if kind == "heal":
 		return "Heal %s for %d" % [target.title, mini(data["damage"], target.max_hp - target.hp)]
 	if kind == "hearten":

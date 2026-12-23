@@ -297,6 +297,16 @@ The legend of the Cueva de Salamanca is that the devil taught black magic to sev
 - Only major spells have cool-offs. Minor spells are limited by energy alone.
 - The most powerful spells take time to cast: they start on one turn and land on the next, and can be interrupted.
 
+### Range
+
+**Decided, and being tried in the prototype**
+
+- Magic doesn't stop at a line. An ability is at full strength up to its range, then its chance to hit and its effect both die away over the next half of that distance.
+- Both are multiplied by (1 - f) squared, where f goes from 0 at the range to 1 at the end of the fade. The drop is fastest at first. A step past the line costs about a third of the average result, and four steps leave a desperate shot.
+- Each ability fades in its own way: less damage, healing or fright, a shorter push, a lower mound. A fireball also lands further from its mark.
+- Bows follow the same rule. Melee doesn't, because an arm's reach is a real limit.
+- Health and damage are in tens, so that the fade doesn't turn into steps.
+
 ## Schools of magic
 
 **Decided**

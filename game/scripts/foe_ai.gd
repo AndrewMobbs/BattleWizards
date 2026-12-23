@@ -125,11 +125,14 @@ static func _score(battle: Battle, unit: Unit, id: String, at: Vector3, cost: fl
 		var exposure := battle.exposure(at + Vector3.UP * Unit.EYE, wizard.global_position)
 		danger += exposure
 		if can_attack:
-			var value: float = Rules.hit_chance(ability, distance, exposure) * ability["damage"]
-			if wizard.hp <= ability["damage"]:
+			var damage: int = Rules.faded(ability, distance)["damage"]
+			var value := Rules.hit_chance(ability, distance, exposure) * damage
+			if value < Rules.WORTH_A_SHOT * ability["damage"]:
+				continue
+			if wizard.hp <= damage:
 				value *= 1.6
 			if value > best_attack:
 				best_attack = value
 				out.target = wizard
 				out.ability = id
-	return best_attack * 3.0 - danger * (0.1 if melee else 0.2) * (4.0 if unit.is_shaken() else 1.0) - nearest * (0.5 if melee else 0.3) - cost * 0.02 - breaking_away * 2.0
+	return best_attack * 0.3 - danger * (0.1 if melee else 0.2) * (4.0 if unit.is_shaken() else 1.0) - nearest * (0.5 if melee else 0.3) - cost * 0.02 - breaking_away * 2.0
