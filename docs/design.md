@@ -1,6 +1,6 @@
 # Battle Wizards: design document
 
-Status: early design. No code or art exists yet.
+Status: early design, with a first [grey-box prototype](../game/README.md). No art exists yet.
 Last updated: 2026-12-23
 
 Each point is marked by how settled it is:
@@ -79,7 +79,10 @@ The legend of the Cueva de Salamanca is that the devil taught black magic to sev
 
 - The college is hidden, old and underground. It is a place of bargains and secrets, not a cheerful school.
 - Power has a price. Wizards can take a dangerous shortcut to a spell and be marked by it, for example by losing their shadow.
-- The college was founded on a bargain with the Foe, and the debt is now due. The player discovers this partway through the campaign.
+
+**Open**
+
+- The college's backstory, deliberately left for later. One idea is that it was founded on a bargain with the Foe, and the debt is now due.
 
 
 ## Platform and technology
@@ -277,7 +280,7 @@ Many models will be on screen at once: squad, enemies and terrain. The expected 
 
 ## Prototypes
 
-**Proposed first**: a grey-box test, built before making much art and run on the reference machine. It would contain:
+**Built, awaiting a test on the reference machine**: a [grey-box battle](../game/README.md), built before making much art and meant to run on the reference machine. It contains:
 
 - one two-storey building on sloped terrain
 - about 30 animated placeholder units
@@ -298,6 +301,6 @@ It should show whether performance is acceptable, whether multi-floor buildings 
 4. **How do turns and combat work in detail?** Turn order, reactions, hit chances, damage and injury.
 5. **How do energy and cool-offs work in detail?** Costs, recovery rate and cool-off lengths.
 6. **How much minor magic is there?** Wizards can fight with weapons between major spells, but cheap utility spells are undecided.
-7. **Is the college itself tied to the Foe?**
+7. **What is the college's backstory?** Deliberately left for later.
 8. **Can wizards die permanently?**
 9. **Are spells chosen before each level?** Or are all known spells always available.
