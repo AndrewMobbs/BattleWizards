@@ -6,7 +6,7 @@ signal ability_pressed(id: String)
 signal end_turn_pressed
 signal sprint_toggled
 
-const HELP := "Left click: select, move or cast    1-4: abilities    Shift: sprint on or off    Tab: next wizard    Space: end turn    Esc: cancel" \
+const HELP := "Left click: select, move or cast    1-5: abilities    Shift: sprint on or off    Tab: next wizard    Space: end turn    Esc: cancel" \
 	+ "\nWASD: pan    Q/E or right-drag: rotate and tilt    Wheel: zoom    [ and ]: hide or show floors    P: crowd test    M: field or town    R: restart    H: hide this"
 
 var _turn := Label.new()
@@ -119,7 +119,7 @@ func show_unit(unit: Unit, active_ability: String, sprinting: bool) -> void:
 	if unit == null:
 		_unit.text = ""
 		return
-	_unit.text = "%s    Health %d/%d    Movement %.1f    Energy %.1f" % [unit.title, unit.hp, unit.max_hp, unit.mp, unit.energy]
+	_unit.text = "%s    Health %d/%d    Movement %.1f    Energy %.1f    Nerve %d/%d" % [unit.title, unit.hp, unit.max_hp, unit.mp, unit.energy, roundi(unit.nerve), roundi(unit.max_nerve)]
 	_sprint = _button("Sprint: %s" % ("on" if sprinting else "off"), sprinting)
 	_sprint.pressed.connect(func() -> void: sprint_toggled.emit())
 	for i in unit.abilities.size():

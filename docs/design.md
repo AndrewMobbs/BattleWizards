@@ -234,6 +234,22 @@ The legend of the Cueva de Salamanca is that the devil taught black magic to sev
 - Holding points back is a choice: walk the full distance, or stop short and cover the others.
 - Anyone who breaks away from an enemy in melee reach suffers a free attack.
 
+## Morale
+
+**Proposed, and playable in the prototype**
+
+- Everyone has nerve. Wounds, seeing a comrade fall and enemy explosions wear it down, and it recovers slowly. Everyone left is shaken when half their side is lost.
+- Below half their nerve people are shaken: they aim worse and don't react.
+- A bandit whose nerve is gone runs for the edge of the map and is out of the battle, unless they recover first. Bandits differ in how brave they are, so a battle can be won without killing everyone.
+- A wizard whose nerve is gone panics: they bolt for safety, lose that turn and then recover.
+- The Warlock works on nerve directly, with Unsettle against enemies and Steady for allies. Unsettle is quiet, so it doesn't give the squad away.
+- The possessed will feel no fear, which takes this tool away from the player and marks them as something new.
+- When only a few bandits are left, those still unaware come looking, so nobody has to search every room.
+
+**Leaning**
+
+- Ordinary bandits are easy to frighten, and that is fine for the early levels: people who meet magic for the first time want to live. Later enemies are braver, so difficulty rises through nerve as well as numbers.
+
 ## Hidden enemies
 
 **Proposed, and playable in the prototype**
@@ -284,6 +300,16 @@ The legend of the Cueva de Salamanca is that the devil taught black magic to sev
 - Movement points refill every turn. Energy carries over between turns and recovers slowly.
 - Only major spells have cool-offs. Minor spells are limited by energy alone.
 - The most powerful spells take time to cast: they start on one turn and land on the next, and can be interrupted.
+
+### Range
+
+**Decided, and being tried in the prototype**
+
+- Magic doesn't stop at a line. An ability is at full strength up to its range, then its chance to hit and its effect both die away over the next half of that distance.
+- Both are multiplied by (1 - f) squared, where f goes from 0 at the range to 1 at the end of the fade. The drop is fastest at first. A step past the line costs about a third of the average result, and four steps leave a desperate shot.
+- Each ability fades in its own way: less damage, healing or fright, a shorter push, a lower mound. A fireball also lands further from its mark.
+- Bows follow the same rule. Melee doesn't, because an arm's reach is a real limit.
+- Health and damage are in tens, so that the fade doesn't turn into steps.
 
 ## Schools of magic
 

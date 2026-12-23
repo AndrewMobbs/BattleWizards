@@ -1,0 +1,24 @@
+@echo off
+rem Gets the latest version of the game, prepares it and starts it.
+setlocal
+cd /d "%~dp0"
+set "ENGINE=Godot_v4.8-stable_win64_console.exe"
+set "LOG=%TEMP%\battle-wizards-import.log"
+where %ENGINE% >nul 2>nul
+if errorlevel 1 (
+  echo Godot 4.8 was not found. Install it, or edit ENGINE in play.cmd.
+  pause
+  exit /b 1
+)
+rem In one block, so that an update to this file cannot upset it while it runs.
+(
+  echo Getting the latest version...
+  git pull --ff-only
+  if errorlevel 1 echo Could not update, so this is the version you already have.
+  echo Preparing the game...
+  %ENGINE% --headless --path game --import >"%LOG%" 2>&1
+  if errorlevel 1 echo Preparing reported a problem. See "%LOG%"
+  echo Starting...
+  %ENGINE% --path game
+  exit /b
+)

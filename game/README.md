@@ -8,6 +8,8 @@ A small playable battle that tests the riskiest ideas in the [design document](.
 2. In Godot's project manager, choose Import and pick `game/project.godot`.
 3. Press F5.
 
+On Windows, `play.cmd` in the top folder does all of this: it gets the latest version, prepares it and starts the game. It needs Git and Godot 4.8 on the path. After updating by hand, let Godot import the project again before playing, or new scripts won't be found.
+
 Controls are shown at the top of the screen. Six wizards face ten bandits, two of them upstairs. Press M to switch between a house in the fields and a market town.
 
 ## What to look at
@@ -17,7 +19,8 @@ Controls are shown at the top of the screen. Six wizards face ten bandits, two o
 - **Floors:** floors above the selected wizard are hidden. Use [ and ] to choose for yourself.
 - **Destruction:** a fireball breaks walls and trees. "Walkable area rebuilt" shows how long the game took to work out the new routes.
 
-- **Range:** choose a spell or attack to see how far it reaches and who it can hit, with the chance.
+- **Morale:** wounded and outnumbered bandits get shaken, then run for the edge of the map. Wizards can panic too. The Warlock can frighten enemies or steady allies.
+- **Range:** choose a spell or attack. The gold line is where it starts to weaken, and the glow shows it dying away. Each target shows the chance to hit and the damage.
 - **Hidden enemies:** bandits marked "unaware" haven't noticed you. Come from behind, or use walls. A question mark is where one was last seen.
 - **Reactions:** end a turn with movement points left, and your wizards attack bandits that move in view. Bandits do the same to you. Walking away from one in reach gives it a free blow.
 
@@ -35,7 +38,7 @@ Leave the window in front while it runs. Frame rate is uncapped, so the report s
 
 ## Not in it yet
 
-Snapping to cover, morale, wind-up spells, demons and sound.
+Snapping to cover, wind-up spells, demons and sound.
 
 ## Tests
 
@@ -59,6 +62,7 @@ Add `-- test_name` to run only some of them, using the names at the top of `test
 | `masonry.gd` | Turns boxes, beams and leaves into the visible shape of scenery |
 | `nav_field.gd` | Hidden fine grid for finding paths |
 | `watch.gd` | Who has seen whom, alarms and who can react |
+| `morale.gd` | Nerve, fleeing and panic |
 | `foe_ai.gd` | Bandit decisions |
 | `demo.gd` | The scripted performance demo |
 | `figure.gd` | The animated people, and how detailed they are |
