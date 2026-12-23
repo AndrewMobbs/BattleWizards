@@ -8,7 +8,7 @@ A small playable battle that tests the riskiest ideas in the [design document](.
 2. In Godot's project manager, choose Import and pick `game/project.godot`.
 3. Press F5.
 
-Controls are shown at the top of the screen. Six wizards face ten bandits, two of them upstairs in the house.
+Controls are shown at the top of the screen. Six wizards face ten bandits, two of them upstairs. Press M to switch between a house in the fields and a market town.
 
 ## What to look at
 
@@ -49,6 +49,9 @@ Add `-- test_name` to run only some of them, using the names at the top of `test
 | `rules.gd` | Every balance number, class and ability |
 | `battle.gd` | Turns, orders, spells, input and previews |
 | `battle_map.gd`, `piece.gd` | Ground, house, scenery and damage |
+| `building.gd` | A kit that builds houses, shops, inns, halls and churches from 2 m pieces |
+| `town_map.gd` | The market town: its layout, stalls, carts and church tower |
+| `horse.gd` | A rigged horse, built by [art/horse](../art/horse/README.md) |
 | `masonry.gd` | Turns boxes, beams and leaves into the visible shape of scenery |
 | `nav_field.gd` | Hidden fine grid for finding paths |
 | `foe_ai.gd` | Bandit decisions |

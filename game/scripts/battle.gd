@@ -385,6 +385,7 @@ func _blast(unit: Unit, data: Dictionary, point: Vector3) -> void:
 	var at := impact_point(unit.eye(), point)
 	await fx.projectile(unit.eye(), at, Color(1.0, 0.45, 0.1), 0.45, 18.0)
 	fx.explosion(at, data["radius"])
+	map.startle(at, data["radius"] * 4.0)
 	for victim in blast_victims(at, data):
 		hurt(victim["unit"], victim["damage"])
 	var destroyed := map.blast(at, data["radius"], data["structure_damage"])
@@ -660,6 +661,7 @@ func _look_past_buildings(delta: float) -> void:
 	if busy and nav == null or _next_look > 0.0:
 		return
 	_next_look = 0.15
+	map.clear_leaves(rig.camera.global_position, rig.focus + Vector3.UP)
 	var blocking: Array[Building] = []
 	if auto_view:
 		blocking = map.buildings_between(rig.camera.global_position, rig.focus + Vector3.UP)

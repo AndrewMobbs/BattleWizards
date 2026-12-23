@@ -1,6 +1,6 @@
 # Battle Wizards: design document
 
-Status: early design, with a first [playable prototype](../game/README.md). The squad, one house and the landscape have their first real art.
+Status: early design, with a first [playable prototype](../game/README.md). The squad, a farmland house, a market town and horses have their first real art.
 Last updated: 2026-12-23
 
 Each point is marked by how settled it is:
@@ -157,7 +157,10 @@ The legend of the Cueva de Salamanca is that the devil taught black magic to sev
 
 - Realistic proportions with rich but simplified surfaces, in place of low-poly or voxel-style. Timber framing, tiles, thatch and turf need more detail than those styles give, and tests show the reference machine can draw it.
 - Characters are painted with real materials of the period: velvet, figured silk, lace, wool, felt, leather, fur and gold braid. Each squad member has one set of 2048-pixel textures.
-- Buildings and landscape share one sheet of 12 painted materials, such as lime plaster, oak, rubble stone, clay tile and grass. New building types should reuse it, and add a material only when a region needs one, such as thatch, turf or moorland heather.
+- Buildings and landscape share one sheet of 16 painted materials, such as lime plaster, oak, brick, rubble stone, clay tile, cobbles and grass. New building types should reuse it, and add a material only when a region needs one, such as thatch, turf or moorland heather.
+- One building kit makes shops, inns, market halls, town houses, barns and churches from 2 m pieces. It varies their size, storeys, wall and roof materials, colours, doors, shop fronts and chimneys. The map generator can use the same kit.
+- Buildings and leaves between the camera and what it looks at are cut away, but keep their shadows.
+- Horses are part of everyday life, for riding, carting and farm work. There are riding, draught and halter-led models. They rear when an explosion goes off nearby.
 - Low, warm sunlight against a cool, clouded sky, so shapes stand out and metal and silk catch the light.
 - Colour and light follow the setting: warm and solid in the towns, colder, mistier and stranger towards the edges.
 - Menus, maps and spell pages look like woodcuts and early printed books.

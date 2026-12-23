@@ -15,6 +15,8 @@ var points := 97
 var heights := PackedFloat32Array()
 var pieces: Array[Piece] = []
 var buildings: Array[Building] = []
+var horses: Array[Horse] = []
+var _crowns: Array[MeshInstance3D] = []
 ## The first building's place, for scripted demos and tests.
 var house := Transform3D()
 ## The level that shows every building whole.
@@ -256,6 +258,17 @@ func buildings_between(from: Vector3, to: Vector3) -> Array[Building]:
 	return found
 
 
+## Leaves between two points keep only their shadow.
+func clear_leaves(from: Vector3, to: Vector3) -> void:
+	for crown in _crowns:
+		if not is_instance_valid(crown):
+			continue
+		var middle := crown.global_position + Vector3.UP * 3.7
+		var blocks := Geometry3D.get_closest_point_to_segment(middle, from, to).distance_to(middle) < 2.6
+		crown.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY if blocks \
+				else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+
+
 # --- Props ---
 
 func _scatter_props() -> void:
@@ -296,7 +309,9 @@ func _tree(at: Vector3, tree_scale: float) -> void:
 	# The trunk is turned with the crown, and both vary in size with the tree.
 	var turn := Basis(Vector3.UP, at.x * 2.4).scaled(Vector3(tree_scale, 1.0, tree_scale))
 	tree.add_look(Masonry.shape("trunk %d" % kind, _draw_trunk), Masonry.material("scenery")).basis = turn
-	tree.add_look(Masonry.shape("crown %d" % kind, _draw_crown), Masonry.material("foliage")).basis = turn
+	var crown := tree.add_look(Masonry.shape("crown %d" % kind, _draw_crown), Masonry.material("foliage"))
+	crown.basis = turn
+	_crowns.append(crown)
 
 
 func _draw_trunk(m: Masonry) -> void:
@@ -324,6 +339,17 @@ func _draw_crown(m: Masonry) -> void:
 			var light := clampf(0.55 + (at - middle).length() * 0.22 + (at.y - 3.4) * 0.12, 0.45, 1.05)
 			var facing := (out + Vector3(m.random(-0.7, 0.7), m.random(-0.7, 0.7), m.random(-0.7, 0.7))).normalized()
 			m.card(at, facing, m.random(0.85, 1.2), middle - Vector3(0, 0.6, 0), Color(light, light, light))
+
+
+## A horse blocks the way and can be sheltered behind, but no spell harms it.
+func _horse(kind: String, at: Vector3, angle: float, resting: String) -> void:
+	var stand := _prop(at, angle, 1000000)
+	stand.add_block(Vector3(0.6, 0.75, 1.7), Vector3(0, 1.1, 0))
+	stand.add_block(Vector3(0.4, 0.75, 1.3), Vector3(0, 0.37, 0))
+	var horse := Horse.new()
+	stand.add_child(horse)
+	horse.setup(kind, resting, fposmod(at.x * 0.37, 1.0))
+	horses.append(horse)
 
 
 func _boulder(at: Vector3, angle: float) -> void:
@@ -374,6 +400,13 @@ func blast(centre: Vector3, radius: float, damage: int) -> Array[Piece]:
 	for piece in destroyed:
 		pieces.erase(piece)
 	return destroyed
+
+
+## Horses near a blast rear in fright.
+func startle(centre: Vector3, reach: float) -> void:
+	for horse in horses:
+		if horse.global_position.distance_to(centre) < reach:
+			horse.take_fright()
 
 
 func _gap_to(piece: Piece, p: Vector3) -> float:

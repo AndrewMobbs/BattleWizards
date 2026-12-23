@@ -170,7 +170,13 @@ func _scatter_props() -> void:
 	]
 	for stall: Array in stalls:
 		_stall(stall[0], stall[1], stall[2], stall[3])
-	_cart(Vector3(-13.4, 0, 2.2), 0.25)
+	# A carter's horse stands between its shafts, and two more are tied up at the inn.
+	_cart(Vector3(-13.8, 0, 1.6), -0.25)
+	_horse("draught", Vector3(-13.8, 0, 1.6) + Basis(Vector3.UP, -0.25) * Vector3(2.4, 0, 0), -0.25 - PI / 2, "idle")
+	_horse("riding", Vector3(-11.4, 0, 10.0), PI, "idle")
+	_horse("mare", Vector3(-9.8, 0, 10.05), PI + 0.12, "idle")
+	_horse("mare", Vector3(-24.0, 0, 14.6), 0.9, "graze")
+	_horse("riding", Vector3(-9.3, 0, 23.4), PI, "graze")
 	_cart(Vector3(-2.6, 0, 23.6), 1.9)
 	for at: Vector3 in [Vector3(-0.4, 0, 11.6), Vector3(0.4, 0, 11.8), Vector3(-13.4, 0, 12.0), Vector3(12.6, 0, -8.4), Vector3(13.2, 0, -7.8), Vector3(-5.4, 0, -8.5), Vector3(7.8, 0, 11.6)]:
 		_barrel(at)
@@ -181,8 +187,8 @@ func _scatter_props() -> void:
 	_trough(Vector3(-9.6, 0, 24.9), 0.0)
 	_rail(Vector3(-10.6, 0, 11.6))
 	# Walls round the churchyard, the inn yard and the cottage garden.
-	for x: float in [18.2, 20.6, 23.0, 27.8, 30.2]:
-		_low_wall(Vector3(x, 0, -4.4), 0.0)
+	for x: float in [21.2, 23.6, 26.0, 28.4, 30.8]:
+		_low_wall(Vector3(x, 0, -4.2), 0.0)
 	for z: float in [22.4, 24.8, 27.2]:
 		_low_wall(Vector3(-14.6, 0, z), PI / 2)
 		_low_wall(Vector3(0.6, 0, z), PI / 2)
@@ -371,7 +377,7 @@ func _draw_cart(m: Masonry) -> void:
 	m.block(Vector3(2.5, 0.07, 1.2), Transform3D(Basis(), Vector3(-0.1, 0.92, 0)), Masonry.BOARDS)
 	for z: float in [-0.5, 0.5]:
 		m.beam(Vector3(-1.35, 0.85, z), Vector3(1.2, 0.85, z * 0.95), 0.10, 0.09)
-		m.beam(Vector3(1.15, 0.85, z * 0.95), Vector3(3.4, 0.95, z * 0.74), 0.09, 0.075)
+		m.beam(Vector3(1.15, 0.85, z * 0.95), Vector3(3.5, 1.06, z * 0.88), 0.09, 0.075)
 	for z: float in [-0.62, 0.62]:
 		for x: float in [-1.25, -0.5, 0.3, 1.05]:
 			m.beam(Vector3(x, 0.85, z), Vector3(x, 1.52, z * 1.12), 0.06, 0.06)
