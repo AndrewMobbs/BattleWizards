@@ -29,7 +29,8 @@ Each point is marked by how settled it is:
 **Decided**
 
 - A fantasy land heavily based on real Europe and Britain in the 15th and 16th centuries. The wars of religion, the witch trials and the start of the age of exploration are all material to draw on.
-- The myths are Celtic and Norse. Christianity reached the north later and more weakly than in our history, so the northern wastes are still Norse, with Jötunn.
+- It is a fantasy land, not a historical Europe. Places and faiths are invented but echo real ones, and themes and myths are mixed and matched to suit the story.
+- The myths are mainly Celtic and Norse. This world's equivalent of Christianity reached the north late and weakly, so the northern wastes are still Norse, with Jötunn.
 - The west is a rugged Gaelic coast.
 - Creatures from mythology are real, but have been pushed out of the growing cities and the settled lowlands around them.
 - Forests are still dark and unknown. Wild coasts and barren moors are ethereal, in-between places.
@@ -43,7 +44,6 @@ Each point is marked by how settled it is:
 
 **Proposed**
 
-- Invented place names and faiths that echo the real ones. The game can then use the wars of religion and the witch trials without portraying real churches or rewriting real events.
 - Mythical beings are not simply monsters. Some are enemies, some can be bargained with, and some have good reason to side with the Foe.
 - Witch-hunters are a third side: ordinary people with pikes, guns and a cause, who hunt the squad and the Foe's servants alike.
 - Guns are frightening but limited. One loud shot goes through armour, then the gun is slow to reload. The smoke blocks sight, and rain or Water magic spoils the powder.
@@ -357,5 +357,4 @@ Performance is acceptable, and walkable areas rebuild in about 9 ms after a wall
 7. **What is the college's backstory?** Deliberately left for later.
 8. **Can wizards die permanently?**
 9. **Are spells chosen before each level?** Or are all known spells always available.
-10. **How closely does the world follow real places and faiths?** Proposed: invented names that echo the real ones.
-11. **Can the player side with the Foe, or keep part of what it was protecting?** This decides how far the moral tension goes.
+10. **Can the player side with the Foe, or keep part of what it was protecting?** This decides how far the moral tension goes.
