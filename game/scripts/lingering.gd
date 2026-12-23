@@ -121,6 +121,7 @@ func light_flames(points: PackedVector3Array, data: Dictionary) -> Flame:
 	flame.damage = data["damage"]
 	flame.turns = data["turns"]
 	flame.view = battle.fx.flames(points)
+	battle.fx.char_line(points)
 	add_child(flame.view)
 	flames.append(flame)
 	find_hot_ground()

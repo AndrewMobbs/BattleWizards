@@ -1,37 +1,97 @@
 shader_type spatial;
-// One tongue of a wall of flame. It turns to face the camera but stays upright.
-render_mode unshaded, cull_disabled, shadows_disabled, depth_draw_never;
+// A wall of flame, drawn as a volume: each pixel steps through a box around
+// the fire and adds up how hot it is. That keeps it one ragged mass, with
+// filaments and loose licks, from any angle.
+render_mode unshaded, cull_front, shadows_disabled, depth_draw_never, depth_test_disabled, blend_premul_alpha;
 
-varying float seed;
+const int STEPS = 32;
+const int MOST = 40;
 
-float hash(vec2 p) {
-	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
-}
+uniform sampler3D turbulence : filter_linear, repeat_enable;
+uniform sampler2D depth_texture : hint_depth_texture, repeat_disable, filter_nearest;
+// The box in its own space: x along the fire, y up, z across.
+uniform vec3 low;
+uniform vec3 high;
+// Height of the ground, and how strongly it burns, at each step along the line.
+uniform float ground[MOST];
+uniform float strength[MOST];
+uniform int count = 2;
+uniform float spacing = 0.25;
 
-float noise(vec2 p) {
-	vec2 i = floor(p);
-	vec2 f = smoothstep(0.0, 1.0, fract(p));
-	return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y);
-}
+varying vec3 eye;
+varying vec3 at;
 
 void vertex() {
-	seed = INSTANCE_CUSTOM.r * 40.0;
-	vec3 across = normalize(vec3(INV_VIEW_MATRIX[0].x, 0.0, INV_VIEW_MATRIX[0].z));
-	float size = length(MODEL_MATRIX[0].xyz);
-	vec3 at = MODEL_MATRIX[3].xyz + across * VERTEX.x * size + vec3(0.0, VERTEX.y * size, 0.0);
-	VERTEX = (VIEW_MATRIX * vec4(at, 1.0)).xyz;
-	MODELVIEW_MATRIX = mat4(1.0);
-	MODELVIEW_NORMAL_MATRIX = mat3(1.0);
+	at = VERTEX;
+	eye = (inverse(MODEL_MATRIX) * vec4(CAMERA_POSITION_WORLD, 1.0)).xyz;
+}
+
+// Dull red through orange to a yellow that is almost white.
+vec3 glow(float heat) {
+	vec3 colour = mix(vec3(0.30, 0.018, 0.0), vec3(1.0, 0.20, 0.012), smoothstep(0.05, 0.38, heat));
+	colour = mix(colour, vec3(1.6, 0.58, 0.06), smoothstep(0.38, 0.8, heat));
+	return mix(colour, vec3(2.3, 1.5, 0.5), smoothstep(0.78, 1.0, heat));
+}
+
+float heat_at(vec3 p, float time) {
+	float share = clamp(p.x / spacing, 0.0, float(count - 1));
+	int here = int(share);
+	int next = min(here + 1, count - 1);
+	float burning = mix(strength[here], strength[next], fract(share));
+	float up = p.y - mix(ground[here], ground[next], fract(share));
+	// It tapers off past either end.
+	float past = max(-p.x, p.x - float(count - 1) * spacing);
+	burning *= 1.0 - smoothstep(-0.25, 0.35, past);
+	if (up < -0.1 || burning <= 0.01) {
+		return 0.0;
+	}
+	up = max(up, 0.0);
+	// Broad surges make some parts leap higher than others.
+	float surge = texture(turbulence, vec3(p.x * 0.11, time * 0.16, 0.3)).r;
+	float height = mix(1.15, 2.9, smoothstep(0.3, 0.7, surge)) * burning;
+	float rise = up / max(height, 0.01);
+	// Slow eddies bend the whole flame, more so higher up.
+	vec3 eddy = texture(turbulence, vec3(p.x * 0.16, up * 0.13 - time * 0.42, p.z * 0.16 + 0.5)).rgb - 0.5;
+	p.x += eddy.r * 1.5 * min(up, 1.2);
+	p.z += (texture(turbulence, vec3(p.x * 0.16 + 0.4, up * 0.13 - time * 0.42, p.z * 0.16)).r - 0.5) * 1.3 * min(up, 1.2);
+	// Drawn out upwards, into filaments.
+	float n = texture(turbulence, vec3(p.x * 0.42, up * 0.17 - time * 0.62, p.z * 0.42)).r * 0.6
+			+ texture(turbulence, vec3(p.x * 1.05, up * 0.38 - time * 1.15, p.z * 1.05 + 0.3)).r * 0.4;
+	float across = abs(p.z) / mix(0.55, 0.28, min(rise, 1.0));
+	return clamp(0.58 - across * across * 0.55 + (n - 0.5) * 3.8 - rise * 0.85, 0.0, 1.0) * smoothstep(1.35, 0.9, rise);
 }
 
 void fragment() {
-	float up = 1.0 - UV.y;
-	float rise = TIME * 1.9 + seed;
-	float sway = (noise(vec2(up * 2.5 - rise, seed)) - 0.5) * 0.5 * up;
-	float side = abs(UV.x - 0.5 + sway) * 2.0;
-	float ragged = noise(vec2(UV.x * 5.0 + seed, up * 3.5 - rise * 1.6)) * 0.65 + noise(vec2(UV.x * 11.0, up * 8.0 - rise * 2.6)) * 0.35;
-	float body = (1.0 - side) * 1.5 - up * 1.15 + ragged * 0.75 - 0.25;
-	float heat = clamp(body, 0.0, 1.0);
-	ALBEDO = mix(vec3(1.1, 0.16, 0.02), mix(vec3(1.7, 0.6, 0.08), vec3(2.2, 1.6, 0.6), smoothstep(0.5, 1.0, heat)), smoothstep(0.1, 0.55, heat));
-	ALPHA = smoothstep(0.05, 0.4, heat) * 0.9 * smoothstep(0.0, 0.06, up);
+	vec3 along = normalize(at - eye);
+	vec3 to_low = (low - eye) / along;
+	vec3 to_high = (high - eye) / along;
+	vec3 nearest = min(to_low, to_high);
+	vec3 furthest = max(to_low, to_high);
+	float from = max(max(nearest.x, max(nearest.y, nearest.z)), 0.0);
+	float to = min(furthest.x, min(furthest.y, furthest.z));
+	// Stop at whatever solid thing is in the way.
+	vec4 behind = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, texture(depth_texture, SCREEN_UV).r, 1.0);
+	vec3 solid = (inverse(MODEL_MATRIX) * INV_VIEW_MATRIX * vec4(behind.xyz / behind.w, 1.0)).xyz;
+	to = min(to, dot(solid - eye, along));
+	if (to <= from) {
+		discard;
+	}
+	float stride = (to - from) / float(STEPS);
+	// A different start for each pixel hides the steps.
+	float jitter = fract(52.9829189 * fract(dot(FRAGCOORD.xy, vec2(0.06711056, 0.00583715))));
+	vec3 light = vec3(0.0);
+	float through = 1.0;
+	for (int i = 0; i < STEPS; i++) {
+		float heat = heat_at(eye + along * (from + (float(i) + jitter) * stride), TIME);
+		if (heat > 0.0) {
+			float thick = 1.0 - exp(-heat * 4.2 * stride);
+			light += through * thick * glow(heat);
+			through *= 1.0 - thick * 0.85;
+			if (through < 0.03) {
+				break;
+			}
+		}
+	}
+	ALBEDO = light;
+	ALPHA = 1.0 - through;
 }
