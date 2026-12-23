@@ -13,7 +13,9 @@ const IMPACT := {"cast": 0.47, "strike": 0.40, "shoot": 0.66}
 const SQUAD_DETAIL := "20k"
 const LOOKS := {
 	"mercenary": {"weapon": "longsword", "height": 1.03},
-	"condemned": {"weapon": "headsman", "height": 0.97},
+	"countess": {"weapon": "", "height": 0.97},
+	"widow": {"weapon": "", "height": 0.97},
+	"rider": {"weapon": "", "height": 0.98},
 	"herdsman": {"weapon": "shillelagh", "height": 1.06},
 	"fishwife": {"weapon": "boathook", "height": 0.95},
 	"falconer": {"weapon": "rapier", "height": 0.94},
@@ -85,6 +87,8 @@ func setup(outfit: String, colour: Color, weapon: String, variety := -1) -> void
 		"shillelagh": _hold("hand_r", _shillelagh(), "idle", 0.0, Vector3(-0.12, 0.75, 1), 0.10)
 		"boathook": _hold("hand_r", _boathook(), "idle", 0.0, Vector3(-0.06, 1, 0.10), 0.12)
 		"bow": _hold("hand_l", _bow(), "shoot", 0.5, Vector3.UP, 0.0)
+	if look.get("weapon") == "":
+		_open_hand()
 	if not look.get("shadow", true):
 		for part: GeometryInstance3D in model.find_children("*", "GeometryInstance3D", true, false):
 			part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -102,6 +106,18 @@ func rest(action: String) -> void:
 ## Plays an action once, then goes back to the resting animation.
 func act(action: String) -> void:
 	_player.play(action, BLEND)
+
+
+## The animations curl the right hand round a weapon. Without one, it relaxes.
+func _open_hand() -> void:
+	var bone := _skeleton.find_bone("fingers_r")
+	for action in _player.get_animation_list():
+		var animation := _player.get_animation(action)
+		for track in range(animation.get_track_count() - 1, -1, -1):
+			if animation.track_get_path(track).get_concatenated_subnames() == "fingers_r":
+				animation.remove_track(track)
+	var rest := _skeleton.get_bone_rest(bone).basis.get_rotation_quaternion()
+	_skeleton.set_bone_pose_rotation(bone, rest)
 
 
 ## Fixes a weapon in a hand so that it points the given way in a given pose.

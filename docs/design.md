@@ -196,6 +196,9 @@ The legend of the Cueva de Salamanca is that the devil taught black magic to sev
 - Enemies can share models, with small changes to weapons, gear and cloth colours.
 
 - The mercenary Magus and the Warlock below are the standard to match.
+- Characters stay grounded. Avoid horns, fantasy-shaman costume and anything that looks like pantomime.
+- A wizard's school shows through colour, material and small details, never as an overt motif such as painted flames.
+- The squad covers a range of social classes. The main fire wizard is an aristocratic woman who carries no weapon.
 
 **Proposed**
 
@@ -204,13 +207,12 @@ The legend of the Cueva de Salamanca is that the devil taught black magic to sev
 | Class | Who they are | Outline | Weapon |
 |---|---|---|---|
 | Magus | A disgraced mercenary captain | Slashed and puffed sleeves and breeches, wide tilted hat with a plume | Longsword |
-| Magus | A woman condemned as a witch and sent to the stake. The fire took her side | Tabard painted with flames, burnt ragged hem, iron collar and cuffs, cropped hair, bare feet | The executioner's sword, broad and square-ended |
+| Magus | An aristocrat, used to being obeyed. Three concepts are being compared: a countess in court dress, a rich widow and a landed lady on the road | High lace collar and hooped skirt, or black gown and long veil, or doublet, riding skirts and short cape | None. Her magic is weapon enough. She wears a pomander of live embers at her girdle |
 | Druid | A big, quiet hill herdsman | Shaggy green wool mantle to the calf, loose belted shirt, plain beard | Blackthorn shillelagh |
 | Sea Witch | An old woman off the cold coast | Long white hair with one bound lock, ragged shawl, old fishing net round the hips, wet hem | Boathook |
 | Augur | A weathered young falconer who sees through birds | Cape of barred hawk feathers, leather jerkin, short breeches, slouched thigh boots, one heavy glove | Rapier |
 | Warlock | A gaunt doctor of the college | Black gown with violet facings, white ruff, square cap, chained book | Dagger |
 
-- Characters stay grounded and practical. Avoid horns, fantasy-shaman costume and anything that looks like pantomime.
 - The Warlock casts no shadow, after the legend of the Marquis of Villena. The game never explains it, and leaves the player to notice.
 
 ## Turns

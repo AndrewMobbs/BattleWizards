@@ -5,13 +5,13 @@
 | File | What it holds |
 |---|---|
 | `body.py` | Measurements, rounded shapes, and the parts of a body with adjustable build |
-| `squad.py` | The six squad members: clothes, hair and colours, at 20k triangles |
+| `squad.py` | The squad members, with three concepts for the second Magus: clothes, hair and colours, at 20k triangles |
 | `build_human.py` | The plain wizard and the bandit (1k, 3k, 8k, 20k and 50k triangles), the skeleton, the animations and the export |
 
 ```
 pip install bpy scikit-image scipy
 python art/human/build_human.py                  # everyone
-python art/human/build_human.py condemned falconer # only these
+python art/human/build_human.py countess falconer  # only these
 ```
 
 `bpy` is Blender as a Python package. Version 5.3.1 needs Python 3.13. Each squad member takes about a minute.

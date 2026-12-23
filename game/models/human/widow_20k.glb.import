@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://dgyclhrfplwjn"
-path="res://.godot/imported/condemned_20k.glb-f1fe198ff36c54e6fd9d0c07d8686e88.scn"
+uid="uid://lj8sa0241aq7"
+path="res://.godot/imported/widow_20k.glb-a47c411488891b1f8b7b57937cb30335.scn"
 
 [deps]
 
-source_file="res://models/human/condemned_20k.glb"
-dest_files=["res://.godot/imported/condemned_20k.glb-f1fe198ff36c54e6fd9d0c07d8686e88.scn"]
+source_file="res://models/human/widow_20k.glb"
+dest_files=["res://.godot/imported/widow_20k.glb-a47c411488891b1f8b7b57937cb30335.scn"]
 
 [params]
 

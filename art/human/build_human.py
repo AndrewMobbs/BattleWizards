@@ -91,7 +91,7 @@ def surface(outfit):
     """The outfit as one dense triangle mesh."""
     reach = np.arange(0, 0.80, VOXEL, np.float32)
     xs = np.concatenate([-reach[:0:-1], reach]) if outfit in SQUAD else reach
-    ys = np.arange(-0.36, 0.36, VOXEL, np.float32)
+    ys = np.arange(-0.39, 0.39, VOXEL, np.float32)
     zs = np.arange(-0.03, 2.12, VOXEL, np.float32)
     field = np.empty((len(xs), len(ys), len(zs)), np.float32)
     for i in range(0, len(xs), 16):
@@ -293,8 +293,17 @@ def dress(obj, outfit, rig, dense_tree, dense_weights, names, material):
         palette["iris"] = (0.030, 0.022, 0.016, 0.0)
         palette.update({name: (*colour, 0.0) for name, colour in SQUAD[outfit].colours.items()})
     colours = np.array([palette[r] for r in face_regions], np.float32)
+    colours = np.repeat(colours, 3, axis=0)
+    if outfit in SQUAD:
+        corners = np.empty(len(mesh.loops), np.int32)
+        mesh.loops.foreach_get("vertex_index", corners)
+        height, corner_regions = p[corners, 2], np.repeat(face_regions, 3)
+        for name, (top, bottom, end) in SQUAD[outfit].smoked.items():
+            here = corner_regions == name
+            amount = np.clip((top - height[here]) / (top - bottom), 0, 1)[:, None] ** 1.6
+            colours[here, :3] = colours[here, :3] * (1 - amount) + np.array(end) * amount
     layer = mesh.color_attributes.new("Color", "FLOAT_COLOR", "CORNER")
-    layer.data.foreach_set("color", np.repeat(colours, 3, axis=0).ravel())
+    layer.data.foreach_set("color", colours.astype(np.float32).ravel())
     mesh.color_attributes.active_color = layer
     mesh.polygons.foreach_set("use_smooth", np.ones(len(mesh.polygons), bool))
     mesh.normals_split_custom_set_from_vertices(outward(p, outfit).tolist())
