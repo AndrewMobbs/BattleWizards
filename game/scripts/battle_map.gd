@@ -6,6 +6,8 @@ extends Node3D
 
 const CELL := 0.5
 const CHUNK_CELLS := 32
+## How near a tree or a well someone must be to be described by it.
+const LANDMARK_REACH := 2.5
 
 ## Chunks along each side of the map. Each is 16 m wide.
 var chunks := 3
@@ -361,6 +363,7 @@ func _prop(at: Vector3, angle: float, hp: int) -> Piece:
 func _tree(at: Vector3, tree_scale: float) -> void:
 	var tree := _prop(at, 0.0, 12)
 	tree.remains = "stump"
+	tree.called = "tree"
 	tree.add_block(Vector3(0.45, 3.0, 0.45), Vector3(0, 1.3, 0))
 	var kind := pieces.size() % 3
 	# The trunk is turned with the crown, and both vary in size with the tree.
@@ -401,6 +404,7 @@ func _draw_crown(m: Masonry) -> void:
 ## A horse blocks the way and can be sheltered behind, but no spell harms it.
 func _horse(kind: String, at: Vector3, angle: float, resting: String) -> void:
 	var stand := _prop(at, angle, 1000000)
+	stand.called = "horse"
 	stand.add_block(Vector3(0.6, 0.75, 1.7), Vector3(0, 1.1, 0))
 	stand.add_block(Vector3(0.4, 0.75, 1.3), Vector3(0, 0.37, 0))
 	var horse := Horse.new()
@@ -412,6 +416,7 @@ func _horse(kind: String, at: Vector3, angle: float, resting: String) -> void:
 func _boulder(at: Vector3, angle: float) -> void:
 	var boulder := _prop(at, angle, 60)
 	boulder.remains = "stones"
+	boulder.called = "boulder"
 	boulder.add_block(Vector3(1.6, 1.5, 1.2), Vector3(0, 0.5, 0))
 	var draw := func(m: Masonry) -> void:
 		m.boulder(Vector3(1.75, 1.75, 1.35), Vector3(0, 0.42, 0), Masonry.ROCK)
@@ -421,6 +426,7 @@ func _boulder(at: Vector3, angle: float) -> void:
 func _low_wall(at: Vector3, angle: float) -> void:
 	var wall := _prop(at, angle, 20)
 	wall.remains = "stones"
+	wall.called = "wall"
 	wall.add_block(Vector3(2.4, 1.5, 0.35), Vector3(0, 0.4, 0))
 	wall.add_look(Masonry.shape("field wall %d" % (pieces.size() % 3), _draw_low_wall), Masonry.material("scenery"))
 
@@ -486,6 +492,31 @@ func _gap_to(piece: Piece, p: Vector3) -> float:
 			var q := shape.transform.affine_inverse() * local
 			nearest = minf(nearest, q.distance_to(q.clamp(-half, half)))
 	return nearest
+
+
+## How people would say where this is, such as "near the well", or nothing if
+## there is nothing to tell it by.
+func whereabouts(p: Vector3) -> String:
+	var inside := building_at(p)
+	if inside:
+		return "in the %s" % inside.called if inside.level_at(p) == 0 else "upstairs in the %s" % inside.called
+	var nearest: Piece
+	var gap := LANDMARK_REACH
+	var trees := 0
+	for piece in pieces:
+		if not piece.called or piece.position.distance_to(p) > LANDMARK_REACH + piece.reach:
+			continue
+		trees += int(piece.called == "tree")
+		var to_piece := _gap_to(piece, p)
+		if to_piece < gap:
+			gap = to_piece
+			nearest = piece
+	if nearest:
+		return "among the trees" if nearest.called == "tree" and trees >= 3 else "near the %s" % nearest.called
+	for building in buildings:
+		if building.distance_to(p) < LANDMARK_REACH:
+			return "beside the %s" % building.called
+	return ""
 
 
 ## Whether someone standing here is close enough to the edge to leave the map.

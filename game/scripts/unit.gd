@@ -69,6 +69,7 @@ var named := false:
 		refresh_label()
 
 var figure := Figure.new()
+var _look := ""
 var _label := Label3D.new()
 var _shape := CollisionShape3D.new()
 
@@ -93,7 +94,8 @@ func setup(id: String, unit_team: Team, unit_title := "", look := "", variety :=
 	_shape.position.y = HEIGHT / 2
 	add_child(_shape)
 	add_child(figure)
-	figure.setup(look if look else data.get("look", "bandit"), data["colour"], data["weapon"], -1 if is_chief else variety)
+	_look = look if look else data.get("look", "bandit")
+	figure.setup(_look, data["colour"], data["weapon"], -1 if is_chief else variety)
 	if is_chief:
 		figure.wear_as_chief()
 	_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
@@ -104,6 +106,12 @@ func setup(id: String, unit_team: Team, unit_title := "", look := "", variety :=
 	_label.pixel_size = 0.0004
 	add_child(_label)
 	refresh_label()
+
+
+## What a stranger would take them for, "male" or "female", or nothing if they
+## couldn't say.
+func seems() -> String:
+	return Figure.LOOKS.get(_look, {}).get("seems", "")
 
 
 func eye() -> Vector3:

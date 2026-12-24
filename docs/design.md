@@ -361,6 +361,7 @@ The legend of the Cueva de Salamanca is that the devil taught black magic to sev
 
 - Within 12 m of him a fright counts for half, and nerve comes back faster.
 - He acts first and shouts one thing a turn: at a man who is running, up to 20 m away, to rouse those nearby who haven't noticed the fight, or to point out the weakest wizard in view. The player always hears it, even when he is out of sight.
+- The enemy don't know the wizards' names. He points one out by craft and by where they stand, such as "the druid near the tree", or by looks when two share a craft, such as "the female magus".
 - He keeps near his men, out of sight and away from wizards. He joins in if one comes within 5 m, or when he has fewer than three men left.
 - Losing him shakes every bandit within 20 m, so finding and killing him early is a way to win.
 

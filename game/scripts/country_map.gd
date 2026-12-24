@@ -78,6 +78,7 @@ func _farmhouse(middle: Vector3, facing: float) -> void:
 func _barn(middle: Vector3, facing: float) -> void:
 	var barn := Building.new()
 	barn.bays = Vector2i(_rng.randi_range(4, 5), 3)
+	barn.called = "barn"
 	barn.storeys = 1
 	barn.floors = false
 	barn.doors = [Vector2i(Building.Side.FRONT, 1), Vector2i(Building.Side.FRONT, 2), Vector2i(Building.Side.BACK, _rng.randi_range(0, 3))]
@@ -87,6 +88,7 @@ func _barn(middle: Vector3, facing: float) -> void:
 func _cottage(middle: Vector3, facing: float) -> Building:
 	var cottage := Building.new()
 	cottage.bays = Vector2i(_rng.randi_range(3, 4), 3)
+	cottage.called = "cottage"
 	cottage.storeys = 1
 	cottage.floors = false
 	cottage.doors = [Vector2i(Building.Side.FRONT, 1)]
@@ -215,6 +217,7 @@ func _stone_circle(placed: Array[Vector3]) -> void:
 		var p := _heart + Vector3(sin(turn), 0, cos(turn)) * 6.0
 		var stone := _prop(_on_ground(placed, p), turn + _rng.randf_range(-0.2, 0.2), 90)
 		stone.remains = "stones"
+		stone.called = "standing stone"
 		stone.add_block(Vector3(1.1, 2.6, 0.7), Vector3(0, 1.0, 0))
 		stone.add_look(Masonry.shape("standing stone %d" % (i % 4), _draw_standing_stone), Masonry.material("scenery"))
 

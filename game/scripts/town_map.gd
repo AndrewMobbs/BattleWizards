@@ -50,6 +50,7 @@ func _building(centre: Vector2, facing: Vector2, bays: Vector2i, gable: bool) ->
 
 func _shop(centre: Vector2, facing: Vector2, bays: Vector2i, storeys: int, wash: Color, timber: Color, roof: Color) -> Building:
 	var shop := _building(centre, facing, bays, true)
+	shop.called = "shop"
 	shop.storeys = storeys
 	shop.wash = wash
 	shop.timber = timber
@@ -65,6 +66,7 @@ func _shop(centre: Vector2, facing: Vector2, bays: Vector2i, storeys: int, wash:
 
 func _plan_buildings() -> void:
 	var hall := _building(Vector2(0, -2), SOUTH, Vector2i(5, 3), false)
+	hall.called = "market hall"
 	hall.open_ground = true
 	hall.ground = Building.Walls.ASHLAR
 	hall.timber = BLACK_OAK
@@ -86,6 +88,7 @@ func _plan_buildings() -> void:
 	# South side: the inn, with its yard behind, and two shops.
 	var inn := _building(Vector2(-7, 17), NORTH, Vector2i(6, 4), false)
 	inn.doors = [Vector2i(Building.Side.FRONT, 2), Vector2i(Building.Side.BACK, 5), Vector2i(Building.Side.LEFT, 2)]
+	inn.called = "inn"
 	inn.stairs = Vector2(2, 6)
 	inn.wash = PINK
 	inn.timber = BROWN_OAK
@@ -105,6 +108,7 @@ func _plan_buildings() -> void:
 	house_east.chimney = Building.Side.LEFT
 	house_east.roof_tint = OLD_TILE
 	var church := _building(Vector2(24, -10), SOUTH, Vector2i(6, 4), false)
+	church.called = "church"
 	church.church = true
 	church.floors = false
 	church.ground = Building.Walls.ASHLAR
@@ -115,9 +119,11 @@ func _plan_buildings() -> void:
 	# Cottages at the edge of town, and the inn's stable.
 	var cottage := _building(Vector2(-20, -21), SOUTH, Vector2i(4, 3), false)
 	cottage.doors = [Vector2i(Building.Side.FRONT, 2)]
+	cottage.called = "cottage"
 	cottage.wash = OCHRE
 	cottage.chimney = Building.Side.LEFT
 	var stable := _building(Vector2(-7, 28.4), NORTH, Vector2i(5, 2), false)
+	stable.called = "stable"
 	stable.storeys = 1
 	stable.floors = false
 	stable.open_ground = false
@@ -217,6 +223,7 @@ func _tower(at: Vector3) -> void:
 		var stage := _prop(at + Vector3.UP * level * 3.0, 0.0, 90)
 		stage.level = mini(level, highest_level) if level > 0 else 0
 		stage.support = below
+		stage.called = "church tower"
 		stage.add_block(Vector3(WIDE, 3, WIDE), Vector3(0, 1.5, 0))
 		_show(stage, "tower %d" % level, _draw_tower.bind(level, WIDE))
 		below = stage
@@ -276,6 +283,7 @@ func _draw_tower(m: Masonry, level: int, wide: float) -> void:
 
 func _market_cross(at: Vector3) -> void:
 	var cross := _prop(at, 0.3, 60)
+	cross.called = "market cross"
 	for i in 3:
 		cross.add_block(Vector3(2.4 - i * 0.7, 0.3, 2.4 - i * 0.7), Vector3(0, 0.15 + i * 0.3, 0))
 	cross.add_block(Vector3(0.4, 3.6, 0.4), Vector3(0, 2.6, 0))
@@ -292,6 +300,7 @@ func _market_cross(at: Vector3) -> void:
 
 func _well(at: Vector3) -> void:
 	var well := _prop(at, 0.4, 40)
+	well.called = "well"
 	well.add_block(Vector3(1.5, 0.95, 1.5), Vector3(0, 0.45, 0))
 	var draw := func(m: Masonry) -> void:
 		for i in 10:
@@ -312,6 +321,7 @@ func _well(at: Vector3) -> void:
 ## A trestle under a striped awning. The counter faces +z.
 func _stall(at: Vector3, angle: float, dye: Color, goods: String) -> void:
 	var stall := _prop(at, angle, 10)
+	stall.called = "stall"
 	stall.add_block(Vector3(2.6, 0.95, 1.0), Vector3(0, 0.47, 0.3))
 	_show(stall, "stall %s %s" % [goods, dye.to_html()], _draw_stall.bind(dye, goods))
 
@@ -382,6 +392,7 @@ func _cloth(m: Masonry, from: Vector3, to: Vector3, wide: float, tint: Color) ->
 ## A two-wheeled cart, loaded with sacks. Its shafts point along +x.
 func _cart(at: Vector3, angle: float) -> void:
 	var cart := _prop(at, angle, 18)
+	cart.called = "cart"
 	cart.add_block(Vector3(2.4, 0.9, 1.4), Vector3(-0.1, 0.95, 0))
 	_show(cart, "cart", _draw_cart)
 
@@ -416,6 +427,7 @@ func _draw_wheel(m: Masonry, at: Vector3, radius: float) -> void:
 
 func _barrel(at: Vector3) -> void:
 	var barrel := _prop(at, at.x, 10)
+	barrel.called = "barrel"
 	barrel.add_block(Vector3(0.62, 0.92, 0.62), Vector3(0, 0.46, 0))
 	var draw := func(m: Masonry) -> void:
 		m.limb(Vector3(0, 0, 0), Vector3(0, 0.46, 0), 0.27, 0.34, 12, Masonry.OAK)
@@ -429,6 +441,7 @@ func _barrel(at: Vector3) -> void:
 
 func _crates(at: Vector3, angle: float) -> void:
 	var crates := _prop(at, angle, 10)
+	crates.called = "crates"
 	crates.add_block(Vector3(1.3, 0.75, 0.8), Vector3(0, 0.37, 0))
 	var draw := func(m: Masonry) -> void:
 		for box: Array in [[Vector3(-0.32, 0.30, 0), 0.60, 0.1], [Vector3(0.36, 0.27, 0.04), 0.54, -0.2], [Vector3(-0.15, 0.82, 0), 0.44, 0.35]]:
@@ -443,6 +456,7 @@ func _crates(at: Vector3, angle: float) -> void:
 
 func _hay(at: Vector3) -> void:
 	var hay := _prop(at, at.z, 6)
+	hay.called = "hay"
 	hay.add_block(Vector3(1.9, 1.2, 1.7), Vector3(0, 0.55, 0))
 	var draw := func(m: Masonry) -> void:
 		m.boulder(Vector3(2.4, 2.3, 2.2), Vector3(0, 0.35, 0), Masonry.DRY_GRASS, Color(1.35, 1.2, 0.85))
@@ -451,6 +465,7 @@ func _hay(at: Vector3) -> void:
 
 func _trough(at: Vector3, angle: float) -> void:
 	var trough := _prop(at, angle, 25)
+	trough.called = "trough"
 	trough.add_block(Vector3(1.8, 0.6, 0.6), Vector3(0, 0.3, 0))
 	var draw := func(m: Masonry) -> void:
 		for z: float in [-0.26, 0.26]:

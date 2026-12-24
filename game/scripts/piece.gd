@@ -12,6 +12,8 @@ var whole := 30
 var index := -1
 ## What is left where it stood: rubble, stones, a stump, or nothing.
 var remains := ""
+## What people call it when they say where someone is, if it's worth a mention.
+var called := ""
 var level := OUTSIDE
 var building: Building
 ## The piece this one stands on. It falls if that piece is destroyed.

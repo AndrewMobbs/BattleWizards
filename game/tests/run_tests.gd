@@ -9,7 +9,7 @@ const TESTS := [
 	"units_fall_when_floor_goes", "cooldown_and_energy", "gust_pushes", "foe_turn_finishes", "foes_come_downstairs", "battle_can_be_won", "mouse_and_keys",
 	"hidden_until_seen", "guard_notices", "guard_can_be_passed", "shout_carries", "stops_when_spotting",
 	"shows_range", "shows_long_shots", "foe_reacts", "surprised_foe_cannot_react", "wizard_reacts", "parting_blow", "bandits_search",
-	"fright_and_shaking", "broken_foe_flees", "wizard_panics", "warlock_works_on_nerve", "last_few_wake", "chief_steadies", "chief_shouts", "chief_keeps_back", "chief_falls", "flames_burn", "flames_are_avoided", "gust_into_fire", "fog_blocks_sight", "fog_puts_out_fire", "scrying_finds", "augur_guides_warlock", "gust_parts_fog", "swamp_slows", "swamp_and_paths", "fire_boils_swamp", "gust_into_swamp", "swamp_needs_soil", "crows_mob", "crows_driven_off", "augur_guides_crows", "spells_fade_away", "flame_takes_two_clicks", "dying_wizard_saved", "dying_wizard_dies", "dragged_off_the_map", "withdrawing", "winning_saves_the_fallen", "land_is_the_same", "damage_lasts", "repairs_go_upwards", "land_recovers", "mission", "real_battle_runs",
+	"fright_and_shaking", "broken_foe_flees", "wizard_panics", "warlock_works_on_nerve", "last_few_wake", "chief_steadies", "chief_shouts", "chief_describes", "chief_keeps_back", "chief_falls", "flames_burn", "flames_are_avoided", "gust_into_fire", "fog_blocks_sight", "fog_puts_out_fire", "scrying_finds", "augur_guides_warlock", "gust_parts_fog", "swamp_slows", "swamp_and_paths", "fire_boils_swamp", "gust_into_swamp", "swamp_needs_soil", "crows_mob", "crows_driven_off", "augur_guides_crows", "spells_fade_away", "flame_takes_two_clicks", "dying_wizard_saved", "dying_wizard_dies", "dragged_off_the_map", "withdrawing", "winning_saves_the_fallen", "land_is_the_same", "damage_lasts", "repairs_go_upwards", "land_recovers", "mission", "real_battle_runs",
 	"town_stairs", "town_doors", "town_view", "town_swamp", "town_horses",
 ]
 
@@ -711,6 +711,27 @@ func test_chief_shouts() -> void:
 	battle.watch.exposed[battle.units[0]] = true
 	await battle.morale.lead(band[0])
 	check(battle.morale.pointed_out == battle.units[0], "with nobody running, he points out a wizard")
+
+
+## The enemy don't know the wizards' names, so they go by what they can see.
+func test_chief_describes() -> void:
+	var magi := battle.living(Unit.Team.WIZARDS).filter(func(u: Unit) -> bool: return u.class_id == "magus")
+	var druid: Unit = battle.living(Unit.Team.WIZARDS).filter(func(u: Unit) -> bool: return u.class_id == "druid")[0]
+	druid.title = "Bran"
+	battle.watch.exposed.clear()
+	battle.watch.exposed[druid] = true
+	var trees := battle.map.pieces.filter(func(p: Piece) -> bool: return p.called == "tree")
+	var places := {}
+	for tree: Piece in trees:
+		places[battle.map.whereabouts(tree.position + Vector3(1, 0, 0))] = tree
+	check("near the tree" in places, "a tree is worth a mention, got %s" % [places.keys()])
+	check(battle.map.whereabouts(battle.map.house * Vector3(5, 0.2, 3)) == "in the house", "and so is the house")
+	druid.global_position = places["near the tree"].position + Vector3(1, 0, 0)
+	check(battle.morale._by_sight(druid) == "druid near the tree", "craft and place, not name: %s" % battle.morale._by_sight(druid))
+	for magus: Unit in magi:
+		battle.watch.exposed[magus] = true
+	var said := magi.map(func(u: Unit) -> String: return battle.morale._by_sight(u))
+	check("male magus" in said and "female magus" in said, "two of a kind are told apart: %s" % [said])
 
 
 func test_chief_keeps_back() -> void:

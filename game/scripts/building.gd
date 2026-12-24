@@ -24,6 +24,8 @@ enum Side { BACK, FRONT, LEFT, RIGHT }
 ## stone foot at ground level.
 enum Walls { FRAMED, BRICK, RUBBLE, ASHLAR }
 
+## What people call it when they say where someone is.
+var called := "house"
 var place := Transform3D()
 ## Length and depth in sections of 2 m. The length must be 4 or more for stairs.
 var bays := Vector2i(6, 4)
