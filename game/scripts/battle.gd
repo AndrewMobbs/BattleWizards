@@ -1055,7 +1055,7 @@ func _go_home() -> void:
 	var health := {}
 	for unit: Unit in fallen.fates:
 		fates[unit.wizard] = fallen.fates[unit]
-		health[unit.wizard] = float(unit.hp) / unit.max_hp
+		health[unit.wizard] = Fallen.soundness(unit)
 	Realm.current.finish_battle(living(Unit.Team.FOE).is_empty(), fates, health)
 	mission = {}
 	hundred = null

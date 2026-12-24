@@ -18,7 +18,7 @@ On the map:
 - **Taking a county** needs its castle and two more of its six hundreds. Then you choose to rule it, for riches, or set it free, for its people's trust.
 - **Consent** falls in counties that dislike magic. At nothing they rebel, and crushing them brings them closer to the Foe.
 - **Crossed swords** mark where an attack will fall this week. Put the squad there to meet it.
-- **The squad** can only be changed at the college or in a castle you rule. The wounded need up to six weeks, and a coma takes twelve.
+- **The squad** can only be changed at the college or in a castle you rule. The wounded need up to seven weeks, and a coma takes twelve. It goes by the lowest their health fell in the battle, and losing 30 or less needs no rest, so there is no need to heal everyone before the last enemy falls.
 - **Battles** can be fought or settled at the odds shown.
 
 In a battle:

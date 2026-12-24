@@ -1235,7 +1235,7 @@ func test_withdrawing() -> void:
 	battle.hurt(third, 500)
 	two[1].dying = 0
 	two[1].asleep = true
-	two[0].hp -= 10
+	two[0].change_hp(-60)
 	two[0].leave()
 	battle._check_over()
 	check(battle.over, "the battle ends when nobody is left standing")
@@ -1374,16 +1374,22 @@ func test_mission() -> void:
 	check(squad[0].wizard == realm.party[1] and squad[0].title == realm.party[1].title, "each as themselves")
 	var foes := battle.living(Unit.Team.FOE)
 	check(foes.size() == realm.garrison(12) and foes[0].is_chief, "against the garrison and its leader")
+	battle.hurt(squad[0], Rules.SCRATCHES)
 	battle.hurt(squad[1], 60)
+	var weeks := Fallen.weeks_of_rest(squad[1])
+	squad[1].change_hp(60)
+	check(weeks > 0 and Fallen.weeks_of_rest(squad[1]) == weeks, "mending a wound doesn't shorten the rest it needs")
 	battle.hurt(squad[2], 500)
 	for foe in foes:
 		battle.hurt(foe, 500)
 	battle._check_over()
 	check(battle.over, "the battle ends")
+	var scratched := squad[0].wizard
 	var hurt := squad[1].wizard
 	var fallen := squad[2].wizard
 	battle._go_home()
 	check(realm.holder(12) == Realm.Faction.PLAYER, "and the hundred is taken")
+	check(scratched.is_fit(), "scratches need no rest")
 	check(not hurt.is_fit() and hurt in realm.party, "the wounded need rest")
 	check(fallen.recovery == Realm.COMA_DAYS and fallen not in realm.party, "and those in a coma are sent home")
 	check(Battle.mission.is_empty(), "the battle leaves nothing behind")

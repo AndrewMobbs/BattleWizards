@@ -16,6 +16,8 @@ var class_id: String
 var title: String
 var hp: int
 var max_hp: int
+## The least health it has had in this battle. Mending doesn't raise it.
+var lowest_hp: int
 var mp := Rules.MOVE_POINTS
 var energy := Rules.MAX_ENERGY
 var cooldowns := {}
@@ -82,6 +84,7 @@ func setup(id: String, unit_team: Team, unit_title := "", look := "", variety :=
 	title = unit_title if unit_title else data["title"]
 	max_hp = data["hp"]
 	hp = max_hp
+	lowest_hp = hp
 	abilities = data["abilities"]
 	is_chief = data.get("chief", false)
 	named = is_chief
@@ -224,6 +227,7 @@ func pay(id: String) -> void:
 
 func change_hp(amount: int) -> void:
 	hp = clampi(hp + amount, 0, max_hp)
+	lowest_hp = mini(lowest_hp, hp)
 	refresh_label()
 	if hp == 0 and alive:
 		alive = false

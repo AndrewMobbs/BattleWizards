@@ -65,6 +65,8 @@ const FOE_NERVE := Vector2(6.0, 12.0)
 ## How many enemies there are in a single battle, with their chief.
 const USUAL_ENEMIES := 10
 const BREAKING_POINT := 1.0
+## Losing no more health than this in a battle needs no rest afterwards.
+const SCRATCHES := 30
 ## Bandits this close to their chief feel only a share of any fright, and are
 ## calmed a little every turn. His shouts carry further, and so does his fall.
 const CHIEF_REACH := 12.0

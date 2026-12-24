@@ -210,6 +210,7 @@ Each point is marked by how settled it is:
 - Any wizard within 2 m of the edge of the map can leave the battle, but can't come back to it.
 - Bandits leave the fallen alone. Later enemies may not.
 - A comatose wizard who is left behind isn't dead. The Foe takes them, and they can be rescued or come back possessed.
+- Losing up to 30 health in a battle needs no rest. Beyond that, the rest needed goes by the lowest a wizard's health fell, not by what it was at the end. Mending someone before they are hit again still saves them weeks, but there is nothing to gain from drawing out a battle to heal everyone.
 - Recovery takes days for wounds, and far longer for a coma, which may leave a lasting mark.
 
 ### The college
