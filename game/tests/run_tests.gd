@@ -9,7 +9,7 @@ const TESTS := [
 	"units_fall_when_floor_goes", "cooldown_and_energy", "gust_pushes", "foe_turn_finishes", "foes_come_downstairs", "battle_can_be_won", "mouse_and_keys",
 	"hidden_until_seen", "guard_notices", "guard_can_be_passed", "shout_carries", "stops_when_spotting",
 	"shows_range", "shows_long_shots", "foe_reacts", "surprised_foe_cannot_react", "wizard_reacts", "parting_blow", "bandits_search",
-	"fright_and_shaking", "broken_foe_flees", "wizard_panics", "warlock_works_on_nerve", "last_few_wake", "chief_steadies", "chief_shouts", "chief_describes", "chief_keeps_back", "chief_falls", "flames_burn", "flames_are_avoided", "gust_into_fire", "fog_blocks_sight", "fog_puts_out_fire", "scrying_finds", "augur_guides_warlock", "gust_parts_fog", "swamp_slows", "swamp_and_paths", "fire_boils_swamp", "gust_into_swamp", "swamp_needs_soil", "crows_mob", "crows_driven_off", "augur_guides_crows", "spells_fade_away", "flame_takes_two_clicks", "dying_wizard_saved", "dying_wizard_dies", "dragged_off_the_map", "withdrawing", "winning_saves_the_fallen", "land_is_the_same", "damage_lasts", "repairs_go_upwards", "land_recovers", "mission", "enemies_vary", "real_battle_runs",
+	"fright_and_shaking", "broken_foe_flees", "wizard_panics", "warlock_works_on_nerve", "cover_is_no_help_against_unsettle", "last_few_wake", "chief_steadies", "chief_shouts", "chief_describes", "chief_keeps_back", "chief_falls", "flames_burn", "flames_are_avoided", "gust_into_fire", "fog_blocks_sight", "fog_puts_out_fire", "scrying_finds", "augur_guides_warlock", "gust_parts_fog", "swamp_slows", "swamp_and_paths", "fire_boils_swamp", "gust_into_swamp", "swamp_needs_soil", "crows_mob", "crows_driven_off", "augur_guides_crows", "spells_fade_away", "flame_takes_two_clicks", "dying_wizard_saved", "dying_wizard_dies", "dragged_off_the_map", "withdrawing", "winning_saves_the_fallen", "land_is_the_same", "damage_lasts", "repairs_go_upwards", "land_recovers", "mission", "enemies_vary", "real_battle_runs",
 	"town_stairs", "town_doors", "town_view", "town_swamp", "town_horses",
 ]
 
@@ -658,6 +658,33 @@ func test_warlock_works_on_nerve() -> void:
 	warlock.start_turn()
 	await battle.use_ability(warlock, "hearten", pair[0].global_position, pair[0])
 	check(not pair[0].is_shaken(), "Steady calms an ally")
+
+
+func test_cover_is_no_help_against_unsettle() -> void:
+	var pair := await duel(6.0)
+	var warlock := wizard("warlock")
+	warlock.alive = true
+	await place(warlock, pair[0].global_position + Vector3(1.5, 0, 0))
+	var open := battle.chance_to_hit(warlock, "unsettle", pair[1])
+	var bolt := battle.chance_to_hit(warlock, "staff_bolt", pair[1])
+	var fence := func(height: float) -> StaticBody3D:
+		var body := StaticBody3D.new()
+		var shape := CollisionShape3D.new()
+		var box := BoxShape3D.new()
+		box.size = Vector3(6, height * 2, 0.2)
+		shape.shape = box
+		body.add_child(shape)
+		battle.add_child(body)
+		body.look_at_from_position(pair[1].global_position + (warlock.global_position - pair[1].global_position).normalized(), pair[1].global_position)
+		return body
+	var low: StaticBody3D = fence.call(1.2)
+	await battle._physics_settled()
+	check(battle.chance_to_hit(warlock, "staff_bolt", pair[1]) < bolt * 0.8, "a wall shelters him from a bolt")
+	check(is_equal_approx(battle.chance_to_hit(warlock, "unsettle", pair[1]), open), "but not from Unsettle")
+	low.free()
+	fence.call(4.0)
+	await battle._physics_settled()
+	check(battle.chance_to_hit(warlock, "unsettle", pair[1]) == 0.0, "and it still can't reach someone wholly hidden")
 
 
 func test_last_few_wake() -> void:

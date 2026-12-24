@@ -295,7 +295,8 @@ func chance_to_hit(attacker: Unit, id: String, target: Unit) -> float:
 func _clear_shot(attacker: Unit, data: Dictionary, target: Unit) -> float:
 	if _is_guided(attacker, data, target):
 		return 1.0
-	return exposure(attacker.eye(), target.global_position)
+	var showing := exposure(attacker.eye(), target.global_position)
+	return 1.0 if showing > 0.0 and data.get("past_cover", false) else showing
 
 
 func _is_guided(attacker: Unit, data: Dictionary, target: Unit) -> bool:
@@ -755,6 +756,7 @@ func _attack(unit: Unit, data: Dictionary, target: Unit, aim_factor := 1.0) -> v
 	if data["kind"] == "fright":
 		hud.say("%s unsettles %s" % [unit.title, target.title])
 		fx.burst(chest, Color(0.45, 0.2, 0.7), 16, 2.0, 0.15, 0.8)
+		fx.floating_text(chest, "-%d nerve" % roundi(minf(target.nerve, morale.felt(target, data["fright"]))), Color("c9a2ff"))
 		morale.frighten(target, data["fright"])
 		return
 	hud.say(shot + "hit for %d" % data["damage"])
@@ -1524,7 +1526,8 @@ func _describe_ability(data: Dictionary, target: Unit) -> String:
 	if kind == "crows":
 		return "Mob %s for %d %s: about a third of its aim, and no reactions" % [target.title, data["turns"], "turn" if data["turns"] == 1 else "turns"] + guide
 	if kind == "fright":
-		return "%s: %d%% to frighten%s" % [target.title, roundi(chance_to_hit(selected, ability, target) * 100), ", enough to break them" if target.nerve - morale.felt(target, data["fright"]) <= Rules.BREAKING_POINT else ""] + guide
+		var fright := minf(target.nerve, morale.felt(target, data["fright"]))
+		return "%s: %d%% to take %d of their %d nerve%s" % [target.title, roundi(chance_to_hit(selected, ability, target) * 100), roundi(fright), roundi(target.nerve), ", enough to break them" if target.nerve - morale.felt(target, data["fright"]) <= Rules.BREAKING_POINT else ""] + guide
 	return "%s: %d%% to hit, %d damage" % [target.title, roundi(chance_to_hit(selected, ability, target) * 100), data["damage"]] + guide
 
 
