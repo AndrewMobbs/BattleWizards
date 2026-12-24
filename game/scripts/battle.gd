@@ -150,6 +150,20 @@ func _light() -> void:
 	environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	environment.glow_enabled = true
 	environment.glow_intensity = 0.4
+	if map.gloomy:
+		# A low, cold light through mist, with the lit windows showing up against it.
+		sun.rotation = Vector3(-0.50, 0.85, 0)
+		sun.light_color = Color("c9cfe0")
+		sun.light_energy = 1.15
+		look.sky_top_color = Color("4a5058")
+		look.sky_horizon_color = Color("8d948c")
+		look.ground_horizon_color = Color("555a52")
+		environment.background_color = Color("434a4b")
+		environment.fog_enabled = true
+		environment.fog_light_color = Color("4b5350")
+		environment.fog_density = 0.0028
+		environment.fog_height = -2.5
+		environment.fog_height_density = 0.10
 	var world := WorldEnvironment.new()
 	world.environment = environment
 	add_child(world)

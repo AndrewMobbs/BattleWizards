@@ -10,10 +10,6 @@ const MIDDLE := Vector3(0, 0, -4.5)
 const COURT := 13.0
 const WALLS := COURT + Rampart.THICK
 const TOWER_AT := 16.4
-## From the middle to the near and far bank of the moat.
-const MOAT := Vector2(21.0, 26.3)
-const BED := -1.9
-const WATER := -0.75
 const CAUSEWAY := 2.3
 const POSTERN_Z := -16.5
 
@@ -25,7 +21,7 @@ const STYLES := {
 	"waste": {"stone": Color(0.62, 0.68, 0.76), "roof": SLATE, "capped": true},
 	"mountain": {"stone": Color(0.92, 0.95, 1.0), "roof": SLATE, "capped": true},
 	"forest": {"stone": Color(1.05, 0.72, 0.56), "roof": OLD_TILE, "capped": false},
-	"palace": {"stone": Color(0.155, 0.16, 0.26), "roof": Color(0.16, 0.20, 0.42), "capped": true},
+	"palace": {"stone": Color(0.185, 0.17, 0.185), "roof": Color(0.27, 0.075, 0.085), "capped": true},
 }
 const BANNERS := {
 	Realm.Faction.NOBODY: [Color("8a2f2a"), Color("d8b55a")],
@@ -33,6 +29,14 @@ const BANNERS := {
 	Realm.Faction.FOE: [Color("4a1458"), Color("0c0a10")],
 	Realm.Faction.WITCHFINDERS: [Color("e8e2d4"), Color("b8431f")],
 }
+
+## From the middle to the near and far bank of the moat, the depth of its bed and
+## of its water, and whether an earth causeway crosses it.
+var moat := Vector2(21.0, 26.3)
+var bed := -1.9
+var water := -0.75
+var causeway := true
+var hall_storeys := 2
 
 var style := "lowland"
 var holder := Realm.Faction.NOBODY
@@ -50,11 +54,12 @@ func _init(of_style := "lowland", held_by := Realm.Faction.NOBODY) -> void:
 
 func _plan_buildings() -> void:
 	var look: Dictionary = STYLES[style]
-	var glow := Color("9be04a") if style == "palace" else Color.BLACK
+	var glow := Color("a9c955") if style == "palace" else Color.BLACK
 	var hall := _building(Vector2(-2, -14.2), SOUTH, Vector2i(7, 3), false)
 	hall.called = "great hall"
 	hall.church = true
 	hall.floors = false
+	hall.storeys = hall_storeys
 	hall.ground = Building.Walls.ASHLAR
 	hall.upper = Building.Walls.ASHLAR
 	hall.doors = [Vector2i(Building.Side.FRONT, 1), Vector2i(Building.Side.RIGHT, 1)]
@@ -84,20 +89,29 @@ func _plan_buildings() -> void:
 	west.postern = int((POSTERN_Z - MIDDLE.z + COURT) / 2.0)
 	east.steps = 2.0
 
-	var gate := Gatehouse.new()
+	var gate := _gate()
 	gate.settle_at(Transform3D(Basis(), MIDDLE + Vector3(-Gatehouse.WIDE / 2, 0, COURT - 0.8)))
 	gate.colours.assign(BANNERS[holder])
 	gate.glow = glow
 	buildings.append(gate)
-	for corner: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
-		var tower := RoundTower.new()
-		tower.capped = look["capped"]
-		tower.glow = glow
-		tower.settle_at(Transform3D(Basis(), MIDDLE + Vector3(corner.x, 0, corner.y) * TOWER_AT))
-		buildings.append(tower)
+	_towers()
 	for building in buildings:
 		building.stone = look["stone"]
 		building.roof_tint = look["roof"]
+		if building is RoundTower:
+			building.glow = glow
+
+
+func _gate() -> Gatehouse:
+	return Gatehouse.new()
+
+
+func _towers() -> void:
+	for corner: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
+		var tower := RoundTower.new()
+		tower.capped = STYLES[style]["capped"]
+		tower.settle_at(Transform3D(Basis(), MIDDLE + Vector3(corner.x, 0, corner.y) * TOWER_AT))
+		buildings.append(tower)
 
 
 ## `from` is the start of its inner edge, seen from the courtyard's middle.
@@ -136,7 +150,7 @@ func foes() -> Array[Dictionary]:
 ## The enemy hold the castle or lay siege to it, but don't do both at once.
 func is_post(p: Vector3) -> bool:
 	if defended:
-		return _past_bank(p) > MOAT.y - MOAT.x
+		return _past_bank(p) > moat.y - moat.x
 	return maxf(absf(p.x - MIDDLE.x), absf(p.z - MIDDLE.z)) < WALLS
 
 
@@ -145,15 +159,15 @@ func is_post(p: Vector3) -> bool:
 ## Metres outwards from the near bank of the moat, which has rounded corners.
 func _past_bank(p: Vector3) -> float:
 	const ROUND := 5.0
-	var out := Vector2(absf(p.x - MIDDLE.x), absf(p.z - MIDDLE.z)) - Vector2.ONE * (MOAT.x - ROUND)
+	var out := Vector2(absf(p.x - MIDDLE.x), absf(p.z - MIDDLE.z)) - Vector2.ONE * (moat.x - ROUND)
 	return Vector2(maxf(out.x, 0.0), maxf(out.y, 0.0)).length() + minf(maxf(out.x, out.y), 0.0) - ROUND
 
 
 ## How far into the moat a point is: 0 on dry land and 1 over its bed.
 func _in_moat(p: Vector3) -> float:
 	var across := _past_bank(p)
-	var ditch := minf(smoothstep(-0.3, 0.9, across), smoothstep(-0.3, 0.9, MOAT.y - MOAT.x - across))
-	if p.z > MIDDLE.z:
+	var ditch := minf(smoothstep(-0.3, 0.9, across), smoothstep(-0.3, 0.9, moat.y - moat.x - across))
+	if causeway and p.z > MIDDLE.z:
 		ditch = minf(ditch, smoothstep(CAUSEWAY, CAUSEWAY + 1.1, absf(p.x)))
 	return ditch
 
@@ -164,7 +178,7 @@ func _shape_ground() -> void:
 		for x in points:
 			var p := _point(x, z)
 			var beyond := smoothstep(6.5, 11.0, _past_bank(p))
-			heights[z * points + x] = -0.05 + beyond * (sin(p.x * 0.21) * 0.25 + 0.35) + BED * _in_moat(p)
+			heights[z * points + x] = -0.05 + beyond * (sin(p.x * 0.21) * 0.25 + 0.35) + bed * _in_moat(p)
 
 
 func is_soft(p: Vector3) -> bool:
@@ -223,20 +237,20 @@ func _scatter_props() -> void:
 
 
 func _water() -> void:
-	var water := MeshInstance3D.new()
+	var surface := MeshInstance3D.new()
 	var plane := PlaneMesh.new()
-	plane.size = Vector2.ONE * (MOAT.y + 0.8) * 2.0
-	water.mesh = plane
-	water.material_override = Masonry.material("water")
-	water.position = Vector3(MIDDLE.x, WATER, MIDDLE.z)
-	add_child(water)
+	plane.size = Vector2(2.0 * minf(moat.y + 0.8, half_size), minf(moat.y + 0.8, half_size + MIDDLE.z) + moat.y + 0.8)
+	surface.mesh = plane
+	surface.material_override = Masonry.material("water")
+	surface.position = Vector3(MIDDLE.x, water, MIDDLE.z + (moat.y + 0.8 - minf(moat.y + 0.8, half_size + MIDDLE.z)) / 2)
+	add_child(surface)
 
 
 ## Three lengths of planks on piles, from the postern to the fields.
 func _footbridge() -> void:
-	var length := (MOAT.y - MOAT.x + 1.4) / 3.0
+	var length := (moat.y - moat.x + 1.4) / 3.0
 	for i in 3:
-		var span := _prop(Vector3(MIDDLE.x - MOAT.x + 0.7 - (i + 0.5) * length, 0, POSTERN_Z), 0.0, 30)
+		var span := _prop(Vector3(MIDDLE.x - moat.x + 0.7 - (i + 0.5) * length, 0, POSTERN_Z), 0.0, 30)
 		span.position.y = 0.0
 		span.called = "footbridge"
 		span.add_block(Vector3(length, 0.16, 2.0), Vector3(0, -0.02, 0))

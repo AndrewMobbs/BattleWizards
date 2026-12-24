@@ -9,7 +9,7 @@ const TESTS := [
 	"units_fall_when_floor_goes", "cooldown_and_energy", "gust_pushes", "foe_turn_finishes", "foes_come_downstairs", "battle_can_be_won", "mouse_and_keys",
 	"hidden_until_seen", "guard_notices", "guard_can_be_passed", "shout_carries", "stops_when_spotting",
 	"shows_range", "shows_long_shots", "foe_reacts", "surprised_foe_cannot_react", "wizard_reacts", "parting_blow", "bandits_search",
-	"fright_and_shaking", "broken_foe_flees", "wizard_panics", "warlock_works_on_nerve", "cover_is_no_help_against_unsettle", "last_few_wake", "chief_steadies", "chief_shouts", "chief_describes", "chief_keeps_back", "chief_falls", "flames_burn", "flames_are_avoided", "gust_into_fire", "fog_blocks_sight", "fog_puts_out_fire", "scrying_finds", "augur_guides_warlock", "gust_parts_fog", "swamp_slows", "swamp_and_paths", "fire_boils_swamp", "gust_into_swamp", "swamp_needs_soil", "crows_mob", "crows_driven_off", "augur_guides_crows", "spells_fade_away", "flame_takes_two_clicks", "dying_wizard_saved", "dying_wizard_dies", "dragged_off_the_map", "withdrawing", "winning_saves_the_fallen", "land_is_the_same", "damage_lasts", "repairs_go_upwards", "land_recovers", "mission", "enemies_vary", "castle_ways_in", "castle_wall_breached", "castle_defended", "real_battle_runs",
+	"fright_and_shaking", "broken_foe_flees", "wizard_panics", "warlock_works_on_nerve", "cover_is_no_help_against_unsettle", "last_few_wake", "chief_steadies", "chief_shouts", "chief_describes", "chief_keeps_back", "chief_falls", "flames_burn", "flames_are_avoided", "gust_into_fire", "fog_blocks_sight", "fog_puts_out_fire", "scrying_finds", "augur_guides_warlock", "gust_parts_fog", "swamp_slows", "swamp_and_paths", "fire_boils_swamp", "gust_into_swamp", "swamp_needs_soil", "crows_mob", "crows_driven_off", "augur_guides_crows", "spells_fade_away", "flame_takes_two_clicks", "dying_wizard_saved", "dying_wizard_dies", "dragged_off_the_map", "withdrawing", "winning_saves_the_fallen", "land_is_the_same", "damage_lasts", "repairs_go_upwards", "land_recovers", "mission", "enemies_vary", "castle_ways_in", "palace_ravine", "castle_wall_breached", "castle_defended", "real_battle_runs",
 	"town_stairs", "town_doors", "town_view", "town_swamp", "town_horses",
 ]
 
@@ -1452,8 +1452,25 @@ func test_castle_ways_in() -> void:
 			check(reaches(Vector3(14.2 * x, 6.0, -1), Vector3(8 * x, 6.0, 9.6), 24.0), "round the corner tower on side %d" % x)
 		check(reaches(outside, Vector3(-2, 0, -14), 60.0), "into the great hall")
 		check(reaches(Vector3(-28.5, 0, -16.5), Vector3(-11.5, 0, -16.5), 19.0), "over the footbridge and in at the postern")
-		check(battle.nav.node_at(Vector3(23.5, CastleMap.BED, -4)) < 0 or not reaches(outside, Vector3(23.5, CastleMap.BED, -4), 90.0), "nobody walks through the moat")
+		if style == "lowland":
+			check(battle.nav.node_at(Vector3(23.5, battle.map.bed, -4)) < 0 or not reaches(outside, Vector3(23.5, battle.map.bed, -4), 90.0), "nobody walks through the moat")
 		check(not battle.map.is_soft(Vector3(23.5, 0, -4)), "and nothing grows in it")
+
+
+func test_palace_ravine() -> void:
+	var castle := Hundred.create("Castle", Hundred.Kind.CASTLE)
+	castle.style = "palace"
+	await go_to(castle)
+	var far_bank := Vector3(5.5, 0, 25)
+	var foot := Vector3(20.5, battle.map.bed, 20.4)
+	check(reaches(far_bank, Vector3(5.5, 0, 17.0), 70.0), "down the goat path and up to the ledge")
+	check(reaches(Vector3(0, 0, 26), Vector3(-17, 0, -16.5), 90.0), "the ledge leads round to the postern")
+	check(absf(battle.map.surface_height(foot) - battle.map.bed) < 1.5, "the ravine is deep")
+	for piece: Piece in battle.map.pieces.duplicate():
+		if piece.called == "bridge":
+			await battle._blast(battle.units[0], Rules.ABILITIES["fireball"], piece.global_position)
+			break
+	check(battle.map.pieces.any(func(piece: Piece) -> bool: return piece.called == "bridge"), "one fireball doesn't bring down the bridge")
 
 
 func test_castle_wall_breached() -> void:

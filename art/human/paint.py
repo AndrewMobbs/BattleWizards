@@ -186,6 +186,20 @@ def blind(p, n, c, grain):
     return np.where((r < 0.0064)[:, None], clouded, np.array([0.46, 0.43, 0.40])), 0.0, 0.14, 0.0, 1.0
 
 
+def kid(p, n, c, grain):
+    """Old glove leather stretched over a form, crazed with fine cracks and grey with handling."""
+    craze = np.abs(clouds(p, 0.026, 43, 2))
+    crack, grey = step(0.030, 0.006, craze), clouds(p, 0.045, 44)
+    low = step(1.60, 1.52, p[:, 2]) * 0.30
+    tone = (1 + 0.16 * grey - low) * (1 - 0.24 * crack)
+    return c * tone[:, None], -0.0006 * crack, 0.50 + 0.12 * grey, 0.0, 1.0
+
+
+def void(p, n, c, grain):
+    """What can be seen through the eyes of a mask, which is nothing."""
+    return np.full((len(p), 3), 0.0025), 0.0, 0.55, 0.0, 1.0
+
+
 def hair(p, n, c, grain):
     around = np.arctan2(p[:, 1] - 0.02, p[:, 0])
     strand = noise(np.stack([around * 0.09, p[:, 2] * 0.16, p[:, 1] * 0.10], 1), 0.0022, 25)
@@ -250,7 +264,7 @@ def ember(p, n, c, grain):
     return hot * np.array([1.0, 0.24, 0.03]) + (1 - hot) * np.array([0.05, 0.015, 0.010]), 0.0, 0.9, 0.0, 1.0
 
 
-PAINTS = {f.__name__: f for f in (velvet, damask, silk, gold, iron, linen, lace, wool, felt, shaggy, fur, leather, suede, dappled,
+PAINTS = {f.__name__: f for f in (kid, void, velvet, damask, silk, gold, iron, linen, lace, wool, felt, shaggy, fur, leather, suede, dappled,
                                   hair, skin, eye, blind, feather, rope, bone, paper, glass, ember)}
 
 

@@ -15,6 +15,13 @@ uniform vec3 swamps[12];
 uniform int swamp_count = 0;
 
 varying vec2 place;
+varying vec3 spot;
+varying vec3 facing;
+
+const float ROCK = 7.0;
+// Whether steep banks are bare rock, and how dark the land is.
+instance uniform float cliffs = 0.0;
+instance uniform vec3 blight = vec3(1.0);
 
 float hash(vec2 p) {
 	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
@@ -27,7 +34,9 @@ float noise(vec2 p) {
 }
 
 void vertex() {
-	place = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xz;
+	spot = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	place = spot.xz;
+	facing = NORMAL;
 }
 
 float height_at(vec2 uv, vec3 share) {
@@ -95,4 +104,20 @@ void fragment() {
 	float rise_y = mix(height_at(at_y, share) - here, texture(surface_map, vec3(at_y, COBBLES)).r - stones.r, paved) / far_y;
 	NORMAL = bumped(NORMAL, VERTEX, rise_x * RELIEF, rise_y * RELIEF);
 	NORMAL = normalize(mix(NORMAL, level_normal, pool));
+	ALBEDO *= blight;
+	if (cliffs > 0.0) {
+		// Rock is laid on from the side that a cliff faces, or it would be stretched.
+		float steep = smoothstep(0.80, 0.62, normalize(facing).y + (grass_surface.r - 0.35) * 0.25) * cliffs;
+		vec2 side = abs(facing.x) > abs(facing.z) ? spot.zy : spot.xy;
+		vec2 crag = side * vec2(1.0, -1.0) / 3.1 + vec2(sin(spot.y * 0.8) * 0.06, 0.0);
+		vec3 crag_surface = texture(surface_map, vec3(crag, ROCK)).rgb;
+		vec3 bare = texture(colour_map, vec3(crag, ROCK)).rgb * (0.40 + 0.16 * broad);
+		// Beds of stone, some darker than others.
+		bare *= 0.80 + 0.30 * noise(vec2(spot.y * 2.6 + sin(place.x * 0.3 + place.y * 0.2) * 0.8, 3.0));
+		ALBEDO = mix(ALBEDO, bare, steep);
+		ROUGHNESS = mix(ROUGHNESS, crag_surface.g, steep);
+		float crag_x = (texture(surface_map, vec3(crag + dFdx(crag) * far_x, ROCK)).r - crag_surface.r) / far_x;
+		float crag_y = (texture(surface_map, vec3(crag + dFdy(crag) * far_y, ROCK)).r - crag_surface.r) / far_y;
+		NORMAL = normalize(mix(NORMAL, bumped(level_normal, VERTEX, crag_x * RELIEF * 2.0, crag_y * RELIEF * 2.0), steep));
+	}
 }

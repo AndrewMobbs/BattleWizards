@@ -22,6 +22,8 @@ var _crowns: Array[MeshInstance3D] = []
 ## The place of the building that scripted demos and tests use, and which one it is.
 var house := Transform3D()
 var main_building := 0
+## Whether the weather is as bad as the welcome.
+var gloomy := false
 ## The level that shows every building whole.
 var highest_level := 0
 ## Pieces destroyed so far, by number, and mounds raised.
@@ -41,6 +43,9 @@ func build() -> void:
 		body.collision_mask = 0
 		var mesh := MeshInstance3D.new()
 		mesh.material_override = Masonry.material("ground")
+		if gloomy:
+			mesh.set_instance_shader_parameter("cliffs", 1.0)
+			mesh.set_instance_shader_parameter("blight", Vector3(0.62, 0.63, 0.68))
 		var shape := CollisionShape3D.new()
 		body.add_child(mesh)
 		body.add_child(shape)

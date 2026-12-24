@@ -551,14 +551,9 @@ static func _pricker() -> Node3D:
 	var staff := Node3D.new()
 	var iron := Color("56585b")
 	_span(staff, Vector3(0, -0.98, 0), Vector3(0, 0.62, 0), 0.016, Color("2a1d15"))
-	for y: float in [-0.95, -0.60, 0.30, 0.44, 0.58]:
+	for y: float in [-0.95, 0.58]:
 		_span(staff, Vector3(0, y - 0.022, 0), Vector3(0, y + 0.022, 0), 0.0215, iron)
 	_span(staff, Vector3(0, 0.60, 0), Vector3(0, 0.70, 0), 0.020, iron)
-	for k in 4:
-		# Four tines guard the spike.
-		var out := Vector3(cos(k * PI / 2 + PI / 4), 0, sin(k * PI / 2 + PI / 4))
-		_span(staff, Vector3(0, 0.68, 0), Vector3(0, 0.75, 0) + out * 0.060, 0.007, iron)
-		_span(staff, Vector3(0, 0.75, 0) + out * 0.060, Vector3(0, 0.85, 0) + out * 0.050, 0.0055, iron)
 	_span(staff, Vector3(0, 0.70, 0), Vector3(0, 0.90, 0), 0.0095, Color("8d9296"))
 	_span(staff, Vector3(0, 0.90, 0), Vector3(0, 1.06, 0), 0.0045, Color("aeb4ba"))
 	return staff

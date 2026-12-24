@@ -166,36 +166,35 @@ def masker(p, across):
     level = z - 1.522 - 0.16 * (y - 0.01) - 0.010 * np.sin(22 * angle)
     ruff = within(np.hypot(x / 1.02, y - 0.004) - 0.124, np.abs(level) - 0.020)
     ruff = blend([ruff, limb(p, (0, 0.016, 1.45), (0, 0.008, 1.52), 0.066, 0.062)], 0.01) * 0.7
-    # The mask: an oval of black velvet with a ridge for the nose, and nothing where the mouth should be.
-    ridge = 0.022 * np.exp(-(x / 0.016) ** 2) * np.exp(-((z - 1.622) / 0.040) ** 2)
-    shell = ellipsoid(p, (0, -0.030, 1.622), (0.082, 0.092, 0.108)) - ridge
-    holes = ellipsoid(p, (0.0315, -0.115, 1.6425), (0.0170, 0.050, 0.0090))
-    mask = within(-blend([-shell, holes], 0.003), y + 0.040)
-    # Silver braid round its edge and the eyes, so that it plainly is a mask.
-    oval = np.hypot(x / 0.066, (z - 1.622) / 0.092)
-    eyelet = np.hypot((x - 0.0315) / 0.0195, (z - 1.6425) / 0.0115)
-    braid = within(shell - 0.0035, y + 0.040, union(np.abs(oval - 1.0) * 0.066 - 0.0045, np.abs(eyelet - 1.0) * 0.0115 - 0.0022))
-    head = np.maximum(b.head, -(ellipsoid(p, (0, -0.128, 1.605), (0.050, 0.034, 0.040))))
-    # Dark hair in a net, under a tall narrow hat with a silver band.
-    hair = blend([b.hair - 0.003, ellipsoid(p, (0, 0.100, 1.650), (0.062, 0.048, 0.060))], 0.02)
-    net = within(ellipsoid(p, (0, 0.100, 1.650), (0.066, 0.052, 0.064)), np.minimum(np.abs(np.sin(62 * (x + z))), np.abs(np.sin(62 * (x - z)))) * 0.016 - 0.0045)
-    tip = z - 1.732 - 0.10 * (y - 0.02) + 0.05 * across
-    crown = within(limb(p, (-0.0, 0.026, 1.745), (0, 0.040, 1.875), 0.094, 0.080), -tip)
-    crown = np.maximum(crown, z - 1.905) + 0.003 * np.sin(18 * angle) * np.clip((1.88 - z) * 12, 0, 1)
-    brim = within(np.abs(tip - 0.25 * np.clip(np.hypot(across, y - 0.02) - 0.10, 0, 1)) * 0.9 - 0.006, np.hypot(across, (y - 0.02) * 0.95) - 0.150)
-    band = within(limb(p, (0, 0.026, 1.745), (0, 0.040, 1.875), 0.099, 0.085), np.abs(tip - 0.020) - 0.009)
-    plume = blend([limb(signed, (0.080, 0.030, 1.76), (0.120, 0.080, 1.90), 0.012, 0.026),
-                   limb(signed, (0.120, 0.080, 1.90), (0.105, 0.190, 1.930), 0.026, 0.022),
-                   limb(signed, (0.105, 0.190, 1.930), (0.090, 0.260, 1.850), 0.022, 0.007)], 0.03) + 0.0035 * np.sin(200 * y + 60 * z)
+    # The mask: a face with nothing in it, of pale kid leather gone dull with age. There is no mouth.
+    shell = blend([
+        ellipsoid(p, (0, -0.020, 1.668), (0.080, 0.088, 0.078)), ellipsoid(p, (0, -0.038, 1.610), (0.066, 0.072, 0.092)),
+        ellipsoid(p, (0.046, -0.070, 1.606), (0.026, 0.030, 0.026)), ellipsoid(p, (0, -0.074, 1.545), (0.030, 0.034, 0.028))], 0.030)
+    shell = -blend([-shell, ellipsoid(p, (0.033, -0.128, 1.640), (0.027, 0.030, 0.020))], 0.014)
+    shell = blend([shell, limb(p, (0.012, -0.104, 1.667), (0.052, -0.086, 1.672), 0.008, 0.005),
+                   limb(p, (0, -0.106, 1.655), (0, -0.126, 1.604), 0.0075, 0.0115)], 0.012)
+    slant = z - 1.6400 - 0.22 * (x - 0.033)
+    holes = within(np.hypot((x - 0.033) / 1.0, slant * 2.0) - 0.0185, y + 0.03)
+    mask = within(-blend([-shell, holes], 0.003), y + 0.030)
+    behind = within(shell + 0.006, y + 0.050, holes - 0.004)
+    head = np.maximum(b.head, -(ellipsoid(p, (0, -0.128, 1.605), (0.062, 0.046, 0.075))))
+    # A deep black hood, worn close round the mask and falling behind the shoulders.
+    hood = blend([ellipsoid(p, (0, 0.026, 1.680), (0.114, 0.128, 0.122)), limb(p, (0, 0.045, 1.64), (0, 0.060, 1.47), 0.108, 0.116),
+                  limb(p, (0.055, 0.100, 1.48), (0.080, 0.150, 1.16), 0.082, 0.070)], 0.045)
+    hood = hood + 0.0045 * np.sin(13 * angle) * np.clip((1.62 - z) * 5, 0, 1)
+    rim = np.where(y < 0.05, np.hypot(x / 0.078, (z - 1.612) / 0.118) - 1, 1.0) * 0.078
+    hood = within(hood, -rim, np.where(y < 0.02, 1.535 - z, 1.150 + 0.02 * np.cos(9 * x * 10) - z))
+    edge = within(hood - 0.004, rim - 0.0075, y - 0.02)
+    hair = within(b.hair - 0.002, y + 0.02)
     belt = within(union(bodice, under) - 0.007, np.abs(z - 1.020 - 0.40 * np.minimum(y, 0)) - 0.010)
     chain = union(*[ellipsoid(signed, np.array((0.050, -0.165, 0.97)) + np.array((0.030, -0.055, -0.20)) * t, (0.007, 0.007, 0.012)) for t in np.linspace(0, 1, 12)])
     keys = union(*[blend([limb(signed, (0.080 + dx, -0.222, 0.765), (0.080 + dx * 1.6, -0.232, 0.660), 0.006, 0.005),
                           box(signed, (0.092 + dx * 1.6, -0.232, 0.668), (0.015, 0.005, 0.012), 0.002)], 0.003) for dx in (-0.020, 0.004, 0.026)])
     return {
-        "skin": head, "eye": b.eye, "mask": mask, "hair": hair, "cloth": union(over, wing, hanging), "border": guard,
+        "skin": head, "eye": union(b.eye + 0.004, behind), "mask": mask, "hair": hair, "hood": hood, "cloth": union(over, wing, hanging), "border": guard,
         "lining": union(wing_lining, pinked), "velvet": union(bodice, sleeve), "silk": under, "guard": bands,
-        "metal": union(lattice, belt, chain, keys, band, braid), "linen": union(ruff, cuffs), "hat": union(crown, brim), "plume": plume,
-        "leather": union(b.boot, gloves, net),
+        "metal": union(lattice, belt, chain, keys), "linen": union(ruff, cuffs), "rim": edge,
+        "leather": union(b.boot, gloves),
     }
 
 
@@ -215,9 +214,9 @@ NEWCOMERS = {
         "eye": "blind", "iris": "blind", "gown": "wool", "stones": "glass", "border": "gold", "lamb": "fur", "cat": "fur", "calf": "fur",
         "raven": "feather", "beak": "bone"}, brows=(0.300, 0.260, 0.190)),
     "masker": Look(masker, {
-        "skin": (0.360, 0.275, 0.235), "mask": (0.075, 0.014, 0.110), "hair": (0.030, 0.017, 0.012), "cloth": (0.018, 0.015, 0.023),
+        "skin": (0.360, 0.275, 0.235), "mask": (0.330, 0.305, 0.270), "hair": (0.030, 0.017, 0.012), "cloth": (0.018, 0.015, 0.023),
         "border": (0.100, 0.032, 0.140), "lining": (0.150, 0.050, 0.205), "velvet": (0.050, 0.014, 0.075), "silk": (0.075, 0.066, 0.090),
-        "guard": (0.012, 0.010, 0.015), "metal": (0.270, 0.270, 0.290), "linen": (0.480, 0.465, 0.440), "hat": (0.012, 0.010, 0.014),
-        "plume": (0.110, 0.035, 0.150), "leather": (0.018, 0.015, 0.017),
-    }, ("cloth", "border", "silk", "guard", "metal"), {}, {"mask": "velvet", "border": "velvet", "guard": "velvet"}),
+        "guard": (0.012, 0.010, 0.015), "metal": (0.270, 0.270, 0.290), "linen": (0.480, 0.465, 0.440), "hood": (0.011, 0.009, 0.013),
+        "rim": (0.070, 0.022, 0.100), "leather": (0.018, 0.015, 0.017),
+    }, ("cloth", "border", "silk", "guard", "metal"), {}, {"mask": "kid", "eye": "void", "iris": "void", "hood": "velvet", "rim": "velvet", "border": "velvet", "guard": "velvet"}),
 }

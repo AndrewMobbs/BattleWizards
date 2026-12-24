@@ -152,7 +152,7 @@ Each point is marked by how settled it is:
 - The castle stands in one of the county's hundreds.
 - Not every hundred needs a battle. Those that welcome magic, or that the player has protected, can declare for them.
 - The castle can be attacked at any time, but each hundred taken weakens its garrison.
-- The castle shows who rules: a plain keep at first, and a magical palace once the Foe has held it for long.
+- The castle shows who rules: a plain keep at first, and a magical palace once the Foe has held it for long. The palace has a map of its own, after Corvin Castle: uneven towers with steep roofs, on a rock with a ravine round it. The ways in are a long bridge, the postern, and a goat path through the ravine.
 - Repairs go from the ground up, faster in a town than on a farm, and not at all in the wild or in an enslaved county. Raised earth wears away in about five months and swamp dries in two. Trees take two years to grow back.
 - Corruption has stages, which also set what the squad meets in battle there:
 
@@ -328,9 +328,9 @@ The legend of the Cueva de Salamanca is that the devil taught black magic to sev
 |---|---|---|---|
 | Druid | A barefoot hillwoman | Saffron shirt, laced green gown, spotted fallow deer hide, long red plaits | A rowan sapling, still in leaf |
 | Augur | A blind Norse seeress | Blue mantle, black lambskin hood lined with white catskin, glass beads, a raven on her shoulder | A brass-knobbed staff |
-| Warlock | A gentlewoman nobody has seen unmasked | Violet velvet travelling mask edged with silver, tall hat, ruff, violet and black gown | A black mirror |
+| Warlock | A gentlewoman nobody has seen unmasked | Pale, mouthless travelling mask of old kid leather, deep black hood, ruff, violet and black gown | A black mirror |
 
-- The witchfinders have a look of their own. **Proposed**: a leader in a tall hat and falling collar with a pricking staff, gunners in morions with arquebuses, and zealots in buff coats and iron collars with hammers. For now they fight by the bandits' rules.
+- The witchfinders have a look of their own. **Proposed**: a leader in a tall hat and falling collar with a pricking staff, gunners in morions with arquebuses, and shaven zealots in buff coats with hammers. They carry only a little iron each: a horseshoe, or a nail on a cord. For now they fight by the bandits' rules.
 - Both warlocks cast no shadow, after the legend of the Marquis of Villena. The game never explains it, and leaves the player to notice.
 
 ## Turns

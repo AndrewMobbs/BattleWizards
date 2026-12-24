@@ -6,6 +6,9 @@ extends Building
 var radius := 3.4
 ## Whether it has a pointed roof, instead of battlements open to the sky.
 var capped := false
+## The height of the roof, and the share of windows that are lit.
+var spire := 5.9
+var lit := 1.0
 ## Lights in the windows, or black for none.
 var glow := Color.BLACK
 
@@ -30,7 +33,7 @@ func depth_inside(p: Vector3) -> float:
 
 
 func encloses(p: Vector3) -> bool:
-	return distance_to(p) < 0.4 and p.y > place.origin.y and p.y < place.origin.y + storeys * STOREY + (6.0 if capped else 1.8)
+	return distance_to(p) < 0.4 and p.y > place.origin.y and p.y < place.origin.y + storeys * STOREY + (1.5 + spire * 0.8 if capped else 1.8)
 
 
 func build(map: BattleMap) -> void:
@@ -43,10 +46,10 @@ func build(map: BattleMap) -> void:
 		drum.hp = 160 if level < storeys else 60
 		if level < storeys:
 			drum.add_drum(radius, STOREY, Vector3.UP * STOREY / 2)
-			_show(drum, "round tower %d %.1f %s" % [level, radius, glow], _draw_drum.bind(level))
+			_show(drum, "round tower %d %.2f %s %.1f" % [level, radius, glow, lit], _draw_drum.bind(level))
 		else:
 			drum.add_drum(radius + 0.35, 1.7, Vector3.UP * 0.85)
-			_show(drum, "tower top %.1f %s" % [radius, capped], _draw_cap if capped else _draw_crown)
+			_show(drum, "tower top %.2f %s %.1f" % [radius, capped, spire], _draw_cap if capped else _draw_crown)
 		below = drum
 
 
@@ -58,27 +61,28 @@ func _draw_drum(m: Masonry, level: int) -> void:
 	if level == 1:
 		m.drum(radius + 0.10, radius + 0.10, STOREY - 0.26, STOREY - 0.10, Masonry.ASHLAR)
 		m.drum(radius + 0.10, radius, STOREY - 0.10, STOREY, Masonry.ASHLAR)
-	for i in 6:
-		var around := Basis(Vector3.UP, (i + 0.5 * (level % 2)) * TAU / 6 + 0.26)
+	var ring := 6 if radius > 2.0 else 3
+	for i in ring:
+		var around := Basis(Vector3.UP, (i + 0.5 * (level % 2)) * TAU / ring + 0.26)
 		var at := Transform3D(around, around * Vector3(0, 1.5, radius * 0.995))
-		if level == 2:
-			_draw_window(m, at)
+		if level >= 2:
+			_draw_window(m, at, glow != Color.BLACK and (i * 7 + level * 3) % 10 < lit * 10.0)
 		elif i % 2 == level % 2:
 			Rampart.draw_loop(m, at)
 
 
-func _draw_window(m: Masonry, at: Transform3D) -> void:
+func _draw_window(m: Masonry, at: Transform3D, burning: bool) -> void:
 	m.block(Vector3(0.72, 1.25, 0.10), at, Masonry.ASHLAR)
-	m.block(Vector3(0.44, 0.95, 0.13), at, Masonry.CANVAS, glow if glow != Color.BLACK else Color(0.06, 0.07, 0.09))
+	m.block(Vector3(0.44, 0.95, 0.13), at, Masonry.CANVAS, glow if burning else Color(0.06, 0.07, 0.09))
 	m.block(Vector3(0.06, 0.95, 0.16), at, Masonry.ASHLAR)
 	m.block(Vector3(0.90, 0.12, 0.24), at * Transform3D(Basis(), Vector3(0, 0.68, 0)), Masonry.ASHLAR)
 
 
 ## The top stands out on corbels, so that stones can be dropped through the gaps.
 func _draw_corbels(m: Masonry) -> void:
-	const COUNT := 20
-	for i in COUNT:
-		var around := Basis(Vector3.UP, i * TAU / COUNT)
+	var count := roundi(radius * 5.9)
+	for i in count:
+		var around := Basis(Vector3.UP, i * TAU / count)
 		for step in 3:
 			m.block(Vector3(0.34, 0.24, 0.26 + step * 0.16), Transform3D(around, around * Vector3(0, -0.70 + step * 0.23, radius + 0.04 + step * 0.08)), Masonry.ASHLAR)
 
@@ -102,11 +106,12 @@ func _draw_cap(m: Masonry) -> void:
 	_draw_corbels(m)
 	var rim := radius + 0.36
 	m.drum(rim, rim, -0.04, 1.5, Masonry.ASHLAR)
-	m.drum(rim + 0.45, rim * 0.52, 1.35, 4.3, Masonry.TILES, Color.WHITE, 24)
-	m.drum(rim * 0.52, 0.05, 4.3, 7.2, Masonry.TILES, Color.WHITE, 24)
-	m.drum(rim + 0.45, rim - 0.1, 1.34, 1.36, Masonry.BOARDS, Color.WHITE.darkened(0.5), 24)
+	var over := minf(0.45, radius * 0.16)
+	m.drum(rim + over, rim * 0.52, 1.35, 1.35 + spire * 0.5, Masonry.TILES, Color.WHITE, 24)
+	m.drum(rim * 0.52, 0.05, 1.35 + spire * 0.5, 1.35 + spire, Masonry.TILES, Color.WHITE, 24)
+	m.drum(rim + over, rim - 0.1, 1.34, 1.36, Masonry.BOARDS, Color.WHITE.darkened(0.5), 24)
 	for i in 8:
 		var around := Basis(Vector3.UP, i * TAU / 8 + 0.2)
 		m.block(Vector3(0.34, 0.5, 0.06), Transform3D(around, around * Vector3(0, 0.85, rim * 0.99)), Masonry.CANVAS, Color(0.06, 0.07, 0.09))
-	m.beam(Vector3(0, 7.0, 0), Vector3(0, 8.4, 0), 0.06, 0.06)
-	m.ball(Vector3(0, 7.5, 0), 0.14, Color(0.7, 0.5, 0.2))
+	m.beam(Vector3(0, 1.1 + spire, 0), Vector3(0, 2.5 + spire, 0), 0.06, 0.06)
+	m.ball(Vector3(0, 1.6 + spire, 0), 0.14, Color(0.7, 0.5, 0.2))

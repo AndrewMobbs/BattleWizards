@@ -203,7 +203,7 @@ func limb(from: Vector3, to: Vector3, start: float, end: float, sides := 8, laye
 
 ## A length of an upright round tower, with smooth sides and level courses. The
 ## courses are measured from the piece's own foot, so they run on upwards.
-func drum(low: float, high: float, from: float, to: float, layer: int, tint := Color.WHITE, sides := 20) -> void:
+func drum(low: float, high: float, from: float, to: float, layer: int, tint := Color.WHITE, sides := 20, middle := Vector3.ZERO) -> void:
 	# A whole number of repeats, so that the courses join up behind.
 	var around := roundf(TAU * maxf(low, high) / METRES)
 	var lean := (low - high) / (to - from)
@@ -212,7 +212,7 @@ func drum(low: float, high: float, from: float, to: float, layer: int, tint := C
 		for corner: Vector2 in [Vector2(i, 0), Vector2(i + 1, 0), Vector2(i + 1, 1), Vector2(i, 1)]:
 			var out := Vector3(cos(corner.x * TAU / sides), 0, sin(corner.x * TAU / sides))
 			var y := lerpf(from, to, corner.y)
-			quad.append([out * lerpf(low, high, corner.y) + Vector3.UP * y, (out + Vector3.UP * lean).normalized(), Vector2(corner.x / sides * around, -y / METRES)])
+			quad.append([middle + out * lerpf(low, high, corner.y) + Vector3.UP * y, (out + Vector3.UP * lean).normalized(), Vector2(corner.x / sides * around, -y / METRES)])
 		for k: int in [0, 1, 2, 0, 2, 3]:
 			_add(quad[k][0], quad[k][1], quad[k][2], layer, tint)
 

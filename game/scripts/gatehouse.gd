@@ -10,10 +10,15 @@ const HALF := 1.6
 const HEAD := 3.0
 ## How far back the wall over the gate stands from the towers.
 const RECESS := 1.0
+## The height of the closed gallery under a steep roof, and how far it stands out.
+const GALLERY := 2.0
+const OUT := 0.6
 
 ## The colours of whoever holds the castle.
 var colours: Array[Color] = [Color("8a2f2a"), Color("d8b55a")]
 var glow := Color.BLACK
+## The height of a steep roof over the whole of it, or 0 for open battlements.
+var spire := 0.0
 
 
 func _init() -> void:
@@ -26,7 +31,7 @@ func size() -> Vector2:
 
 
 func encloses(p: Vector3) -> bool:
-	return distance_to(p) < 0.4 and p.y > place.origin.y and p.y < place.origin.y + storeys * STOREY + 1.8
+	return distance_to(p) < 0.4 and p.y > place.origin.y and p.y < place.origin.y + storeys * STOREY + 1.8 + spire * 0.8
 
 
 func build(map: BattleMap) -> void:
@@ -66,7 +71,17 @@ func build(map: BattleMap) -> void:
 			crown.support = below[Vector2(side, front)]
 			var wide := HALF * 2 if side == 0.0 else WIDE / 2 - HALF
 			crown.add_block(Vector3(wide, 0.9, DEEP / 2), Vector3(0, 0.45, 0))
-			_show(crown, "gate crown %d %d" % [side, front], _draw_top.bind(side, front, wide))
+			if spire > 0.0:
+				_show(crown, "gate gallery %d %d" % [side, front], _draw_gallery.bind(side, front, wide))
+			else:
+				_show(crown, "gate crown %d %d" % [side, front], _draw_top.bind(side, front, wide))
+	if spire > 0.0:
+		for front in 2:
+			var roof := _piece(storeys)
+			roof.transform = place * Transform3D(Basis(), Vector3(WIDE / 2, storeys * STOREY + GALLERY, DEEP / 2))
+			roof.hp = 60
+			roof.support = below[Vector2(0, front)]
+			_show(roof, "gate roof %d %.1f" % [front, spire], _draw_roof_half.bind(1.0 if front else -1.0))
 
 
 func _at(x: float, y: float, front: int) -> Transform3D:
@@ -156,6 +171,69 @@ static func draw_shield(m: Masonry, at: Transform3D, scale: float, dyes: Array) 
 		for corner in corners:
 			placed.append(at * corner)
 		m.face(placed, uvs, at.basis.z, Masonry.CANVAS, dyes[0 if i in [0, 3] else 1])
+
+
+## A closed gallery standing out on corbels, with a row of small openings.
+func _draw_gallery(m: Masonry, side: float, front: int, wide: float) -> void:
+	var out := 1.0 if front else -1.0
+	var forward := OUT if side != 0.0 else OUT - 0.25
+	var edge := DEEP / 4 + forward
+	var count := roundi(wide / 0.55)
+	for i in count:
+		var x := -wide / 2 + (i + 0.5) * wide / count
+		for step in 3:
+			m.block(Vector3(0.24, 0.26, 0.24 + step * 0.20), Transform3D(Basis(), Vector3(x, -0.74 + step * 0.25, out * (edge - 0.48 + step * 0.08))), Masonry.ASHLAR)
+		if i % 2 == 0:
+			m.block(Vector3(0.30, 0.70, 0.08), Transform3D(Basis(), Vector3(x, 1.15, out * (edge + 0.01))), Masonry.CANVAS, Color(0.05, 0.05, 0.06))
+	var beyond := OUT if side != 0.0 else 0.0
+	m.box(Vector3(wide + beyond, GALLERY, DEEP / 2 + forward), Vector3(side * beyond / 2, GALLERY / 2, out * forward / 2), Masonry.ASHLAR)
+	if side != 0.0:
+		for z: float in [-0.9, 0.3, 1.5]:
+			for step in 3:
+				m.block(Vector3(0.24 + step * 0.20, 0.26, 0.24), Transform3D(Basis(), Vector3(side * (wide / 2 + OUT - 0.48 + step * 0.08), -0.74 + step * 0.25, out * z)), Masonry.ASHLAR)
+			m.block(Vector3(0.08, 0.70, 0.30), Transform3D(Basis(), Vector3(side * (wide / 2 + OUT + 0.01), 1.15, out * z)), Masonry.CANVAS, Color(0.05, 0.05, 0.06))
+		# A little turret on each corner.
+		var at := Vector3(side * (wide / 2 + OUT - 0.1), 0, out * (edge - 0.1))
+		for part: Array in [[0.15, 0.62, -1.2, -0.2, Masonry.ASHLAR], [0.62, 0.62, -0.2, GALLERY + 0.9, Masonry.ASHLAR], [0.80, 0.02, GALLERY + 0.9, GALLERY + 3.7, Masonry.TILES]]:
+			m.drum(part[0], part[1], part[2], part[3], part[4], Color.WHITE, 14, at)
+
+
+## The front or back half of a steep roof, hipped at the ends, with a flat ridge and iron spikes.
+func _draw_roof_half(m: Masonry, out: float) -> void:
+	var x := WIDE / 2 + OUT + 0.25
+	var z := DEEP / 2 + OUT + 0.25
+	var ridge := 1.5
+	# It sweeps out at the eaves, so the slope is drawn in two parts.
+	var rows := [[x, z, -0.1], [x * 0.72 + ridge * 0.10, z * 0.70, spire * 0.22], [ridge, 0.0, spire]]
+	for i in 2:
+		var a: Array = rows[i]
+		var b: Array = rows[i + 1]
+		var faces := [
+			[Vector3(-a[0], a[2], out * a[1]), Vector3(a[0], a[2], out * a[1]), Vector3(b[0], b[2], out * b[1]), Vector3(-b[0], b[2], out * b[1])],
+			[Vector3(a[0], a[2], out * a[1]), Vector3(a[0], a[2], 0), Vector3(b[0], b[2], 0), Vector3(b[0], b[2], out * b[1])],
+			[Vector3(-a[0], a[2], 0), Vector3(-a[0], a[2], out * a[1]), Vector3(-b[0], b[2], out * b[1]), Vector3(-b[0], b[2], 0)]]
+		for corners: Array in faces:
+			var quad: Array[Vector3] = []
+			quad.assign(corners)
+			var normal := (quad[1] - quad[0]).cross(quad[2] - quad[0]).normalized()
+			if normal.y < 0.0:
+				quad.reverse()
+				normal = -normal
+			var along := Vector3.UP.cross(normal).normalized()
+			var up := normal.cross(along)
+			var uvs: Array[Vector2] = []
+			for corner in quad:
+				uvs.append(Vector2(corner.dot(along), -corner.dot(up)) / Masonry.METRES)
+			m.face(quad, uvs, normal, Masonry.TILES)
+	m.box(Vector3(x * 2, 0.05, z), Vector3(0, -0.12, out * z / 2), Masonry.BOARDS, Color(0.5, 0.5, 0.5))
+	for end: float in [-1.0, 1.0]:
+		m.limb(Vector3(end * ridge, spire - 0.2, 0), Vector3(end * ridge, spire + 1.8, 0), 0.07, 0.0, 6, Masonry.CANVAS, Color(0.08, 0.08, 0.09))
+		m.ball(Vector3(end * ridge, spire + 0.5, 0), 0.13, Color(0.08, 0.08, 0.09))
+	# A dormer, where something keeps a light.
+	m.block(Vector3(0.9, 1.1, 1.2), Transform3D(Basis(), Vector3(0, spire * 0.30, out * z * 0.52)), Masonry.BOARDS, Color(0.5, 0.45, 0.45))
+	m.block(Vector3(0.40, 0.60, 0.06), Transform3D(Basis(), Vector3(0, spire * 0.30, out * (z * 0.52 + 0.61))), Masonry.CANVAS, glow if glow != Color.BLACK else Color(0.05, 0.05, 0.06))
+	for x_side: float in [-1.0, 1.0]:
+		m.block(Vector3(0.80, 0.07, 1.4), Transform3D(Basis(Vector3.BACK, -x_side * 0.9), Vector3(x_side * 0.26, spire * 0.30 + 0.80, out * z * 0.52)), Masonry.TILES)
 
 
 func _draw_top(m: Masonry, side: float, front: int, wide: float) -> void:

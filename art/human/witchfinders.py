@@ -69,15 +69,18 @@ def witchfinder(p, across):
     gauntlet = blend([limb(p, WRIST - ARM * 0.115, WRIST - ARM * 0.010, 0.062, 0.042), b.hand - 0.003], 0.012)
     belt = skirt(p, 1.045, 1.000, 0.166, 0.168, 0.0)
     clasp = box(p, (0, -0.172, 1.022), (0.028, 0.012, 0.024), 0.005)
-    # Cold iron at his belt: a horseshoe, and a ring of long nails.
+    # A horseshoe at his belt.
     q = signed - np.array([0.120, -0.172, 0.905], np.float32)
     shoe = within(np.hypot(np.hypot(q[..., 0], q[..., 2] * 0.88) - 0.044, q[..., 1] * 1.5) - 0.0105, -q[..., 2] - 0.030)
     hung = limb(signed, (0.118, -0.150, 1.01), (0.120, -0.172, 0.945), 0.005, 0.005)
-    nails = union(*[limb(signed, (-0.130 + 0.016 * i, -0.150, 0.985), (-0.142 + 0.024 * i, -0.178, 0.845 + 0.012 * (i % 2)), 0.0065, 0.0025) for i in range(4)])
+    # The book of names, in its wrapper.
+    book = box(signed, (-0.150, -0.150, 0.905), (0.046, 0.020, 0.062), 0.008)
+    leaves = box(signed, (-0.150, -0.150, 0.905), (0.042, 0.0155, 0.0645), 0.002)
+    thong = limb(signed, (-0.140, -0.140, 1.01), (-0.148, -0.150, 0.955), 0.005, 0.005)
     return {
         "skin": b.head, "eye": b.eye, "hair": hair, "cloth": union(coat, sleeve), "cape": cape, "lining": lining, "hose": breeches,
-        "linen": union(collar, tie), "hat": union(crown, brim), "band": band, "leather": union(bucket_boots(p, b), gauntlet, belt, hung),
-        "metal": union(studs, np.maximum(buckle, -gap), clasp, shoe, nails),
+        "linen": union(collar, tie), "hat": union(crown, brim), "band": band, "leather": union(bucket_boots(p, b), gauntlet, belt, hung, thong, book), "paper": leaves,
+        "metal": union(studs, np.maximum(buckle, -gap), clasp, shoe),
     }
 
 
@@ -142,7 +145,7 @@ def ring_loop(p, centre, radius, thick, lean):
 
 
 def zealot(p, across):
-    """One of the faithful, in a laced buff coat and an iron collar, with nails sewn to his brow band."""
+    """One of the faithful, shaven-headed, in a laced buff coat and a plain collar."""
     b = body(p, girth=0.016, shoulders=0.014, jaw=0.008, nose=0.003, brow=0.004)
     x, y, z = p[..., 0], p[..., 1], p[..., 2]
     signed, angle = with_x(p, across), np.arctan2(y - 0.01, across)
@@ -157,27 +160,19 @@ def zealot(p, across):
         lacing.append(limb(p, (0.0, front - 0.006, h), (0.030, front - 0.001, h + (0.012 if i % 2 else -0.012)), 0.0048, 0.0048))
     seam = within(coat - 0.003, np.abs(z - 1.055) - 0.005)
     wings = blend([limb(p, SHOULDER + (-0.004, 0, 0.040), SHOULDER + (0.060, 0, -0.034), 0.046, 0.054)], 0.01)
-    # Coarse grey sleeves, wrapped at the forearm with iron splints.
+    # Coarse grey sleeves, bound at the forearm with leather.
     sleeve = blend([b.upper_arm - 0.012, b.forearm - 0.010], 0.03) + 0.003 * np.sin(60 * (p @ ARM))
     arm = (p - ELBOW) @ ARM
     q = p - ELBOW.astype(np.float32)
     turn = np.arctan2(q[..., 1], q @ np.array([0.707, 0, 0.707], np.float32))
-    guard = b.forearm - 0.017
-    splints = within(guard - 0.003, 0.045 - arm, arm - 0.205, 0.35 - np.abs(np.cos(3 * turn)))
-    straps = within(guard, union(np.abs(arm - 0.075) - 0.010, np.abs(arm - 0.180) - 0.010))
-    # The iron collar, worn against bewitchment.
-    neck = within(blend([limb(p, (0, 0.018, 1.44), (0, 0.010, 1.520), 0.080, 0.075), ellipsoid(p, (0, 0.014, 1.445), (0.135, 0.108, 0.040))], 0.02), z - 1.518, 1.412 + 0.05 * x - z)
-    rim = within(limb(p, (0, 0.018, 1.44), (0, 0.010, 1.520), 0.085, 0.080), np.abs(z - 1.510) - 0.007)
-    # A shaven head, a linen band about the brow, and a row of nails in it.
+    wraps = within(b.forearm - 0.0155 + 0.0030 * np.sin(170 * arm + 2.0 * turn), 0.050 - arm, arm - 0.212)
+    # A plain linen collar, and a single nail on a cord. Cold iron, but no more than anyone might carry.
+    collar = falling_collar(p, b, 1.405, 0.012)
+    cord = within(coat - 0.004, np.abs(x - 0.42 * np.clip(z - 1.285, 0, 1)) - 0.0045, y, z - 1.42, 1.285 - z)
+    nail = limb(p, (0, -0.160, 1.290), (0, -0.166, 1.215), 0.0075, 0.0030)
     crop = b.hair + 0.0055
-    band = within(ellipsoid(p, (0, 0.012, 1.690), (0.093, 0.114, 0.100)), np.abs(z - 1.702 - 0.10 * (y - 0.02)) - 0.017)
-    tails = union(limb(signed, (0.020, 0.118, 1.705), (0.045, 0.150, 1.590), 0.012, 0.016), limb(signed, (-0.010, 0.118, 1.705), (-0.035, 0.146, 1.560), 0.012, 0.015))
-    nails = []
-    for a in (0.0, 0.30, 0.60, 0.90):
-        d = np.array([np.sin(a), -np.cos(a), 0.0])
-        root = np.array([0, 0.012, 1.692]) + d * (0.092, 0.110, 0)
-        nails.append(limb(p, root, root + d * 0.012 + (0, 0, 0.036), 0.0058, 0.0025))
-    stubble = within(b.head - 0.0012, 1.590 - 0.5 * np.clip(x - 0.03, 0, 1) - z - 0.0, y - 0.0, 1.525 - z)
+    # Two days' beard along the jaw and lip, no higher than the ears.
+    stubble = within(b.head - 0.0012, z - 1.592 - 0.75 * np.clip(x - 0.03, 0, 1), y - 0.012, 1.535 - z)
     # A rust red sash, so that they know each other in the smoke.
     slope = across * 0.72 + (z - 1.22) * 0.69
     sash = within(coat - 0.009, np.abs(slope - 0.01) - 0.042, z - 1.45, 1.00 - z) + 0.003 * np.sin(120 * slope)
@@ -188,8 +183,8 @@ def zealot(p, across):
     boots = within(blend([b.legs - 0.014, b.boot - 0.004], 0.02) + 0.003 * np.sin(80 * z), z - 0.44)
     return {
         "skin": union(b.head, b.hand), "stubble": stubble, "eye": b.eye, "hair": crop, "buff": union(coat, wings), "seam": union(gap, seam),
-        "cloth": sleeve, "sash": union(sash, knot), "linen": union(band, tails), "metal": union(neck, rim, splints, clasp, *nails),
-        "leather": union(boots, belt, straps, *lacing), "hose": hose,
+        "cloth": sleeve, "sash": union(sash, knot), "linen": collar, "metal": union(clasp, nail),
+        "leather": union(boots, belt, wraps, cord, *lacing), "hose": hose,
     }
 
 
@@ -197,7 +192,7 @@ WITCHFINDERS = {
     "witchfinder": Look(witchfinder, {
         "skin": (0.350, 0.240, 0.190), "hair": (0.095, 0.078, 0.062), "cloth": (0.021, 0.019, 0.019), "cape": (0.014, 0.013, 0.014),
         "lining": (0.210, 0.052, 0.022), "hose": (0.030, 0.026, 0.024), "linen": (0.500, 0.480, 0.430), "hat": (0.014, 0.012, 0.012),
-        "band": (0.060, 0.032, 0.020), "leather": (0.052, 0.030, 0.020), "metal": (0.240, 0.245, 0.250),
+        "band": (0.060, 0.032, 0.020), "leather": (0.052, 0.030, 0.020), "metal": (0.240, 0.245, 0.250), "paper": (0.420, 0.370, 0.270),
     }, ("cloth", "cape", "lining"), {}, {"cape": "wool", "lining": "silk", "band": "leather", "hose": "wool"}, brows=(0.050, 0.040, 0.032)),
     "gunner": Look(gunner, {
         "skin": (0.300, 0.180, 0.125), "hair": (0.110, 0.058, 0.030), "jerkin": (0.150, 0.105, 0.062), "seam": (0.050, 0.033, 0.022),
@@ -207,8 +202,8 @@ WITCHFINDERS = {
     }, (), {}, {"jerkin": "leather", "breeches": "wool", "ribbon": "silk", "wood": "leather", "match": "rope", "hose": "wool"},
         brows=(0.075, 0.038, 0.020)),
     "zealot": Look(zealot, {
-        "skin": (0.310, 0.200, 0.150), "stubble": (0.170, 0.115, 0.090), "hair": (0.070, 0.050, 0.038), "buff": (0.300, 0.205, 0.105),
-        "seam": (0.090, 0.058, 0.032), "cloth": (0.120, 0.115, 0.105), "sash": (0.230, 0.050, 0.020), "linen": (0.360, 0.335, 0.285),
+        "skin": (0.310, 0.200, 0.150), "stubble": (0.262, 0.170, 0.130), "hair": (0.070, 0.050, 0.038), "buff": (0.300, 0.205, 0.105),
+        "seam": (0.090, 0.058, 0.032), "cloth": (0.120, 0.115, 0.105), "sash": (0.230, 0.050, 0.020), "linen": (0.420, 0.395, 0.345),
         "metal": (0.200, 0.205, 0.215), "leather": (0.050, 0.030, 0.020), "hose": (0.045, 0.040, 0.036),
     }, ("buff", "seam"), {}, {"buff": "suede", "stubble": "skin", "hair": "felt", "seam": "leather", "sash": "wool"}, brows=(0.050, 0.034, 0.026)),
 }

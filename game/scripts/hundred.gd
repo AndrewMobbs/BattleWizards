@@ -60,7 +60,7 @@ func make_map() -> BattleMap:
 		Kind.TOWN: return TownMap.new()
 		Kind.FARM: return CountryMap.new(seed, false)
 		Kind.WILD: return CountryMap.new(seed, true)
-		Kind.CASTLE: return CastleMap.new(style, holder)
+		Kind.CASTLE: return PalaceMap.new(holder) if style == "palace" else CastleMap.new(style, holder)
 	return BattleMap.new()
 
 
