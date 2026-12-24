@@ -749,7 +749,7 @@ QUADRUPEDS = {
         "idle-loop": (4.0, horse_idle), "walk-loop": (1.2, lambda t: horse_gait(t, WALK, 17, 38, 0.008, 3.5)), "run-loop": (0.60, canter), "strike": (0.9, horse_bite()),
         "call": (2.0, horse_rear()), "hit": (0.5, horse_flinch()), "fall": (1.1, horse_fall(0.27))}, ((-0.40, 0.40), (-1.46, 1.10), (-0.03, 2.04)),
         {"coat": (0.013, 0.015, 0.015), "hair": (0.022, 0.028, 0.010), "hoof": (0.045, 0.045, 0.036), "shell": (0.30, 0.28, 0.24), "root": (0.085, 0.060, 0.030), "eye": (0, 0, 0)},
-        {"coat": "wet_hide", "hair": "weed", "hoof": "horn", "shell": "bone", "root": "wood", "eye": "kelpie_eye"}, fix=loose_hair, detail=horse_detail, loose=0.030, voxel=0.009),
+        {"coat": "wet_hide", "hair": "weed", "hoof": "horn", "shell": "bone", "root": "wood", "eye": "kelpie_eye"}, fix=loose_hair, joined=("hair", "shell"), detail=horse_detail, loose=0.030, voxel=0.009),
     "nuckelavee": Beast(nuckelavee, rider_frame(), {
         "idle-loop": (4.0, ridden(horse_idle)), "walk-loop": (1.3, ridden(lambda t: horse_gait(t, WALK, 17, 38, 0.008, 3.5))), "run-loop": (0.62, ridden(canter)), "strike": (1.1, sweep()),
         "call": (2.2, breathe()), "hit": (0.5, horse_flinch(True)), "fall": (1.2, horse_fall(0.30, True))}, ((-0.86, 0.86), (-1.46, 1.24), (-0.03, 2.62)),

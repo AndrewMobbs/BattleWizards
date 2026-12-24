@@ -38,6 +38,8 @@ class Beast:
     triangles: int = 20000
     # Regions that follow only the named bones.
     held: dict = field(default_factory=dict)
+    # Regions that are never cut loose from the skin beside them.
+    joined: tuple = ()
     # Regions to smooth as well as the first one, because they are thick and rough.
     soft: tuple = ()
     # (points, regions, bone names, distances) -> None. Changes the distances where the usual rule doesn't suit.
