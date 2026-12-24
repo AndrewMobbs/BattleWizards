@@ -1,40 +1,87 @@
 class_name CountyMap
 extends Control
-## Draws the land in ink and wash: terrain, borders, castles, who holds what,
-## where the squad is, and where the next blows will fall.
+## The county map, drawn as a hand-coloured engraving of the 1570s: terrain,
+## borders, castles, who holds what, where the squad is, and where the next
+## blows will fall. Chart draws the pictures on it.
 
 signal chosen(hundred: int)
 
-const SEA := Color("8fa7a5")
-const SEA_LINE := Color("7b9594")
-const INK := Color("33281f")
-const LAND := {"coast": Color("c9c79a"), "moor": Color("bdb18f"), "waste": Color("dedfd8"), "mountain": Color("cfcdc4"), "lowland": Color("d3cb8f"), "forest": Color("a3ab7c")}
-const SIDES := {Realm.Faction.NOBODY: Color(0, 0, 0, 0), Realm.Faction.PLAYER: Color(0.16, 0.36, 0.72, 0.50), Realm.Faction.FOE: Color(0.22, 0.05, 0.26, 0.66), Realm.Faction.WITCHFINDERS: Color(0.78, 0.30, 0.12, 0.45)}
-const REACHED := Color("ffe48a")
+const PAPER := Chart.PAPER
+const INK := Chart.INK
+const SEA := Color("a9b6a8")
+const SEA_LINE := Color("76897f")
+const RIVER := Color("6f93a0")
+## A light wash over each kind of land.
+const LAND := {"coast": Color("e6dfb4"), "moor": Color("dfcfa4"), "waste": Color("ece9dc"), "mountain": Color("e4dcc6"), "lowland": Color("ede2b6"), "forest": Color("d5d9ab")}
+const SIDES := {Realm.Faction.NOBODY: Color(0, 0, 0, 0), Realm.Faction.PLAYER: Color(0.24, 0.46, 0.68, 0.46), Realm.Faction.FOE: Color(0.24, 0.10, 0.28, 0.62), Realm.Faction.WITCHFINDERS: Color(0.80, 0.30, 0.14, 0.44)}
+## The colour painted along the inside of each county's border.
+const EDGES: Array[Color] = [Color("6f9a5a"), Color("dfae34"), Color("c86a62"), Color("dfae34"), Color("6f9a5a"), Color("d98242"), Color("dfae34"), Color("c86a62"), Color("6f9a5a"), Color("6f9a5a"), Color("d98242"), Color("c86a62")]
+const PALE := Color("f3e8cf")
+const NIGHT := Color("2c1a33")
+const REACHED := Color("ffd84f")
 const SQUAD := Color("f7e3a1")
+const ROOM := Rect2(30, -62, 1580, 1172)
+## Water that runs from the hills to the sea, for the look of it.
+const RIVERS := [
+	[Vector2(1085, 262), Vector2(985, 330), Vector2(925, 420), Vector2(868, 520), Vector2(868, 640), Vector2(800, 730), Vector2(820, 830), Vector2(790, 968)],
+	[Vector2(585, 415), Vector2(618, 520), Vector2(700, 610), Vector2(690, 760), Vector2(560, 800), Vector2(480, 832)],
+	[Vector2(1395, 330), Vector2(1255, 420), Vector2(1150, 560), Vector2(1075, 640), Vector2(1055, 790), Vector2(1052, 858)],
+	[Vector2(905, 215), Vector2(740, 235), Vector2(610, 215), Vector2(500, 250), Vector2(372, 222)],
+]
 
-var realm: Realm
+var realm: Realm:
+	set(value):
+		realm = value
+		_ink.queue_redraw()
 var selected := -1:
 	set(value):
 		selected = value
-		queue_redraw()
+		_marks.queue_redraw()
 var _hover := -1
 var _zoom := 1.0
 var _corner := Vector2.ZERO
-var _font := ThemeDB.fallback_font
+var _paper := Control.new()
+var _washes := Control.new()
+var _ink := Control.new()
+var _names := Control.new()
+var _marks := Control.new()
+var _shader := ShaderMaterial.new()
+var _outlines: Array[PackedVector2Array] = []
+var _rivers: Array[PackedVector2Array] = []
 
 
 func _ready() -> void:
 	Atlas.survey()
+	_shader.shader = load("res://shaders/chart.gdshader")
+	# Only the washes, names and marks change from week to week.
+	for layer: Array in [[_paper, _draw_paper], [_washes, _draw_washes], [_ink, _draw_ink], [_names, _draw_names], [_marks, _draw_marks]]:
+		var sheet: Control = layer[0]
+		sheet.mouse_filter = MOUSE_FILTER_IGNORE
+		sheet.material = null if sheet == _marks else _shader
+		sheet.draw.connect(layer[1])
+		add_child(sheet)
+		sheet.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	for county in Atlas.COUNTIES.size():
+		_outlines.append(_outline_of(county))
+	for course: Array in RIVERS:
+		_rivers.append(_wander(course))
 	resized.connect(_fit)
 	_fit()
 
 
 func _fit() -> void:
-	const ROOM := Rect2(80, 5, 1455, 985)
 	_zoom = minf(size.x / ROOM.size.x, size.y / ROOM.size.y)
 	_corner = (size - ROOM.size * _zoom) / 2.0 - ROOM.position * _zoom
-	queue_redraw()
+	_shader.set_shader_parameter("sheet", size)
+	for sheet: Control in [_paper, _washes, _ink, _names, _marks]:
+		sheet.queue_redraw()
+
+
+## Called whenever something has happened in the realm.
+func _draw() -> void:
+	_washes.queue_redraw()
+	_names.queue_redraw()
+	_marks.queue_redraw()
 
 
 func _gui_input(event: InputEvent) -> void:
@@ -42,172 +89,333 @@ func _gui_input(event: InputEvent) -> void:
 		var under := Atlas.hundred_at((event.position - _corner) / _zoom)
 		if under != _hover:
 			_hover = under
-			queue_redraw()
+			_marks.queue_redraw()
 	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 		var under := Atlas.hundred_at((event.position - _corner) / _zoom)
 		if under >= 0:
 			chosen.emit(under)
 
 
-func _draw() -> void:
-	draw_rect(Rect2(Vector2.ZERO, size), SEA)
+# --- Shapes ---
+
+## All the hundreds of a county joined together.
+func _outline_of(county: int) -> PackedVector2Array:
+	var whole := PackedVector2Array()
+	var left := Atlas.hundreds_of(county)
+	while not left.is_empty():
+		var joined := false
+		for i: int in left:
+			if whole.is_empty():
+				whole = Atlas.cells[i]
+			else:
+				# A hair larger, so that no gap is left along the join.
+				var both := Geometry2D.merge_polygons(whole, Geometry2D.offset_polygon(Atlas.cells[i], 0.4)[0])
+				if both.filter(func(p: PackedVector2Array) -> bool: return not Geometry2D.is_polygon_clockwise(p)).size() != 1:
+					continue
+				whole = Atlas._biggest(both)
+			left.erase(i)
+			joined = true
+			break
+		if not joined:
+			break
+	return whole
+
+
+## Bends a few points into a river.
+static func _wander(course: Array) -> PackedVector2Array:
+	var curve := Curve2D.new()
+	for i in course.size():
+		var pull: Vector2 = (course[mini(i + 1, course.size() - 1)] - course[maxi(i - 1, 0)]) / 5.0
+		curve.add_point(course[i], -pull, pull)
+	var river := PackedVector2Array()
+	for p in curve.tessellate_even_length(5, 7.0):
+		river.append(p + Vector2(sin(p.y * 0.13 + p.x * 0.05), cos(p.x * 0.15 + p.y * 0.04)) * 4.5)
+	return river
+
+
+## The unmapped country east of the last border.
+func _beyond() -> PackedVector2Array:
+	var land := PackedVector2Array([Vector2(1300, 62), Vector2(1380, 40), Vector2(1470, 58), Vector2(1560, 30), Vector2(ROOM.end.x, 44), Vector2(ROOM.end.x, 664), Vector2(1540, 640), Vector2(1440, 652), Vector2(1370, 622), Vector2(1310, 604)])
+	return Atlas._roughen(land)
+
+
+# --- Paper ---
+
+func _draw_paper() -> void:
+	_paper.draw_rect(Rect2(Vector2.ZERO, size), Color("d9c69c"))
+	_paper.draw_set_transform(_corner, 0.0, Vector2.ONE * _zoom)
+	_paper.draw_rect(ROOM, SEA)
+	# The sea is engraved in fine wavering lines.
+	var y := ROOM.position.y
+	while y < ROOM.end.y:
+		var line := PackedVector2Array()
+		for i in 80:
+			var x := ROOM.position.x + i * ROOM.size.x / 79
+			line.append(Vector2(x, y + sin(x * 0.045 + y * 0.31) * 1.1 + sin(x * 0.013 + y * 0.07) * 1.6))
+		_paper.draw_polyline(line, Color(SEA_LINE, 0.55), 1.1)
+		y += 5.2
+	var beyond := _beyond()
+	for i in 5:
+		var strength := Color("5f7f84", 0.30 - i * 0.05)
+		_paper.draw_polyline(Chart.closed(Atlas.coast), strength, 6.0 + i * 11.0, true)
+		_paper.draw_polyline(beyond, strength, 6.0 + i * 11.0, true)
+	_paper.draw_colored_polygon(beyond, PAPER)
+	_paper.draw_polyline(beyond, INK, 1.6, true)
+	for i in Atlas.cells.size():
+		var land: String = Atlas.COUNTIES[Atlas.county_of(i)]["land"]
+		_paper.draw_colored_polygon(Atlas.cells[i], LAND[land])
+
+
+# --- Washes ---
+
+func _draw_washes() -> void:
 	if realm == null:
 		return
-	draw_set_transform(_corner, 0.0, Vector2.ONE * _zoom)
-	for i in 4:
-		draw_polyline(_closed(Atlas.coast), Color(SEA_LINE, 0.6 - i * 0.13), 10.0 + i * 14.0, true)
-	var reach := realm.in_range()
+	_washes.draw_set_transform(_corner, 0.0, Vector2.ONE * _zoom)
 	for i in Atlas.cells.size():
-		draw_colored_polygon(Atlas.cells[i], LAND[Atlas.COUNTIES[Atlas.county_of(i)]["land"]].darkened(realm.counties[Atlas.county_of(i)].corruption * 0.0025))
+		var rot := realm.counties[Atlas.county_of(i)].corruption * 0.0026
+		if rot > 0.01:
+			_washes.draw_colored_polygon(Atlas.cells[i], Color(0.13, 0.07, 0.15, rot))
 	for i in Atlas.cells.size():
-		_draw_terrain(i)
+		var wash: Color = SIDES[realm.holder(i)]
+		if wash.a > 0.0:
+			_washes.draw_colored_polygon(Atlas.cells[i], wash)
+			# Watercolour gathers and dries darker at its edge.
+			for ring in Geometry2D.offset_polygon(Atlas.cells[i], -2.5):
+				_washes.draw_polyline(Chart.closed(ring), Color(wash.darkened(0.25), 0.35), 5.0, true)
+	for county in _outlines.size():
+		for band: Vector2 in [Vector2(5.5, 11.0), Vector2(2.5, 5.0)]:
+			for ring in Geometry2D.offset_polygon(_outlines[county], -band.x):
+				_washes.draw_polyline(Chart.closed(ring), Color(EDGES[county], 0.42), band.y, true)
+
+
+# --- Ink ---
+
+func _draw_ink() -> void:
+	if realm == null:
+		return
+	_ink.draw_set_transform(_corner, 0.0, Vector2.ONE * _zoom)
+	var chart := Chart.new(_ink)
+	for river in _rivers:
+		for i in river.size() - 1:
+			var wide := 1.5 + 4.0 * i / river.size()
+			_ink.draw_line(river[i], river[i + 1], INK, wide + 1.8, true)
+		for i in river.size() - 1:
+			_ink.draw_line(river[i], river[i + 1], RIVER, 1.5 + 4.0 * i / river.size(), true)
 	for i in Atlas.cells.size():
-		if SIDES[realm.holder(i)].a > 0.0:
-			draw_colored_polygon(Atlas.cells[i], SIDES[realm.holder(i)])
-	for i in Atlas.cells.size():
-		draw_polyline(_closed(Atlas.cells[i]), Color(INK, 0.35), 1.2, true)
-	_draw_county_borders()
-	draw_polyline(_closed(Atlas.coast), INK, 3.0, true)
-	for i: int in [_hover, selected]:
-		if i >= 0:
-			draw_polyline(_closed(Atlas.cells[i]), Color.WHITE if i == selected else Color(1, 1, 1, 0.6), 3.0, true)
-	for i in Atlas.cells.size():
-		if i in reach and i != realm.squad_at:
-			draw_circle(Atlas.middles[i] + Vector2(0, -15 if Atlas.is_castle(i) else 0), 6.5, INK)
-			draw_circle(Atlas.middles[i] + Vector2(0, -15 if Atlas.is_castle(i) else 0), 5.0, REACHED)
-		_draw_place(i, i in reach)
+		_ink.draw_polyline(Chart.closed(Atlas.cells[i]), Color(INK, 0.45), 1.1, true)
+	for outline in _outlines:
+		_draw_dotted(outline)
+	_ink.draw_polyline(Chart.closed(Atlas.coast), INK, 2.2, true)
+	var marks := _marks_on_land()
+	marks.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["at"].y < b["at"].y)
+	for mark in marks:
+		chart.callv(mark["draw"], [mark["at"]] + mark.get("with", []))
+	_draw_ornaments(chart)
+
+
+## Names are pale where the Foe has darkened the land.
+func _draw_names() -> void:
+	if realm == null:
+		return
+	_names.draw_set_transform(_corner, 0.0, Vector2.ONE * _zoom)
+	var chart := Chart.new(_names)
+	var written: Array[Rect2] = []
 	for i in Atlas.COUNTIES.size():
-		var at: Vector2 = Atlas.middles[Atlas.castle_of(i)] + Vector2(0, 34)
-		_write(Atlas.COUNTIES[i]["name"], at, 21, Color("fff6df"), 7)
-	for threat in realm.threats:
-		_draw_threat(Atlas.middles[threat["at"]] + Vector2(20, -16), SIDES[threat["by"]])
-	_draw_squad(Atlas.middles[realm.squad_at] + Vector2(-20, -6))
-	draw_set_transform(Vector2.ZERO)
-	_draw_key()
-
-
-func _closed(outline: PackedVector2Array) -> PackedVector2Array:
-	var closed := outline.duplicate()
-	closed.append(outline[0])
-	return closed
-
-
-## Thick lines wherever two hundreds of different counties meet.
-func _draw_county_borders() -> void:
+		var at := Atlas.middles[Atlas.castle_of(i)] + Vector2(0, 37)
+		var dark := realm.holder(Atlas.castle_of(i)) == Realm.Faction.FOE
+		chart.write(Atlas.COUNTIES[i]["name"], at, 28, Chart.capitals, PALE if dark else INK, 2.0, Color(NIGHT if dark else PAPER, 0.9))
+		written.append(_room_for(Atlas.COUNTIES[i]["name"], at, 28, Chart.capitals, 2.0))
 	for i in Atlas.cells.size():
-		for j in Atlas.borders[i]:
-			if j < i or Atlas.county_of(i) == Atlas.county_of(j):
-				continue
-			var line := PackedVector2Array()
-			for p in _closed(Atlas.cells[i]):
-				if _is_near(p, Atlas.cells[j]):
-					line.append(p)
-				elif line.size() > 1:
-					draw_polyline(line, Color(INK, 0.85), 3.4, true)
-					line = PackedVector2Array()
-				else:
-					line.clear()
-			if line.size() > 1:
-				draw_polyline(line, Color(INK, 0.85), 3.4, true)
+		if not Atlas.is_castle(i):
+			var dark := realm.holder(i) == Realm.Faction.FOE
+			chart.write(Atlas.name_of(i), _label_at(i, written), 18, Chart.italic, PALE if dark else INK, 0.0, Color(NIGHT if dark else PAPER, 0.88))
 
 
-func _is_near(p: Vector2, outline: PackedVector2Array) -> bool:
-	for q in outline:
-		if p.distance_squared_to(q) < 4.0:
-			return true
-	return false
+func _room_for(text: String, at: Vector2, font_size: int, font: Font, spread := 0.0) -> Rect2:
+	var wide := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x + spread * text.length()
+	return Rect2(at.x - wide / 2, at.y - font_size * 0.62, wide, font_size * 0.75)
 
 
-## Small ink marks for hills, trees, peaks, reeds and fields.
-func _draw_terrain(i: int) -> void:
+## Under the place, or as near as it can go without crossing a county's name.
+func _label_at(i: int, written: Array[Rect2]) -> Vector2:
+	for shift: float in [24.0, 34.0, 44.0, -15.0, -28.0]:
+		var at := Atlas.middles[i] + Vector2(0, shift)
+		var room := _room_for(Atlas.name_of(i), at, 18, Chart.italic)
+		if not written.any(func(other: Rect2) -> bool: return other.intersects(room)):
+			return at
+	return Atlas.middles[i] + Vector2(0, 24)
+
+
+## A dotted line, as county borders are engraved.
+func _draw_dotted(outline: PackedVector2Array) -> void:
+	for i in outline.size():
+		if i % 2 == 0:
+			_ink.draw_line(outline[i], outline[(i + 1) % outline.size()], INK, 2.6, true)
+
+
+func _draw_ornaments(chart: Chart) -> void:
+	chart.ship(Vector2(420, 1010), 1.5)
+	chart.ship(Vector2(98, 640), 0.95, -1.0)
+	chart.ship(Vector2(1000, 975), 0.9, -1.0)
+	chart.serpent(Vector2(600, 1042), 1.05)
+	chart.whale(Vector2(145, 205), 1.0)
+	chart.compass(Vector2(1135, 1000), 58)
+	chart.write("The Western Sea", Vector2(250, 935), 34, Chart.italic, Color(INK, 0.85), 4.0, Color(SEA, 0.8))
+	chart.write("Here the roads end", Vector2(1484, 128), 19, Chart.italic)
+	var title := Rect2(1274, 726, 290, 142)
+	chart.strapwork(title, Color("8b6a86"))
+	var middle := title.get_center().x
+	chart.write("The Twelve Counties", Vector2(middle, 768), 31, Chart.capitals, INK, 0.0, Color(PAPER, 0))
+	chart.write("with their hundreds, castles", Vector2(middle, 796), 20, Chart.italic, INK, 0.0, Color(PAPER, 0))
+	chart.write("& rivers, truly set down for", Vector2(middle, 819), 20, Chart.italic, INK, 0.0, Color(PAPER, 0))
+	chart.write("the College of Magic", Vector2(middle, 846), 23, Chart.capitals, Chart.RED, 0.0, Color(PAPER, 0))
+	chart.scale_bar(Vector2(1274, 1014), 290.0 / 3.0, 3)
+	chart.write("Hundreds crossed in a week of marching", Vector2(middle, 1062), 17, Chart.italic, INK, 0.0, Color(SEA, 0.7))
+	_draw_key(chart)
+	chart.border(ROOM)
+	var centre := ROOM.get_center()
+	for quarter: Array in [["Septentrio", Vector2(centre.x, ROOM.position.y + 12.5), 0.0], ["Meridies", Vector2(centre.x, ROOM.end.y - 12.5), 0.0],
+			["Occidens", Vector2(ROOM.position.x + 12.5, centre.y), -PI / 2], ["Oriens", Vector2(ROOM.end.x - 12.5, centre.y), PI / 2]]:
+		_ink.draw_set_transform(_corner + quarter[1] * _zoom, quarter[2], Vector2.ONE * _zoom)
+		_ink.draw_rect(Rect2(-62, -10, 124, 20), PAPER)
+		_ink.draw_rect(Rect2(-62, -10, 124, 20), INK, false, 1.2, true)
+		chart.write(quarter[0], Vector2(0, 6), 18, Chart.capitals, INK, 2.0, Color(PAPER, 0))
+
+
+func _draw_key(chart: Chart) -> void:
+	var panel := Rect2(82, -18, 194, 104)
+	chart.strapwork(panel, Color("6f8f6a"), false)
+	var at := panel.position + Vector2(12, 9)
+	for side: Realm.Faction in [Realm.Faction.PLAYER, Realm.Faction.FOE, Realm.Faction.WITCHFINDERS]:
+		var patch := Rect2(at, Vector2(20, 15))
+		_ink.draw_rect(patch, LAND["lowland"])
+		_ink.draw_rect(patch, SIDES[side])
+		_ink.draw_rect(patch, INK, false, 1.1, true)
+		_ink.draw_string(Chart.roman, at + Vector2(30, 14), Realm.SIDE_NAMES[side], HORIZONTAL_ALIGNMENT_LEFT, -1, 19, INK)
+		at.y += 23
+	_draw_reached(_ink, at + Vector2(10, 8))
+	_ink.draw_string(Chart.roman, at + Vector2(30, 14), "In reach this week", HORIZONTAL_ALIGNMENT_LEFT, -1, 19, INK)
+
+
+## Every hill, tree and town, before they are sorted from north to south.
+func _marks_on_land() -> Array[Dictionary]:
+	var marks: Array[Dictionary] = []
+	for i in Atlas.cells.size():
+		var at := Atlas.middles[i]
+		if Atlas.is_castle(i):
+			marks.append({"draw": "castle", "at": at, "with": [Atlas.COUNTIES[Atlas.county_of(i)]["name"] == "Blackwold"]})
+		else:
+			marks.append({"draw": {Hundred.Kind.TOWN: "town", Hundred.Kind.FARM: "village"}.get(realm.hundreds[i].kind, "spot"), "at": at})
+		_clothe(i, marks)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7
+	var beyond := _beyond()
+	for row in 13:
+		for column in 5:
+			var p := Vector2(1385 + column * 48 + rng.randf_range(-14, 14), 92 + row * 45 + rng.randf_range(-10, 10))
+			var clear := Geometry2D.is_point_in_polygon(p, beyond) and p.x < ROOM.end.x - 44 and not Rect2(1385, 108, 200, 46).has_point(p)
+			for q in Atlas.coast:
+				clear = clear and q.distance_to(p) > 24.0
+			if clear and Atlas.hundred_at(p) < 0:
+				marks.append({"draw": "peak", "at": p, "with": [rng.randf_range(1.2, 1.9), row < 5]})
+	return marks
+
+
+## Scatters what grows on one hundred, clear of its name, its town and rivers.
+func _clothe(i: int, marks: Array[Dictionary]) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = i + 1
-	var land: String = Atlas.COUNTIES[Atlas.county_of(i)]["land"]
-	var ink := Color(INK, 0.42)
-	var count: int = {"forest": 15, "mountain": 6, "waste": 5}.get(land, 6)
-	var marks: Array[Vector2] = []
-	for k in count:
-		marks.append(Atlas.middles[i] + Vector2.from_angle(rng.randf() * TAU) * rng.randf_range(22, 52))
-	marks.sort_custom(func(a: Vector2, b: Vector2) -> bool: return a.y < b.y)
-	for p in marks:
-		if not Geometry2D.is_point_in_polygon(p + Vector2(0, 4), Atlas.cells[i]):
+	var county: Dictionary = Atlas.COUNTIES[Atlas.county_of(i)]
+	var land: String = county["land"]
+	var middle := Atlas.middles[i]
+	var taken := Rect2(middle + Vector2(-78, -34), Vector2(156, 78)) if Atlas.is_castle(i) else Rect2(middle + Vector2(-46, -24), Vector2(92, 53))
+	var inside := Geometry2D.offset_polygon(Atlas.cells[i], -9.0)
+	if inside.is_empty():
+		return
+	var gap: float = {"forest": 11.5, "mountain": 25.0, "waste": 25.0, "moor": 23.0}.get(land, 25.0)
+	var placed: Array[Vector2] = []
+	for attempt in 260:
+		var p := middle + Vector2(rng.randf_range(-105, 105), rng.randf_range(-90, 90))
+		if not Geometry2D.is_point_in_polygon(p, inside[0]) or taken.has_point(p) or placed.any(func(q: Vector2) -> bool: return q.distance_to(p) < gap):
 			continue
-		var tall := rng.randf_range(0.8, 1.25)
+		if _rivers.any(func(river: PackedVector2Array) -> bool: return Array(river).any(func(q: Vector2) -> bool: return q.distance_squared_to(p + Vector2(0, -4)) < 170.0)):
+			continue
+		placed.append(p)
+		var chance := rng.randf()
+		var grown := rng.randf_range(0.85, 1.2)
 		match land:
 			"forest":
-				draw_colored_polygon([p + Vector2(-5, 3) * tall, p + Vector2(0, -11) * tall, p + Vector2(5, 3) * tall], Color("5f6e4b"))
-				draw_polyline([p + Vector2(-5, 3) * tall, p + Vector2(0, -11) * tall, p + Vector2(5, 3) * tall], ink, 1.2, true)
-			"mountain", "waste":
-				var peak := tall * (1.5 if land == "mountain" else 0.9)
-				draw_colored_polygon([p + Vector2(-12, 5) * peak, p + Vector2(-1, -11) * peak, p + Vector2(12, 5) * peak], Color("f1f1ec"))
-				draw_colored_polygon([p + Vector2(-1, -11) * peak, p + Vector2(12, 5) * peak, p + Vector2(2, 5) * peak], Color("a9a79f"))
-				draw_polyline([p + Vector2(-12, 5) * peak, p + Vector2(-1, -11) * peak, p + Vector2(12, 5) * peak], ink, 1.4, true)
-			"lowland":
-				for line in 3:
-					draw_line(p + Vector2(-8, line * 3.5 - 4), p + Vector2(8, line * 3.5 - 6), Color("8d8a4e", 0.6), 1.3, true)
+				if county["name"] == "Blackwold":
+					marks.append({"draw": "fir", "at": p, "with": [grown * 1.1, Color("3d4a38").lerp(Color("55603f"), rng.randf())]})
+				else:
+					marks.append({"draw": "tree", "at": p, "with": [grown, Color("667a3e").lerp(Color("8a9450"), rng.randf())]})
+			"mountain":
+				marks.append({"draw": "peak", "at": p, "with": [grown * 1.15, chance < 0.6]})
+			"waste":
+				marks.append({"draw": "peak", "at": p, "with": [grown * 0.8, true]} if chance < 0.5 else {"draw": "tuft", "at": p} if chance < 0.75 else {"draw": "hill", "at": p, "with": [grown * 0.9, Color("cfcab4")]})
+			"moor":
+				marks.append({"draw": "hill", "at": p, "with": [grown * 1.05, Color("a98d5c")]} if chance < 0.6 else {"draw": "tuft", "at": p})
+			"coast":
+				marks.append({"draw": "hill", "at": p, "with": [grown]} if chance < 0.5 else {"draw": "tree", "at": p, "with": [0.8]} if chance < 0.75 else {"draw": "tuft", "at": p})
 			_:
-				draw_arc(p, 8.0 * tall, PI, TAU, 10, ink, 1.4, true)
+				if chance < 0.45:
+					for k in 3:
+						marks.append({"draw": "tree", "at": p + Vector2(k * 7 - 7, 4 if k == 1 else 0), "with": [0.72]})
+				elif chance < 0.65:
+					marks.append({"draw": "house", "at": p, "with": [0.7]})
+				elif chance < 0.85:
+					marks.append({"draw": "hill", "at": p, "with": [grown * 0.75, Color("b3b06c")]})
 
 
-func _draw_key() -> void:
-	var at := Vector2(18, 18)
-	for side: Realm.Faction in [Realm.Faction.PLAYER, Realm.Faction.FOE, Realm.Faction.WITCHFINDERS]:
-		draw_rect(Rect2(at, Vector2(18, 14)), LAND["lowland"])
-		draw_rect(Rect2(at, Vector2(18, 14)), SIDES[side])
-		draw_rect(Rect2(at, Vector2(18, 14)), INK, false, 1.2)
-		draw_string(_font, at + Vector2(26, 13), Realm.SIDE_NAMES[side], HORIZONTAL_ALIGNMENT_LEFT, -1, 15, INK)
-		at.y += 22
-	draw_circle(at + Vector2(9, 7), 5.0, REACHED)
-	draw_arc(at + Vector2(9, 7), 5.5, 0, TAU, 16, INK, 1.4, true)
-	draw_string(_font, at + Vector2(26, 13), "In reach this week", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, INK)
+# --- Marks ---
+
+func _draw_marks() -> void:
+	if realm == null:
+		return
+	_marks.draw_set_transform(_corner, 0.0, Vector2.ONE * _zoom)
+	var chart := Chart.new(_marks)
+	for i: int in [_hover, selected]:
+		if i >= 0:
+			_marks.draw_polyline(Chart.closed(Atlas.cells[i]), Color(INK, 0.8), 7.0 if i == selected else 4.0, true)
+			_marks.draw_polyline(Chart.closed(Atlas.cells[i]), Color("fffaf0") if i == selected else Color(1, 1, 1, 0.75), 3.6 if i == selected else 2.2, true)
+	_draw_home(Atlas.middles[realm.home] + Vector2(0, -20))
+	for i in realm.in_range():
+		if i != realm.squad_at:
+			_draw_reached(_marks, Atlas.middles[i] + (Vector2(27, 4) if Atlas.is_castle(i) else Vector2(21, 0)))
+	for threat in realm.threats:
+		_draw_threat(Atlas.middles[threat["at"]] + Vector2(26, -20), SIDES[threat["by"]])
+	_draw_squad(Atlas.middles[realm.squad_at] + Vector2(-28, -4))
 
 
-func _draw_place(i: int, in_reach: bool) -> void:
-	var at := Atlas.middles[i]
-	if i == realm.home:
-		draw_arc(at, 11, 0, TAU, 24, Color("fff6df"), 3.0, true)
-		for k in 5:
-			var a := Vector2.from_angle(-PI / 2 + k * TAU * 2 / 5) * 10
-			draw_line(at + a, at + Vector2.from_angle(-PI / 2 + (k + 1) * TAU * 2 / 5) * 10, Color("fff6df"), 1.6, true)
-	elif Atlas.is_castle(i):
-		_draw_castle(at, realm.counties[Atlas.county_of(i)].corruption >= 90.0)
-	elif not in_reach:
-		draw_circle(at, 3.2, INK)
-	if not Atlas.is_castle(i) and (i == _hover or i == selected or i == realm.home):
-		_write(Atlas.name_of(i), at + Vector2(0, 22), 15, Color("fff6df"), 5)
+## A gold seal.
+func _draw_reached(canvas: Control, at: Vector2) -> void:
+	canvas.draw_circle(at, 7.0, INK)
+	canvas.draw_circle(at, 5.6, REACHED)
+	canvas.draw_circle(at + Vector2(-1.5, -1.5), 1.8, Color("fff6c8"))
 
 
-func _draw_castle(at: Vector2, palace: bool) -> void:
-	var stone := Color("4a2a5c") if palace else Color("efe6d0")
-	for tower: Vector3 in ([Vector3(-9, 14, 5), Vector3(9, 14, 5), Vector3(0, 27, 6)] if palace else [Vector3(-9, 13, 6), Vector3(9, 13, 6), Vector3(0, 17, 8)]):
-		var box := Rect2(at.x + tower.x - tower.z / 2, at.y + 8 - tower.y, tower.z, tower.y)
-		draw_rect(box, stone)
-		draw_rect(box, INK, false, 1.4)
-		if palace:
-			var spire := PackedVector2Array([box.position + Vector2(-2, 0), box.position + Vector2(box.size.x / 2, -10), box.position + Vector2(box.size.x + 2, 0)])
-			draw_colored_polygon(spire, Color("1c1026"))
-	draw_rect(Rect2(at + Vector2(-9, 0), Vector2(18, 8)), stone)
-	draw_rect(Rect2(at + Vector2(-9, 0), Vector2(18, 8)), INK, false, 1.4)
+## The college is marked with a star in a ring.
+func _draw_home(at: Vector2) -> void:
+	_marks.draw_circle(at, 13, Color("2a5cb8"))
+	_marks.draw_arc(at, 13, 0, TAU, 28, INK, 1.8, true)
+	_marks.draw_arc(at, 10.5, 0, TAU, 28, Chart.GOLD, 1.4, true)
+	for k in 5:
+		_marks.draw_line(at + Vector2.from_angle(-PI / 2 + k * TAU * 2 / 5) * 10, at + Vector2.from_angle(-PI / 2 + (k + 1) * TAU * 2 / 5) * 10, Color("fff6df"), 1.6, true)
 
 
 ## Crossed swords in the colour of whoever is coming.
 func _draw_threat(at: Vector2, colour: Color) -> void:
-	draw_circle(at, 12, Color("fff6df"))
-	draw_arc(at, 12, 0, TAU, 24, Color(colour, 1.0), 3.0, true)
+	_marks.draw_circle(at, 12, Color("fff6df"))
+	_marks.draw_arc(at, 12, 0, TAU, 24, Color(colour, 1.0), 3.0, true)
 	for side: float in [-1.0, 1.0]:
-		draw_line(at + Vector2(-7 * side, 7), at + Vector2(7 * side, -7), INK, 2.2, true)
-		draw_line(at + Vector2(-6.5 * side, 2), at + Vector2(-2 * side, 6.5), INK, 2.2, true)
+		_marks.draw_line(at + Vector2(-7 * side, 7), at + Vector2(7 * side, -7), INK, 2.2, true)
+		_marks.draw_line(at + Vector2(-6.5 * side, 2), at + Vector2(-2 * side, 6.5), INK, 2.2, true)
 
 
 func _draw_squad(at: Vector2) -> void:
-	draw_line(at + Vector2(0, 12), at + Vector2(0, -26), INK, 3.0, true)
+	_marks.draw_line(at + Vector2(0, 12), at + Vector2(0, -26), INK, 3.0, true)
 	var flag := PackedVector2Array([at + Vector2(1, -26), at + Vector2(25, -21), at + Vector2(17, -16), at + Vector2(25, -10), at + Vector2(1, -8)])
-	draw_colored_polygon(flag, SQUAD)
-	draw_polyline(_closed(flag), INK, 1.6, true)
-	draw_arc(at + Vector2(9, -17), 4, 0, TAU, 12, Color("2a5cb8"), 2.0, true)
-
-
-func _write(text: String, at: Vector2, font_size: int, colour: Color, outline: int) -> void:
-	var wide := _font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
-	draw_string_outline(_font, at - Vector2(wide / 2, 0), text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, outline, Color(INK, 0.9))
-	draw_string(_font, at - Vector2(wide / 2, 0), text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, colour)
+	_marks.draw_colored_polygon(flag, SQUAD)
+	_marks.draw_polyline(Chart.closed(flag), INK, 1.6, true)
+	_marks.draw_arc(at + Vector2(9, -17), 4, 0, TAU, 12, Color("2a5cb8"), 2.0, true)

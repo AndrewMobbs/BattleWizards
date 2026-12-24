@@ -171,6 +171,10 @@ def masker(p, across):
     shell = ellipsoid(p, (0, -0.030, 1.622), (0.082, 0.092, 0.108)) - ridge
     holes = ellipsoid(p, (0.0315, -0.115, 1.6425), (0.0170, 0.050, 0.0090))
     mask = within(-blend([-shell, holes], 0.003), y + 0.040)
+    # Silver braid round its edge and the eyes, so that it plainly is a mask.
+    oval = np.hypot(x / 0.066, (z - 1.622) / 0.092)
+    eyelet = np.hypot((x - 0.0315) / 0.0195, (z - 1.6425) / 0.0115)
+    braid = within(shell - 0.0035, y + 0.040, union(np.abs(oval - 1.0) * 0.066 - 0.0045, np.abs(eyelet - 1.0) * 0.0115 - 0.0022))
     head = np.maximum(b.head, -(ellipsoid(p, (0, -0.128, 1.605), (0.050, 0.034, 0.040))))
     # Dark hair in a net, under a tall narrow hat with a silver band.
     hair = blend([b.hair - 0.003, ellipsoid(p, (0, 0.100, 1.650), (0.062, 0.048, 0.060))], 0.02)
@@ -190,7 +194,7 @@ def masker(p, across):
     return {
         "skin": head, "eye": b.eye, "mask": mask, "hair": hair, "cloth": union(over, wing, hanging), "border": guard,
         "lining": union(wing_lining, pinked), "velvet": union(bodice, sleeve), "silk": under, "guard": bands,
-        "metal": union(lattice, belt, chain, keys, band), "linen": union(ruff, cuffs), "hat": union(crown, brim), "plume": plume,
+        "metal": union(lattice, belt, chain, keys, band, braid), "linen": union(ruff, cuffs), "hat": union(crown, brim), "plume": plume,
         "leather": union(b.boot, gloves, net),
     }
 
@@ -211,7 +215,7 @@ NEWCOMERS = {
         "eye": "blind", "iris": "blind", "gown": "wool", "stones": "glass", "border": "gold", "lamb": "fur", "cat": "fur", "calf": "fur",
         "raven": "feather", "beak": "bone"}, brows=(0.300, 0.260, 0.190)),
     "masker": Look(masker, {
-        "skin": (0.360, 0.275, 0.235), "mask": (0.009, 0.008, 0.010), "hair": (0.030, 0.017, 0.012), "cloth": (0.018, 0.015, 0.023),
+        "skin": (0.360, 0.275, 0.235), "mask": (0.075, 0.014, 0.110), "hair": (0.030, 0.017, 0.012), "cloth": (0.018, 0.015, 0.023),
         "border": (0.100, 0.032, 0.140), "lining": (0.150, 0.050, 0.205), "velvet": (0.050, 0.014, 0.075), "silk": (0.075, 0.066, 0.090),
         "guard": (0.012, 0.010, 0.015), "metal": (0.270, 0.270, 0.290), "linen": (0.480, 0.465, 0.440), "hat": (0.012, 0.010, 0.014),
         "plume": (0.110, 0.035, 0.150), "leather": (0.018, 0.015, 0.017),

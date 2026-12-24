@@ -162,7 +162,7 @@ func _draw_top(m: Masonry, side: float, front: int, wide: float) -> void:
 	var out := 1.0 if front else -1.0
 	var forward := 0.45 if side != 0.0 else 0.4 - RECESS
 	var edge := DEEP / 4 + forward
-	m.box(Vector3(wide, 0.14, DEEP / 2 + forward), Vector3(0, 0.0, out * forward / 2), Masonry.FLAGS)
+	m.box(Vector3(wide - 0.04, 0.14, DEEP / 2 + forward - 0.12), Vector3(0, 0.0, out * (forward / 2 - 0.06)), Masonry.FLAGS)
 	# Corbels carry the battlements forward, with gaps between to drop things through.
 	var count := roundi(wide / 0.55)
 	for i in count:

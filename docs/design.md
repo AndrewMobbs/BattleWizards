@@ -125,7 +125,8 @@ Each point is marked by how settled it is:
   - The castles of ruled counties are doors to the college, where the squad can be changed.
   - Rebellion has three answers: independence, gifts, or force. Force adds 30 to corruption, and at 75 the county goes to the Foe.
 - In simulated campaigns, doing nothing loses in about 70 weeks. Ruling only the counties that accept magic and freeing the rest won most often. Ruling everything by force hardly ever won, because it feeds the Foe. A win took about 90 weeks and 60 battles.
-- Still to come: castles with maps of their own, varied towns, study, and enemies other than bandits.
+- Castles are fought over on a map of their own: a moat, a causeway and gatehouse, a footbridge to a back gate, and walls that can be walked along or breached. The stone, roofs and banners change with the county and its holder.
+- Still to come: varied towns, study, and enemies other than bandits.
 
 ### Counties and hundreds
 
@@ -321,7 +322,16 @@ The legend of the Cueva de Salamanca is that the devil taught black magic to sev
 | Augur | A weathered young falconer who sees through birds | Cape of barred hawk feathers, leather jerkin, short breeches, slouched thigh boots, one heavy glove | Rapier |
 | Warlock | A gaunt doctor of the college | Black gown with violet facings, white ruff, square cap, chained book | Dagger |
 
-- The Warlock casts no shadow, after the legend of the Marquis of Villena. The game never explains it, and leaves the player to notice.
+- A second druid, augur and warlock, drawn from surviving clothes, prints and one saga. **Proposed**, waiting for review:
+
+| Class | Who they are | Outline | Weapon |
+|---|---|---|---|
+| Druid | A barefoot hillwoman | Saffron shirt, laced green gown, spotted fallow deer hide, long red plaits | A rowan sapling, still in leaf |
+| Augur | A blind Norse seeress | Blue mantle, black lambskin hood lined with white catskin, glass beads, a raven on her shoulder | A brass-knobbed staff |
+| Warlock | A gentlewoman nobody has seen unmasked | Violet velvet travelling mask edged with silver, tall hat, ruff, violet and black gown | A black mirror |
+
+- The witchfinders have a look of their own. **Proposed**: a leader in a tall hat and falling collar with a pricking staff, gunners in morions with arquebuses, and zealots in buff coats and iron collars with hammers. For now they fight by the bandits' rules.
+- Both warlocks cast no shadow, after the legend of the Marquis of Villena. The game never explains it, and leaves the player to notice.
 
 ## Turns
 
