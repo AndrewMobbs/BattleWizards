@@ -17,9 +17,15 @@ static var in_town := false
 ## Where the battle is, which remembers the damage. Null for the plain map.
 static var hundred: Hundred
 static var hundreds: Array[Hundred] = []
+## Set when the battle is part of the strategic game. See Realm.mission().
+static var mission := {}
 ## Everyone is seen and alert, and nobody reacts. For the performance demo, and
 ## for tests of other rules.
 static var scripted := false
+## The same luck and the same enemies every time, for tests and demos.
+static var rehearsed := false
+## The enemy's plan last time in a place that isn't one of the hundreds.
+static var last_plan := -1
 
 var map: BattleMap = hundred.make_map() if hundred else TownMap.new() if in_town else BattleMap.new()
 var nav: NavField
@@ -75,7 +81,10 @@ var _hover_path := PackedVector3Array()
 
 
 func _ready() -> void:
-	rng.seed = 20261223
+	if rehearsed or scripted:
+		rng.seed = 20261223
+	else:
+		rng.randomize()
 	add_child(map)
 	add_child(fx)
 	add_child(lingering)
@@ -102,7 +111,7 @@ func _ready() -> void:
 	select(units[0])
 	if hundred:
 		hundred.restore_marks(self)
-	hud.say("Drive the bandits off" if hundred == null else hundred.describe())
+	hud.say("Drive them off" if hundred == null else hundred.describe())
 
 
 ## The map goes too, so nothing may still be reading it.
@@ -170,10 +179,43 @@ func _prepare_effects() -> void:
 
 func _spawn_all() -> void:
 	var places := map.squad_start()
+	if mission:
+		_spawn_for_mission(places)
+		return
 	for i in Rules.SQUAD.size():
 		_spawn(Rules.SQUAD[i]["class"], Unit.Team.WIZARDS, places[i], false, Rules.SQUAD[i]["look"])
-	for foe in map.foes():
-		_spawn(foe["class"], Unit.Team.FOE, foe["at"], foe.get("upstairs", false))
+	for foe in _enemies(places, Rules.USUAL_ENEMIES):
+		_spawn(foe["class"], Unit.Team.FOE, foe["at"], foe.get("exact", false))
+
+
+func _spawn_for_mission(places: Array[Vector3]) -> void:
+	var party: Array = mission["party"]
+	for i in mini(party.size(), places.size()):
+		var unit := _spawn(party[i].class_id, Unit.Team.WIZARDS, places[i], false, party[i].look)
+		unit.wizard = party[i]
+		unit.title = party[i].title
+		unit.refresh_label()
+	# Their leader always comes, and then as many as there are.
+	for foe in _enemies(places, mission["count"]):
+		var unit := _spawn(foe["class"], Unit.Team.FOE, foe["at"], foe.get("exact", false))
+		unit.title = Rules.FOLLOWERS[mission["enemy"]][foe["class"]]
+		unit.refresh_label()
+
+
+## The class and place of each enemy. They vary from battle to battle, except
+## in a rehearsal of one of the two maps that aren't made from a seed.
+func _enemies(squad: Array[Vector3], count: int) -> Array[Dictionary]:
+	if (rehearsed or scripted) and hundred == null:
+		return map.foes()
+	var ground: Array[Vector3] = []
+	ground.assign(squad.map(func(p: Vector3) -> Vector3: return Vector3(p.x, map.ground_height(p), p.z)))
+	var muster := Muster.new(map, nav, ground, rng)
+	var posts := muster.arrange(count, hundred.last_plan if hundred else last_plan)
+	if hundred:
+		hundred.last_plan = muster.plan
+	else:
+		last_plan = muster.plan
+	return posts
 
 
 func _spawn(id: String, team: Unit.Team, at: Vector3, exact_height := false, look := "") -> Unit:
@@ -253,7 +295,8 @@ func chance_to_hit(attacker: Unit, id: String, target: Unit) -> float:
 func _clear_shot(attacker: Unit, data: Dictionary, target: Unit) -> float:
 	if _is_guided(attacker, data, target):
 		return 1.0
-	return exposure(attacker.eye(), target.global_position)
+	var showing := exposure(attacker.eye(), target.global_position)
+	return 1.0 if showing > 0.0 and data.get("past_cover", false) else showing
 
 
 func _is_guided(attacker: Unit, data: Dictionary, target: Unit) -> bool:
@@ -349,9 +392,9 @@ func refresh() -> void:
 		_reach_shape.cancelled = true
 	_reach = null
 	_safe_reach = null
-	var names := "Turn %d: %s" % [turn, "your wizards" if player_turn else "the bandits"]
+	var names := "Turn %d: %s" % [turn, "your wizards" if player_turn else "the enemy"]
 	if not scripted and player_turn:
-		names += "    Bandits in sight: %d" % watch.spotted.size()
+		names += "    Enemies in sight: %d" % watch.spotted.size()
 	hud.set_turn(names, player_turn and not busy and not over)
 	var active := selected if player_turn and is_instance_valid(selected) and selected.alive else null
 	var tasks: Array[Dictionary] = []
@@ -451,7 +494,7 @@ func _walk(unit: Unit, path: PackedVector3Array, sprinting := false) -> void:
 				if not unit.alive:
 					return
 		if unit.team == Unit.Team.WIZARDS and not fresh.is_empty():
-			hud.say("%s spotted" % fresh[0].title if fresh.size() == 1 else "%d bandits spotted" % fresh.size())
+			hud.say("%s spotted" % fresh[0].title if fresh.size() == 1 else "%d enemies spotted" % fresh.size())
 			break
 	unit.set_moving(false)
 
@@ -674,7 +717,7 @@ func _scry(unit: Unit, point: Vector3, data: Dictionary) -> void:
 	lingering.scry(unit, point, data)
 	watch.look()
 	var found := watch.spotted.size() - before
-	hud.say("The birds see nobody new" if found == 0 else "The birds find %d %s" % [found, "bandit" if found == 1 else "bandits"])
+	hud.say("The birds see nobody new" if found == 0 else "The birds find %d %s" % [found, "enemy" if found == 1 else "enemies"])
 	await get_tree().create_timer(0.6).timeout
 
 
@@ -713,6 +756,7 @@ func _attack(unit: Unit, data: Dictionary, target: Unit, aim_factor := 1.0) -> v
 	if data["kind"] == "fright":
 		hud.say("%s unsettles %s" % [unit.title, target.title])
 		fx.burst(chest, Color(0.45, 0.2, 0.7), 16, 2.0, 0.15, 0.8)
+		fx.floating_text(chest, "-%d nerve" % roundi(minf(target.nerve, morale.felt(target, data["fright"]))), Color("c9a2ff"))
 		morale.frighten(target, data["fright"])
 		return
 	hud.say(shot + "hit for %d" % data["damage"])
@@ -934,12 +978,12 @@ func _check_over() -> void:
 		over = true
 		fallen.settle(true)
 		var gone := units.filter(func(u: Unit) -> bool: return u.fled).size()
-		hud.set_banner("The bandits are beaten", fallen.report() + ("\n%d bandits ran for it" % gone if gone else "") + "\n\nPress R to come back in four weeks, or M to go elsewhere")
+		hud.set_banner("The enemy is beaten", fallen.report() + ("\n%d of them ran for it" % gone if gone else "") + _after())
 	elif living(Unit.Team.WIZARDS).is_empty():
 		over = true
 		fallen.settle(false)
 		var escaped := units.any(func(u: Unit) -> bool: return u.fled and u.team == Unit.Team.WIZARDS)
-		hud.set_banner("Your squad has withdrawn" if escaped else "Your squad has fallen", fallen.report() + "\n\nPress R to come back in four weeks, or M to go elsewhere")
+		hud.set_banner("Your squad has withdrawn" if escaped else "Your squad has fallen", fallen.report() + _after())
 
 
 # --- Input ---
@@ -980,6 +1024,9 @@ func _unhandled_input(event: InputEvent) -> void:
 
 ## Starts again, or if the battle is over, comes back to the same place later.
 func _fight_again() -> void:
+	if mission and over:
+		_go_home()
+		return
 	if over:
 		if hundred == null:
 			_choose_hundred(1 if in_town else 0)
@@ -990,12 +1037,33 @@ func _fight_again() -> void:
 
 ## Goes on to the next place. A battle that isn't over leaves no trace.
 func _travel() -> void:
+	if mission:
+		hud.say("There is a battle to fight here first")
+		return
 	if over and hundred:
 		hundred.remember(self)
 	for each in hundreds:
 		each.pass_days(Rules.DAYS_AWAY)
 	_choose_hundred((hundreds.find(hundred) if hundred else 1 if in_town else 0) + 1)
 	get_tree().reload_current_scene()
+
+
+## Takes the news of the battle back to the strategic game.
+func _go_home() -> void:
+	hundred.remember(self)
+	var fates := {}
+	var health := {}
+	for unit: Unit in fallen.fates:
+		fates[unit.wizard] = fallen.fates[unit]
+		health[unit.wizard] = Fallen.soundness(unit)
+	Realm.current.finish_battle(living(Unit.Team.FOE).is_empty(), fates, health)
+	mission = {}
+	hundred = null
+	get_tree().change_scene_to_file("res://scenes/realm.tscn")
+
+
+func _after() -> String:
+	return "\n\nPress R to go back to the map" if mission else "\n\nPress R to come back in four weeks, or M to go elsewhere"
 
 
 func _choose_hundred(index: int) -> void:
@@ -1391,7 +1459,7 @@ func _cover_text(at: Vector3) -> String:
 				ready += 1
 			worst = maxf(worst, seen)
 	if watchers == 0:
-		return "Out of sight of known bandits"
+		return "Out of sight of known enemies"
 	return "In view of %d, at most %d%% exposed\n%d could react" % [watchers, roundi(worst * 100), ready]
 
 
@@ -1458,7 +1526,8 @@ func _describe_ability(data: Dictionary, target: Unit) -> String:
 	if kind == "crows":
 		return "Mob %s for %d %s: about a third of its aim, and no reactions" % [target.title, data["turns"], "turn" if data["turns"] == 1 else "turns"] + guide
 	if kind == "fright":
-		return "%s: %d%% to frighten%s" % [target.title, roundi(chance_to_hit(selected, ability, target) * 100), ", enough to break them" if target.nerve - morale.felt(target, data["fright"]) <= Rules.BREAKING_POINT else ""] + guide
+		var fright := minf(target.nerve, morale.felt(target, data["fright"]))
+		return "%s: %d%% to take %d of their %d nerve%s" % [target.title, roundi(chance_to_hit(selected, ability, target) * 100), roundi(fright), roundi(target.nerve), ", enough to break them" if target.nerve - morale.felt(target, data["fright"]) <= Rules.BREAKING_POINT else ""] + guide
 	return "%s: %d%% to hit, %d damage" % [target.title, roundi(chance_to_hit(selected, ability, target) * 100), data["damage"]] + guide
 
 

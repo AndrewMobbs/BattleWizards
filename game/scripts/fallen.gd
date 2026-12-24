@@ -137,9 +137,20 @@ func settle(won: bool) -> void:
 			var home := won or unit.fled
 			fates[unit] = COMA if home else TAKEN if unit.asleep else DEAD
 		elif unit.alive or unit.fled:
-			fates[unit] = UNHURT if unit.hp == unit.max_hp else WOUNDED
+			fates[unit] = UNHURT if soundness(unit) == 1.0 else WOUNDED
 		else:
 			fates[unit] = DEAD
+
+
+## How well someone comes out of the battle, from 0 to 1. It goes by the worst
+## they were hurt, so there's nothing to gain from mending once it's won.
+static func soundness(unit: Unit) -> float:
+	return minf(1.0, float(unit.lowest_hp) / (unit.max_hp - Rules.SCRATCHES))
+
+
+## The weeks of rest that someone needs for their wounds so far.
+static func weeks_of_rest(unit: Unit) -> int:
+	return ceili(Realm.WOUND_DAYS * (1.0 - soundness(unit)) / 7.0)
 
 
 func report() -> String:
@@ -152,4 +163,5 @@ func report() -> String:
 
 
 func _names(who: Array) -> String:
-	return ", ".join(who.map(func(unit: Unit) -> String: return unit.title))
+	return ", ".join(who.map(func(unit: Unit) -> String:
+		return unit.title + (" (%s)" % Hud.weeks(weeks_of_rest(unit)) if unit.wizard and fates[unit] == WOUNDED else "")))

@@ -9,7 +9,7 @@ const TESTS := [
 	"units_fall_when_floor_goes", "cooldown_and_energy", "gust_pushes", "foe_turn_finishes", "foes_come_downstairs", "battle_can_be_won", "mouse_and_keys",
 	"hidden_until_seen", "guard_notices", "guard_can_be_passed", "shout_carries", "stops_when_spotting",
 	"shows_range", "shows_long_shots", "foe_reacts", "surprised_foe_cannot_react", "wizard_reacts", "parting_blow", "bandits_search",
-	"fright_and_shaking", "broken_foe_flees", "wizard_panics", "warlock_works_on_nerve", "last_few_wake", "chief_steadies", "chief_shouts", "chief_keeps_back", "chief_falls", "flames_burn", "flames_are_avoided", "gust_into_fire", "fog_blocks_sight", "fog_puts_out_fire", "scrying_finds", "augur_guides_warlock", "gust_parts_fog", "swamp_slows", "swamp_and_paths", "fire_boils_swamp", "gust_into_swamp", "swamp_needs_soil", "crows_mob", "crows_driven_off", "augur_guides_crows", "spells_fade_away", "flame_takes_two_clicks", "dying_wizard_saved", "dying_wizard_dies", "dragged_off_the_map", "withdrawing", "winning_saves_the_fallen", "land_is_the_same", "damage_lasts", "repairs_go_upwards", "land_recovers", "real_battle_runs",
+	"fright_and_shaking", "broken_foe_flees", "wizard_panics", "warlock_works_on_nerve", "cover_is_no_help_against_unsettle", "last_few_wake", "chief_steadies", "chief_shouts", "chief_describes", "chief_keeps_back", "chief_falls", "flames_burn", "flames_are_avoided", "gust_into_fire", "fog_blocks_sight", "fog_puts_out_fire", "scrying_finds", "augur_guides_warlock", "gust_parts_fog", "swamp_slows", "swamp_and_paths", "fire_boils_swamp", "gust_into_swamp", "swamp_needs_soil", "crows_mob", "crows_driven_off", "augur_guides_crows", "spells_fade_away", "flame_takes_two_clicks", "dying_wizard_saved", "dying_wizard_dies", "dragged_off_the_map", "withdrawing", "winning_saves_the_fallen", "land_is_the_same", "damage_lasts", "repairs_go_upwards", "land_recovers", "mission", "enemies_vary", "real_battle_runs",
 	"town_stairs", "town_doors", "town_view", "town_swamp", "town_horses",
 ]
 
@@ -20,6 +20,7 @@ var checks := 0
 
 func _initialize() -> void:
 	Engine.time_scale = 10.0
+	Battle.rehearsed = true
 	_run()
 
 
@@ -32,6 +33,7 @@ func _run() -> void:
 		Battle.scripted = TESTS.find(test) < TESTS.find("hidden_until_seen") or test.begins_with("town")
 		Battle.in_town = test.begins_with("town")
 		Battle.hundred = null
+		Battle.mission = {}
 		battle = load("res://scenes/main.tscn").instantiate()
 		root.add_child(battle)
 		while battle.busy:
@@ -151,6 +153,8 @@ func test_reach_is_round() -> void:
 	druid.mp = 6.0
 	battle.select(druid)
 	await create_timer(1.0).timeout
+	while battle._drawings_at_work > 0:
+		await process_frame
 	var shape := battle._reach_shape
 	check(battle._reach_view.mesh != null, "the area is drawn")
 	var nearest := INF
@@ -656,6 +660,33 @@ func test_warlock_works_on_nerve() -> void:
 	check(not pair[0].is_shaken(), "Steady calms an ally")
 
 
+func test_cover_is_no_help_against_unsettle() -> void:
+	var pair := await duel(6.0)
+	var warlock := wizard("warlock")
+	warlock.alive = true
+	await place(warlock, pair[0].global_position + Vector3(1.5, 0, 0))
+	var open := battle.chance_to_hit(warlock, "unsettle", pair[1])
+	var bolt := battle.chance_to_hit(warlock, "staff_bolt", pair[1])
+	var fence := func(height: float) -> StaticBody3D:
+		var body := StaticBody3D.new()
+		var shape := CollisionShape3D.new()
+		var box := BoxShape3D.new()
+		box.size = Vector3(6, height * 2, 0.2)
+		shape.shape = box
+		body.add_child(shape)
+		battle.add_child(body)
+		body.look_at_from_position(pair[1].global_position + (warlock.global_position - pair[1].global_position).normalized(), pair[1].global_position)
+		return body
+	var low: StaticBody3D = fence.call(1.2)
+	await battle._physics_settled()
+	check(battle.chance_to_hit(warlock, "staff_bolt", pair[1]) < bolt * 0.8, "a wall shelters him from a bolt")
+	check(is_equal_approx(battle.chance_to_hit(warlock, "unsettle", pair[1]), open), "but not from Unsettle")
+	low.free()
+	fence.call(4.0)
+	await battle._physics_settled()
+	check(battle.chance_to_hit(warlock, "unsettle", pair[1]) == 0.0, "and it still can't reach someone wholly hidden")
+
+
 func test_last_few_wake() -> void:
 	var foes := battle.living(Unit.Team.FOE)
 	for i in 6:
@@ -710,6 +741,27 @@ func test_chief_shouts() -> void:
 	battle.watch.exposed[battle.units[0]] = true
 	await battle.morale.lead(band[0])
 	check(battle.morale.pointed_out == battle.units[0], "with nobody running, he points out a wizard")
+
+
+## The enemy don't know the wizards' names, so they go by what they can see.
+func test_chief_describes() -> void:
+	var magi := battle.living(Unit.Team.WIZARDS).filter(func(u: Unit) -> bool: return u.class_id == "magus")
+	var druid: Unit = battle.living(Unit.Team.WIZARDS).filter(func(u: Unit) -> bool: return u.class_id == "druid")[0]
+	druid.title = "Bran"
+	battle.watch.exposed.clear()
+	battle.watch.exposed[druid] = true
+	var trees := battle.map.pieces.filter(func(p: Piece) -> bool: return p.called == "tree")
+	var places := {}
+	for tree: Piece in trees:
+		places[battle.map.whereabouts(tree.position + Vector3(1, 0, 0))] = tree
+	check("near the tree" in places, "a tree is worth a mention, got %s" % [places.keys()])
+	check(battle.map.whereabouts(battle.map.house * Vector3(5, 0.2, 3)) == "in the house", "and so is the house")
+	druid.global_position = places["near the tree"].position + Vector3(1, 0, 0)
+	check(battle.morale._by_sight(druid) == "druid near the tree", "craft and place, not name: %s" % battle.morale._by_sight(druid))
+	for magus: Unit in magi:
+		battle.watch.exposed[magus] = true
+	var said := magi.map(func(u: Unit) -> String: return battle.morale._by_sight(u))
+	check("male magus" in said and "female magus" in said, "two of a kind are told apart: %s" % [said])
 
 
 func test_chief_keeps_back() -> void:
@@ -1183,7 +1235,7 @@ func test_withdrawing() -> void:
 	battle.hurt(third, 500)
 	two[1].dying = 0
 	two[1].asleep = true
-	two[0].hp -= 10
+	two[0].change_hp(-60)
 	two[0].leave()
 	battle._check_over()
 	check(battle.over, "the battle ends when nobody is left standing")
@@ -1301,6 +1353,87 @@ func test_land_recovers() -> void:
 	wild.pass_days(700)
 	await go_to(wild)
 	check(wild.ruined.keys() == [rock], "but trees grow back in two years")
+
+
+func test_mission() -> void:
+	Realm.current = Realm.create(5)
+	var realm := Realm.current
+	realm.squad_at = 12
+	realm.party[0].recovery = 9.0
+	var about := realm.mission()
+	battle.queue_free()
+	await process_frame
+	Battle.mission = about
+	Battle.hundred = about["hundred"]
+	battle = load("res://scenes/main.tscn").instantiate()
+	root.add_child(battle)
+	while battle.busy:
+		await process_frame
+	var squad := battle.living(Unit.Team.WIZARDS)
+	check(squad.size() == 5, "only the fit go into battle")
+	check(squad[0].wizard == realm.party[1] and squad[0].title == realm.party[1].title, "each as themselves")
+	var foes := battle.living(Unit.Team.FOE)
+	check(foes.size() == realm.garrison(12) and foes[0].is_chief, "against the garrison and its leader")
+	battle.hurt(squad[0], Rules.SCRATCHES)
+	battle.hurt(squad[1], 60)
+	var weeks := Fallen.weeks_of_rest(squad[1])
+	squad[1].change_hp(60)
+	check(weeks > 0 and Fallen.weeks_of_rest(squad[1]) == weeks, "mending a wound doesn't shorten the rest it needs")
+	battle.hurt(squad[2], 500)
+	for foe in foes:
+		battle.hurt(foe, 500)
+	battle._check_over()
+	check(battle.over, "the battle ends")
+	var scratched := squad[0].wizard
+	var hurt := squad[1].wizard
+	var fallen := squad[2].wizard
+	battle._go_home()
+	check(realm.holder(12) == Realm.Faction.PLAYER, "and the hundred is taken")
+	check(scratched.is_fit(), "scratches need no rest")
+	check(not hurt.is_fit() and hurt in realm.party, "the wounded need rest")
+	check(fallen.recovery == Realm.COMA_DAYS and fallen not in realm.party, "and those in a coma are sent home")
+	check(Battle.mission.is_empty(), "the battle leaves nothing behind")
+	await process_frame
+	await process_frame
+	if current_scene:
+		current_scene.queue_free()
+	Realm.current = null
+
+
+## Every plan on every kind of ground puts the enemy somewhere they could be.
+func test_enemies_vary() -> void:
+	for hundred: Hundred in [Hundred.examples()[1], Hundred.examples()[2], Hundred.examples()[4], Hundred.examples()[5]]:
+		battle.queue_free()
+		await process_frame
+		Battle.hundred = hundred
+		battle = load("res://scenes/main.tscn").instantiate()
+		root.add_child(battle)
+		while battle.busy:
+			await process_frame
+		var squad: Array[Vector3] = []
+		squad.assign(battle.living(Unit.Team.WIZARDS).map(func(u: Unit) -> Vector3: return u.global_position))
+		var muster := Muster.new(battle.map, battle.nav, squad, battle.rng)
+		var plans := {}
+		var before := []
+		var repeats := 0
+		var last := -1
+		for i in 12:
+			var count := 4 + i % 7
+			var posts := muster.arrange(count, last)
+			repeats += int(muster.plan == last or posts.map(func(p: Dictionary) -> Vector3: return p["at"]) == before)
+			last = muster.plan
+			plans[last] = true
+			before = posts.map(func(p: Dictionary) -> Vector3: return p["at"])
+			var chiefs := posts.filter(func(p: Dictionary) -> bool: return p["class"] == "chief")
+			var clear := before.all(func(p: Vector3) -> bool: return battle.nav.node_at(p) >= 0 and squad.all(func(w: Vector3) -> bool: return w.distance_to(p) >= Muster.CLEAR_OF_SQUAD))
+			if posts.size() != count or chiefs.size() != 1 or posts[0]["class"] != "chief" or not clear:
+				check(false, "%s, plan %d: %s" % [hundred.title, last, posts])
+			for a in before.size():
+				for b in a:
+					if before[a].distance_to(before[b]) < 1.0:
+						check(false, "%s, plan %d: two in one place" % [hundred.title, last])
+		check(repeats == 0, "never the same twice running in %s" % hundred.title)
+		check(plans.size() >= 3, "several plans are used in %s, got %d" % [hundred.title, plans.size()])
 
 
 func test_town_swamp() -> void:

@@ -24,6 +24,8 @@ enum Side { BACK, FRONT, LEFT, RIGHT }
 ## stone foot at ground level.
 enum Walls { FRAMED, BRICK, RUBBLE, ASHLAR }
 
+## What people call it when they say where someone is.
+var called := "house"
 var place := Transform3D()
 ## Length and depth in sections of 2 m. The length must be 4 or more for stairs.
 var bays := Vector2i(6, 4)
@@ -69,6 +71,12 @@ func distance_to(p: Vector3) -> float:
 	var dx := maxf(maxf(-local.x, local.x - size().x), 0.0)
 	var dz := maxf(maxf(-local.z, local.z - size().y), 0.0)
 	return Vector2(dx, dz).length()
+
+
+## Metres from a point within the building to its nearest outside wall.
+func depth_inside(p: Vector3) -> float:
+	var local := _inverse * p
+	return minf(minf(local.x, size().x - local.x), minf(local.z, size().y - local.z))
 
 
 ## Which storey a point is on, or Piece.OUTSIDE.

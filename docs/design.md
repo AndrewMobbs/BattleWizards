@@ -117,7 +117,15 @@ Each point is marked by how settled it is:
 - Every generated map is checked before use: the goal can be reached, both sides have cover, and nobody starts exposed.
 - The world map is turn-based. One squad is out at a time, and the Foe's forces move and spread while it travels.
 - The roster is about 12 to 16 wizards, so that injuries and study force real choices about who goes.
-- The first strategy version is a plain map of about a dozen counties, a roster and injuries, with battles on the maps that already exist. Counties come first because the main decisions are about them. Study comes after that.
+- The first strategy version is playable. Its rules are below as a starting point to tune:
+  - A turn is a week. The squad crosses up to three hundreds, and takes at most one action.
+  - A ruled county pays 10 riches a week for each level of its people. Unwilling people pay half. Riches buy gifts, garrisons and new wizards.
+  - Attacks by the Foe and the witchfinders are shown a week ahead, so the player chooses which to meet.
+  - Hundreds with at least 60% consent join without a fight.
+  - The castles of ruled counties are doors to the college, where the squad can be changed.
+  - Rebellion has three answers: independence, gifts, or force. Force adds 30 to corruption, and at 75 the county goes to the Foe.
+- In simulated campaigns, doing nothing loses in about 70 weeks. Ruling only the counties that accept magic and freeing the rest won most often. Ruling everything by force hardly ever won, because it feeds the Foe. A win took about 90 weeks and 60 battles.
+- Still to come: castles with maps of their own, varied towns, study, and enemies other than bandits.
 
 ### Counties and hundreds
 
@@ -178,6 +186,7 @@ Each point is marked by how settled it is:
 | The land | Bog and sea mist in the west, snow and frozen lakes in the north, tight streets and townsfolk in the lowlands |
 | History | A village the player burned, or one that declared for them and sends people to help |
 
+- The land and its damage stay the same, but the enemy never wait in the same places twice. Each battle draws one of four plans, never the same one twice running in a place: a camp with sentries, separate patrols, a garrison in and around a building, or pickets spread thinly. The mix of swordsmen and archers varies too. (Playable in the prototype.)
 - The job comes from what is happening on the map. Where the Foe is infiltrating, the squad breaks a ritual. Where the player is losing a hundred, they hold a village.
 - The player can settle one-sided battles without fighting them.
 
@@ -201,6 +210,7 @@ Each point is marked by how settled it is:
 - Any wizard within 2 m of the edge of the map can leave the battle, but can't come back to it.
 - Bandits leave the fallen alone. Later enemies may not.
 - A comatose wizard who is left behind isn't dead. The Foe takes them, and they can be rescued or come back possessed.
+- Losing up to 30 health in a battle needs no rest. Beyond that, the rest needed goes by the lowest a wizard's health fell, not by what it was at the end. Mending someone before they are hit again still saves them weeks, but there is nothing to gain from drawing out a battle to heal everyone.
 - Recovery takes days for wounds, and far longer for a coma, which may leave a lasting mark.
 
 ### The college
@@ -334,7 +344,7 @@ The legend of the Cueva de Salamanca is that the devil taught black magic to sev
 - Below half their nerve people are shaken: they aim worse and don't react.
 - A bandit whose nerve is gone runs for the edge of the map and is out of the battle, unless they recover first. Bandits differ in how brave they are, so a battle can be won without killing everyone.
 - A wizard whose nerve is gone panics: they bolt for safety, lose that turn and then recover.
-- The Warlock works on nerve directly, with Unsettle against enemies and Steady for allies. Unsettle is quiet, so it doesn't give the squad away.
+- The Warlock works on nerve directly, with Unsettle against enemies and Steady for allies. Unsettle is quiet, so it doesn't give the squad away. Cover is no help against it: if any of someone shows, it works as well as in the open. That makes it the answer to enemies behind walls and at windows, where bolts mostly miss.
 - The possessed will feel no fear, which takes this tool away from the player and marks them as something new.
 - When only a few bandits are left, those still unaware come looking, so nobody has to search every room.
 
@@ -353,6 +363,7 @@ The legend of the Cueva de Salamanca is that the devil taught black magic to sev
 
 - Within 12 m of him a fright counts for half, and nerve comes back faster.
 - He acts first and shouts one thing a turn: at a man who is running, up to 20 m away, to rouse those nearby who haven't noticed the fight, or to point out the weakest wizard in view. The player always hears it, even when he is out of sight.
+- The enemy don't know the wizards' names. He points one out by craft and by where they stand, such as "the druid near the tree", or by looks when two share a craft, such as "the female magus".
 - He keeps near his men, out of sight and away from wizards. He joins in if one comes within 5 m, or when he has fewer than three men left.
 - Losing him shakes every bandit within 20 m, so finding and killing him early is a way to win.
 

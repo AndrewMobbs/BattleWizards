@@ -1,0 +1,328 @@
+class_name RealmView
+extends Control
+## The strategic screen: the map, a panel about the chosen hundred, the squad
+## and the week's news. The rules themselves are in Realm.
+
+const AUTOSAVE := "user://autosave.realm"
+const SAVE := "user://saved.realm"
+const PANEL_WIDTH := 400.0
+
+var realm: Realm
+var map := CountyMap.new()
+var _heading := Label.new()
+var _about := Label.new()
+var _actions := VBoxContainer.new()
+var _squad := VBoxContainer.new()
+var _squad_title := Label.new()
+var _news := Label.new()
+var _end := Button.new()
+var _dialog := PanelContainer.new()
+var _dialog_text := Label.new()
+var _dialog_buttons := VBoxContainer.new()
+
+
+func _ready() -> void:
+	set_anchors_preset(PRESET_FULL_RECT)
+	add_child(map)
+	map.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	map.offset_right = -PANEL_WIDTH
+	map.chosen.connect(select)
+	_build_panel()
+	_build_dialog()
+	if Realm.current:
+		_begin(Realm.current)
+	else:
+		_show_menu()
+
+
+func _build_panel() -> void:
+	var back := PanelContainer.new()
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color("2a2420")
+	style.set_content_margin_all(16)
+	back.add_theme_stylebox_override("panel", style)
+	add_child(back)
+	back.set_anchors_and_offsets_preset(PRESET_RIGHT_WIDE)
+	back.offset_left = -PANEL_WIDTH
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", 9)
+	back.add_child(column)
+	_heading.add_theme_font_size_override("font_size", 20)
+	for label: Label in [_heading, _about, _squad_title]:
+		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		column.add_child(label)
+		if label == _about:
+			column.add_child(_actions)
+			column.add_child(HSeparator.new())
+	_squad_title.add_theme_font_size_override("font_size", 18)
+	_squad.add_theme_constant_override("separation", 3)
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_squad.size_flags_horizontal = SIZE_EXPAND_FILL
+	scroll.add_child(_squad)
+	column.add_child(scroll)
+	_end.custom_minimum_size.y = 48
+	_end.focus_mode = FOCUS_NONE
+	_end.pressed.connect(end_week)
+	column.add_child(_end)
+	add_child(_news)
+	_news.set_anchors_and_offsets_preset(PRESET_BOTTOM_LEFT)
+	_news.grow_vertical = GROW_DIRECTION_BEGIN
+	_news.position += Vector2(16, -12)
+	_news.add_theme_font_size_override("font_size", 16)
+	_news.add_theme_color_override("font_outline_color", Color("2a2420"))
+	_news.add_theme_constant_override("outline_size", 7)
+	_news.mouse_filter = MOUSE_FILTER_IGNORE
+
+
+func _build_dialog() -> void:
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color("3a3029")
+	style.border_color = Color("b79b62")
+	style.set_border_width_all(2)
+	style.set_content_margin_all(22)
+	_dialog.add_theme_stylebox_override("panel", style)
+	_dialog.visible = false
+	add_child(_dialog)
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", 14)
+	_dialog.add_child(column)
+	_dialog_text.custom_minimum_size.x = 520
+	_dialog_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_dialog_text.add_theme_font_size_override("font_size", 18)
+	column.add_child(_dialog_text)
+	column.add_child(_dialog_buttons)
+
+
+# --- Starting ---
+
+func _show_menu() -> void:
+	var choices := {}
+	if FileAccess.file_exists(AUTOSAVE):
+		choices["Continue"] = func() -> void: _begin_saved(AUTOSAVE)
+	choices["New game"] = func() -> void: _begin(Realm.create(randi() % 1000000))
+	choices["A single battle"] = func() -> void: get_tree().change_scene_to_file("res://scenes/main.tscn")
+	_ask("Battle Wizards", choices)
+
+
+func _begin_saved(path: String) -> void:
+	var saved := Realm.load_from(path)
+	if saved:
+		_begin(saved)
+	else:
+		_ask("That game can't be read.", {"New game": func() -> void: _begin(Realm.create(randi() % 1000000))})
+
+
+func _begin(with: Realm) -> void:
+	realm = with
+	Realm.current = with
+	map.realm = with
+	select(realm.squad_at)
+
+
+# --- Playing ---
+
+func select(hundred: int) -> void:
+	if realm == null or _dialog.visible:
+		return
+	map.selected = hundred
+	refresh()
+
+
+func end_week() -> void:
+	if realm == null or _dialog.visible or not realm.end_week():
+		return
+	realm.save(AUTOSAVE)
+	refresh()
+
+
+func refresh() -> void:
+	map.queue_redraw()
+	_heading.text = "Week %d    Riches %d (%+d a week)" % [realm.week, realm.riches, realm.income()]
+	_news.text = "\n".join(realm.news.slice(maxi(0, realm.news.size() - 8)))
+	_describe(map.selected)
+	_list_squad()
+	_end.text = "End the week"
+	_end.disabled = realm.must_defend()
+	if _end.disabled:
+		_end.text = "The squad is under attack"
+	if realm.ending:
+		_ask(realm.ending, {"New game": func() -> void: _begin(Realm.create(randi() % 1000000)), "Load the saved game (F9)": func() -> void: _begin_saved(SAVE)})
+	elif not realm.questions.is_empty():
+		_put_question(realm.questions[0])
+
+
+func _describe(at: int) -> void:
+	var county := Atlas.county_of(at)
+	var state := realm.counties[county]
+	var where: Dictionary = Atlas.COUNTIES[county]
+	var lines := PackedStringArray()
+	lines.append("%s, %s" % [Atlas.name_of(at), where["name"]])
+	lines.append("%s holds this hundred%s" % [_holder(realm.holder(at)), ", and the castle" if Atlas.is_castle(at) and realm.holder(at) != Realm.Faction.NOBODY else ""] if realm.holder(at) != Realm.Faction.NOBODY else "Independent%s" % (" castle" if Atlas.is_castle(at) else ""))
+	for threat in realm.threats:
+		if threat["at"] == at:
+			lines.append("%s will attack this week: %d%% to fall" % [_holder(threat["by"]), roundi(realm.chance_to_fall(at, threat["by"]) * 100)])
+	lines.append("")
+	lines.append("%s: %s" % [where["name"], "ruled by %s" % _holder(state.ruler).to_lower() if state.ruler != Realm.Faction.NOBODY else "independent" if realm.held_by(Realm.Faction.NOBODY, county) == Atlas.HUNDREDS else "contested"])
+	lines.append("People %d of 5, worth %d riches a week" % [where["people"], where["people"] * Realm.TAX])
+	var drift := realm.drift(county)
+	lines.append("Consent to your rule %d%%%s" % [roundi(state.consent), ", %+.1f a week" % drift if state.ruler == Realm.Faction.PLAYER else ""])
+	if state.ruler == Realm.Faction.PLAYER and drift < 0.0:
+		lines.append("They will rebel in about %d weeks" % ceili(state.consent / -drift))
+	if state.corruption >= 10.0:
+		lines.append("%s: corruption %d%%" % [Realm.stage(state.corruption), roundi(state.corruption)])
+	if state.guard:
+		lines.append("Garrison level %d of 3" % state.guard)
+	_about.text = "\n".join(lines)
+	_clear(_actions)
+	_offer_orders(at)
+	_offer_government(county)
+
+
+func _holder(side: Realm.Faction) -> String:
+	return Realm.SIDE_NAMES[side]
+
+
+## What the squad can do with a hundred.
+func _offer_orders(at: int) -> void:
+	if at != realm.squad_at:
+		var reach := realm.in_range()
+		if at in reach:
+			_button(_actions, "March here", func() -> void:
+				realm.march(at)
+				refresh())
+		else:
+			_button(_actions, "Too far for this week", Callable())
+		return
+	var defending := realm.must_defend()
+	if defending or realm.can_attack():
+		if realm.is_willing(at) and not defending:
+			_button(_actions, "Ask them to join the college", func() -> void:
+				realm.ask_allegiance()
+				refresh())
+		var about := realm.mission()
+		_button(_actions, "%s: %d of your wizards against %d" % ["Defend" if defending else "Attack", mini(about["party"].size(), Realm.MOST_IN_PARTY), about["count"]], fight)
+		_button(_actions, "Settle it without a battle (%d%% to win)" % roundi(realm.odds() * 100), func() -> void:
+			realm.settle_battle()
+			realm.save(AUTOSAVE)
+			refresh())
+
+
+func _offer_government(county: int) -> void:
+	if realm.counties[county].ruler != Realm.Faction.PLAYER:
+		return
+	var gift := _button(_actions, "Send gifts: %d riches for 20%% consent" % realm.gift_cost(county), func() -> void:
+		realm.give_gift(county)
+		refresh())
+	gift.disabled = realm.riches < realm.gift_cost(county) or realm.counties[county].consent >= 100.0
+	if realm.counties[county].guard < 3:
+		var guard := _button(_actions, "Strengthen the garrison: %d riches" % realm.guard_cost(county), func() -> void:
+			realm.add_guard(county)
+			refresh())
+		guard.disabled = realm.riches < realm.guard_cost(county)
+	if county != Atlas.county_of(realm.home):
+		_button(_actions, "Give up ruling %s" % Atlas.COUNTIES[county]["name"], func() -> void:
+			_ask("Leave %s to rule itself? You lose its riches, but its people will trust you more." % Atlas.COUNTIES[county]["name"], {
+				"Set it free": func() -> void:
+					realm.set_free(county)
+					refresh(),
+				"Keep it": refresh}))
+
+
+func _list_squad() -> void:
+	var can_change := realm.can_change_party()
+	_squad_title.text = "The squad: %d of %d, with %d steps left%s" % [realm.party.size(), Realm.MOST_IN_PARTY, realm.steps, "" if can_change else "\nChange it at the college or a castle you rule"]
+	_clear(_squad)
+	for wizard in realm.wizards:
+		var here := wizard in realm.party
+		var button := _button(_squad, "%s %s" % ["●" if here else "○", wizard.describe()], func() -> void:
+			realm.swap(wizard)
+			refresh())
+		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		button.disabled = not can_change or (not here and not wizard.is_fit())
+	var recruit := _button(_squad, "Find another wizard: %d riches" % Realm.RECRUIT_COST, func() -> void:
+		realm.recruit()
+		refresh())
+	recruit.disabled = realm.riches < Realm.RECRUIT_COST
+
+
+func _put_question(question: Dictionary) -> void:
+	var county: int = question["county"]
+	var where: Dictionary = Atlas.COUNTIES[county]
+	if question["what"] == "rule":
+		var drift := realm.drift(county)
+		var mood := "They would accept you" if drift >= 0.0 else "They would resent it, and rebel in about %d weeks" % ceili(realm.counties[county].consent / -drift)
+		_ask("%s is yours. You hold its castle and enough of its hundreds.\n\nRule it, and it brings in %d riches a week and opens its castle to your wizards. But the Foe can reach it more easily, and the witchfinders will come for it. %s.\n\nOr set it free, and it will trust you and resist the Foe by itself." % [where["name"], realm.taxes(county), mood], {
+			"Rule %s" % where["name"]: _answer.bind(realm.settle_county.bind(county, true)),
+			"Set it free": _answer.bind(realm.settle_county.bind(county, false))})
+		return
+	var choices := {
+		"Grant their independence": _answer.bind(realm.answer_rebels.bind(county, "free")),
+		"Buy them off for %d riches" % realm.gift_cost(county): _answer.bind(realm.answer_rebels.bind(county, "pay")),
+		"Crush them, and let the dark in": _answer.bind(realm.answer_rebels.bind(county, "crush"))}
+	if realm.riches < realm.gift_cost(county):
+		choices.erase("Buy them off for %d riches" % realm.gift_cost(county))
+	_ask("%s has risen against you. Its corruption is %d%%. Force adds 30, and at %d the county goes over to the Foe." % [where["name"], roundi(realm.counties[county].corruption), roundi(Realm.LOST_TO_DARKNESS)], choices)
+
+
+func _answer(act: Callable) -> void:
+	act.call()
+	realm.save(AUTOSAVE)
+	refresh()
+
+
+func fight() -> void:
+	realm.save(AUTOSAVE)
+	Battle.mission = realm.mission()
+	Battle.hundred = Battle.mission["hundred"]
+	get_tree().change_scene_to_file("res://scenes/main.tscn")
+
+
+func _unhandled_key_input(event: InputEvent) -> void:
+	if not event.pressed or event.echo or realm == null:
+		return
+	match event.keycode:
+		KEY_SPACE:
+			end_week()
+		KEY_F5:
+			if realm.save(SAVE):
+				_news.text = "Game saved"
+		KEY_F9:
+			if FileAccess.file_exists(SAVE):
+				_dialog.visible = false
+				_begin_saved(SAVE)
+
+
+# --- Pieces of the screen ---
+
+func _ask(text: String, choices: Dictionary) -> void:
+	_dialog_text.text = text
+	_clear(_dialog_buttons)
+	for choice: String in choices:
+		_button(_dialog_buttons, choice, func() -> void:
+			_dialog.visible = false
+			choices[choice].call())
+	_dialog.visible = true
+	_dialog.reset_size()
+	_dialog.set_anchors_and_offsets_preset(PRESET_CENTER)
+	_dialog.position.x -= PANEL_WIDTH / 2.0
+
+
+func _button(into: Container, text: String, act: Callable) -> Button:
+	var button := Button.new()
+	button.text = text
+	button.focus_mode = FOCUS_NONE
+	button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	if act.is_valid():
+		button.pressed.connect(act)
+	else:
+		button.disabled = true
+	into.add_child(button)
+	return button
+
+
+func _clear(box: Container) -> void:
+	for child in box.get_children():
+		box.remove_child(child)
+		child.queue_free()

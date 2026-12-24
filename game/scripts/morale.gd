@@ -64,10 +64,28 @@ func lead(chief: Unit) -> void:
 			if pointed_out == null or wizard.hp < pointed_out.hp:
 				pointed_out = wizard
 		if pointed_out:
-			words = "Bring down the %s!" % pointed_out.title
+			words = "Bring down the %s!" % _by_sight(pointed_out)
 	if words:
 		chief.mp = maxf(0.0, chief.mp - Rules.SHOUT_COST)
 		await _shout(chief, words)
+
+
+## How a stranger would point out a wizard. The enemy don't know their names,
+## only their craft, what they look like and where they are.
+func _by_sight(wizard: Unit) -> String:
+	var craft: String = Rules.CLASSES[wizard.class_id]["title"].to_lower()
+	var where := battle.map.whereabouts(wizard.global_position)
+	var alike := battle.watch.targets().filter(func(other: Unit) -> bool: return other != wizard and other.class_id == wizard.class_id)
+	if alike.is_empty():
+		return ("%s %s" % [craft, where]).strip_edges()
+	var seems: String = wizard.seems()
+	if seems and alike.all(func(other: Unit) -> bool: return other.seems() not in ["", seems]):
+		return "%s %s" % [seems, craft]
+	if where and alike.all(func(other: Unit) -> bool: return battle.map.whereabouts(other.global_position) != where):
+		return "%s %s" % [craft, where]
+	if wizard.hp < wizard.max_hp and alike.all(func(other: Unit) -> bool: return other.hp == other.max_hp):
+		return "wounded %s" % craft
+	return craft
 
 
 ## Everyone hears it, even if they can't see him.

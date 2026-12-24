@@ -124,6 +124,8 @@ func show_unit(unit: Unit, active_ability: String, sprinting: bool, tasks: Array
 		_unit.text = ""
 		return
 	_unit.text = "%s    Health %d/%d    Movement %.1f    Energy %.1f    Nerve %d/%d" % [unit.title, unit.hp, unit.max_hp, unit.mp, unit.energy, roundi(unit.nerve), roundi(unit.max_nerve)]
+	if unit.wizard and Fallen.weeks_of_rest(unit) > 0:
+		_unit.text += "    Needs %s of rest" % weeks(Fallen.weeks_of_rest(unit))
 	_sprint = _button("Sprint: %s" % ("on" if sprinting else "off"), sprinting)
 	_sprint.pressed.connect(func() -> void: sprint_toggled.emit())
 	for i in unit.abilities.size():
@@ -153,3 +155,7 @@ func _button(text: String, active: bool) -> Button:
 		button.modulate = Color(1.0, 0.85, 0.45)
 	_buttons.add_child(button)
 	return button
+
+
+static func weeks(count: int) -> String:
+	return "%d %s" % [count, "week" if count == 1 else "weeks"]

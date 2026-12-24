@@ -78,6 +78,7 @@ func _farmhouse(middle: Vector3, facing: float) -> void:
 func _barn(middle: Vector3, facing: float) -> void:
 	var barn := Building.new()
 	barn.bays = Vector2i(_rng.randi_range(4, 5), 3)
+	barn.called = "barn"
 	barn.storeys = 1
 	barn.floors = false
 	barn.doors = [Vector2i(Building.Side.FRONT, 1), Vector2i(Building.Side.FRONT, 2), Vector2i(Building.Side.BACK, _rng.randi_range(0, 3))]
@@ -87,32 +88,12 @@ func _barn(middle: Vector3, facing: float) -> void:
 func _cottage(middle: Vector3, facing: float) -> Building:
 	var cottage := Building.new()
 	cottage.bays = Vector2i(_rng.randi_range(3, 4), 3)
+	cottage.called = "cottage"
 	cottage.storeys = 1
 	cottage.floors = false
 	cottage.doors = [Vector2i(Building.Side.FRONT, 1)]
 	cottage.chimney = Building.Side.RIGHT
 	return _put(cottage, middle, facing)
-
-
-func foes() -> Array[Dictionary]:
-	var posts: Array[Dictionary] = []
-	var home := buildings[main_building] if not buildings.is_empty() else null
-	var classes := ["chief", "brute", "brute", "brute", "archer", "archer", "archer", "archer", "archer", "archer"]
-	if home and home.floors:
-		for i in 2:
-			classes.pop_back()
-			var at := Vector3(3.0 + i * 5.0, Building.STOREY + 0.1, home.size().y - 1.5)
-			posts.append({"class": "archer", "at": home.place * at, "upstairs": true})
-	for id: String in classes:
-		var at := _heart
-		for attempt in 60:
-			at = _heart + Vector3(_rng.randf_range(4 if id != "chief" else 1, 15 if id != "chief" else 6), 0, 0).rotated(Vector3.UP, _rng.randf() * TAU)
-			at.x = clampf(at.x, -20, 20)
-			at.z = clampf(at.z, -20, 5)
-			if _distance_to_house(at) > 1.5 and not posts.any(func(post: Dictionary) -> bool: return post["at"].distance_to(at) < 3.0):
-				break
-		posts.append({"class": id, "at": at})
-	return posts
 
 
 # --- Ground ---
@@ -215,6 +196,7 @@ func _stone_circle(placed: Array[Vector3]) -> void:
 		var p := _heart + Vector3(sin(turn), 0, cos(turn)) * 6.0
 		var stone := _prop(_on_ground(placed, p), turn + _rng.randf_range(-0.2, 0.2), 90)
 		stone.remains = "stones"
+		stone.called = "standing stone"
 		stone.add_block(Vector3(1.1, 2.6, 0.7), Vector3(0, 1.0, 0))
 		stone.add_look(Masonry.shape("standing stone %d" % (i % 4), _draw_standing_stone), Masonry.material("scenery"))
 

@@ -1,0 +1,654 @@
+class_name Realm
+extends RefCounted
+## The strategic game: who holds every hundred and county, week by week. It
+## knows nothing of the screen, so whole campaigns can be played in a test.
+
+enum Faction { NOBODY, PLAYER, FOE, WITCHFINDERS }
+
+const SIDE_NAMES := {Faction.NOBODY: "Independent", Faction.PLAYER: "The college", Faction.FOE: "The Foe", Faction.WITCHFINDERS: "The witchfinders"}
+
+const START_RICHES := 150
+const PARTY := 6
+const MOST_IN_PARTY := 8
+## Hundreds the squad can cross in a week.
+const STEPS := 3
+## What each level of a county's people pays its ruler each week, what the
+## college itself brings in, and what each wizard costs to keep.
+const TAX := 10
+const COLLEGE_INCOME := 15
+const KEEP := 3
+const RECRUIT_COST := 150
+## Hundreds a side needs in a county, with its castle, to rule it.
+const ENOUGH := 3
+## Consent at which a hundred will declare for the college without a fight.
+const WILLING := 60.0
+## Corruption at which a county ruled by force goes over to the Foe.
+const LOST_TO_DARKNESS := 75.0
+## Days in bed for losing all but the last of one's health, and in a coma.
+const WOUND_DAYS := 45.0
+const COMA_DAYS := 84.0
+## The witchfinders leave the college alone for this many weeks.
+const GRACE := 8
+
+static var current: Realm
+
+
+class County:
+	var ruler := Faction.NOBODY
+	## How willingly its people would be ruled by the college, out of 100.
+	var consent := 50.0
+	## The mark the Foe has left on it, out of 100.
+	var corruption := 0.0
+	## Soldiers the college has paid for, from 0 to 3, and gifts it has made.
+	var guard := 0
+	var gifts := 0
+
+
+var week := 1
+var riches := START_RICHES
+var hundreds: Array[Hundred] = []
+var counties: Array[County] = []
+var wizards: Array[Wizard] = []
+var party: Array[Wizard] = []
+## The hundred that hides the college. If it falls, so does everything.
+var home := 9
+var squad_at := 9
+var steps := STEPS
+## Attacks that will come at the end of the week: by whom, and where.
+var threats: Array[Dictionary] = []
+## What the player must decide before the week can end: what, and which county.
+var questions: Array[Dictionary] = []
+var news := PackedStringArray()
+## Empty until the game is won or lost, and then says how.
+var ending := ""
+var won := false
+var recruited := 0
+## What one wizard is worth in a battle that is settled without being fought.
+var prowess := 1.7
+var rng := RandomNumberGenerator.new()
+
+
+static func create(from_seed: int) -> Realm:
+	Atlas.survey()
+	var realm := Realm.new()
+	realm.rng.seed = from_seed
+	for i in Atlas.COUNTIES.size():
+		var county := County.new()
+		county.consent = Atlas.COUNTIES[i]["welcome"]
+		realm.counties.append(county)
+	for i in Atlas.cells.size():
+		realm.hundreds.append(Hundred.create(Atlas.name_of(i), _kind_of(i), from_seed * 100 + i))
+	realm._give(0, Faction.PLAYER)
+	realm._give(1, Faction.PLAYER)
+	realm._give(8, Faction.FOE)
+	realm.counties[8].corruption = 100.0
+	realm._give(10, Faction.WITCHFINDERS)
+	realm._give(11, Faction.WITCHFINDERS)
+	for id: String in ["magus", "druid", "sea_witch", "augur", "warlock"]:
+		for i in 2:
+			realm.wizards.append(Wizard.create(id, i))
+	realm.wizards.append(Wizard.create("magus", 2))
+	realm.wizards.append(Wizard.create("sea_witch", 2))
+	realm.muster()
+	realm._plan_attacks()
+	realm.tell("The Foe is stirring in Blackwold. Hold back the dark.")
+	return realm
+
+
+## What a hundred is like to fight over. Castles have no maps of their own yet.
+static func _kind_of(hundred: int) -> Hundred.Kind:
+	if Atlas.is_castle(hundred):
+		return Hundred.Kind.TOWN
+	var farms: int = {"lowland": 4, "coast": 3, "moor": 1, "forest": 1}.get(Atlas.COUNTIES[Atlas.county_of(hundred)]["land"], 1)
+	return Hundred.Kind.FARM if hundred % Atlas.HUNDREDS <= farms else Hundred.Kind.WILD
+
+
+# --- Asking about the world ---
+
+func people(county: int) -> int:
+	return Atlas.COUNTIES[county]["people"]
+
+
+func holder(hundred: int) -> Faction:
+	return hundreds[hundred].holder
+
+
+func held_by(side: Faction, county: int) -> int:
+	return Atlas.hundreds_of(county).filter(func(i: int) -> bool: return holder(i) == side).size()
+
+
+func ruled_by(side: Faction) -> Array:
+	return range(counties.size()).filter(func(i: int) -> bool: return counties[i].ruler == side)
+
+
+## Weekly income less the keep of the wizards.
+func income() -> int:
+	var sum := COLLEGE_INCOME - KEEP * wizards.size()
+	for i: int in ruled_by(Faction.PLAYER):
+		sum += taxes(i)
+	return sum
+
+
+## Unwilling people pay half.
+func taxes(county: int) -> int:
+	return roundi(people(county) * TAX * (0.5 if counties[county].consent < 25.0 else 1.0))
+
+
+## Change in consent each week under the college's rule.
+func drift(county: int) -> float:
+	return (Atlas.COUNTIES[county]["welcome"] - 50.0) * 0.07 - counties[county].corruption * 0.02
+
+
+static func stage(corruption: float) -> String:
+	return "Untouched" if corruption < 10.0 else "Tainted" if corruption < 35.0 else "Taken" if corruption < 60.0 else "Enslaved" if corruption < 90.0 else "Seat of power"
+
+
+## How many the squad would face in a hundred. Each hundred taken from a county
+## leaves its castle with fewer defenders.
+func garrison(hundred: int) -> int:
+	var county := Atlas.county_of(hundred)
+	var count := 3 + people(county)
+	if holder(hundred) == Faction.FOE:
+		count += roundi(counties[county].corruption / 25.0)
+	if Atlas.is_castle(hundred):
+		count += 3 - held_by(Faction.PLAYER, county)
+	return clampi(count, 4, 10)
+
+
+func is_threatened(hundred: int) -> bool:
+	return threats.any(func(threat: Dictionary) -> bool: return threat["at"] == hundred)
+
+
+func fit(from: Array[Wizard]) -> Array[Wizard]:
+	return from.filter(func(wizard: Wizard) -> bool: return wizard.is_fit())
+
+
+# --- The squad ---
+
+## Hundreds the squad can still get to this week, and how many steps to each.
+## It can enter a hostile hundred, but not pass through one.
+func in_range() -> Dictionary:
+	var found := {squad_at: 0}
+	var queue: Array[int] = [squad_at]
+	while not queue.is_empty():
+		var at: int = queue.pop_front()
+		if found[at] >= steps or (at != squad_at and is_hostile(at)):
+			continue
+		for near in Atlas.borders[at]:
+			if near not in found:
+				found[near] = found[at] + 1
+				queue.append(near)
+	return found
+
+
+func is_hostile(hundred: int) -> bool:
+	return holder(hundred) in [Faction.FOE, Faction.WITCHFINDERS]
+
+
+func march(to: int) -> bool:
+	var reach := in_range()
+	if to == squad_at or to not in reach or not questions.is_empty() or ending:
+		return false
+	steps -= reach[to]
+	squad_at = to
+	return true
+
+
+## Whether the wizards with the squad can be exchanged for others here: at the
+## college, or by its hidden doors in the castles it rules.
+func can_change_party() -> bool:
+	return squad_at == home or (Atlas.is_castle(squad_at) and counties[Atlas.county_of(squad_at)].ruler == Faction.PLAYER)
+
+
+## Fills the squad with the first wizards who are fit, one of each kind before
+## a second.
+func muster() -> void:
+	party.clear()
+	for second in [false, true]:
+		for wizard in fit(wizards):
+			if party.size() < PARTY and wizard not in party and (second or not party.any(func(other: Wizard) -> bool: return other.class_id == wizard.class_id)):
+				party.append(wizard)
+
+
+func swap(wizard: Wizard) -> void:
+	if not can_change_party():
+		return
+	if wizard in party:
+		party.erase(wizard)
+	elif party.size() < MOST_IN_PARTY and wizard.is_fit():
+		party.append(wizard)
+
+
+func recruit() -> bool:
+	if riches < RECRUIT_COST or ending:
+		return false
+	riches -= RECRUIT_COST
+	var id: String = Wizard.NAMES.keys()[rng.randi() % Wizard.NAMES.size()]
+	recruited += 1
+	var wizard := Wizard.create(id, 2 + recruited)
+	wizards.append(wizard)
+	tell("%s joins the college" % wizard.describe())
+	return true
+
+
+# --- Taking and holding ---
+
+func can_attack() -> bool:
+	return holder(squad_at) != Faction.PLAYER and steps > 0 and not fit(party).is_empty() and questions.is_empty() and not ending
+
+
+## Whether the hundred would declare for the college if asked.
+func is_willing(hundred: int) -> bool:
+	return holder(hundred) == Faction.NOBODY and counties[Atlas.county_of(hundred)].consent >= WILLING
+
+
+func ask_allegiance() -> bool:
+	if not is_willing(squad_at) or steps <= 0 or not questions.is_empty() or ending:
+		return false
+	steps = 0
+	tell("%s declares for the college" % Atlas.name_of(squad_at))
+	take(squad_at, Faction.PLAYER)
+	return true
+
+
+func take(hundred: int, side: Faction) -> void:
+	var county := Atlas.county_of(hundred)
+	var before := holder(hundred)
+	hundreds[hundred].holder = side
+	if before == side:
+		return
+	var ruler := counties[county].ruler
+	if ruler != Faction.NOBODY and not _is_enough(ruler, county):
+		counties[county].ruler = Faction.NOBODY
+		tell("%s no longer rules %s" % [SIDE_NAMES[ruler], Atlas.COUNTIES[county]["name"]] if ruler != Faction.WITCHFINDERS else "The witchfinders no longer rule %s" % Atlas.COUNTIES[county]["name"])
+		if side == Faction.NOBODY:
+			# Set free: the last of the old ruler's people leave too.
+			_give(county, Faction.NOBODY)
+	if side in [Faction.PLAYER, Faction.FOE] and counties[county].ruler != side and _is_enough(side, county):
+		if side == Faction.PLAYER:
+			_ask("rule", county)
+		else:
+			_give(county, Faction.FOE)
+			tell("%s has fallen to the Foe" % Atlas.COUNTIES[county]["name"])
+	_check_ending()
+
+
+func _is_enough(side: Faction, county: int) -> bool:
+	return holder(Atlas.castle_of(county)) == side and held_by(side, county) >= ENOUGH
+
+
+## Hands a whole county over.
+func _give(county: int, side: Faction) -> void:
+	counties[county].ruler = side
+	for i: int in Atlas.hundreds_of(county):
+		hundreds[i].holder = side
+	counties[county].guard = 0
+	threats = threats.filter(func(threat: Dictionary) -> bool: return Atlas.county_of(threat["at"]) != county or not _is_magical(side) and threat["by"] == Faction.WITCHFINDERS)
+	threats = threats.filter(func(threat: Dictionary) -> bool: return holder(threat["at"]) != threat["by"])
+
+
+static func _is_magical(side: Faction) -> bool:
+	return side in [Faction.PLAYER, Faction.FOE]
+
+
+func _ask(what: String, county: int) -> void:
+	if not questions.any(func(question: Dictionary) -> bool: return question["county"] == county):
+		questions.append({"what": what, "county": county})
+
+
+## Whether to rule a county that has been taken, or leave it to itself.
+func settle_county(county: int, rule: bool) -> void:
+	_answered(county)
+	var where: String = Atlas.COUNTIES[county]["name"]
+	if rule:
+		_give(county, Faction.PLAYER)
+		tell("The college now rules %s" % where)
+	else:
+		_give(county, Faction.NOBODY)
+		counties[county].consent = minf(100.0, counties[county].consent + 25.0)
+		tell("%s is free, and grateful" % where)
+	_check_ending()
+
+
+func set_free(county: int) -> void:
+	if counties[county].ruler == Faction.PLAYER and county != Atlas.county_of(home):
+		settle_county(county, false)
+
+
+func gift_cost(county: int) -> int:
+	return 30 * people(county) * (1 + counties[county].gifts)
+
+
+func give_gift(county: int) -> bool:
+	if riches < gift_cost(county):
+		return false
+	riches -= gift_cost(county)
+	counties[county].gifts += 1
+	counties[county].consent = minf(100.0, counties[county].consent + 20.0)
+	return true
+
+
+func guard_cost(county: int) -> int:
+	return 40 * people(county) * (1 + counties[county].guard)
+
+
+func add_guard(county: int) -> bool:
+	if riches < guard_cost(county) or counties[county].guard >= 3 or counties[county].ruler != Faction.PLAYER:
+		return false
+	riches -= guard_cost(county)
+	counties[county].guard += 1
+	return true
+
+
+## The three answers to a rebellion: free, pay or crush.
+func answer_rebels(county: int, how: String) -> bool:
+	var where: String = Atlas.COUNTIES[county]["name"]
+	match how:
+		"free":
+			_answered(county)
+			_give(county, Faction.NOBODY)
+			counties[county].consent = 20.0
+			tell("%s has its independence" % where)
+		"pay":
+			if riches < gift_cost(county):
+				return false
+			_answered(county)
+			give_gift(county)
+			tell("The rebels of %s are bought off" % where)
+		"crush":
+			_answered(county)
+			counties[county].consent = 30.0
+			counties[county].corruption += 30.0
+			tell("The rebels of %s are put down, and something dark takes root" % where)
+			if counties[county].corruption >= LOST_TO_DARKNESS:
+				_give(county, Faction.FOE)
+				tell("%s has learned to love force, and goes over to the Foe" % where)
+	_check_ending()
+	return true
+
+
+func _answered(county: int) -> void:
+	questions = questions.filter(func(question: Dictionary) -> bool: return question["county"] != county)
+
+
+# --- Battles ---
+
+## Everything a battle needs to know. If the squad's hundred is under attack it
+## defends, and otherwise it attacks.
+func mission() -> Dictionary:
+	var defending := holder(squad_at) == Faction.PLAYER
+	var enemy := holder(squad_at)
+	var count := garrison(squad_at)
+	if defending:
+		for threat in threats:
+			if threat["at"] == squad_at:
+				enemy = threat["by"]
+		count = clampi(5 + week / 20, 5, 9)
+	return {"hundred": hundreds[squad_at], "party": fit(party), "count": count, "enemy": enemy, "defending": defending}
+
+
+## Applies what became of each wizard. `fates` gives each a name for how they
+## ended the battle, and `health` the share of health they had left.
+func finish_battle(victory: bool, fates: Dictionary, health: Dictionary) -> void:
+	var about := mission()
+	steps = 0
+	for wizard: Wizard in fates:
+		match fates[wizard]:
+			Fallen.WOUNDED:
+				wizard.recovery = WOUND_DAYS * (1.0 - health[wizard])
+				wizard.note = ""
+			Fallen.COMA:
+				wizard.recovery = COMA_DAYS
+				wizard.note = "in a coma"
+				party.erase(wizard)
+			Fallen.DEAD, Fallen.TAKEN:
+				party.erase(wizard)
+				wizards.erase(wizard)
+				tell("%s is %s" % [wizard.title, "dead" if fates[wizard] == Fallen.DEAD else "in the hands of the enemy"])
+	var county := counties[Atlas.county_of(squad_at)]
+	var where := Atlas.name_of(squad_at)
+	if about["defending"]:
+		threats = threats.filter(func(threat: Dictionary) -> bool: return threat["at"] != squad_at)
+		if victory:
+			county.consent = minf(100.0, county.consent + 10.0)
+			tell("%s is saved" % where)
+		else:
+			tell("%s is lost" % where)
+			take(squad_at, Faction.FOE if about["enemy"] == Faction.FOE else Faction.NOBODY)
+	elif victory:
+		county.consent = clampf(county.consent + {Faction.FOE: 8.0, Faction.NOBODY: -10.0, Faction.WITCHFINDERS: -5.0}[about["enemy"]], 0.0, 100.0)
+		tell("%s is taken" % where)
+		take(squad_at, Faction.PLAYER)
+	else:
+		tell("The squad is driven out of %s" % where)
+	if not victory:
+		_fall_back()
+
+
+## To the nearest friendly ground, or home if there is none next door.
+func _fall_back() -> void:
+	for near in Atlas.borders[squad_at]:
+		if holder(near) == Faction.PLAYER:
+			squad_at = near
+			return
+	for near in Atlas.borders[squad_at]:
+		if not is_hostile(near):
+			squad_at = near
+			return
+	squad_at = home
+
+
+## Chance of winning a battle that is settled without being fought.
+func odds() -> float:
+	var about := mission()
+	var ours := pow(about["party"].size() * prowess, 2.0)
+	return ours / (ours + pow(about["count"], 2.0))
+
+
+func settle_battle() -> void:
+	var about := mission()
+	var chance := odds()
+	var victory := rng.randf() < chance
+	var fates := {}
+	var health := {}
+	for wizard: Wizard in about["party"]:
+		var left := 1.0 - rng.randf() * (1.35 - chance * (0.85 if victory else 0.35))
+		health[wizard] = clampf(left, 0.1, 1.0)
+		fates[wizard] = Fallen.WOUNDED
+		if left <= 0.0:
+			fates[wizard] = Fallen.COMA if victory or rng.randf() < 0.6 else Fallen.DEAD
+		elif left > 0.7:
+			health[wizard] = 1.0
+			fates[wizard] = Fallen.UNHURT
+	finish_battle(victory, fates, health)
+
+
+# --- The end of the week ---
+
+## Whether an attack is about to fall on the squad, which must fight it first.
+func must_defend() -> bool:
+	return is_threatened(squad_at) and holder(squad_at) == Faction.PLAYER and not fit(party).is_empty()
+
+
+func end_week() -> bool:
+	if ending or not questions.is_empty() or must_defend():
+		return false
+	news.clear()
+	week += 1
+	steps = STEPS
+	riches = maxi(0, riches + income())
+	for wizard in wizards:
+		wizard.recovery = maxf(0.0, wizard.recovery - 7.0)
+	for i in hundreds.size():
+		hundreds[i].pass_days(7.0, 0.0 if counties[Atlas.county_of(i)].corruption >= 60.0 else 1.0)
+	_resolve_attacks()
+	for i in counties.size():
+		_change_county(i)
+	_plan_attacks()
+	_check_ending()
+	return true
+
+
+func _change_county(i: int) -> void:
+	var county := counties[i]
+	if county.ruler == Faction.FOE:
+		county.corruption = minf(100.0, county.corruption + 2.5)
+	else:
+		county.corruption = maxf(0.0, county.corruption - 1.0)
+	if county.ruler == Faction.PLAYER:
+		county.consent = clampf(county.consent + drift(i), 0.0, 100.0)
+		if county.consent <= 0.0:
+			_ask("rebels", i)
+			tell("%s has risen against the college" % Atlas.COUNTIES[i]["name"])
+	else:
+		county.consent = move_toward(county.consent, Atlas.COUNTIES[i]["welcome"], 0.5)
+
+
+func _resolve_attacks() -> void:
+	for threat: Dictionary in threats.duplicate():
+		var at: int = threat["at"]
+		if holder(at) == threat["by"] or rng.randf() >= chance_to_fall(at, threat["by"]):
+			if holder(at) == Faction.PLAYER:
+				tell("%s holds against %s" % [Atlas.name_of(at), SIDE_NAMES[threat["by"]].to_lower()])
+			continue
+		if holder(at) == Faction.PLAYER:
+			tell("%s falls to %s" % [Atlas.name_of(at), SIDE_NAMES[threat["by"]].to_lower()])
+		take(at, Faction.FOE if threat["by"] == Faction.FOE else Faction.NOBODY)
+	threats.clear()
+
+
+## Chance that a hundred falls to an attack that the squad doesn't meet.
+func chance_to_fall(at: int, to: Faction) -> float:
+	var county := counties[Atlas.county_of(at)]
+	var chance := 0.0
+	if to == Faction.FOE:
+		# People who trust the college know the Foe for what it is.
+		chance = 0.62 - 0.08 * people(Atlas.county_of(at)) + county.corruption * 0.003 - county.consent * 0.002
+		if holder(at) == Faction.PLAYER:
+			# Magical rule is a door that the Foe knows how to open.
+			chance += 0.12
+	elif holder(at) == Faction.FOE:
+		chance = 0.40 + 0.04 * people(Atlas.county_of(at)) - county.corruption * 0.003
+	else:
+		chance = 0.45 - county.consent * 0.003
+	if Atlas.is_castle(at) or at == home:
+		chance -= 0.15
+	return clampf(chance - county.guard * 0.12, 0.05, 0.9)
+
+
+## Each side picks its targets for the coming week, and word gets out.
+func _plan_attacks() -> void:
+	_plan(Faction.FOE, 1 + ruled_by(Faction.FOE).size() / 4)
+	if week >= GRACE:
+		_plan(Faction.WITCHFINDERS, 1 + (ruled_by(Faction.NOBODY).size() + ruled_by(Faction.WITCHFINDERS).size()) / 6)
+
+
+func _plan(side: Faction, count: int) -> void:
+	for attack in count:
+		var weights := {}
+		var total := 0.0
+		for i in hundreds.size():
+			if is_threatened(i) or not _wants(side, i):
+				continue
+			var weight := chance_to_fall(i, side)
+			if side == Faction.FOE and held_by(side, Atlas.county_of(i)) > 0:
+				weight *= 2.5
+			if side == Faction.WITCHFINDERS and counties[Atlas.county_of(i)].ruler != holder(i):
+				weight *= 1.5
+			weights[i] = weight
+			total += weight
+		var pick := rng.randf() * total
+		for i: int in weights:
+			pick -= weights[i]
+			if pick <= 0.0:
+				threats.append({"by": side, "at": i})
+				break
+
+
+func _wants(side: Faction, at: int) -> bool:
+	if side == Faction.FOE:
+		return holder(at) != Faction.FOE and Array(Atlas.borders[at]).any(func(near: int) -> bool: return holder(near) == Faction.FOE)
+	return _is_magical(holder(at)) and Array(Atlas.borders[at]).any(func(near: int) -> bool: return not _is_magical(holder(near)))
+
+
+func _check_ending() -> void:
+	if ending:
+		return
+	if holder(home) != Faction.PLAYER:
+		ending = "The college has fallen. The dark, or the pyre, takes everything."
+	elif not hundreds.any(func(hundred: Hundred) -> bool: return hundred.holder == Faction.FOE):
+		won = true
+		ending = "The Foe is driven from the land. " + _truce()
+
+
+## The land's future depends on how it is divided.
+func _truce() -> String:
+	var magical := ruled_by(Faction.PLAYER).size()
+	if magical >= 9:
+		return "But magic rules nearly everywhere, and people wonder what has changed."
+	if magical <= 1:
+		return "But little is left of magic, and before long there will be none."
+	return "The land is divided between magic and science, and the truce holds."
+
+
+func tell(what: String) -> void:
+	news.append(what)
+
+
+# --- Saving ---
+
+func save(path: String) -> bool:
+	var file := FileAccess.open(path, FileAccess.WRITE)
+	if file == null:
+		return false
+	var data := {"version": 1, "rng": [rng.seed, rng.state], "party": party.map(func(wizard: Wizard) -> int: return wizards.find(wizard))}
+	for what: String in ["week", "riches", "squad_at", "steps", "threats", "questions", "news", "ending", "won", "recruited"]:
+		data[what] = get(what)
+	for list: String in ["hundreds", "counties", "wizards"]:
+		data[list] = get(list).map(_pack)
+	file.store_var(data)
+	return true
+
+
+static func load_from(path: String) -> Realm:
+	var file := FileAccess.open(path, FileAccess.READ)
+	if file == null:
+		return null
+	var data: Variant = file.get_var()
+	if not data is Dictionary or data.get("version") != 1:
+		return null
+	Atlas.survey()
+	var realm := Realm.new()
+	realm.rng.seed = data["rng"][0]
+	realm.rng.state = data["rng"][1]
+	for what: String in ["week", "riches", "squad_at", "steps", "news", "ending", "won", "recruited"]:
+		realm.set(what, data[what])
+	realm.threats.assign(data["threats"])
+	realm.questions.assign(data["questions"])
+	for packed: Dictionary in data["hundreds"]:
+		realm.hundreds.append(_unpack(Hundred.new(), packed))
+	for packed: Dictionary in data["counties"]:
+		realm.counties.append(_unpack(County.new(), packed))
+	for packed: Dictionary in data["wizards"]:
+		realm.wizards.append(_unpack(Wizard.new(), packed))
+	for i: int in data["party"]:
+		realm.party.append(realm.wizards[i])
+	return realm
+
+
+## The variables of one of the simple objects above, which hold only plain data.
+static func _pack(thing: RefCounted) -> Dictionary:
+	var packed := {}
+	for property in thing.get_property_list():
+		if property["usage"] & PROPERTY_USAGE_SCRIPT_VARIABLE:
+			packed[property["name"]] = thing.get(property["name"])
+	return packed
+
+
+static func _unpack(thing: RefCounted, packed: Dictionary) -> RefCounted:
+	for what: String in packed:
+		if thing.get(what) is Array:
+			thing.get(what).assign(packed[what])
+		else:
+			thing.set(what, packed[what])
+	return thing

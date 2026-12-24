@@ -10,10 +10,14 @@ const RUN_SPEED := 4.4
 enum Team { WIZARDS, FOE }
 
 var team: Team
+## Who it is in the strategic game, if it is one of the college's wizards.
+var wizard: Wizard
 var class_id: String
 var title: String
 var hp: int
 var max_hp: int
+## The least health it has had in this battle. Mending doesn't raise it.
+var lowest_hp: int
 var mp := Rules.MOVE_POINTS
 var energy := Rules.MAX_ENERGY
 var cooldowns := {}
@@ -67,6 +71,7 @@ var named := false:
 		refresh_label()
 
 var figure := Figure.new()
+var _look := ""
 var _label := Label3D.new()
 var _shape := CollisionShape3D.new()
 
@@ -79,6 +84,7 @@ func setup(id: String, unit_team: Team, unit_title := "", look := "", variety :=
 	title = unit_title if unit_title else data["title"]
 	max_hp = data["hp"]
 	hp = max_hp
+	lowest_hp = hp
 	abilities = data["abilities"]
 	is_chief = data.get("chief", false)
 	named = is_chief
@@ -91,7 +97,8 @@ func setup(id: String, unit_team: Team, unit_title := "", look := "", variety :=
 	_shape.position.y = HEIGHT / 2
 	add_child(_shape)
 	add_child(figure)
-	figure.setup(look if look else data.get("look", "bandit"), data["colour"], data["weapon"], -1 if is_chief else variety)
+	_look = look if look else data.get("look", "bandit")
+	figure.setup(_look, data["colour"], data["weapon"], -1 if is_chief else variety)
 	if is_chief:
 		figure.wear_as_chief()
 	_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
@@ -102,6 +109,12 @@ func setup(id: String, unit_team: Team, unit_title := "", look := "", variety :=
 	_label.pixel_size = 0.0004
 	add_child(_label)
 	refresh_label()
+
+
+## What a stranger would take them for, "male" or "female", or nothing if they
+## couldn't say.
+func seems() -> String:
+	return Figure.LOOKS.get(_look, {}).get("seems", "")
 
 
 func eye() -> Vector3:
@@ -214,6 +227,7 @@ func pay(id: String) -> void:
 
 func change_hp(amount: int) -> void:
 	hp = clampi(hp + amount, 0, max_hp)
+	lowest_hp = mini(lowest_hp, hp)
 	refresh_label()
 	if hp == 0 and alive:
 		alive = false

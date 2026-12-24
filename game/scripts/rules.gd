@@ -62,7 +62,11 @@ const NERVE_PER_TURN := 0.5
 const WIZARD_NERVE := 14.0
 ## Bandits differ in how brave they are.
 const FOE_NERVE := Vector2(6.0, 12.0)
+## How many enemies there are in a single battle, with their chief.
+const USUAL_ENEMIES := 10
 const BREAKING_POINT := 1.0
+## Losing no more health than this in a battle needs no rest afterwards.
+const SCRATCHES := 30
 ## Bandits this close to their chief feel only a share of any fright, and are
 ## calmed a little every turn. His shouts carry further, and so does his fall.
 const CHIEF_REACH := 12.0
@@ -105,7 +109,8 @@ const GUIDE_REACH := 5.0
 
 ## kind: attack, blast, raise, heal, push, drain, fright, hearten, flame, fog,
 ## scry, swamp or crows. Those with `turns` stay that many turns of the bandits.
-## Those that are `guided` can reach past any wall with an Augur's help.
+## Those that are `guided` can reach past any wall with an Augur's help. Cover is
+## no help against those that reach `past_cover`, if any of the target shows.
 const ABILITIES := {
 	"strike": {"name": "Strike", "kind": "attack", "melee": true, "mp": 4.0, "energy": 0.5, "cooldown": 0, "range": 1.7, "damage": 40},
 	"firebolt": {"name": "Firebolt", "kind": "attack", "mp": 4.0, "energy": 1.0, "cooldown": 0, "range": 18.0, "damage": 40},
@@ -120,7 +125,7 @@ const ABILITIES := {
 	"mend": {"name": "Mend", "kind": "heal", "mp": 4.0, "energy": 3.0, "cooldown": 0, "range": 8.0, "damage": 50},
 	"gust": {"name": "Gust", "kind": "push", "mp": 4.0, "energy": 2.0, "cooldown": 1, "range": 12.0, "damage": 10, "distance": 4.0},
 	"drain": {"name": "Drain", "kind": "drain", "mp": 5.0, "energy": 0.0, "cooldown": 2, "range": 10.0, "damage": 30, "gain": 3.0, "guided": true},
-	"unsettle": {"name": "Unsettle", "kind": "fright", "mp": 4.0, "energy": 2.0, "cooldown": 0, "range": 16.0, "damage": 0, "fright": 5.0, "guided": true},
+	"unsettle": {"name": "Unsettle", "kind": "fright", "mp": 4.0, "energy": 2.0, "cooldown": 0, "range": 16.0, "damage": 0, "fright": 5.0, "guided": true, "past_cover": true},
 	"hearten": {"name": "Steady", "kind": "hearten", "mp": 4.0, "energy": 2.0, "cooldown": 0, "range": 12.0, "damage": 0, "heart": 6.0},
 	"sword": {"name": "Strike", "kind": "attack", "melee": true, "mp": 4.0, "energy": 0.0, "cooldown": 0, "range": 1.7, "damage": 40},
 	"great_axe": {"name": "Great axe", "kind": "attack", "melee": true, "mp": 5.0, "energy": 0.0, "cooldown": 0, "range": 1.9, "damage": 55},
@@ -139,6 +144,13 @@ const CLASSES := {
 	"brute": {"title": "Bandit", "weapon": "sword", "hp": 90, "colour": Color("5a4636"), "abilities": ["sword"]},
 	"chief": {"title": "Bandit chief", "weapon": "headsman", "hp": 140, "colour": Color("6d1f1c"), "abilities": ["great_axe"], "chief": true},
 	"archer": {"title": "Archer", "weapon": "bow", "hp": 70, "colour": Color("6e6248"), "abilities": ["bow"]},
+}
+
+## What bandits of each class are called when they serve someone, by faction.
+const FOLLOWERS := {
+	Realm.Faction.NOBODY: {"brute": "Militiaman", "archer": "Archer", "chief": "Reeve"},
+	Realm.Faction.FOE: {"brute": "Bandit", "archer": "Archer", "chief": "Bandit chief"},
+	Realm.Faction.WITCHFINDERS: {"brute": "Zealot", "archer": "Archer", "chief": "Witchfinder"},
 }
 
 ## The starting squad. Two wizards of one class still look nothing alike.

@@ -13,6 +13,9 @@ if errorlevel 1 (
 rem In one block, so that an update to this file cannot upset it while it runs.
 (
   echo Getting the latest version...
+  rem Godot sometimes rewrites its project file, which would stop the update.
+  git diff --quiet -- game/project.godot
+  if errorlevel 1 git stash push --quiet -m "Set aside by play.cmd" -- game/project.godot
   git pull --ff-only
   if errorlevel 1 echo Could not update, so this is the version you already have.
   echo Preparing the game...

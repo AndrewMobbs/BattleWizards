@@ -1,0 +1,175 @@
+class_name Atlas
+extends RefCounted
+## The lie of the land in the strategic game: twelve counties of six hundreds,
+## their borders, and who they border. It never changes during a game. The
+## first hundred of each county has its castle.
+
+const SIZE := Vector2(1600, 1000)
+
+## land: sets what its hundreds are like to fight over. people: from 1 to 5, and
+## brings power and riches. welcome: how willingly they live under magic, out
+## of 100.
+const COUNTIES := [
+	{"name": "Inishgarve", "at": Vector2(250, 400), "land": "coast", "people": 1, "welcome": 85, "hundreds": ["Dun Garve", "Teampall", "Carrick Ree", "Sealstrand", "Cloghmor", "Annagh"]},
+	{"name": "Caer Luan", "at": Vector2(330, 690), "land": "coast", "people": 2, "welcome": 80, "hundreds": ["Caer Luan", "Porthwen", "Llanfaen", "Nant Gwyllt", "Tregarrow", "Morfa Ddu"]},
+	{"name": "Drummoor", "at": Vector2(520, 460), "land": "moor", "people": 1, "welcome": 60, "hundreds": ["Drum Castle", "Cairnhead", "Blackwater Moss", "Glenshiel", "The Nine Sisters", "Withy Moss"]},
+	{"name": "Hrafnmark", "at": Vector2(470, 170), "land": "waste", "people": 1, "welcome": 55, "hundreds": ["Hrafnborg", "Kaldvik", "Ormsness", "Thingvold", "Skaldic", "Isfjord"]},
+	{"name": "Skarnholt", "at": Vector2(800, 150), "land": "waste", "people": 1, "welcome": 50, "hundreds": ["Skarnborg", "Ulfdal", "Frostheim", "Varghol", "Langeskar", "Grimsby Fell"]},
+	{"name": "Jotnafell", "at": Vector2(1130, 170), "land": "mountain", "people": 1, "welcome": 45, "hundreds": ["Jotnahall", "Stonegate", "Hvitfell", "Troll's Stair", "Bleakrigg", "Eldarn"]},
+	{"name": "Averelshire", "at": Vector2(800, 430), "land": "lowland", "people": 4, "welcome": 25, "hundreds": ["Averel Castle", "Market Averel", "Hollinshaw", "Barrowdene", "Long Ditton Moor", "Kingsford"]},
+	{"name": "Thornwold", "at": Vector2(1070, 460), "land": "forest", "people": 2, "welcome": 35, "hundreds": ["Thornkeep", "Charwood", "Hexley", "Deepholm", "Owlers", "Foresters' Oak"]},
+	{"name": "Blackwold", "at": Vector2(1360, 400), "land": "forest", "people": 1, "welcome": 30, "hundreds": ["The Black Palace", "Dolorous Edge", "Mirkhanger", "Gallowdale", "Hollow Pines", "Wychmere"]},
+	{"name": "Harrowdene", "at": Vector2(630, 710), "land": "lowland", "people": 4, "welcome": 20, "hundreds": ["Harrow Castle", "Thornwick", "Abbots Lea", "Millbridge", "Summerfold", "Cold Hatch"]},
+	{"name": "Oldminster", "at": Vector2(980, 720), "land": "lowland", "people": 5, "welcome": 10, "hundreds": ["Minster Palace", "Oldminster", "Candlegate", "Bishopsfield", "Fairhaven", "Weavers' Cross"]},
+	{"name": "Saltmarch", "at": Vector2(760, 890), "land": "lowland", "people": 3, "welcome": 20, "hundreds": ["Marshal's Tower", "Saltry", "Eelbridge", "Gunfleet", "Staithe", "Reedham St Loy"]},
+]
+const HUNDREDS := 6
+
+## Clockwise from the north west. The land ends at mountains in the east.
+const COAST: PackedVector2Array = [
+	Vector2(330, 90), Vector2(400, 40), Vector2(520, 62), Vector2(640, 30), Vector2(760, 48), Vector2(900, 22), Vector2(1040, 40), Vector2(1200, 26), Vector2(1320, 70),
+	Vector2(1370, 170), Vector2(1470, 240), Vector2(1520, 360), Vector2(1510, 500), Vector2(1440, 580), Vector2(1310, 600), Vector2(1230, 680), Vector2(1200, 800),
+	Vector2(1110, 860), Vector2(1000, 850), Vector2(930, 910), Vector2(850, 960), Vector2(720, 975), Vector2(610, 940), Vector2(560, 850), Vector2(470, 830), Vector2(400, 870),
+	Vector2(270, 860), Vector2(180, 800), Vector2(250, 750), Vector2(160, 700), Vector2(230, 640), Vector2(270, 580), Vector2(180, 560), Vector2(110, 480), Vector2(190, 440),
+	Vector2(90, 390), Vector2(130, 310), Vector2(210, 330), Vector2(200, 250), Vector2(310, 270), Vector2(370, 220), Vector2(300, 170)]
+
+## Outline of every hundred, the middle of each, and the numbers of those it
+## borders. Hundreds are numbered through the counties in order.
+static var cells: Array[PackedVector2Array] = []
+static var middles := PackedVector2Array()
+static var borders: Array[PackedInt32Array] = []
+static var coast := PackedVector2Array()
+
+
+static func county_of(hundred: int) -> int:
+	return hundred / HUNDREDS
+
+
+static func castle_of(county: int) -> int:
+	return county * HUNDREDS
+
+
+static func is_castle(hundred: int) -> bool:
+	return hundred % HUNDREDS == 0
+
+
+static func name_of(hundred: int) -> String:
+	return COUNTIES[county_of(hundred)]["hundreds"][hundred % HUNDREDS]
+
+
+static func hundreds_of(county: int) -> Array:
+	return range(county * HUNDREDS, (county + 1) * HUNDREDS)
+
+
+## Divides the land up. The middles spread out until all are of a similar size.
+static func survey() -> void:
+	if not cells.is_empty():
+		return
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 1531
+	var sites := PackedVector2Array()
+	for county: Dictionary in COUNTIES:
+		var turn := rng.randf() * TAU
+		sites.append(county["at"])
+		for i in HUNDREDS - 1:
+			sites.append(county["at"] + Vector2.from_angle(turn + i * TAU / (HUNDREDS - 1)) * rng.randf_range(75, 105))
+	for step in 14:
+		for i in sites.size():
+			var cell := _biggest(Geometry2D.intersect_polygons(_cell(sites, i), COAST))
+			if not cell.is_empty():
+				var pull := middle_of(cell).lerp(COUNTIES[county_of(i)]["at"], 0.06)
+				sites[i] = sites[i].lerp(pull, 0.8)
+	coast = _roughen(COAST)
+	for i in sites.size():
+		var cell := _biggest(Geometry2D.intersect_polygons(_roughen(_cell(sites, i)), coast))
+		cells.append(cell)
+		middles.append(middle_of(cell))
+	for i in sites.size():
+		var near := PackedInt32Array()
+		for j in sites.size():
+			if i != j and _shares_border(sites, i, j):
+				near.append(j)
+		borders.append(near)
+
+
+## All the land nearer to one site than to any other.
+static func _cell(sites: PackedVector2Array, i: int) -> PackedVector2Array:
+	var cell := PackedVector2Array([Vector2(-200, -200), Vector2(SIZE.x + 200, -200), SIZE + Vector2(200, 200), Vector2(-200, SIZE.y + 200)])
+	for j in sites.size():
+		if j == i:
+			continue
+		var middle := (sites[i] + sites[j]) / 2.0
+		var towards := (sites[j] - sites[i]).normalized()
+		var kept := PackedVector2Array()
+		for k in cell.size():
+			var a := cell[k]
+			var b := cell[(k + 1) % cell.size()]
+			var da := (a - middle).dot(towards)
+			var db := (b - middle).dot(towards)
+			if da <= 0.0:
+				kept.append(a)
+			if (da < 0.0 and db > 0.0) or (da > 0.0 and db < 0.0):
+				kept.append(a.lerp(b, da / (da - db)))
+		cell = kept
+	return cell
+
+
+## Whether two cells meet along a stretch of dry land.
+static func _shares_border(sites: PackedVector2Array, i: int, j: int) -> bool:
+	var middle := (sites[i] + sites[j]) / 2.0
+	var along := (sites[j] - sites[i]).normalized().orthogonal()
+	var found := 0
+	for step in range(-40, 41):
+		var p := middle + along * step * 5.0
+		var gap := p.distance_to(sites[i])
+		if Geometry2D.is_point_in_polygon(p, COAST) and not Array(sites).any(func(site: Vector2) -> bool: return site.distance_to(p) < gap - 0.01):
+			found += 1
+	return found >= 3
+
+
+## Bends straight edges. The bend depends only on the place, so two cells still
+## meet exactly.
+static func _roughen(outline: PackedVector2Array) -> PackedVector2Array:
+	var rough := PackedVector2Array()
+	for i in outline.size():
+		var a := outline[i]
+		var b := outline[(i + 1) % outline.size()]
+		var parts := maxi(1, roundi(a.distance_to(b) / 9.0))
+		for part in parts:
+			var p := a.lerp(b, float(part) / parts)
+			rough.append(p + Vector2(sin(p.y * 0.071 + sin(p.x * 0.05) * 2.0), sin(p.x * 0.067 + 2.0 + sin(p.y * 0.06) * 2.0)) * 5.0 \
+					+ Vector2(sin(p.y * 0.31), cos(p.x * 0.29)) * 1.8)
+	return rough
+
+
+static func _biggest(shapes: Array[PackedVector2Array]) -> PackedVector2Array:
+	var best := PackedVector2Array()
+	for shape in shapes:
+		if not Geometry2D.is_polygon_clockwise(shape) and _area(shape) > _area(best):
+			best = shape
+	return best
+
+
+static func _area(outline: PackedVector2Array) -> float:
+	var sum := 0.0
+	for i in outline.size():
+		sum += outline[i].cross(outline[(i + 1) % outline.size()])
+	return absf(sum) / 2.0
+
+
+static func middle_of(outline: PackedVector2Array) -> Vector2:
+	var sum := Vector2.ZERO
+	var area := 0.0
+	for i in outline.size():
+		var a := outline[i]
+		var b := outline[(i + 1) % outline.size()]
+		sum += (a + b) * a.cross(b)
+		area += a.cross(b)
+	return sum / (3.0 * area) if absf(area) > 0.001 else outline[0]
+
+
+static func hundred_at(p: Vector2) -> int:
+	for i in cells.size():
+		if Geometry2D.is_point_in_polygon(p, cells[i]):
+			return i
+	return -1

@@ -11,11 +11,12 @@ const IMPACT := {"cast": 0.47, "strike": 0.40, "shoot": 0.66}
 ## The squad are individuals, each with their own model, height and weapon.
 ## Their models are built only at SQUAD_DETAIL.
 const SQUAD_DETAIL := "20k"
+## Those a stranger would take for a man or a woman say so.
 const LOOKS := {
-	"mercenary": {"weapon": "longsword", "height": 1.03},
-	"lady": {"weapon": "", "height": 0.98},
-	"herdsman": {"weapon": "shillelagh", "height": 1.06},
-	"fishwife": {"weapon": "boathook", "height": 0.95},
+	"mercenary": {"weapon": "longsword", "height": 1.03, "seems": "male"},
+	"lady": {"weapon": "", "height": 0.98, "seems": "female"},
+	"herdsman": {"weapon": "shillelagh", "height": 1.06, "seems": "male"},
+	"fishwife": {"weapon": "boathook", "height": 0.95, "seems": "female"},
 	"falconer": {"weapon": "rapier", "height": 0.94},
 	# The price of what the scholar learned: nothing they stand in front of goes dark.
 	"scholar": {"weapon": "dagger", "height": 1.02, "shadow": false},

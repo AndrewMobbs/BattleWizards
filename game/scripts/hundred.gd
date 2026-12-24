@@ -20,6 +20,8 @@ const TREE_DAYS := 700.0
 var title := ""
 var kind := Kind.HOUSE
 var seed := 0
+## Which side holds it in the strategic game.
+var holder := 0
 ## Days since each broken piece was broken, by its number.
 var ruined := {}
 ## The health left in pieces that were only damaged.
@@ -33,6 +35,8 @@ var labour := 0.0
 ## How many pieces the last visit found mended, and still broken.
 var mended := 0
 var broken := 0
+## How the enemy were placed last time. See Muster.Plan.
+var last_plan := -1
 
 
 static func create(called: String, of_kind: Kind, from_seed := 0) -> Hundred:
@@ -59,8 +63,8 @@ func make_map() -> BattleMap:
 
 ## Lets time go by. The pieces that get mended are chosen on the next visit,
 ## because only the map knows what stands on what.
-func pass_days(days: float) -> void:
-	labour += days * REPAIRS[kind]
+func pass_days(days: float, effort := 1.0) -> void:
+	labour += days * REPAIRS[kind] * effort
 	for index: int in ruined:
 		ruined[index] += days
 	for each: Array in [[mounds, MOUND_DAYS], [swamps, SWAMP_DAYS], [scorches, SCORCH_DAYS]]:
