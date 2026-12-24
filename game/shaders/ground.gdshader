@@ -1,6 +1,7 @@
 shader_type spatial;
 // Grass, bleached grass and bare earth. The vertex colour says how much:
-// red is earth, green is bleached grass, blue is cobbles.
+// red is earth, green is bleached grass, blue is cobbles. UV holds snow and sand,
+// and UV2 shingle and heather.
 #include "scenery.gdshaderinc"
 
 const float METRES = 4.0;
@@ -9,12 +10,20 @@ const float EARTH = 6.0;
 const float DRY = 11.0;
 const float COBBLES = 12.0;
 const float PLASTER = 0.0;
+const float SNOW = 18.0;
+const float SAND = 19.0;
+const float SHINGLE = 20.0;
+const float HEATHER = 22.0;
 
 // Swamps: the middle of each, seen from above, then its radius.
 uniform vec3 swamps[12];
 uniform int swamp_count = 0;
 
+// The height of the sea. Ground just above it is wet.
+uniform float tide = -1000.0;
+
 varying vec2 place;
+varying vec4 cover;
 varying vec3 spot;
 varying vec3 facing;
 
@@ -37,6 +46,24 @@ void vertex() {
 	spot = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	place = spot.xz;
 	facing = NORMAL;
+	cover = vec4(UV, UV2);
+}
+
+// Spreads another material over what is there. `rise` is how much its height
+// changes from one pixel to the next, across and down.
+void lay(float layer, float metres, float amount, float ragged, vec2 reach, inout vec3 colour, inout vec3 surface, inout vec2 rise) {
+	if (amount < 0.02) {
+		return;
+	}
+	vec2 at = place / metres;
+	vec3 over = texture(surface_map, vec3(at, layer)).rgb;
+	float share = smoothstep(0.38, 0.62, amount + (over.r - 0.5) * ragged - (surface.r - 0.4) * ragged);
+	colour = mix(colour, texture(colour_map, vec3(at, layer)).rgb, share);
+	vec2 step_x = dFdx(at) * reach.x;
+	vec2 step_y = dFdy(at) * reach.y;
+	vec2 bump = vec2(texture(surface_map, vec3(at + step_x, layer)).r, texture(surface_map, vec3(at + step_y, layer)).r) - over.r;
+	rise = mix(rise, bump / reach / LIFT[int(layer)], share);
+	surface = mix(surface, over, share);
 }
 
 float height_at(vec2 uv, vec3 share) {
@@ -66,11 +93,28 @@ void fragment() {
 	float paved = smoothstep(0.35, 0.60, COLOR.b + (stones.r - 0.35) * 0.5 - broad * 0.12);
 	colour = mix(colour, texture(colour_map, vec3(uv, COBBLES)).rgb, paved);
 	surface = mix(surface, stones, paved);
-	ALBEDO = colour * (1.0 + 0.22 * broad);
+	float here = dot(share, vec3(grass_surface.r, earth_surface.r, dry_surface.r));
+	float far_x = stretch(dFdx(uv), 3.0);
+	float far_y = stretch(dFdy(uv), 3.0);
+	vec2 at_x = uv + dFdx(uv) * far_x;
+	vec2 at_y = uv + dFdy(uv) * far_y;
+	vec2 rise = vec2(mix(height_at(at_x, share) - here, texture(surface_map, vec3(at_x, COBBLES)).r - stones.r, paved) / far_x,
+			mix(height_at(at_y, share) - here, texture(surface_map, vec3(at_y, COBBLES)).r - stones.r, paved) / far_y);
+	vec2 reach = vec2(far_x, far_y);
+	lay(HEATHER, 4.0, cover.w * (1.0 - earth) + broad * 0.10 * step(0.02, cover.w), 0.35, reach, colour, surface, rise);
+	lay(SAND, 4.0, cover.y + broad * 0.12 * step(0.02, cover.y), 0.25, reach, colour, surface, rise);
+	lay(SHINGLE, 3.0, cover.z + broad * 0.15 * step(0.02, cover.z), 0.18, reach, colour, surface, rise);
+	lay(SNOW, 6.0, cover.x - broad * 0.12 * step(0.02, cover.x), 0.30, reach, colour, surface, rise);
+	float snowy = smoothstep(0.38, 0.62, cover.x);
+	ALBEDO = colour * (1.0 + 0.22 * broad * (1.0 - snowy * 0.8));
+	ALBEDO *= 1.0 - 0.22 * snowy;
 	ROUGHNESS = surface.g;
 	SPECULAR = 0.2;
 	AO = surface.b;
 	AO_LIGHT_AFFECT = 0.4;
+	float damp = 1.0 - smoothstep(tide + 0.05, tide + 0.45, spot.y + 0.15 * broad);
+	ALBEDO *= 1.0 - 0.45 * damp;
+	ROUGHNESS = mix(ROUGHNESS, 0.35, damp);
 	// Swamp: a ragged edge of soaked ground, then mud with pools between tussocks.
 	float wet = 0.0;
 	for (int i = 0; i < swamp_count; i++) {
@@ -95,14 +139,7 @@ void fragment() {
 		SPECULAR = mix(0.2, 0.5, max(wet * 0.5, pool));
 	}
 	vec3 level_normal = NORMAL;
-	float here = dot(share, vec3(grass_surface.r, earth_surface.r, dry_surface.r));
-	float far_x = stretch(dFdx(uv), 3.0);
-	float far_y = stretch(dFdy(uv), 3.0);
-	vec2 at_x = uv + dFdx(uv) * far_x;
-	vec2 at_y = uv + dFdy(uv) * far_y;
-	float rise_x = mix(height_at(at_x, share) - here, texture(surface_map, vec3(at_x, COBBLES)).r - stones.r, paved) / far_x;
-	float rise_y = mix(height_at(at_y, share) - here, texture(surface_map, vec3(at_y, COBBLES)).r - stones.r, paved) / far_y;
-	NORMAL = bumped(NORMAL, VERTEX, rise_x * RELIEF, rise_y * RELIEF);
+	NORMAL = bumped(NORMAL, VERTEX, rise.x * RELIEF, rise.y * RELIEF);
 	NORMAL = normalize(mix(NORMAL, level_normal, pool));
 	ALBEDO *= blight;
 	if (cliffs > 0.0) {

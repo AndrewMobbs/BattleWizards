@@ -22,6 +22,11 @@ var kind := Kind.HOUSE
 var seed := 0
 ## Which of CastleMap.STYLES a castle is built in.
 var style := "lowland"
+## The wild kind of land it is in, one of OutlandMap.LANDS, or nothing in tamer
+## parts. Games saved before there were any leave it out, and keep their maps.
+var land := ""
+## Which creature lives there, one of OutlandMap.LAIRS, or nothing.
+var lair := ""
 ## Which side holds it in the strategic game.
 var holder := 0
 ## Days since each broken piece was broken, by its number.
@@ -49,13 +54,26 @@ static func create(called: String, of_kind: Kind, from_seed := 0) -> Hundred:
 	return hundred
 
 
+## A village in the north or west, or the lair of a creature.
+static func outland(called: String, of_land: String, from_seed: int, of_lair := "") -> Hundred:
+	var hundred := create(called, Kind.WILD if of_lair else Kind.FARM, from_seed)
+	hundred.land = of_land
+	hundred.lair = of_lair
+	return hundred
+
+
 ## Places to fight until there is a county map to choose them from.
 static func examples() -> Array[Hundred]:
 	return [create("Hollin Hundred", Kind.HOUSE), create("Market Averel", Kind.TOWN), create("Thornwick Hundred", Kind.FARM, 11),
-			create("The Nine Sisters", Kind.WILD, 5), create("Barrowdene Hundred", Kind.FARM, 23), create("Withy Moss", Kind.WILD, 8), create("Averel Castle", Kind.CASTLE)]
+			create("The Nine Sisters", Kind.WILD, 5), create("Barrowdene Hundred", Kind.FARM, 23), create("Withy Moss", Kind.WILD, 8), create("Averel Castle", Kind.CASTLE),
+			outland("Kaldvik", "waste", 3), outland("Carrick Ree", "coast", 4), outland("Stonegate", "mountain", 9), outland("Glenshiel", "moor", 6),
+			outland("Ulfdal", "waste", 12, "varg"), outland("Troll's Stair", "mountain", 5, "troll"), outland("Frostheim", "waste", 7, "draugr"), outland("Ormsness", "waste", 2, "lindworm"),
+			outland("Sealstrand", "coast", 8, "nuckelavee"), outland("Nant Gwyllt", "coast", 10, "kelpie"), outland("The Nine Sisters", "moor", 5, "cu_sith"), outland("Withy Moss", "moor", 8, "redcap")]
 
 
 func make_map() -> BattleMap:
+	if land and kind in [Kind.FARM, Kind.WILD]:
+		return OutlandMap.new(seed, land, lair)
 	match kind:
 		Kind.TOWN: return TownMap.new()
 		Kind.FARM: return CountryMap.new(seed, false)
@@ -136,6 +154,8 @@ func remember(battle: Battle) -> void:
 	var before := swamps
 	swamps = []
 	for swamp in battle.lingering.swamps:
+		if swamp.natural:
+			continue
 		var known := before.filter(func(old: Dictionary) -> bool: return old["at"] == swamp.at)
 		swamps.append(known[0] if known else {"at": swamp.at, "radius": swamp.radius, "days": 0.0})
 

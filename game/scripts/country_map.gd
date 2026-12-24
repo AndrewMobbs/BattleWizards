@@ -211,7 +211,7 @@ func _fall_to_ruin(building: Building) -> void:
 	for piece in pieces:
 		if piece.building != building:
 			continue
-		var is_wall := piece.remains == "rubble"
+		var is_wall := piece.remains != ""
 		if not is_wall and piece.support or is_wall and _rng.randf() < 0.3:
 			gone.append(piece)
 	remove(gone)

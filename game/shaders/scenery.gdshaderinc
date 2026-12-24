@@ -6,7 +6,7 @@ uniform sampler2DArray surface_map : filter_linear_mipmap_anisotropic, repeat_en
 // Metres between black and white in the height channel.
 const float RELIEF = 0.05;
 // How far each layer's height is exaggerated, as in paint_scenery.py.
-const float LIFT[16] = { 3.0, 2.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 2.5, 3.0, 2.5 };
+const float LIFT[24] = { 3.0, 2.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 2.5, 3.0, 2.5, 1.0, 1.0, 1.0, 3.0, 1.0, 1.0, 1.0, 1.0 };
 
 // How far to stretch a step across the texture so that it spans a few texels.
 // Close to the camera, one pixel's rise is lost in the rounding of the heights.

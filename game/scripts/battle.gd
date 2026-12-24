@@ -90,14 +90,16 @@ func _ready() -> void:
 	add_child(lingering)
 	add_child(rig)
 	add_child(hud)
-	_light()
 	map.build()
+	_light()
 	if hundred:
 		hundred.restore_land(map)
 	view_level = map.highest_level
 	rig.limit = map.half_size + 2.0
 	await _physics_settled()
-	nav = NavField.new(get_world_3d().direct_space_state, map.half_size)
+	nav = NavField.new(get_world_3d().direct_space_state, map.half_size, map.deepest)
+	for bog in map.bogs:
+		lingering.make_swamp(bog["at"], {"radius": bog["radius"]}, true)
 	_make_overlays()
 	_spawn_all()
 	hud.ability_pressed.connect(choose_ability)
@@ -164,6 +166,17 @@ func _light() -> void:
 		environment.fog_density = 0.0028
 		environment.fog_height = -2.5
 		environment.fog_height_density = 0.10
+	if map.sky:
+		sun.rotation.x = map.sky["tilt"]
+		sun.light_color = map.sky["sun"]
+		sun.light_energy = map.sky["energy"]
+		look.sky_top_color = map.sky["top"]
+		look.sky_horizon_color = map.sky["horizon"]
+		environment.background_color = map.sky["back"]
+		environment.fog_enabled = true
+		environment.fog_light_color = map.sky["mist"]
+		environment.fog_light_energy = 0.7
+		environment.fog_density = map.sky["thick"]
 	var world := WorldEnvironment.new()
 	world.environment = environment
 	add_child(world)
@@ -198,8 +211,14 @@ func _spawn_all() -> void:
 		return
 	for i in Rules.SQUAD.size():
 		_spawn(Rules.SQUAD[i]["class"], Unit.Team.WIZARDS, places[i], false, Rules.SQUAD[i]["look"])
+	if hundred and hundred.lair:
+		_spawn_creatures(places, hundred.lair, Rules.USUAL_ENEMIES)
+		return
 	for foe in _enemies(places, Rules.USUAL_ENEMIES):
-		_spawn(foe["class"], Unit.Team.FOE, foe["at"], foe.get("exact", false))
+		var unit := _spawn(foe["class"], Unit.Team.FOE, foe["at"], foe.get("exact", false))
+		if hundred and hundred.land:
+			unit.title = Rules.followers(Realm.Faction.NOBODY, hundred.land)[foe["class"]]
+			unit.refresh_label()
 
 
 func _spawn_for_mission(places: Array[Vector3]) -> void:
@@ -209,11 +228,26 @@ func _spawn_for_mission(places: Array[Vector3]) -> void:
 		unit.wizard = party[i]
 		unit.title = party[i].title
 		unit.refresh_label()
+	if mission["creature"]:
+		_spawn_creatures(places, mission["creature"], mission["count"])
+		return
 	# Their leader always comes, and then as many as there are.
 	for foe in _enemies(places, mission["count"]):
 		var unit := _spawn(foe["class"], Unit.Team.FOE, foe["at"], foe.get("exact", false), Rules.LIVERY.get(mission["enemy"], {}).get(foe["class"], ""))
-		unit.title = Rules.FOLLOWERS[mission["enemy"]][foe["class"]]
+		unit.title = Rules.followers(mission["enemy"], hundred.land)[foe["class"]]
 		unit.refresh_label()
+
+
+## `men` is how many people would have been as hard to beat.
+func _spawn_creatures(squad: Array[Vector3], creature: String, men: int) -> void:
+	for foe in _muster(squad).prowl(creature, Rules.pack_size(creature, men), map.heart()):
+		_spawn(foe["class"], Unit.Team.FOE, foe["at"], true)
+
+
+func _muster(squad: Array[Vector3]) -> Muster:
+	var ground: Array[Vector3] = []
+	ground.assign(squad.map(func(p: Vector3) -> Vector3: return Vector3(p.x, map.ground_height(p), p.z)))
+	return Muster.new(map, nav, ground, rng)
 
 
 ## The class and place of each enemy. They vary from battle to battle, except
@@ -221,9 +255,7 @@ func _spawn_for_mission(places: Array[Vector3]) -> void:
 func _enemies(squad: Array[Vector3], count: int) -> Array[Dictionary]:
 	if (rehearsed or scripted) and hundred == null:
 		return map.foes()
-	var ground: Array[Vector3] = []
-	ground.assign(squad.map(func(p: Vector3) -> Vector3: return Vector3(p.x, map.ground_height(p), p.z)))
-	var muster := Muster.new(map, nav, ground, rng)
+	var muster := _muster(squad)
 	var posts := muster.arrange(count, hundred.last_plan if hundred else last_plan)
 	if hundred:
 		hundred.last_plan = muster.plan
@@ -277,6 +309,9 @@ func positions_except(unit: Unit) -> Array[Vector3]:
 	for other in units:
 		if other != unit and other.alive and other.is_inside_tree():
 			positions.append(other.global_position)
+			# Something broad takes up the room of several people.
+			for i in 6 if other.girth > Unit.RADIUS + 0.05 else 0:
+				positions.append(other.global_position + Vector3(other.girth - Unit.RADIUS, 0, 0).rotated(Vector3.UP, i * TAU / 6))
 	return positions
 
 
@@ -284,19 +319,24 @@ func positions_except(unit: Unit) -> Array[Vector3]:
 
 ## Share of a unit's body visible from a point, 0 to 1, from nine traced lines.
 ## Fog stops sight but not an explosion.
-func exposure(from: Vector3, feet: Vector3, through_fog := false) -> float:
+## `tall` is their height as a share of a person's, and `wide` half their width.
+func exposure(from: Vector3, feet: Vector3, through_fog := false, tall := 1.0, wide := Unit.RADIUS) -> float:
 	var space := get_world_3d().direct_space_state
-	var side := (feet - from).cross(Vector3.UP).normalized() * Unit.RADIUS * 0.75
+	var side := (feet - from).cross(Vector3.UP).normalized() * wide * 0.75
 	var seen := 0
 	for height: float in [0.3, 0.9, 1.5]:
 		for offset: float in [-1.0, 0.0, 1.0]:
-			var to := feet + Vector3.UP * height + side * offset
+			var to := feet + Vector3.UP * height * tall + side * offset
 			if not through_fog and not lingering.fogs.is_empty() and lingering.hides(from, to):
 				continue
 			var ray := PhysicsRayQueryParameters3D.create(from, to, 1)
 			if space.intersect_ray(ray).is_empty():
 				seen += 1
 	return seen / 9.0
+
+
+func exposure_of(from: Vector3, unit: Unit, through_fog := false) -> float:
+	return exposure(from, unit.global_position, through_fog, unit.stature, unit.girth)
 
 
 func chance_to_hit(attacker: Unit, id: String, target: Unit) -> float:
@@ -309,7 +349,7 @@ func chance_to_hit(attacker: Unit, id: String, target: Unit) -> float:
 func _clear_shot(attacker: Unit, data: Dictionary, target: Unit) -> float:
 	if _is_guided(attacker, data, target):
 		return 1.0
-	var showing := exposure(attacker.eye(), target.global_position)
+	var showing := exposure_of(attacker.eye(), target)
 	return 1.0 if showing > 0.0 and data.get("past_cover", false) else showing
 
 
@@ -334,7 +374,7 @@ func impact_point(from: Vector3, to: Vector3) -> Vector3:
 
 func select(unit: Unit) -> void:
 	if is_instance_valid(selected):
-		selected.named = selected.is_chief
+		selected.named = selected.is_chief or selected.is_creature
 	selected = unit
 	if unit:
 		unit.named = true
@@ -674,6 +714,8 @@ func _target_problem(unit: Unit, id: String, point: Vector3, target: Unit, line_
 		var refused := lingering.keeps_crows_off(target.global_position)
 		if refused:
 			return refused
+	if kind == "fright" and target.fearless:
+		return "It knows no fear"
 	if kind == "hearten":
 		return "Already steady" if target.nerve >= target.max_nerve else ""
 	if kind == "heal":
@@ -742,14 +784,14 @@ func _attack(unit: Unit, data: Dictionary, target: Unit, aim_factor := 1.0) -> v
 	var distance := unit.global_position.distance_to(target.global_position)
 	var chance := Rules.hit_chance(data, distance, _clear_shot(unit, data, target)) * aim_factor * _steadiness(unit)
 	# Struck through a wall, nobody can tell where it came from.
-	var unseen := _is_guided(unit, data, target) and exposure(unit.eye(), target.global_position) <= 0.0
+	var unseen := _is_guided(unit, data, target) and exposure_of(unit.eye(), target) <= 0.0
 	if target.team == Unit.Team.FOE:
 		watch.alarm(target, target.global_position if unseen else unit.global_position)
 	var hit := rng.randf() < chance
 	var chest := target.global_position + Vector3.UP * 1.1
 	if not melee:
 		var aim := chest if hit else chest + Vector3(rng.randf_range(-1, 1), rng.randf_range(0.4, 1.0), rng.randf_range(-1, 1))
-		var colour := Color("d8d2c0") if data["name"] == "Bow" else Color(1.0, 0.5, 0.2)
+		var colour: Color = data.get("shot", Color(1.0, 0.5, 0.2))
 		if data["kind"] == "fright":
 			colour = Color(0.45, 0.2, 0.7)
 		elif data["kind"] == "drain":
@@ -778,7 +820,7 @@ func _attack(unit: Unit, data: Dictionary, target: Unit, aim_factor := 1.0) -> v
 	fx.burst(chest, Color(0.7, 0.12, 0.08), 12, 2.5, 0.12, 0.5)
 	if data["kind"] == "drain":
 		unit.energy = minf(Rules.MAX_ENERGY, unit.energy + data["gain"])
-	elif data["kind"] == "push" and target.alive:
+	elif data["kind"] == "push" and target.alive and not target.heavy:
 		await _push(target, unit.global_position, data["distance"])
 
 
@@ -851,7 +893,7 @@ func blast_victims(at: Vector3, data: Dictionary) -> Array[Dictionary]:
 		if unit.alive:
 			var distance := at.distance_to(unit.global_position + Vector3.UP * 0.9)
 			if distance < data["radius"] + 0.5:
-				var damage := Rules.blast_damage(data["damage"], maxf(0.0, distance - 0.5), data["radius"], exposure(at, unit.global_position, true))
+				var damage := Rules.blast_damage(data["damage"], maxf(0.0, distance - 0.5), data["radius"], exposure_of(at, unit, true))
 				if damage > 0:
 					victims.append({"unit": unit, "damage": damage})
 	return victims
@@ -935,19 +977,9 @@ func end_turn() -> void:
 				await morale.flee(foe)
 				_check_over()
 				continue
-		var plan: FoeAi.Plan = await FoeAi.plan(self, foe)
-		if plan.path.is_empty() and plan.target == null:
-			continue
-		if foe.spotted:
-			rig.follow(foe)
-		if not plan.path.is_empty():
-			await _walk(foe, plan.path)
-			_check_over()
-		if over or not foe.alive:
-			continue
-		if plan.target and plan.target.alive and foe.why_not(plan.ability) == "":
-			await use_ability(foe, plan.ability, plan.target.global_position, plan.target)
-			await get_tree().create_timer(0.25).timeout
+		for i in foe.turns:
+			if not over and foe.alive:
+				await _act(foe)
 	for wizard in living(Unit.Team.WIZARDS):
 		if over:
 			break
@@ -969,6 +1001,23 @@ func end_turn() -> void:
 		if selected == null or not selected.alive:
 			selected = living(Unit.Team.WIZARDS)[0]
 		select(selected)
+
+
+## Moves an enemy and lets it attack, once.
+func _act(foe: Unit) -> void:
+	var plan: FoeAi.Plan = await FoeAi.plan(self, foe)
+	if plan.path.is_empty() and plan.target == null:
+		return
+	if foe.spotted:
+		rig.follow(foe)
+	if not plan.path.is_empty():
+		await _walk(foe, plan.path)
+		_check_over()
+	if over or not foe.alive:
+		return
+	if plan.target and plan.target.alive and foe.why_not(plan.ability) == "":
+		await use_ability(foe, plan.ability, plan.target.global_position, plan.target)
+		await get_tree().create_timer(0.25).timeout
 
 
 ## An unaware bandit looks about, or wanders a few steps if it isn't upstairs.

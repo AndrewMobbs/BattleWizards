@@ -23,7 +23,7 @@ func _init(for_battle: Battle) -> void:
 func sees(watcher: Unit, target: Unit) -> bool:
 	if battle.scripted:
 		return true
-	return _sees_point(watcher, target.global_position)
+	return _sees_point(watcher, target.global_position, target.stature, target.girth)
 
 
 ## Whether the squad knows where a bandit is, with their own eyes or a bird's.
@@ -31,7 +31,7 @@ func _found(foe: Unit, wizards: Array[Unit]) -> bool:
 	return battle.lingering.scried(foe.global_position) or wizards.any(func(wizard: Unit) -> bool: return sees(wizard, foe))
 
 
-func _sees_point(watcher: Unit, feet: Vector3) -> bool:
+func _sees_point(watcher: Unit, feet: Vector3, tall := 1.0, wide := Unit.RADIUS) -> bool:
 	var gap := feet - watcher.global_position
 	if gap.length() > (Rules.SIGHT if watcher.alert else Rules.UNAWARE_SIGHT):
 		return false
@@ -39,7 +39,7 @@ func _sees_point(watcher: Unit, feet: Vector3) -> bool:
 		gap.y = 0.0
 		if watcher.facing().angle_to(gap) > Rules.UNAWARE_ARC:
 			return false
-	return battle.exposure(watcher.eye(), feet) > 0.0
+	return battle.exposure(watcher.eye(), feet, false, tall, wide) > 0.0
 
 
 ## Works out everything afresh, without waking anyone who is unaware.
@@ -149,7 +149,7 @@ func reaction(watcher: Unit, mover: Unit) -> String:
 func holds(watcher: Unit, mover: Unit, at: Vector3) -> bool:
 	return watcher.alert and not watcher.broken and not watcher.mobbed and watcher.dragging == null and watcher.melee() != "" \
 			and watcher.global_position.distance_to(at) <= Rules.ABILITIES[watcher.melee()]["range"] \
-			and battle.exposure(watcher.eye(), mover.global_position) > 0.0
+			and battle.exposure_of(watcher.eye(), mover) > 0.0
 
 
 func _set_spotted(foe: Unit, now: bool) -> void:

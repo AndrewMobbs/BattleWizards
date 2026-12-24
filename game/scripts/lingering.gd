@@ -85,6 +85,8 @@ class Swamp:
 	## How far it has spread so far, for the picture.
 	var spread := 0.0
 	var view: Node3D
+	## Whether the land made it, and no spell.
+	var natural := false
 
 
 	func covers(p: Vector3) -> bool:
@@ -269,10 +271,11 @@ func hides(from: Vector3, to: Vector3) -> bool:
 
 # --- Swamp ---
 
-func make_swamp(at: Vector3, data: Dictionary) -> void:
+func make_swamp(at: Vector3, data: Dictionary, natural := false) -> void:
 	var swamp := Swamp.new()
 	swamp.at = at
 	swamp.radius = data["radius"]
+	swamp.natural = natural
 	swamps.append(swamp)
 	_put_out(swamp.covers)
 	find_mire()

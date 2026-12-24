@@ -24,6 +24,19 @@ var house := Transform3D()
 var main_building := 0
 ## Whether the weather is as bad as the welcome.
 var gloomy := false
+## Whether steep banks are bare rock.
+var craggy := false
+## The colours of the light and sky, where they differ from a fine lowland day.
+## See Battle._light().
+var sky := {}
+## How much snow lies on roofs, stones and trees, and whether more is falling.
+var snowfall := 0.0
+## The height of the sea or a lake, and how low the ground can be before it is
+## too deep to wade.
+var tide := -1000.0
+var deepest := NavField.BOTTOM
+## Swamps that were always here, each with a place and a radius.
+var bogs: Array[Dictionary] = []
 ## The level that shows every building whole.
 var highest_level := 0
 ## Pieces destroyed so far, by number, and mounds raised.
@@ -38,13 +51,18 @@ func build() -> void:
 	points = chunks * CHUNK_CELLS + 1
 	_plan_buildings()
 	_shape_ground()
+	# Materials outlive a map, so each sets these afresh.
+	Masonry.material("ground").set_shader_parameter("tide", tide)
+	for kind: String in ["scenery", "foliage"]:
+		Masonry.material(kind).set_shader_parameter("snowfall", snowfall)
 	for i in chunks * chunks:
 		var body := StaticBody3D.new()
 		body.collision_mask = 0
 		var mesh := MeshInstance3D.new()
 		mesh.material_override = Masonry.material("ground")
-		if gloomy:
+		if craggy or gloomy:
 			mesh.set_instance_shader_parameter("cliffs", 1.0)
+		if gloomy:
 			mesh.set_instance_shader_parameter("blight", Vector3(0.62, 0.63, 0.68))
 		var shape := CollisionShape3D.new()
 		body.add_child(mesh)
@@ -83,7 +101,7 @@ func remove(gone: Array[Piece]) -> void:
 
 func _leave_remains(piece: Piece) -> void:
 	var heap := MeshInstance3D.new()
-	var draw: Callable = {"stump": _draw_stump, "stones": _draw_stones, "rubble": _draw_rubble}[piece.remains]
+	var draw: Callable = {"stump": _draw_stump, "stones": _draw_stones, "rubble": _draw_rubble, "sods": _draw_sods, "timbers": _draw_timbers}[piece.remains]
 	heap.mesh = Masonry.shape("%s %d" % [piece.remains, piece.index % 3], draw)
 	heap.material_override = Masonry.material("scenery")
 	add_child(heap)
@@ -110,6 +128,21 @@ func _draw_rubble(m: Masonry) -> void:
 		m.beam(from, from + Vector3(m.random(0.7, 1.2), m.random(0.0, 0.3), m.random(-0.4, 0.4)), 0.11, 0.11, Masonry.OAK)
 
 
+## A turf wall slumps into a bank.
+func _draw_sods(m: Masonry) -> void:
+	for i in 11:
+		var spread := m.random(-0.7, 0.7)
+		m.boulder(Vector3(m.random(0.4, 0.8), m.random(0.22, 0.42), m.random(0.35, 0.6)), Vector3(m.random(-0.85, 0.85), 0.14 - absf(spread) * 0.12, spread), Masonry.TURF if i % 3 else Masonry.EARTH)
+	for i in 8:
+		m.tuft(Vector3(m.random(-0.9, 0.9), 0.18, m.random(-0.4, 0.4)), 0.22, 0.14, Masonry.GRASS)
+
+
+func _draw_timbers(m: Masonry) -> void:
+	for i in 9:
+		var from := Vector3(m.random(-1.0, 0.1), m.random(0.03, 0.12), m.random(-0.6, 0.6))
+		m.beam(from, from + Vector3(m.random(0.6, 1.3), m.random(0.0, 0.22), m.random(-0.5, 0.5)), 0.20, 0.05, Masonry.BOARDS if i % 3 else Masonry.OAK, Vector3.UP)
+
+
 # --- Layout ---
 
 func _plan_buildings() -> void:
@@ -130,6 +163,11 @@ func squad_start() -> Array[Vector3]:
 	for i in 8:
 		places.append(Vector3(-5.0 + i * 2.0, 0, 20.0 + (i % 2) * 1.2))
 	return places
+
+
+## The place that matters most, where creatures have their lair.
+func heart() -> Vector3:
+	return Vector3.ZERO
 
 
 ## Whether an enemy might wait here before the battle.
@@ -165,12 +203,15 @@ func _shape_ground() -> void:
 		for x in points:
 			var i := z * points + x
 			var p := _point(x, z)
-			var height := _natural_height(p)
-			for building in buildings:
-				# Level ground for each building to stand on.
-				var blend := smoothstep(1.5, 6.0, building.distance_to(p))
-				height = lerpf(building.place.origin.y - 0.05, height, blend)
-			heights[i] = height
+			heights[i] = _levelled(p, _natural_height(p))
+
+
+## Level ground for each building to stand on.
+func _levelled(p: Vector3, height: float) -> float:
+	for building in buildings:
+		var blend := smoothstep(1.5, 6.0, building.distance_to(p))
+		height = lerpf(building.place.origin.y - 0.05, height, blend)
+	return height
 
 
 ## Metres to the nearest building, or 0 inside one.
@@ -233,6 +274,7 @@ func _build_chunk(index: int) -> void:
 	var vertices := PackedVector3Array()
 	var normals := PackedVector3Array()
 	var colours := PackedColorArray()
+	var cover := [PackedVector2Array(), PackedVector2Array()]
 	var indices := PackedInt32Array()
 	var faces := PackedVector3Array()
 	var row := CHUNK_CELLS + 1
@@ -245,6 +287,9 @@ func _build_chunk(index: int) -> void:
 			vertices.append(p)
 			normals.append(normal)
 			colours.append(_ground_cover(p, normal))
+			var wild := _wild_cover(p, normal)
+			cover[0].append(Vector2(wild.r, wild.g))
+			cover[1].append(Vector2(wild.b, wild.a))
 	for z in CHUNK_CELLS:
 		for x in CHUNK_CELLS:
 			var a := z * row + x
@@ -256,6 +301,8 @@ func _build_chunk(index: int) -> void:
 	arrays[Mesh.ARRAY_VERTEX] = vertices
 	arrays[Mesh.ARRAY_NORMAL] = normals
 	arrays[Mesh.ARRAY_COLOR] = colours
+	arrays[Mesh.ARRAY_TEX_UV] = cover[0]
+	arrays[Mesh.ARRAY_TEX_UV2] = cover[1]
 	arrays[Mesh.ARRAY_INDEX] = indices
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
@@ -277,6 +324,11 @@ func _ground_cover(p: Vector3, normal: Vector3) -> Color:
 		path = 1.0 - smoothstep(0.5, 1.7, absf(local.x - bend))
 	var patches := sin(p.x * 0.31 + 1.3) * cos(p.z * 0.27) + sin(p.x * 0.13 - p.z * 0.19) * 0.7
 	return Color(maxf(bank, maxf(yard, path)), smoothstep(-0.2, 1.3, patches), 0.0)
+
+
+## What lies over that: snow, sand, shingle and heather, in that order.
+func _wild_cover(_p: Vector3, _normal: Vector3) -> Color:
+	return Color(0, 0, 0, 0)
 
 
 # --- Buildings ---
@@ -370,6 +422,10 @@ func _prop(at: Vector3, angle: float, hp: int) -> Piece:
 	return piece
 
 
+func _show(piece: Piece, named: String, draw: Callable) -> void:
+	piece.add_look(Masonry.shape(named, draw), Masonry.material("scenery"))
+
+
 func _tree(at: Vector3, tree_scale: float) -> void:
 	var tree := _prop(at, 0.0, 12)
 	tree.remains = "stump"
@@ -452,6 +508,56 @@ func _draw_low_wall(m: Masonry) -> void:
 		var wide := m.random(0.16, 0.27)
 		m.boulder(Vector3(wide * 1.15, m.random(0.30, 0.40), m.random(0.40, 0.48)), Vector3(x + wide / 2, 1.0, 0), Masonry.ROCK)
 		x += wide
+
+
+## A two-wheeled cart, loaded with sacks. Its shafts point along +x.
+func _cart(at: Vector3, angle: float) -> void:
+	var cart := _prop(at, angle, 18)
+	cart.called = "cart"
+	cart.add_block(Vector3(2.4, 0.9, 1.4), Vector3(-0.1, 0.95, 0))
+	_show(cart, "cart", _draw_cart)
+
+
+func _draw_cart(m: Masonry) -> void:
+	m.block(Vector3(2.5, 0.07, 1.2), Transform3D(Basis(), Vector3(-0.1, 0.92, 0)), Masonry.BOARDS)
+	for z: float in [-0.5, 0.5]:
+		m.beam(Vector3(-1.35, 0.85, z), Vector3(1.2, 0.85, z * 0.95), 0.10, 0.09)
+		m.beam(Vector3(1.15, 0.85, z * 0.95), Vector3(3.5, 1.06, z * 0.88), 0.09, 0.075)
+	for z: float in [-0.62, 0.62]:
+		for x: float in [-1.25, -0.5, 0.3, 1.05]:
+			m.beam(Vector3(x, 0.85, z), Vector3(x, 1.52, z * 1.12), 0.06, 0.06)
+		for y: float in [1.12, 1.36]:
+			m.beam(Vector3(-1.35, y, z * 1.06), Vector3(1.15, y, z * 1.06), 0.15, 0.03)
+		_draw_wheel(m, Vector3(-0.1, 0.66, z * 1.28), 0.66)
+	m.beam(Vector3(-1.32, 1.24, -0.6), Vector3(-1.32, 1.24, 0.6), 0.34, 0.04)
+	m.beam(Vector3(-0.1, 0.66, -0.85), Vector3(-0.1, 0.66, 0.85), 0.10, 0.10, Masonry.OAK, Vector3.UP)
+	for i in 6:
+		m.boulder(Vector3(0.75, 0.46, 0.55), Vector3(-0.95 + (i % 3) * 0.72, 1.16 + (i / 3) * 0.30, -0.27 + (i % 2) * 0.54), Masonry.CANVAS, Color(0.80, 0.70, 0.52))
+
+
+## A spoked wheel that turns about z.
+func _draw_wheel(m: Masonry, at: Vector3, radius: float) -> void:
+	for i in 14:
+		var turn := Basis(Vector3.BACK, i * TAU / 14)
+		m.block(Vector3(radius * 0.46, 0.09, 0.07), Transform3D(turn, at + turn * Vector3(0, radius - 0.045, 0)), Masonry.OAK, Color(0.85, 0.82, 0.78))
+	for i in 10:
+		var out := Vector3(cos(i * TAU / 10), sin(i * TAU / 10), 0)
+		m.beam(at + out * 0.08, at + out * (radius - 0.06), 0.045, 0.045)
+	m.limb(at - Vector3(0, 0, 0.13), at + Vector3(0, 0, 0.13), 0.11, 0.11, 8, Masonry.OAK)
+
+
+func _barrel(at: Vector3) -> void:
+	var barrel := _prop(at, at.x, 10)
+	barrel.called = "barrel"
+	barrel.add_block(Vector3(0.62, 0.92, 0.62), Vector3(0, 0.46, 0))
+	var draw := func(m: Masonry) -> void:
+		m.limb(Vector3(0, 0, 0), Vector3(0, 0.46, 0), 0.27, 0.34, 12, Masonry.OAK)
+		m.limb(Vector3(0, 0.46, 0), Vector3(0, 0.92, 0), 0.34, 0.27, 12, Masonry.OAK)
+		m.limb(Vector3(0, 0.86, 0), Vector3(0, 0.88, 0), 0.26, 0.0, 12, Masonry.BOARDS)
+		for y: float in [0.10, 0.30, 0.62, 0.82]:
+			var wide := 0.283 + 0.07 * (1.0 - absf(y + 0.02 - 0.46) / 0.46)
+			m.limb(Vector3(0, y, 0), Vector3(0, y + 0.04, 0), wide, wide, 12, Masonry.OAK, Color(0.35, 0.36, 0.38))
+	_show(barrel, "barrel", draw)
 
 
 # --- Damage ---

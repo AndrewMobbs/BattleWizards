@@ -19,6 +19,9 @@ var max_hp: int
 ## The least health it has had in this battle. Mending doesn't raise it.
 var lowest_hp: int
 var mp := Rules.MOVE_POINTS
+## What it has at the start of a turn, and how many times it acts in one.
+var max_mp := Rules.MOVE_POINTS
+var turns := 1
 var energy := Rules.MAX_ENERGY
 var cooldowns := {}
 var abilities: Array
@@ -27,6 +30,13 @@ var alive := true
 var alert := true
 ## Whether it leads the bandits.
 var is_chief := false
+## Whether it's one of the creatures of the wild lands. See Rules.CREATURES.
+var is_creature := false
+## Half its width, and its height as a share of a person's.
+var girth := RADIUS
+var stature := 1.0
+var fearless := false
+var heavy := false
 var nerve := Rules.WIZARD_NERVE
 var max_nerve := Rules.WIZARD_NERVE
 ## Whether it has lost its nerve and will run.
@@ -70,7 +80,8 @@ var named := false:
 		named = value
 		refresh_label()
 
-var figure := Figure.new()
+## A Figure, or a Beast for creatures that aren't shaped like people.
+var figure: Node3D
 var _look := ""
 var _label := Label3D.new()
 var _shape := CollisionShape3D.new()
@@ -78,7 +89,7 @@ var _shape := CollisionShape3D.new()
 
 ## look picks one of the squad's models. variety tells bandits apart.
 func setup(id: String, unit_team: Team, unit_title := "", look := "", variety := 0) -> void:
-	var data: Dictionary = Rules.CLASSES[id]
+	var data: Dictionary = Rules.being(id)
 	class_id = id
 	team = unit_team
 	title = unit_title if unit_title else data["title"]
@@ -87,22 +98,36 @@ func setup(id: String, unit_team: Team, unit_title := "", look := "", variety :=
 	lowest_hp = hp
 	abilities = data["abilities"]
 	is_chief = data.get("chief", false)
-	named = is_chief
+	is_creature = id in Rules.CREATURES
+	girth = data.get("girth", RADIUS)
+	stature = data.get("stature", 1.0)
+	fearless = data.get("fearless", false)
+	heavy = data.get("heavy", false)
+	turns = data.get("turns", 1)
+	max_mp = data.get("mp", Rules.MOVE_POINTS)
+	mp = max_mp
+	named = is_chief or is_creature
 	collision_layer = 2
 	collision_mask = 0
 	var capsule := CapsuleShape3D.new()
-	capsule.radius = RADIUS
-	capsule.height = HEIGHT
+	capsule.radius = girth
+	capsule.height = maxf(HEIGHT * stature, girth * 2.0)
 	_shape.shape = capsule
-	_shape.position.y = HEIGHT / 2
+	_shape.position.y = capsule.height / 2
 	add_child(_shape)
-	add_child(figure)
-	_look = look if look else data.get("look", "bandit")
-	figure.setup(_look, data["colour"], data["weapon"], -1 if is_chief else variety)
+	_look = look if look else data.get("model", data.get("look", "bandit"))
+	if _look in Beast.KINDS:
+		figure = Beast.new()
+		add_child(figure)
+		figure.setup(_look, fposmod(variety * 0.37, 1.0))
+	else:
+		figure = Figure.new()
+		add_child(figure)
+		figure.setup(_look, data["colour"], data["weapon"], -1 if is_chief else variety)
 	if is_chief:
 		figure.wear_as_chief()
 	_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	_label.position.y = 2.3 if team == Team.WIZARDS else 2.0
+	_label.position.y = 2.3 if team == Team.WIZARDS else 2.0 * maxf(1.0, stature) + 0.15 * float(is_creature)
 	_label.font_size = 40
 	_label.outline_size = 14
 	_label.fixed_size = true
@@ -118,7 +143,11 @@ func seems() -> String:
 
 
 func eye() -> Vector3:
-	return global_position + Vector3.UP * EYE
+	return global_position + Vector3.UP * eye_height()
+
+
+func eye_height() -> float:
+	return EYE * stature
 
 
 func face(point: Vector3) -> void:
@@ -146,7 +175,7 @@ func step_to(point: Vector3, slower := 1.0) -> void:
 
 
 func is_shaken() -> bool:
-	return nerve < max_nerve * Rules.SHAKEN
+	return not fearless and nerve < max_nerve * Rules.SHAKEN
 
 
 ## Whether it lies on the ground but could still be saved.
@@ -191,12 +220,20 @@ func melee() -> String:
 func perform(id: String) -> void:
 	var ability: Dictionary = Rules.ABILITIES[id]
 	var action := "strike" if ability.get("melee", false) else ("fire" if figure.has_gun else "shoot") if id == "bow" else "cast"
+	if figure is Beast:
+		# Whatever it does at a distance comes out of its mouth.
+		action = "strike" if action == "strike" else "call"
+		if not figure.can(action):
+			action = "strike"
+		figure.act(action)
+		await get_tree().create_timer(Beast.IMPACT[action]).timeout
+		return
 	figure.act(action)
 	await get_tree().create_timer(Figure.IMPACT[action]).timeout
 
 
 func start_turn() -> void:
-	mp = Rules.MOVE_POINTS * (Rules.STUCK if stuck else 1.0)
+	mp = max_mp * (Rules.STUCK if stuck else 1.0)
 	stuck = false
 	energy = minf(energy + Rules.ENERGY_PER_TURN, Rules.MAX_ENERGY)
 	for id: String in cooldowns.keys():

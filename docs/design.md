@@ -96,7 +96,12 @@ Each point is marked by how settled it is:
 
 ### Creatures of the wild lands
 
-**Proposed.** Twelve creatures from Celtic and Norse folklore have been modelled, to see how they look. None has rules yet. Sources and sizes are in [art/beasts](../art/beasts/README.md).
+**Decided**
+
+- In the north and west, the squad sometimes fights people in their villages and sometimes monsters in the wild.
+- The Foe's wizards will control monsters later.
+
+**Proposed.** Twelve creatures from Celtic and Norse folklore have been modelled. Eight have rules and a place to live, and can be fought in the prototype. The Cailleach, the washer, the huldra and Twrch Trwyth don't yet. Sources and sizes are in [art/beasts](../art/beasts/README.md). The table gives the idea for each, and what follows it says how much is built.
 
 | Creature | Where it could live | An idea for fighting it, or not |
 |---|---|---|
@@ -112,6 +117,23 @@ Each point is marked by how settled it is:
 | Varg | Ulfdal and Varghol, in Skarnholt | Hunts in packs, and drags away the wounded |
 | Lindworm | Ormsness, in Hrafnmark | Spits venom that blinds, and coils round one victim |
 | Huldra | Hollow Pines, in Blackwold | Lures one wizard away. She repays kindness, and an insult |
+
+How they fight in the prototype. The numbers are first guesses and haven't been playtested:
+
+| Creature | Health | How it fights now |
+|---|---|---|
+| Varg | 75 | Fast, in packs of about ten, and the only one that can be frightened away |
+| Redcap | 100 | A gang with pikes, in and around a ruined tower |
+| Draugr | 130 | Slow, fearless and heavy, with an old sword |
+| Cù-sìth | 210 | Fast. It worries at whoever is close, and its howl takes nerve from one victim at a distance |
+| Kelpie | 230 | Fast, and kicks hard |
+| Troll | 430 | Slow. The hardest blow of all with its club, and it hurls rocks from a distance |
+| Lindworm | 480 | Bites, and spits venom from a distance |
+| Nuckelavee | 560 | A long reach, and foul breath that hurts from a distance |
+
+- All but the varg know no fear, so a Warlock can't break them. The big ones act twice in a turn, and are too heavy to be pushed.
+- Fifteen named hundreds are lairs. People hold the rest of the north and west. Clearing a lair pleases the county, but a lair doesn't take a side.
+- The special ideas in the first table, such as sunlight on trolls and fresh water against the nuckelavee, are still to be built.
 
 These creatures are older than the Foe and owe it nothing. Some could become allies of the college, and some could be driven or enslaved by the Foe. Witchfinders would hunt them all.
 
@@ -199,6 +221,16 @@ These creatures are older than the Foe and owe it nothing. Some could become all
 
 **Proposed**
 
+- The north and west have four kinds of land, each with its own villages, weather and lairs. (Playable in the prototype.)
+
+| Land | Villages | In the wild |
+|---|---|---|
+| Northern wastes | Turf longhouses with carved gables, a dragon-prowed ship, fish racks and rune stones, in snow | A barrow, frozen ponds, thin pines |
+| Northern mountains | Turf and plank houses among pines | Rock terraces like giant stairs, with bones |
+| Western coast | Low thatched cottages of bare or limewashed stone, skin boats, nets and creels by the sea | A bare shore, or a dark lake with reeds |
+| Moors | Thatched stone cottages in heather, with peat stacks | A stone circle, a ruined tower, bogs |
+
+- Bogs that are part of the land slow people down as a Druid's swamp does.
 - Four things vary from battle to battle:
 
 | What varies | Examples |
@@ -281,7 +313,7 @@ The legend of the Cueva de Salamanca is that the devil taught black magic to sev
 
 - Realistic proportions with rich but simplified surfaces, in place of low-poly or voxel-style. Timber framing, tiles, thatch and turf need more detail than those styles give, and tests show the reference machine can draw it.
 - Characters are painted with real materials of the period: velvet, figured silk, lace, wool, felt, leather, fur and gold braid. Each squad member has one set of 2048-pixel textures.
-- Buildings and landscape share one sheet of 16 painted materials, such as lime plaster, oak, brick, rubble stone, clay tile, cobbles and grass. New building types should reuse it, and add a material only when a county needs one, such as thatch, turf or moorland heather.
+- Buildings and landscape share one sheet of 24 painted materials, such as lime plaster, oak, brick, rubble stone, clay tile, cobbles, grass, turf, thatch and snow. New building types should reuse it, and add a material only when a county needs one.
 - One building kit makes shops, inns, market halls, town houses, barns and churches from 2 m pieces. It varies their size, storeys, wall and roof materials, colours, doors, shop fronts and chimneys. The map generator can use the same kit.
 - Buildings and leaves between the camera and what it looks at are cut away, but keep their shadows.
 - Horses are part of everyday life, for riding, carting and farm work. There are riding, draught and halter-led models. They rear when an explosion goes off nearby.

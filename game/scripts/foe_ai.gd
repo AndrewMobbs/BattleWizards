@@ -38,10 +38,10 @@ static func plan(battle: Battle, unit: Unit) -> Plan:
 		for node: int in ids:
 			var p := battle.nav.position_of(node)
 			for wizard in wizards:
-				if p.distance_to(wizard.global_position) < 1.4:
+				if p.distance_to(wizard.global_position) < ability["range"] - 0.3:
 					candidates.append(node)
 
-	var best_score := _score(battle, unit, id, unit.global_position, 0.0, wizards, best)
+	var best_score := _score(battle, unit, unit.global_position, 0.0, wizards, best)
 	var slice_began := Time.get_ticks_usec()
 	for node in candidates:
 		if Time.get_ticks_usec() - slice_began > SLICE_USEC:
@@ -49,7 +49,7 @@ static func plan(battle: Battle, unit: Unit) -> Plan:
 			slice_began = Time.get_ticks_usec()
 		var trial := Plan.new()
 		var p := battle.nav.position_of(node)
-		var score := _score(battle, unit, id, p, reach.cost[node], wizards, trial)
+		var score := _score(battle, unit, p, reach.cost[node], wizards, trial)
 		if score > best_score:
 			var path := battle.nav.path_to(reach, p)
 			if path.is_empty():
@@ -153,10 +153,9 @@ static func shorten(nav: NavField, path: PackedVector3Array, budget: float) -> P
 	return path if path.size() > 1 else PackedVector3Array()
 
 
-static func _score(battle: Battle, unit: Unit, id: String, at: Vector3, cost: float, wizards: Array[Unit], out: Plan) -> float:
-	var ability: Dictionary = Rules.ABILITIES[id]
-	var melee: bool = ability.get("melee", false)
-	var can_attack: bool = unit.mp - cost >= ability["mp"]
+static func _score(battle: Battle, unit: Unit, at: Vector3, cost: float, wizards: Array[Unit], out: Plan) -> float:
+	var melee: bool = Rules.ABILITIES[unit.abilities[0]].get("melee", false)
+	var ready := unit.abilities.filter(func(id: String) -> bool: return unit.cooldowns.get(id, 0) == 0 and unit.mp - cost >= Rules.ABILITIES[id]["mp"])
 	var nearest := INF
 	var danger := 0.0
 	var best_attack := 0.0
@@ -167,18 +166,24 @@ static func _score(battle: Battle, unit: Unit, id: String, at: Vector3, cost: fl
 		if distance > 1.7 and unit.global_position.distance_to(wizard.global_position) <= 1.7:
 			breaking_away += 1
 		nearest = minf(nearest, distance)
-		var exposure := battle.exposure(at + Vector3.UP * Unit.EYE, wizard.global_position)
+		var exposure := battle.exposure(at + Vector3.UP * unit.eye_height(), wizard.global_position)
 		danger += exposure
-		if can_attack:
-			var damage: int = Rules.faded(ability, distance)["damage"]
-			var value := Rules.hit_chance(ability, distance, exposure) * damage
-			if value < Rules.WORTH_A_SHOT * ability["damage"]:
+		for id: String in ready:
+			var ability: Dictionary = Rules.ABILITIES[id]
+			var data := Rules.faded(ability, distance)
+			var harm: float = data["damage"]
+			var full: float = ability["damage"]
+			if ability["kind"] == "fright":
+				harm = minf(data["fright"], wizard.nerve) * Rules.WORTH_OF_FRIGHT
+				full = ability["fright"] * Rules.WORTH_OF_FRIGHT
+			var value := Rules.hit_chance(ability, distance, exposure) * harm
+			if value < Rules.WORTH_A_SHOT * full:
 				continue
 			if unit.mobbed:
 				value *= Rules.CROW_AIM
 			if wizard == battle.morale.pointed_out:
 				value *= Rules.POINTED_OUT
-			if wizard.hp <= damage:
+			if wizard.hp <= data["damage"]:
 				value *= 1.6
 			if value > best_attack:
 				best_attack = value

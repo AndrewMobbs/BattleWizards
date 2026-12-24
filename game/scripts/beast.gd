@@ -18,9 +18,13 @@ const KINDS := {
 	"redcap": {"name": "Redcap", "scale": 1.0},
 }
 const BLEND := 0.15
+## Seconds from the start of an action to the moment it takes effect.
+const IMPACT := {"strike": 0.45, "call": 0.6}
 
 static var _painted := {}
 
+var body: MeshInstance3D
+var has_gun := false
 var _player: AnimationPlayer
 var _resting := "idle"
 
@@ -32,7 +36,7 @@ func setup(kind: String, offset := 0.0) -> void:
 	model.rotation.y = PI
 	model.scale = Vector3.ONE * KINDS[kind]["scale"]
 	add_child(model)
-	var body: MeshInstance3D = model.find_children("*", "MeshInstance3D")[0]
+	body = model.find_children("*", "MeshInstance3D")[0]
 	body.material_override = _paint(kind)
 	_player = model.find_children("*", "AnimationPlayer")[0]
 	_player.animation_finished.connect(func(action: String) -> void:
@@ -45,7 +49,8 @@ func setup(kind: String, offset := 0.0) -> void:
 ## Loops an animation until told otherwise: idle, walk or run.
 func rest(action: String) -> void:
 	_resting = action
-	_player.play(action, BLEND)
+	if _player.current_animation != action:
+		_player.play(action, BLEND)
 
 
 ## Plays an action once, then goes back to resting.
@@ -55,6 +60,11 @@ func act(action: String) -> void:
 
 func can(action: String) -> bool:
 	return _player.has_animation(action)
+
+
+## See Figure.show_through().
+func show_through(on: bool) -> void:
+	body.material_overlay = Figure.ghost() if on else null
 
 
 static func _paint(kind: String) -> ShaderMaterial:

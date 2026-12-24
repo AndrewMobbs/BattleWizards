@@ -15,7 +15,7 @@ func _init(for_battle: Battle) -> void:
 
 
 func frighten(unit: Unit, amount: float) -> void:
-	if battle.scripted or not unit.alive:
+	if battle.scripted or not unit.alive or unit.fearless:
 		return
 	var was_shaken := unit.is_shaken()
 	unit.nerve = maxf(0.0, unit.nerve - felt(unit, amount))

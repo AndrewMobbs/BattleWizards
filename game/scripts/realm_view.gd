@@ -160,6 +160,8 @@ func _describe(at: int) -> void:
 	var lines := PackedStringArray()
 	lines.append("%s, %s" % [Atlas.name_of(at), where["name"]])
 	lines.append("%s holds this hundred%s" % [_holder(realm.holder(at)), ", and the castle" if Atlas.is_castle(at) and realm.holder(at) != Realm.Faction.NOBODY else ""] if realm.holder(at) != Realm.Faction.NOBODY else "Independent%s" % (" castle" if Atlas.is_castle(at) else ""))
+	if realm.creature_at(at):
+		lines.append("The %s has its lair here" % Rules.CREATURES[realm.creature_at(at)]["title"].to_lower())
 	for threat in realm.threats:
 		if threat["at"] == at:
 			lines.append("%s will attack this week: %d%% to fall" % [_holder(threat["by"]), roundi(realm.chance_to_fall(at, threat["by"]) * 100)])
