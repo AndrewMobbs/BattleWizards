@@ -96,27 +96,6 @@ func _cottage(middle: Vector3, facing: float) -> Building:
 	return _put(cottage, middle, facing)
 
 
-func foes() -> Array[Dictionary]:
-	var posts: Array[Dictionary] = []
-	var home := buildings[main_building] if not buildings.is_empty() else null
-	var classes := ["chief", "brute", "brute", "brute", "archer", "archer", "archer", "archer", "archer", "archer"]
-	if home and home.floors:
-		for i in 2:
-			classes.pop_back()
-			var at := Vector3(3.0 + i * 5.0, Building.STOREY + 0.1, home.size().y - 1.5)
-			posts.append({"class": "archer", "at": home.place * at, "upstairs": true})
-	for id: String in classes:
-		var at := _heart
-		for attempt in 60:
-			at = _heart + Vector3(_rng.randf_range(4 if id != "chief" else 1, 15 if id != "chief" else 6), 0, 0).rotated(Vector3.UP, _rng.randf() * TAU)
-			at.x = clampf(at.x, -20, 20)
-			at.z = clampf(at.z, -20, 5)
-			if _distance_to_house(at) > 1.5 and not posts.any(func(post: Dictionary) -> bool: return post["at"].distance_to(at) < 3.0):
-				break
-		posts.append({"class": id, "at": at})
-	return posts
-
-
 # --- Ground ---
 
 func _natural_height(p: Vector3) -> float:

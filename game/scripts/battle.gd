@@ -22,6 +22,10 @@ static var mission := {}
 ## Everyone is seen and alert, and nobody reacts. For the performance demo, and
 ## for tests of other rules.
 static var scripted := false
+## The same luck and the same enemies every time, for tests and demos.
+static var rehearsed := false
+## The enemy's plan last time in a place that isn't one of the hundreds.
+static var last_plan := -1
 
 var map: BattleMap = hundred.make_map() if hundred else TownMap.new() if in_town else BattleMap.new()
 var nav: NavField
@@ -77,7 +81,10 @@ var _hover_path := PackedVector3Array()
 
 
 func _ready() -> void:
-	rng.seed = 20261223
+	if rehearsed or scripted:
+		rng.seed = 20261223
+	else:
+		rng.randomize()
 	add_child(map)
 	add_child(fx)
 	add_child(lingering)
@@ -177,8 +184,8 @@ func _spawn_all() -> void:
 		return
 	for i in Rules.SQUAD.size():
 		_spawn(Rules.SQUAD[i]["class"], Unit.Team.WIZARDS, places[i], false, Rules.SQUAD[i]["look"])
-	for foe in map.foes():
-		_spawn(foe["class"], Unit.Team.FOE, foe["at"], foe.get("upstairs", false))
+	for foe in _enemies(places, Rules.USUAL_ENEMIES):
+		_spawn(foe["class"], Unit.Team.FOE, foe["at"], foe.get("exact", false))
 
 
 func _spawn_for_mission(places: Array[Vector3]) -> void:
@@ -189,12 +196,26 @@ func _spawn_for_mission(places: Array[Vector3]) -> void:
 		unit.title = party[i].title
 		unit.refresh_label()
 	# Their leader always comes, and then as many as there are.
-	var posts := map.foes()
-	posts.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["class"] == "chief" and b["class"] != "chief")
-	for foe: Dictionary in posts.slice(0, mission["count"]):
-		var unit := _spawn(foe["class"], Unit.Team.FOE, foe["at"], foe.get("upstairs", false))
+	for foe in _enemies(places, mission["count"]):
+		var unit := _spawn(foe["class"], Unit.Team.FOE, foe["at"], foe.get("exact", false))
 		unit.title = Rules.FOLLOWERS[mission["enemy"]][foe["class"]]
 		unit.refresh_label()
+
+
+## The class and place of each enemy. They vary from battle to battle, except
+## in a rehearsal of one of the two maps that aren't made from a seed.
+func _enemies(squad: Array[Vector3], count: int) -> Array[Dictionary]:
+	if (rehearsed or scripted) and hundred == null:
+		return map.foes()
+	var ground: Array[Vector3] = []
+	ground.assign(squad.map(func(p: Vector3) -> Vector3: return Vector3(p.x, map.ground_height(p), p.z)))
+	var muster := Muster.new(map, nav, ground, rng)
+	var posts := muster.arrange(count, hundred.last_plan if hundred else last_plan)
+	if hundred:
+		hundred.last_plan = muster.plan
+	else:
+		last_plan = muster.plan
+	return posts
 
 
 func _spawn(id: String, team: Unit.Team, at: Vector3, exact_height := false, look := "") -> Unit:

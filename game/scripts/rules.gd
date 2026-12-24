@@ -62,6 +62,8 @@ const NERVE_PER_TURN := 0.5
 const WIZARD_NERVE := 14.0
 ## Bandits differ in how brave they are.
 const FOE_NERVE := Vector2(6.0, 12.0)
+## How many enemies there are in a single battle, with their chief.
+const USUAL_ENEMIES := 10
 const BREAKING_POINT := 1.0
 ## Bandits this close to their chief feel only a share of any fright, and are
 ## calmed a little every turn. His shouts carry further, and so does his fall.

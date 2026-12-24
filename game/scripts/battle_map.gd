@@ -118,8 +118,8 @@ func _plan_buildings() -> void:
 	buildings.append(home)
 
 
-## Where the squad gathers, and the class and place of each enemy. Places
-## upstairs give their exact height.
+## Where the squad gathers, and the class and place of each enemy. Those
+## upstairs have their exact height too.
 func squad_start() -> Array[Vector3]:
 	var places: Array[Vector3] = []
 	for i in 8:
@@ -135,7 +135,7 @@ func foes() -> Array[Dictionary]:
 		posts.append({"class": "brute", "at": at})
 	posts.append({"class": "chief", "at": Vector3(-8, 0, -7)})
 	for at: Vector3 in [Vector3(3, 3.1, 6.5), Vector3(10, 3.1, 6.5)]:
-		posts.append({"class": "archer", "at": house * at, "upstairs": true})
+		posts.append({"class": "archer", "at": house * at, "exact": true})
 	return posts
 
 

@@ -9,7 +9,7 @@ const TESTS := [
 	"units_fall_when_floor_goes", "cooldown_and_energy", "gust_pushes", "foe_turn_finishes", "foes_come_downstairs", "battle_can_be_won", "mouse_and_keys",
 	"hidden_until_seen", "guard_notices", "guard_can_be_passed", "shout_carries", "stops_when_spotting",
 	"shows_range", "shows_long_shots", "foe_reacts", "surprised_foe_cannot_react", "wizard_reacts", "parting_blow", "bandits_search",
-	"fright_and_shaking", "broken_foe_flees", "wizard_panics", "warlock_works_on_nerve", "last_few_wake", "chief_steadies", "chief_shouts", "chief_describes", "chief_keeps_back", "chief_falls", "flames_burn", "flames_are_avoided", "gust_into_fire", "fog_blocks_sight", "fog_puts_out_fire", "scrying_finds", "augur_guides_warlock", "gust_parts_fog", "swamp_slows", "swamp_and_paths", "fire_boils_swamp", "gust_into_swamp", "swamp_needs_soil", "crows_mob", "crows_driven_off", "augur_guides_crows", "spells_fade_away", "flame_takes_two_clicks", "dying_wizard_saved", "dying_wizard_dies", "dragged_off_the_map", "withdrawing", "winning_saves_the_fallen", "land_is_the_same", "damage_lasts", "repairs_go_upwards", "land_recovers", "mission", "real_battle_runs",
+	"fright_and_shaking", "broken_foe_flees", "wizard_panics", "warlock_works_on_nerve", "last_few_wake", "chief_steadies", "chief_shouts", "chief_describes", "chief_keeps_back", "chief_falls", "flames_burn", "flames_are_avoided", "gust_into_fire", "fog_blocks_sight", "fog_puts_out_fire", "scrying_finds", "augur_guides_warlock", "gust_parts_fog", "swamp_slows", "swamp_and_paths", "fire_boils_swamp", "gust_into_swamp", "swamp_needs_soil", "crows_mob", "crows_driven_off", "augur_guides_crows", "spells_fade_away", "flame_takes_two_clicks", "dying_wizard_saved", "dying_wizard_dies", "dragged_off_the_map", "withdrawing", "winning_saves_the_fallen", "land_is_the_same", "damage_lasts", "repairs_go_upwards", "land_recovers", "mission", "enemies_vary", "real_battle_runs",
 	"town_stairs", "town_doors", "town_view", "town_swamp", "town_horses",
 ]
 
@@ -20,6 +20,7 @@ var checks := 0
 
 func _initialize() -> void:
 	Engine.time_scale = 10.0
+	Battle.rehearsed = true
 	_run()
 
 
@@ -152,6 +153,8 @@ func test_reach_is_round() -> void:
 	druid.mp = 6.0
 	battle.select(druid)
 	await create_timer(1.0).timeout
+	while battle._drawings_at_work > 0:
+		await process_frame
 	var shape := battle._reach_shape
 	check(battle._reach_view.mesh != null, "the area is drawn")
 	var nearest := INF
@@ -1362,6 +1365,42 @@ func test_mission() -> void:
 	if current_scene:
 		current_scene.queue_free()
 	Realm.current = null
+
+
+## Every plan on every kind of ground puts the enemy somewhere they could be.
+func test_enemies_vary() -> void:
+	for hundred: Hundred in [Hundred.examples()[1], Hundred.examples()[2], Hundred.examples()[4], Hundred.examples()[5]]:
+		battle.queue_free()
+		await process_frame
+		Battle.hundred = hundred
+		battle = load("res://scenes/main.tscn").instantiate()
+		root.add_child(battle)
+		while battle.busy:
+			await process_frame
+		var squad: Array[Vector3] = []
+		squad.assign(battle.living(Unit.Team.WIZARDS).map(func(u: Unit) -> Vector3: return u.global_position))
+		var muster := Muster.new(battle.map, battle.nav, squad, battle.rng)
+		var plans := {}
+		var before := []
+		var repeats := 0
+		var last := -1
+		for i in 12:
+			var count := 4 + i % 7
+			var posts := muster.arrange(count, last)
+			repeats += int(muster.plan == last or posts.map(func(p: Dictionary) -> Vector3: return p["at"]) == before)
+			last = muster.plan
+			plans[last] = true
+			before = posts.map(func(p: Dictionary) -> Vector3: return p["at"])
+			var chiefs := posts.filter(func(p: Dictionary) -> bool: return p["class"] == "chief")
+			var clear := before.all(func(p: Vector3) -> bool: return battle.nav.node_at(p) >= 0 and squad.all(func(w: Vector3) -> bool: return w.distance_to(p) >= Muster.CLEAR_OF_SQUAD))
+			if posts.size() != count or chiefs.size() != 1 or posts[0]["class"] != "chief" or not clear:
+				check(false, "%s, plan %d: %s" % [hundred.title, last, posts])
+			for a in before.size():
+				for b in a:
+					if before[a].distance_to(before[b]) < 1.0:
+						check(false, "%s, plan %d: two in one place" % [hundred.title, last])
+		check(repeats == 0, "never the same twice running in %s" % hundred.title)
+		check(plans.size() >= 3, "several plans are used in %s, got %d" % [hundred.title, plans.size()])
 
 
 func test_town_swamp() -> void:

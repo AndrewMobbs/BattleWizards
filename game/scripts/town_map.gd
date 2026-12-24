@@ -148,8 +148,8 @@ func foes() -> Array[Dictionary]:
 		posts.append({"class": "brute", "at": at})
 	posts.append({"class": "chief", "at": Vector3(5, 0, -2)})
 	# One above the market hall, and one at a window over the street.
-	posts.append({"class": "archer", "at": buildings[0].place * Vector3(8.5, 3.1, 4.5), "upstairs": true})
-	posts.append({"class": "archer", "at": buildings[8].place * Vector3(7, 3.1, 3), "upstairs": true})
+	posts.append({"class": "archer", "at": buildings[0].place * Vector3(8.5, 3.1, 4.5), "exact": true})
+	posts.append({"class": "archer", "at": buildings[8].place * Vector3(7, 3.1, 3), "exact": true})
 	return posts
 
 

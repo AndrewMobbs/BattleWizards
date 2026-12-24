@@ -73,6 +73,12 @@ func distance_to(p: Vector3) -> float:
 	return Vector2(dx, dz).length()
 
 
+## Metres from a point within the building to its nearest outside wall.
+func depth_inside(p: Vector3) -> float:
+	var local := _inverse * p
+	return minf(minf(local.x, size().x - local.x), minf(local.z, size().y - local.z))
+
+
 ## Which storey a point is on, or Piece.OUTSIDE.
 func level_at(p: Vector3) -> int:
 	if distance_to(p) > 0.0 or p.y < place.origin.y - 0.5:

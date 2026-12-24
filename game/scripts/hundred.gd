@@ -35,6 +35,8 @@ var labour := 0.0
 ## How many pieces the last visit found mended, and still broken.
 var mended := 0
 var broken := 0
+## How the enemy were placed last time. See Muster.Plan.
+var last_plan := -1
 
 
 static func create(called: String, of_kind: Kind, from_seed := 0) -> Hundred:

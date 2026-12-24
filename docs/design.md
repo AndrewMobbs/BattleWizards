@@ -186,6 +186,7 @@ Each point is marked by how settled it is:
 | The land | Bog and sea mist in the west, snow and frozen lakes in the north, tight streets and townsfolk in the lowlands |
 | History | A village the player burned, or one that declared for them and sends people to help |
 
+- The land and its damage stay the same, but the enemy never wait in the same places twice. Each battle draws one of four plans, never the same one twice running in a place: a camp with sentries, separate patrols, a garrison in and around a building, or pickets spread thinly. The mix of swordsmen and archers varies too. (Playable in the prototype.)
 - The job comes from what is happening on the map. Where the Foe is infiltrating, the squad breaks a ritual. Where the player is losing a hundred, they hold a village.
 - The player can settle one-sided battles without fighting them.
 
