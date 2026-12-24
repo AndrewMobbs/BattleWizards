@@ -157,7 +157,7 @@ def fix(p, regions, names, distance):
             middles[name] = (HEAD_AT - 9, FRONT[-1])
         low, high = middles[name]
         distance[:, i] = np.maximum(np.maximum(low - y, y - high), 0)
-    jaw = (mouth_line(p) < -0.008) & (y < HEAD_AT - 0.05) & (regions == "scales") | np.isin(regions, ("teeth_low", "maw", "tongue"))
+    jaw = (mouth_line(p) < -0.008) & (y < HEAD_AT - 0.05) & (regions == "scales") | np.isin(regions, ("teeth_low", "tongue")) | (regions == "maw") & (mouth_line(p) < 0.004)
     i = names.index("jaw")
     distance[~jaw, i] = 9.0
     for k, name in enumerate(names):

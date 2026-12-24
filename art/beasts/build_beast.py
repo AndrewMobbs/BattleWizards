@@ -168,7 +168,25 @@ def reduce_to(dense, beast):
     return obj
 
 
+def part(obj, tree, weights):
+    """Cuts the skin wherever its two sides follow different bones, such as teeth that touch the other jaw."""
+    import bmesh
+    mesh = obj.data
+    w = weights[tree.query(positions(mesh))[1]]
+    faces = np.empty(len(mesh.polygons) * 3, np.int32)
+    mesh.polygons.foreach_get("vertices", faces)
+    a, b, c = (w[faces.reshape(-1, 3)[:, i]] for i in range(3))
+    shared = np.minimum.reduce([np.minimum(i, j).sum(1) for i, j in ((a, b), (b, c), (c, a))])
+    bm = bmesh.new()
+    bm.from_mesh(mesh)
+    bm.faces.ensure_lookup_table()
+    bmesh.ops.delete(bm, geom=[bm.faces[i] for i in np.flatnonzero(shared < 0.10)], context="FACES")
+    bm.to_mesh(mesh)
+    bm.free()
+
+
 def dress(obj, beast, rig, tree, weights, names, material):
+    part(obj, tree, weights)
     mesh = obj.data
     p = positions(mesh)
     _, near = tree.query(p)
