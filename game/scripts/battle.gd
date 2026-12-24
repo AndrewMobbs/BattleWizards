@@ -197,7 +197,7 @@ func _spawn_for_mission(places: Array[Vector3]) -> void:
 		unit.refresh_label()
 	# Their leader always comes, and then as many as there are.
 	for foe in _enemies(places, mission["count"]):
-		var unit := _spawn(foe["class"], Unit.Team.FOE, foe["at"], foe.get("exact", false))
+		var unit := _spawn(foe["class"], Unit.Team.FOE, foe["at"], foe.get("exact", false), Rules.LIVERY.get(mission["enemy"], {}).get(foe["class"], ""))
 		unit.title = Rules.FOLLOWERS[mission["enemy"]][foe["class"]]
 		unit.refresh_label()
 

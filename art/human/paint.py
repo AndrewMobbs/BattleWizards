@@ -162,6 +162,30 @@ def leather(p, n, c, grain):
     return c * tone[:, None], -0.0007 * step(0.7, 1.0, crease) + 0.0003 * pores, 0.56 + 0.14 * wear, 0.0, 1.0
 
 
+def suede(p, n, c, grain):
+    """Thick oiled hide with a soft nap, rubbed dark where it is handled."""
+    wear, nap = clouds(p, 0.09, 35), noise(p, 0.004, 36)
+    return c * (1 + 0.30 * wear + 0.09 * nap)[:, None], 0.0004 * nap + 0.0006 * clouds(p, 0.03, 37), 0.90, -0.20, 1.0
+
+
+def dappled(p, n, c, grain):
+    """The summer coat of a fallow deer: pale spots in loose rows, darker along the spine."""
+    lock = clouds(p, (0.005, 0.005, 0.022), 38)
+    u, v = grain[0] / 0.046, grain[1] / 0.046
+    row = np.floor(v)
+    a, b = (u + 0.5 * (row % 2)) % 1 - 0.5, v - row - 0.5
+    wander = 0.18 * noise(p, 0.05, 39)
+    spot = 1 - step(0.17, 0.27, np.hypot(a + wander, b - wander))
+    base = c * (1 + 0.35 * lock)[:, None]
+    return base * (1 - spot[:, None]) + np.array([0.52, 0.42, 0.30]) * spot[:, None], 0.0016 * lock, 0.88, -0.35, 1.0
+
+
+def blind(p, n, c, grain):
+    r = np.hypot(np.abs(p[:, 0]) - 0.0305, p[:, 2] - 1.6415)
+    clouded = np.array([0.40, 0.46, 0.50]) * (1 + 0.12 * noise(p, 0.003, 30))[:, None]
+    return np.where((r < 0.0064)[:, None], clouded, np.array([0.46, 0.43, 0.40])), 0.0, 0.14, 0.0, 1.0
+
+
 def hair(p, n, c, grain):
     around = np.arctan2(p[:, 1] - 0.02, p[:, 0])
     strand = noise(np.stack([around * 0.09, p[:, 2] * 0.16, p[:, 1] * 0.10], 1), 0.0022, 25)
@@ -226,8 +250,8 @@ def ember(p, n, c, grain):
     return hot * np.array([1.0, 0.24, 0.03]) + (1 - hot) * np.array([0.05, 0.015, 0.010]), 0.0, 0.9, 0.0, 1.0
 
 
-PAINTS = {f.__name__: f for f in (velvet, damask, silk, gold, iron, linen, lace, wool, felt, shaggy, fur, leather, hair, skin,
-                                  eye, feather, rope, bone, paper, glass, ember)}
+PAINTS = {f.__name__: f for f in (velvet, damask, silk, gold, iron, linen, lace, wool, felt, shaggy, fur, leather, suede, dappled,
+                                  hair, skin, eye, blind, feather, rope, bone, paper, glass, ember)}
 
 
 # --- Baking ------------------------------------------------------------------

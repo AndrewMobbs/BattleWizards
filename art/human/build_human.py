@@ -22,11 +22,14 @@ from skimage.measure import marching_cubes
 from body import (ANKLE, ARM, BALL, ELBOW, FINGERTIPS, HIP, KNEE, KNUCKLES, REGIONS, SHOULDER, TOE, WRIST,
                   blend, body, ellipsoid, limb, skirt)
 from paint import paint
+from newcomers import NEWCOMERS
 from squad import SQUAD
+from witchfinders import WITCHFINDERS
 
 OUT = Path(__file__).resolve().parents[2] / "game" / "models" / "human"
 DETAIL = {"1k": 1000, "3k": 3000, "8k": 8000, "20k": 20000, "50k": 50000}
 SQUAD_DETAIL = "20k"
+SQUAD.update(NEWCOMERS, **WITCHFINDERS)
 OUTFITS = ("wizard", "bandit", *SQUAD)
 VOXEL = 0.006
 FPS = 30
@@ -220,23 +223,27 @@ def make_mesh(name, vertices, faces):
     return obj
 
 
-def largest_part(obj):
-    """Drops pockets sealed inside the body."""
-    count = len(obj.data.vertices)
-    edges = np.empty(len(obj.data.edges) * 2, np.int32)
-    obj.data.edges.foreach_get("vertices", edges)
-    edges = edges.reshape(-1, 2)
+def drop_pockets(obj):
+    """Drops pockets sealed inside the body, whose faces point inwards. Loose parts such as beads stay."""
     from scipy.sparse import coo_matrix
     from scipy.sparse.csgraph import connected_components
-    graph = coo_matrix((np.ones(len(edges)), edges.T), (count, count))
-    _, part = connected_components(graph, False)
-    keep = np.argmax(np.bincount(part))
-    if (part != keep).any():
+    count = len(obj.data.vertices)
+    faces = np.empty(len(obj.data.polygons) * 3, np.int32)
+    obj.data.polygons.foreach_get("vertices", faces)
+    faces = faces.reshape(-1, 3)
+    edges = np.concatenate([faces[:, :2], faces[:, 1:]])
+    _, part = connected_components(coo_matrix((np.ones(len(edges)), edges.T), (count, count)), False)
+    a, b, c = (positions(obj.data)[faces[:, i]] for i in range(3))
+    volume = np.bincount(part[faces[:, 0]], (np.cross(a, b) * c).sum(1) / 6)
+    # Whichever way round the triangles go, the body itself is the largest.
+    volume *= np.sign(volume[np.argmax(np.abs(volume))])
+    lost = volume[part] < 1e-7
+    if lost.any():
         import bmesh
         bm = bmesh.new()
         bm.from_mesh(obj.data)
         bm.verts.ensure_lookup_table()
-        bmesh.ops.delete(bm, geom=[bm.verts[i] for i in np.flatnonzero(part != keep)], context="VERTS")
+        bmesh.ops.delete(bm, geom=[bm.verts[i] for i in np.flatnonzero(lost)], context="VERTS")
         bm.to_mesh(obj.data)
         bm.free()
 
@@ -432,6 +439,25 @@ def sequence(*keys):
     return at
 
 
+def reach_for(side, chest, wrist, elbow_towards):
+    """Arm rotations that put a wrist somewhere, in metres, with the chest already turned."""
+    tag = "_l" if side > 0 else "_r"
+    pivot = Vector((0, 0.012, 1.21))
+    shoulder, elbow_at, wrist_at = (Vector(sided(v, side)) for v in (SHOULDER, ELBOW, WRIST))
+    upper, fore = elbow_at - shoulder, wrist_at - elbow_at
+    root = pivot + chest @ (shoulder - pivot)
+    line = Vector(wrist) - root
+    far = min(line.length, (upper.length + fore.length) * 0.995)
+    line.normalize()
+    along = (far * far + upper.length_squared - fore.length_squared) / (2 * far)
+    out = Vector(elbow_towards)
+    out = (out - line * out.dot(line)).normalized()
+    bend = root + line * along + out * math.sqrt(max(0.0, upper.length_squared - along * along))
+    whole = (chest @ upper).rotation_difference(bend - root).to_matrix() @ chest
+    lower = (whole @ fore).rotation_difference(root + line * far - bend).to_matrix() @ whole
+    return {"upper_arm" + tag: chest.inverted() @ whole, "forearm" + tag: whole.inverted() @ lower}
+
+
 def animations():
     ready = idle(0)
     raise_staff = stance(
@@ -453,6 +479,12 @@ def animations():
     draw = stance(
         chest=turn(Z, -50), head=turn(Z, 46), upper_arm_l=forward(80) @ turn(Z, 44) @ turn(Y, 34), forearm_l=elbow(1, 4),
         upper_arm_r=forward(80) @ turn(Y, -10), forearm_r=elbow(-1, 125))
+    blade = turn(Z, -34)
+    level = stance(chest=blade, head=turn(Z, 30) @ turn(Y, -9) @ turn(X, 6), thigh_l=forward(20), shin_l=forward(-22), thigh_r=forward(-10), shin_r=forward(-10),
+                   **reach_for(1, blade, (-0.085, -0.50, 1.395), (0.5, 0, -1)), **reach_for(-1, blade, (-0.150, -0.150, 1.385), (-1, 0.2, -0.7)))
+    grip(level, 1, "_l", 50)
+    kick = turn(X, -9) @ turn(Z, -40)
+    recoil = dict(level, chest=kick, hips_at=Vector((0, 0.03, -0.02)))
     loose = dict(draw, upper_arm_r=forward(70) @ turn(Y, 14), forearm_r=elbow(-1, 100))
     flinch = stance(
         hips_at=Vector((0, 0.07, -0.07)), chest=turn(X, 20) @ turn(Z, 16), head=turn(X, 14),
@@ -474,6 +506,7 @@ def animations():
         "cast": (0.9, sequence((0, ready), (0.38, raise_staff), (0.52, release), (0.66, release), (1, ready))),
         "strike": (0.8, sequence((0, ready), (0.35, wind_up), (0.52, follow), (0.66, follow), (1, ready))),
         "shoot": (1.1, sequence((0, ready), (0.35, draw), (0.55, draw), (0.6, loose), (0.75, loose), (1, ready))),
+        "fire": (1.3, sequence((0, ready), (0.30, level), (0.52, level), (0.56, recoil), (0.72, level), (1, ready))),
         "hit": (0.5, sequence((0, ready), (0.25, flinch), (1, ready))),
         "fall": (1.0, sequence((0, ready), (0.4, buckle), (0.85, lying), (1, lying))),
     }
@@ -502,7 +535,7 @@ def main():
     animate(rig)
     for outfit in [o for o in sys.argv[1:] if o in OUTFITS] or OUTFITS:
         dense = make_mesh(outfit, *surface(outfit))
-        largest_part(dense)
+        drop_pockets(dense)
         p = positions(dense.data)
         names, weights = skin_weights(p, outfit, region_of(p, outfit))
         tree = cKDTree(p)

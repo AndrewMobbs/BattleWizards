@@ -44,6 +44,18 @@ func add_block(size: Vector3, at: Vector3, tilt := 0.0) -> void:
 	reach = maxf(reach, at.length() + size.length() / 2.0)
 
 
+## The same for an upright drum, such as a length of a round tower.
+func add_drum(radius: float, tall: float, at: Vector3) -> void:
+	var shape := CollisionShape3D.new()
+	var drum := CylinderShape3D.new()
+	drum.radius = radius
+	drum.height = tall
+	shape.shape = drum
+	shape.position = at
+	add_child(shape)
+	reach = maxf(reach, at.length() + Vector2(radius, tall / 2.0).length())
+
+
 ## What the piece looks like. Meshes come from Masonry and are shared.
 func add_look(mesh: Mesh, material: Material) -> MeshInstance3D:
 	var node := MeshInstance3D.new()

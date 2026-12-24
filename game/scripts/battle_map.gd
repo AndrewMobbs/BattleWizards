@@ -127,6 +127,11 @@ func squad_start() -> Array[Vector3]:
 	return places
 
 
+## Whether an enemy might wait here before the battle.
+func is_post(_p: Vector3) -> bool:
+	return true
+
+
 func foes() -> Array[Dictionary]:
 	var posts: Array[Dictionary] = []
 	for at: Vector3 in [Vector3(-14, 0, -12), Vector3(14, 0, -9), Vector3(16, 0, 1), Vector3(-17, 0, 1)]:
@@ -488,8 +493,13 @@ func _gap_to(piece: Piece, p: Vector3) -> float:
 	for child in piece.get_children():
 		var shape := child as CollisionShape3D
 		if shape:
-			var half: Vector3 = (shape.shape as BoxShape3D).size / 2.0
 			var q := shape.transform.affine_inverse() * local
+			var drum := shape.shape as CylinderShape3D
+			if drum:
+				var beyond := Vector2(Vector2(q.x, q.z).length() - drum.radius, absf(q.y) - drum.height / 2.0)
+				nearest = minf(nearest, beyond.max(Vector2.ZERO).length())
+				continue
+			var half: Vector3 = (shape.shape as BoxShape3D).size / 2.0
 			nearest = minf(nearest, q.distance_to(q.clamp(-half, half)))
 	return nearest
 

@@ -78,6 +78,7 @@ static func create(from_seed: int) -> Realm:
 		realm.counties.append(county)
 	for i in Atlas.cells.size():
 		realm.hundreds.append(Hundred.create(Atlas.name_of(i), _kind_of(i), from_seed * 100 + i))
+		realm.hundreds[i].style = "palace" if Atlas.name_of(i) == "The Black Palace" else Atlas.COUNTIES[Atlas.county_of(i)]["land"]
 	realm._give(0, Faction.PLAYER)
 	realm._give(1, Faction.PLAYER)
 	realm._give(8, Faction.FOE)
@@ -95,9 +96,11 @@ static func create(from_seed: int) -> Realm:
 	return realm
 
 
-## What a hundred is like to fight over. Castles have no maps of their own yet.
+## What a hundred is like to fight over.
 static func _kind_of(hundred: int) -> Hundred.Kind:
 	if Atlas.is_castle(hundred):
+		return Hundred.Kind.CASTLE
+	if hundred % Atlas.HUNDREDS == 1 and Atlas.COUNTIES[Atlas.county_of(hundred)]["people"] >= 3:
 		return Hundred.Kind.TOWN
 	var farms: int = {"lowland": 4, "coast": 3, "moor": 1, "forest": 1}.get(Atlas.COUNTIES[Atlas.county_of(hundred)]["land"], 1)
 	return Hundred.Kind.FARM if hundred % Atlas.HUNDREDS <= farms else Hundred.Kind.WILD
