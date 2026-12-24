@@ -23,13 +23,14 @@ from body import (ANKLE, ARM, BALL, ELBOW, FINGERTIPS, HIP, KNEE, KNUCKLES, REGI
                   blend, body, ellipsoid, limb, skirt)
 from paint import paint
 from newcomers import NEWCOMERS
+from otherfolk import OTHERFOLK
 from squad import SQUAD
 from witchfinders import WITCHFINDERS
 
 OUT = Path(__file__).resolve().parents[2] / "game" / "models" / "human"
 DETAIL = {"1k": 1000, "3k": 3000, "8k": 8000, "20k": 20000, "50k": 50000}
 SQUAD_DETAIL = "20k"
-SQUAD.update(NEWCOMERS, **WITCHFINDERS)
+SQUAD.update(NEWCOMERS, **WITCHFINDERS, **OTHERFOLK)
 OUTFITS = ("wizard", "bandit", *SQUAD)
 VOXEL = 0.006
 FPS = 30
@@ -84,6 +85,8 @@ def shapes(p, outfit):
     p = np.concatenate([np.abs(across)[..., None], p[..., 1:]], -1)
     if outfit in SQUAD:
         region = SQUAD[outfit].shapes(p, across)
+        if not SQUAD[outfit].two_eyes:
+            return region
         region["iris"] = ellipsoid(p, (0.0305, -0.0868, 1.6415), (0.0062, 0.0040, 0.0062))
         lid = np.maximum(ellipsoid(p, (0.031, -0.076, 1.643), (0.0153, 0.0153, 0.0148)), 1.6465 - p[..., 2])
         region["skin"] = np.minimum(region["skin"], lid)
@@ -95,7 +98,7 @@ def surface(outfit):
     """The outfit as one dense triangle mesh."""
     reach = np.arange(0, 0.80, VOXEL, np.float32)
     xs = np.concatenate([-reach[:0:-1], reach]) if outfit in SQUAD else reach
-    ys = np.arange(-0.39, 0.39, VOXEL, np.float32)
+    ys = np.arange(-0.39, 0.39 + (SQUAD[outfit].behind if outfit in SQUAD else 0), VOXEL, np.float32)
     zs = np.arange(-0.03, 2.12, VOXEL, np.float32)
     field = np.empty((len(xs), len(ys), len(zs)), np.float32)
     for i in range(0, len(xs), 16):
@@ -204,6 +207,8 @@ def skin_weights(vertices, outfit, regions):
         for i, name in enumerate(names):
             if name not in ("head", "neck"):
                 distance[beard, i] = 9.0
+    for region, holder in (SQUAD[outfit].held if outfit in SQUAD else {}).items():
+        distance[np.asarray(regions) == region] = np.where(np.array(names) == holder, 0.0, 99.0)
     spread = np.where(is_robe[:, None], np.maximum(loose, 0.07), loose)
     weights = np.exp(-(distance - distance.min(1, keepdims=True)) / spread)
     order = np.argsort(-weights, axis=1)[:, 4:]
@@ -285,10 +290,43 @@ def wrap(obj):
     bpy.context.view_layer.objects.active = obj
     bpy.ops.object.select_all(action="DESELECT")
     obj.select_set(True)
-    bpy.ops.object.mode_set(mode="EDIT")
-    bpy.ops.mesh.select_all(action="SELECT")
-    bpy.ops.uv.smart_project(angle_limit=math.radians(75), island_margin=0.005, scale_to_bounds=False)
-    bpy.ops.object.mode_set(mode="OBJECT")
+    chosen = np.ones(len(obj.data.polygons), bool)
+    for attempt in range(4):
+        obj.data.polygons.foreach_set("select", chosen)
+        bpy.ops.object.mode_set(mode="EDIT")
+        bpy.ops.mesh.select_mode(type="FACE")
+        bpy.ops.uv.smart_project(angle_limit=math.radians(75 if attempt == 0 else 40), island_margin=0.005, scale_to_bounds=False)
+        if attempt:
+            bpy.ops.mesh.select_all(action="SELECT")
+            bpy.ops.uv.average_islands_scale()
+            bpy.ops.uv.pack_islands(margin=0.005)
+        bpy.ops.object.mode_set(mode="OBJECT")
+        # Hanging hair and cloth can fold over itself and land on the same spot. Lay those parts out again.
+        chosen = doubled(obj.data)
+        if not chosen.any():
+            break
+
+
+def doubled(mesh, size=1024):
+    """The triangles that share a spot on the texture with an earlier one."""
+    uv = np.empty(len(mesh.loops) * 2, np.float32)
+    mesh.uv_layers.active.data.foreach_get("uv", uv)
+    owner = np.zeros((size + 1, size + 1), bool)
+    late = np.zeros(len(mesh.polygons), bool)
+    for i, (a, b, c) in enumerate(uv.reshape(-1, 3, 2) * size):
+        area = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])
+        if abs(area) < 1e-6:
+            continue
+        (x0, y0), (x1, y1) = np.floor(np.minimum(np.minimum(a, b), c)).astype(int), np.ceil(np.maximum(np.maximum(a, b), c)).astype(int)
+        y, x = np.mgrid[max(y0, 0):min(y1, size) + 1, max(x0, 0):min(x1, size) + 1]
+        px, py = x + 0.5, y + 0.5
+        u = ((b[0] - px) * (c[1] - py) - (b[1] - py) * (c[0] - px)) / area
+        v = ((c[0] - px) * (a[1] - py) - (c[1] - py) * (a[0] - px)) / area
+        inside = (u > 0.02) & (v > 0.02) & (u + v < 0.98)
+        spot = owner[y[inside], x[inside]]
+        late[i] = spot.any()
+        owner[y[inside], x[inside]] = True
+    return late
 
 
 def paint_squad(obj, outfit):

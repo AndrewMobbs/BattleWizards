@@ -8,6 +8,7 @@
 | `squad.py` | The six squad members: clothes, hair, colours and materials, at 20k triangles |
 | `newcomers.py` | The second druid, augur and warlock |
 | `witchfinders.py` | The witchfinder, his gunners and his zealots |
+| `otherfolk.py` | Creatures shaped like people: the draugr, the Cailleach, the washer at the ford and the huldra (see [art/beasts](../beasts/README.md)) |
 | `paint.py` | The squad's textures: velvet, silk, lace, gold, skin and so on, painted from the original shapes |
 | `build_human.py` | The plain wizard and the bandit (1k, 3k, 8k, 20k and 50k triangles), the skeleton, the animations and the export |
 

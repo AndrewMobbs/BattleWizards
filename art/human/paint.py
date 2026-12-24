@@ -264,7 +264,43 @@ def ember(p, n, c, grain):
     return hot * np.array([1.0, 0.24, 0.03]) + (1 - hot) * np.array([0.05, 0.015, 0.010]), 0.0, 0.9, 0.0, 1.0
 
 
-PAINTS = {f.__name__: f for f in (kid, void, velvet, damask, silk, gold, iron, linen, lace, wool, felt, shaggy, fur, leather, suede, dappled,
+def pelt(p, n, c, grain):
+    """Long, coarse hair: pale tips, dark roots, a darker back and a paler belly."""
+    q = p * (1, 0.28, 0.55)
+    q = q + 0.006 * np.stack([noise(p, 0.05, 78), noise(p, 0.05, 79), 0 * p[:, 0]], 1)
+    lock, strand = clouds(q * (1, 0.6, 0.6), 0.020, 80), noise(q * (1, 0.35, 0.35), 0.0042, 81)
+    back = 0.45 * np.clip(-n[:, 2], -0.8, 0.8)
+    return c * np.clip(1 + 0.50 * lock + 0.42 * strand + back + 0.20 * clouds(p, 0.16, 82), 0.15, 3)[:, None], 0.0018 * lock + 0.0016 * strand, 0.90, -0.30, 1.0
+
+
+def wood(p, n, c, grain):
+    """Bark, cracked along its length."""
+    crack = np.abs(clouds(p * (1, 1, 0.22), 0.024, 104))
+    return c * (0.50 + 1.35 * np.clip(crack * 2.2, 0, 1) + 0.15 * clouds(p, 0.09, 105))[:, None], 0.0040 * np.clip(crack * 2, 0, 1) - 0.002, 0.93, 0.0, 1.0
+
+
+def gore(p, n, c, grain):
+    """Cloth soaked in blood, some of it fresh."""
+    fresh = step(0.10, 0.60, clouds(p, 0.05, 108) - 0.35 * n[:, 2] + 0.2)
+    weave = noise(p, 0.004, 109)
+    return c * (0.55 + 1.5 * fresh + 0.20 * weave)[:, None] + np.array([0.012, 0.007, 0.004]) * (1 - fresh)[:, None], 0.0010 * weave, 0.88 - 0.45 * fresh, 0.0, 1.0
+
+
+def fang(p, n, c, grain):
+    return c * (1 + 0.30 * clouds(p, 0.012, 110))[:, None], 0.0, 0.32, 0.0, 1.0
+
+
+def ice(p, n, c, grain):
+    crack = np.abs(clouds(p, 0.030, 113))
+    return c * (0.80 + 0.5 * np.clip(crack * 3, 0, 1))[:, None], 0.0010 * crack, 0.12, 0.0, 1.0
+
+
+def rock(p, n, c, grain):
+    chip = clouds(p, 0.05, 106)
+    return c * (1 + 0.35 * chip + 0.12 * noise(p, 0.006, 107))[:, None], 0.0025 * chip, 0.90, 0.0, 1.0
+
+
+PAINTS = {f.__name__: f for f in (pelt, wood, gore, fang, ice, rock, kid, void, velvet, damask, silk, gold, iron, linen, lace, wool, felt, shaggy, fur, leather, suede, dappled,
                                   hair, skin, eye, blind, feather, rope, bone, paper, glass, ember)}
 
 

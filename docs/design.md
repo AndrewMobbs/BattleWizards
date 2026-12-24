@@ -94,6 +94,27 @@ Each point is marked by how settled it is:
 - The Foe learns. It has watched the squad through its servants, so later enemies respond to the tactics the player relies on.
 - The demons that Warlocks summon come from the same darkness as the Foe, so using them has a story cost as well as an energy cost.
 
+### Creatures of the wild lands
+
+**Proposed.** Twelve creatures from Celtic and Norse folklore have been modelled, to see how they look. None has rules yet. Sources and sizes are in [art/beasts](../art/beasts/README.md).
+
+| Creature | Where it could live | An idea for fighting it, or not |
+|---|---|---|
+| Nuckelavee | The shore of Inishgarve | Its breath sickens everyone downwind. It can't cross fresh water, so a Sea Witch can hold it off |
+| Kelpie | The lakes of Caer Luan | Looks like a stray horse. Whoever touches it is stuck fast, and it makes for the water |
+| Cù-sìth | Drummoor | It barks twice as a warning. On the third bark, anyone out in the open is struck with terror |
+| Twrch Trwyth | Thornwold | Charges straight through walls. The treasures in its crest are worth having |
+| Cailleach | The high moors, in winter | Too strong to fight. She freezes the ground each turn, and can be bargained with |
+| Washer at the ford | Any river crossing | Not an enemy. The shirt she washes belongs to one of the squad, which warns the player |
+| Redcap | Ruined castles | Quick for his size. His cap must stay wet, so he hunts whoever is bleeding |
+| Draugr | The barrows of Skarnholt | Ignores wounds until it is beheaded or burned. Meeting its eyes costs morale |
+| Troll | Troll's Stair, in Jotnafell | Slow, and as hard as rock. Sunlight, or a good imitation of it, turns it to stone |
+| Varg | Ulfdal and Varghol, in Skarnholt | Hunts in packs, and drags away the wounded |
+| Lindworm | Ormsness, in Hrafnmark | Spits venom that blinds, and coils round one victim |
+| Huldra | Hollow Pines, in Blackwold | Lures one wizard away. She repays kindness, and an insult |
+
+These creatures are older than the Foe and owe it nothing. Some could become allies of the college, and some could be driven or enslaved by the Foe. Witchfinders would hunt them all.
+
 ## Campaign
 
 **Decided**

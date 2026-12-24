@@ -24,6 +24,12 @@ class Look:
     substances: dict = field(default_factory=dict)
     # Eyebrows, for faces that would look bare without them.
     brows: tuple = ()
+    # Regions that follow only one bone, such as something carried.
+    held: dict = field(default_factory=dict)
+    # False for a face with eyes of its own.
+    two_eyes: bool = True
+    # Extra room behind, in metres, for something on the back.
+    behind: float = 0.0
 
 
 def union(*shapes):

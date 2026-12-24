@@ -26,6 +26,11 @@ const LOOKS := {
 	"witchfinder": {"weapon": "pricker", "height": 1.05, "seems": "male"},
 	"gunner": {"weapon": "arquebus", "height": 1.0, "seems": "male"},
 	"zealot": {"weapon": "war_hammer", "height": 1.02, "seems": "male"},
+	# Creatures of the old stories that are shaped like people.
+	"draugr": {"weapon": "barrow_sword", "height": 1.14, "seems": "male"},
+	"cailleach": {"weapon": "frost_staff", "height": 1.80, "seems": "female"},
+	"washer": {"weapon": "", "height": 0.88, "seems": "female"},
+	"huldra": {"weapon": "", "height": 1.0, "seems": "female"},
 }
 
 ## Bandits share one model, told apart by dye, weapon and gear.
@@ -106,6 +111,8 @@ func setup(outfit: String, colour: Color, weapon: String, variety := -1) -> void
 		"mirror": _hold("hand_r", _joined("mirror", _mirror), "idle", 0.0, Vector3(-0.15, 0.85, 0.45), 0.02)
 		"pricker": _hold("hand_r", _joined("pricker", _pricker), "idle", 0.0, Vector3(-0.06, 1, 0.08), 0.12)
 		"war_hammer": _hold("hand_r", _joined("war_hammer", _war_hammer), "idle", 0.0, Vector3(-0.10, 0.55, 1), 0.16)
+		"barrow_sword": _hold("hand_r", _joined("barrow_sword", _sword.bind(0.86, 0.056, 0.13, 0.12, false, Color("6b4f3c"))), "idle", 0.0, Vector3(-0.05, -0.35, 1), 0.05)
+		"frost_staff": _hold("hand_r", _joined("frost_staff", _frost_staff), "idle", 0.0, Vector3(-0.05, 1, 0.10), 0.12)
 		"arquebus": _carry_gun()
 		"bow": _hold("hand_l", _joined("bow", _bow), "shoot", 0.5, Vector3.UP, 0.0)
 	if look.get("weapon") == "":
@@ -343,8 +350,7 @@ static func _blade() -> Node3D:
 
 
 ## The origin is where the hand grips, just below the crossguard.
-static func _sword(length: float, width: float, guard: float, grip: float, basket := false) -> Node3D:
-	var steel := Color("aeb4ba")
+static func _sword(length: float, width: float, guard: float, grip: float, basket := false, steel := Color("aeb4ba")) -> Node3D:
 	var sword := Node3D.new()
 	var mesh := PrismMesh.new()
 	mesh.size = Vector3(width, length * 0.12, 0.010)
@@ -487,6 +493,28 @@ static func _leaf(parent: Node3D, at: Vector3, along: Vector3, length: float, co
 	leaf.basis = Basis(side * length * 0.36, along * length, side.cross(along) * length * 0.07)
 	leaf.position = at + along * length * 0.5
 	parent.add_child(leaf)
+
+
+## The blackthorn she strikes the ground with, to freeze it. Rime has grown along one side.
+static func _frost_staff() -> Node3D:
+	var staff := Node3D.new()
+	var bark := Color("2a2422")
+	var rime := Color("8fa6b2")
+	var points := [Vector3(0, -0.98, 0), Vector3(-0.012, -0.40, 0.006), Vector3(0.010, 0.15, -0.006), Vector3(-0.014, 0.62, 0.010), Vector3(0.02, 0.98, 0)]
+	for i in 4:
+		_span(staff, points[i], points[i + 1], 0.017 + 0.0015 * i, bark)
+		_span(staff, points[i] + Vector3(0.008, 0, 0.008), points[i + 1] + Vector3(0.008, 0, 0.008), 0.0115 + 0.002 * i, rime)
+	# The head is a fork of dead twigs, sheathed and hung with ice.
+	for i in 7:
+		var out := Vector3(cos(i * 2.4), 0.75 + 0.12 * i, sin(i * 2.4)).normalized()
+		var root: Vector3 = points[3].lerp(points[4], 0.35 + i * 0.10)
+		var end := root + out * (0.17 + 0.03 * (i % 3))
+		_span(staff, root, end, 0.0085, bark)
+		_span(staff, root.lerp(end, 0.25) + Vector3(0, 0.005, 0), end + out * 0.02, 0.0095, rime)
+		for k in 3:
+			var at := root.lerp(end, 0.4 + 0.3 * k)
+			_span(staff, at, at + Vector3(0, -0.05 - 0.03 * ((i + k) % 3), 0), 0.0045, rime)
+	return staff
 
 
 ## As in the saga: a staff with a brass knob, set about with stones. The iron
