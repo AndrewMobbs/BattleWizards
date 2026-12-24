@@ -162,6 +162,44 @@ def leather(p, n, c, grain):
     return c * tone[:, None], -0.0007 * step(0.7, 1.0, crease) + 0.0003 * pores, 0.56 + 0.14 * wear, 0.0, 1.0
 
 
+def suede(p, n, c, grain):
+    """Thick oiled hide with a soft nap, rubbed dark where it is handled."""
+    wear, nap = clouds(p, 0.09, 35), noise(p, 0.004, 36)
+    return c * (1 + 0.30 * wear + 0.09 * nap)[:, None], 0.0004 * nap + 0.0006 * clouds(p, 0.03, 37), 0.90, -0.20, 1.0
+
+
+def dappled(p, n, c, grain):
+    """The summer coat of a fallow deer: pale spots in loose rows, darker along the spine."""
+    lock = clouds(p, (0.005, 0.005, 0.022), 38)
+    u, v = grain[0] / 0.046, grain[1] / 0.046
+    row = np.floor(v)
+    a, b = (u + 0.5 * (row % 2)) % 1 - 0.5, v - row - 0.5
+    wander = 0.18 * noise(p, 0.05, 39)
+    spot = 1 - step(0.17, 0.27, np.hypot(a + wander, b - wander))
+    base = c * (1 + 0.35 * lock)[:, None]
+    return base * (1 - spot[:, None]) + np.array([0.52, 0.42, 0.30]) * spot[:, None], 0.0016 * lock, 0.88, -0.35, 1.0
+
+
+def blind(p, n, c, grain):
+    r = np.hypot(np.abs(p[:, 0]) - 0.0305, p[:, 2] - 1.6415)
+    clouded = np.array([0.40, 0.46, 0.50]) * (1 + 0.12 * noise(p, 0.003, 30))[:, None]
+    return np.where((r < 0.0064)[:, None], clouded, np.array([0.46, 0.43, 0.40])), 0.0, 0.14, 0.0, 1.0
+
+
+def kid(p, n, c, grain):
+    """Old glove leather stretched over a form, crazed with fine cracks and grey with handling."""
+    craze = np.abs(clouds(p, 0.026, 43, 2))
+    crack, grey = step(0.030, 0.006, craze), clouds(p, 0.045, 44)
+    low = step(1.60, 1.52, p[:, 2]) * 0.30
+    tone = (1 + 0.16 * grey - low) * (1 - 0.24 * crack)
+    return c * tone[:, None], -0.0006 * crack, 0.50 + 0.12 * grey, 0.0, 1.0
+
+
+def void(p, n, c, grain):
+    """What can be seen through the eyes of a mask, which is nothing."""
+    return np.full((len(p), 3), 0.0025), 0.0, 0.55, 0.0, 1.0
+
+
 def hair(p, n, c, grain):
     around = np.arctan2(p[:, 1] - 0.02, p[:, 0])
     strand = noise(np.stack([around * 0.09, p[:, 2] * 0.16, p[:, 1] * 0.10], 1), 0.0022, 25)
@@ -226,8 +264,44 @@ def ember(p, n, c, grain):
     return hot * np.array([1.0, 0.24, 0.03]) + (1 - hot) * np.array([0.05, 0.015, 0.010]), 0.0, 0.9, 0.0, 1.0
 
 
-PAINTS = {f.__name__: f for f in (velvet, damask, silk, gold, iron, linen, lace, wool, felt, shaggy, fur, leather, hair, skin,
-                                  eye, feather, rope, bone, paper, glass, ember)}
+def pelt(p, n, c, grain):
+    """Long, coarse hair: pale tips, dark roots, a darker back and a paler belly."""
+    q = p * (1, 0.28, 0.55)
+    q = q + 0.006 * np.stack([noise(p, 0.05, 78), noise(p, 0.05, 79), 0 * p[:, 0]], 1)
+    lock, strand = clouds(q * (1, 0.6, 0.6), 0.020, 80), noise(q * (1, 0.35, 0.35), 0.0042, 81)
+    back = 0.45 * np.clip(-n[:, 2], -0.8, 0.8)
+    return c * np.clip(1 + 0.50 * lock + 0.42 * strand + back + 0.20 * clouds(p, 0.16, 82), 0.15, 3)[:, None], 0.0018 * lock + 0.0016 * strand, 0.90, -0.30, 1.0
+
+
+def wood(p, n, c, grain):
+    """Bark, cracked along its length."""
+    crack = np.abs(clouds(p * (1, 1, 0.22), 0.024, 104))
+    return c * (0.50 + 1.35 * np.clip(crack * 2.2, 0, 1) + 0.15 * clouds(p, 0.09, 105))[:, None], 0.0040 * np.clip(crack * 2, 0, 1) - 0.002, 0.93, 0.0, 1.0
+
+
+def gore(p, n, c, grain):
+    """Cloth soaked in blood, some of it fresh."""
+    fresh = step(0.10, 0.60, clouds(p, 0.05, 108) - 0.35 * n[:, 2] + 0.2)
+    weave = noise(p, 0.004, 109)
+    return c * (0.55 + 1.5 * fresh + 0.20 * weave)[:, None] + np.array([0.012, 0.007, 0.004]) * (1 - fresh)[:, None], 0.0010 * weave, 0.88 - 0.45 * fresh, 0.0, 1.0
+
+
+def fang(p, n, c, grain):
+    return c * (1 + 0.30 * clouds(p, 0.012, 110))[:, None], 0.0, 0.32, 0.0, 1.0
+
+
+def ice(p, n, c, grain):
+    crack = np.abs(clouds(p, 0.030, 113))
+    return c * (0.80 + 0.5 * np.clip(crack * 3, 0, 1))[:, None], 0.0010 * crack, 0.12, 0.0, 1.0
+
+
+def rock(p, n, c, grain):
+    chip = clouds(p, 0.05, 106)
+    return c * (1 + 0.35 * chip + 0.12 * noise(p, 0.006, 107))[:, None], 0.0025 * chip, 0.90, 0.0, 1.0
+
+
+PAINTS = {f.__name__: f for f in (pelt, wood, gore, fang, ice, rock, kid, void, velvet, damask, silk, gold, iron, linen, lace, wool, felt, shaggy, fur, leather, suede, dappled,
+                                  hair, skin, eye, blind, feather, rope, bone, paper, glass, ember)}
 
 
 # --- Baking ------------------------------------------------------------------

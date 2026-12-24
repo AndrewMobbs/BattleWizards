@@ -69,7 +69,7 @@ func _build_panel() -> void:
 	add_child(_news)
 	_news.set_anchors_and_offsets_preset(PRESET_BOTTOM_LEFT)
 	_news.grow_vertical = GROW_DIRECTION_BEGIN
-	_news.position += Vector2(16, -12)
+	_news.position += Vector2(34, -30)
 	_news.add_theme_font_size_override("font_size", 16)
 	_news.add_theme_color_override("font_outline_color", Color("2a2420"))
 	_news.add_theme_constant_override("outline_size", 7)

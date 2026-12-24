@@ -137,17 +137,19 @@ func debris(piece: Piece, gone: Array[RID]) -> void:
 	if look == null:
 		return
 	var broken: PackedInt32Array = look.mesh.get_meta("broken")
-	for i in 7:
+	# A length of a castle tower makes a bigger heap than a bit of wall.
+	var spread := maxf(0.8, piece.reach * 0.4)
+	for i in clampi(roundi(piece.reach * 5.0), 7, 24):
 		var chunk := MeshInstance3D.new()
 		chunk.mesh = Masonry.chip(broken[randi() % broken.size()])
 		chunk.material_override = Masonry.material("scenery")
-		for named: String in ["wash", "timber", "roofing"]:
+		for named: String in ["wash", "timber", "roofing", "stonework"]:
 			var shade: Variant = look.get_instance_shader_parameter(named)
 			if shade != null:
 				chunk.set_instance_shader_parameter(named, shade)
 		chunk.scale = Vector3(randf_range(0.6, 1.3), randf_range(0.7, 1.3), randf_range(0.6, 1.3))
 		add_child(chunk)
-		chunk.global_position = at + Vector3(randf_range(-0.8, 0.8), randf_range(0.2, 1.8), randf_range(-0.8, 0.8))
+		chunk.global_position = at + Vector3(randf_range(-spread, spread), randf_range(0.2, 1.8), randf_range(-spread, spread))
 		_drop(chunk, chunk.global_position + Vector3(randf_range(-1.6, 1.6), 0, randf_range(-1.6, 1.6)), gone)
 
 

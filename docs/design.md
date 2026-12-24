@@ -94,6 +94,27 @@ Each point is marked by how settled it is:
 - The Foe learns. It has watched the squad through its servants, so later enemies respond to the tactics the player relies on.
 - The demons that Warlocks summon come from the same darkness as the Foe, so using them has a story cost as well as an energy cost.
 
+### Creatures of the wild lands
+
+**Proposed.** Twelve creatures from Celtic and Norse folklore have been modelled, to see how they look. None has rules yet. Sources and sizes are in [art/beasts](../art/beasts/README.md).
+
+| Creature | Where it could live | An idea for fighting it, or not |
+|---|---|---|
+| Nuckelavee | The shore of Inishgarve | Its breath sickens everyone downwind. It can't cross fresh water, so a Sea Witch can hold it off |
+| Kelpie | The lakes of Caer Luan | Looks like a stray horse. Whoever touches it is stuck fast, and it makes for the water |
+| Cù-sìth | Drummoor | It barks twice as a warning. On the third bark, anyone out in the open is struck with terror |
+| Twrch Trwyth | Thornwold | Charges straight through walls. The treasures in its crest are worth having |
+| Cailleach | The high moors, in winter | Too strong to fight. She freezes the ground each turn, and can be bargained with |
+| Washer at the ford | Any river crossing | Not an enemy. The shirt she washes belongs to one of the squad, which warns the player |
+| Redcap | Ruined castles | Quick for his size. His cap must stay wet, so he hunts whoever is bleeding |
+| Draugr | The barrows of Skarnholt | Ignores wounds until it is beheaded or burned. Meeting its eyes costs morale |
+| Troll | Troll's Stair, in Jotnafell | Slow, and as hard as rock. Sunlight, or a good imitation of it, turns it to stone |
+| Varg | Ulfdal and Varghol, in Skarnholt | Hunts in packs, and drags away the wounded |
+| Lindworm | Ormsness, in Hrafnmark | Spits venom that blinds, and coils round one victim |
+| Huldra | Hollow Pines, in Blackwold | Lures one wizard away. She repays kindness, and an insult |
+
+These creatures are older than the Foe and owe it nothing. Some could become allies of the college, and some could be driven or enslaved by the Foe. Witchfinders would hunt them all.
+
 ## Campaign
 
 **Decided**
@@ -125,7 +146,8 @@ Each point is marked by how settled it is:
   - The castles of ruled counties are doors to the college, where the squad can be changed.
   - Rebellion has three answers: independence, gifts, or force. Force adds 30 to corruption, and at 75 the county goes to the Foe.
 - In simulated campaigns, doing nothing loses in about 70 weeks. Ruling only the counties that accept magic and freeing the rest won most often. Ruling everything by force hardly ever won, because it feeds the Foe. A win took about 90 weeks and 60 battles.
-- Still to come: castles with maps of their own, varied towns, study, and enemies other than bandits.
+- Castles are fought over on a map of their own: a moat, a causeway and gatehouse, a footbridge to a back gate, and walls that can be walked along or breached. The stone, roofs and banners change with the county and its holder.
+- Still to come: varied towns, study, and enemies other than bandits.
 
 ### Counties and hundreds
 
@@ -151,7 +173,7 @@ Each point is marked by how settled it is:
 - The castle stands in one of the county's hundreds.
 - Not every hundred needs a battle. Those that welcome magic, or that the player has protected, can declare for them.
 - The castle can be attacked at any time, but each hundred taken weakens its garrison.
-- The castle shows who rules: a plain keep at first, and a magical palace once the Foe has held it for long.
+- The castle shows who rules: a plain keep at first, and a magical palace once the Foe has held it for long. The palace has a map of its own, after Corvin Castle: uneven towers with steep roofs, on a rock with a ravine round it. The ways in are a long bridge, the postern, and a goat path through the ravine.
 - Repairs go from the ground up, faster in a town than on a farm, and not at all in the wild or in an enslaved county. Raised earth wears away in about five months and swamp dries in two. Trees take two years to grow back.
 - Corruption has stages, which also set what the squad meets in battle there:
 
@@ -321,7 +343,16 @@ The legend of the Cueva de Salamanca is that the devil taught black magic to sev
 | Augur | A weathered young falconer who sees through birds | Cape of barred hawk feathers, leather jerkin, short breeches, slouched thigh boots, one heavy glove | Rapier |
 | Warlock | A gaunt doctor of the college | Black gown with violet facings, white ruff, square cap, chained book | Dagger |
 
-- The Warlock casts no shadow, after the legend of the Marquis of Villena. The game never explains it, and leaves the player to notice.
+- A second druid, augur and warlock, drawn from surviving clothes, prints and one saga. **Proposed**, waiting for review:
+
+| Class | Who they are | Outline | Weapon |
+|---|---|---|---|
+| Druid | A barefoot hillwoman | Saffron shirt, laced green gown, spotted fallow deer hide, long red plaits | A rowan sapling, still in leaf |
+| Augur | A blind Norse seeress | Blue mantle, black lambskin hood lined with white catskin, glass beads, a raven on her shoulder | A brass-knobbed staff |
+| Warlock | A gentlewoman nobody has seen unmasked | Pale, mouthless travelling mask of old kid leather, deep black hood, ruff, violet and black gown | A black mirror |
+
+- The witchfinders have a look of their own. **Proposed**: a leader in a tall hat and falling collar with a pricking staff, gunners in morions with arquebuses, and shaven zealots in buff coats with hammers. They carry only a little iron each: a horseshoe, or a nail on a cord. For now they fight by the bandits' rules.
+- Both warlocks cast no shadow, after the legend of the Marquis of Villena. The game never explains it, and leaves the player to notice.
 
 ## Turns
 

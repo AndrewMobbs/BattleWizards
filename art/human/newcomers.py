@@ -1,0 +1,222 @@
+"""A second look for the Druid, the Augur and the Warlock. See squad.py for how these work."""
+
+import numpy as np
+
+from body import (ANKLE, ARM, ELBOW, HIP, KNEE, SHOULDER, WRIST, blend, body, ellipsoid, limb, skirt)
+from squad import (Look, along_arm, bare_feet, bell, box, noblewoman, slashed, union, with_x, within)
+
+
+def ring(p, centre, radius, thick, tilt=0.0, stretch=1.0):
+    """A hoop round the body, such as a necklace, lower at the front if tilted."""
+    q = p - np.asarray(centre, np.float32)
+    level = q[..., 2] - tilt * q[..., 1]
+    return np.hypot(np.hypot(q[..., 0] / stretch, q[..., 1]) - radius, level) - thick
+
+
+def hillwoman(p, across):
+    """Druid: a woman of the western hills, in a saffron shirt, a laced wool gown and a fallow deer's hide."""
+    b = body(p, girth=0.004, shoulders=-0.006, hips=0.018, bust=0.012, jaw=-0.006, nose=0.004, brow=-0.002)
+    x, y, z = p[..., 0], p[..., 1], p[..., 2]
+    signed, angle = with_x(p, across), np.arctan2(y - 0.01, across)
+    # The gown is sleeveless, cut low and laced under the bust, with a great many gores in the skirt.
+    skirts = skirt(p, 1.10, 0.26, 0.128, 0.265, 0.060)
+    pleats = 0.004 * np.sin(44 * angle) * np.clip((1.06 - z) * 4, 0, 1)
+    gown = blend([b.torso - 0.009, skirts + pleats], 0.03)
+    neckline = np.where(y < 0.02, 1.235 + 0.85 * np.abs(x - 0.005) - z, 1.0)
+    gown = within(gown, z - 1.405, -neckline, 0.27 + 0.010 * np.sin(9 * angle) - z)
+    laces = [limb(p, (0, -0.128 + 0.020 * i, 1.215 - 0.045 * i), (0.034, -0.120 + 0.020 * i, 1.200 - 0.045 * i), 0.0045, 0.0045) for i in range(3)]
+    border = within(gown - 0.004, np.abs(z - 0.315) - 0.012)
+    # The saffron shirt shows at the breast and hem, and its sleeves hang almost to the knee.
+    shirt = within(blend([b.torso - 0.004, skirt(p, 1.06, 0.12, 0.110, 0.225, 0.085)], 0.03), z - 1.425, 0.13 + 0.010 * np.sin(11 * angle) - z)
+    sleeve = blend([b.upper_arm - 0.012, limb(p, ELBOW, WRIST - ARM * 0.05, 0.056, 0.070)], 0.03)
+    sleeve = within(sleeve, (p - (WRIST - ARM * 0.055)) @ ARM, z - 1.40)
+    fall_from = ELBOW * 0.55 + WRIST * 0.45
+    drape = blend([limb(p, ELBOW - (0, 0, 0.02), fall_from - (0, 0, 0.21), 0.044, 0.026),
+                   limb(p, WRIST - ARM * 0.09, fall_from - (0, 0, 0.21), 0.050, 0.026)], 0.05)
+    drape = drape + 0.004 * np.sin(70 * x + 20 * z)
+    sleeves = blend([sleeve, drape], 0.03)
+    # A dappled hide over the left shoulder, its forelegs knotted on the right breast.
+    slope = z - 1.31 - 0.42 * across
+    hide = blend([b.torso - 0.024, along_arm(p, 0.0, 0.30, 0.074, 0.070),
+                  limb(p, (0, 0.045, 1.47), (0.12, 0.022, 1.435), 0.060, 0.062),
+                  limb(p, (0.05, 0.120, 1.30), (0.06, 0.165, 0.80), 0.085, 0.060)], 0.045)
+    ragged = 0.012 * np.sin(13 * angle) + 0.007 * np.sin(31 * angle)
+    front = np.where(y < 0.03, -(slope + ragged) + 0.040, 0.80 + 0.35 * np.abs(across + 0.02) + ragged - z)
+    hide = within(hide, z - 1.505 + 0.12 * np.clip(-y, 0, 1), front, np.where(y < 0.03, slope - 0.30, -1.0))
+    knot = union(ellipsoid(signed, (-0.070, -0.135, 1.275), (0.028, 0.024, 0.024)),
+                 limb(signed, (-0.070, -0.140, 1.275), (-0.098, -0.150, 1.170), 0.013, 0.009),
+                 limb(signed, (-0.066, -0.142, 1.275), (-0.052, -0.156, 1.185), 0.013, 0.009))
+    # Red hair going grey: two long plaits in front, and the rest loose behind.
+    hair = blend([b.hair - 0.004, limb(p, (0.060, 0.030, 1.66), (0.078, 0.040, 1.50), 0.040, 0.036),
+                  limb(p, (0.0, 0.080, 1.66), (0.0, 0.115, 1.36), 0.066, 0.070),
+                  limb(p, (0.035, 0.100, 1.45), (0.050, 0.135, 1.16), 0.052, 0.020)], 0.025)
+    hair = hair + 0.0030 * np.sin(120 * x + 34 * z + 3 * np.sin(20 * z))
+    plait = blend([limb(p, (0.080, -0.020, 1.60), (0.088, -0.095, 1.44), 0.021, 0.022),
+                   limb(p, (0.088, -0.095, 1.44), (0.094, -0.158, 1.13), 0.022, 0.012)], 0.02)
+    plait = plait + 0.0045 * np.abs(np.sin(52 * z + np.where(x > 0.09, 1.2, 0.0)))
+    ties = within(plait - 0.004, np.abs(z - 1.165) - 0.010)
+    torc = within(ring(p, (0, 0.016, 1.462), 0.079, 0.0085, 0.42, 1.04), 0.014 - np.where(y < 0, x, 1.0))
+    knobs = ellipsoid(p, (0.016, -0.062, 1.431), (0.013, 0.012, 0.013))
+    belt = skirt(p, 1.045, 1.018, 0.148, 0.151, 0.0)
+    herbs = blend([limb(signed, (0.150, -0.085, 1.01), (0.172, -0.100, 0.875), 0.013, 0.034)], 0.01) + 0.006 * np.sin(150 * z + 60 * across)
+    # A small sickle, for cutting what the spells need.
+    q = signed - np.array([-0.178, -0.065, 0.900], np.float32)
+    sickle = within(np.hypot(np.hypot(q[..., 1], q[..., 2]) - 0.062, q[..., 0] * 1.6) - 0.008, -q[..., 2] - 0.030)
+    grip = limb(signed, (-0.172, -0.128, 0.885), (-0.166, -0.130, 0.985), 0.011, 0.012)
+    return {
+        "skin": union(b.head, b.hand, bare_feet(p), b.legs, b.torso, b.forearm), "eye": b.eye, "hair": union(hair, plait),
+        "gown": gown, "border": border, "saffron": union(shirt, sleeves), "hide": union(hide, knot),
+        "gold": union(torc, knobs), "leather": union(belt, grip, ties, *laces), "herbs": herbs, "metal": sickle,
+    }
+
+
+def seeress(p, across):
+    """Augur: a blind seeress of the north, dressed as the sagas describe one, with a raven to see for her."""
+    b = body(p, girth=-0.006, shoulders=-0.006, hips=0.012, bust=0.006, jaw=-0.010, nose=0.008, brow=-0.002)
+    x, y, z = p[..., 0], p[..., 1], p[..., 2]
+    signed, angle = with_x(p, across), np.arctan2(y - 0.01, across)
+    gown = blend([b.torso - 0.006, skirt(p, 1.06, 0.05, 0.114, 0.215, 0.060)], 0.03)
+    gown = within(gown, z - 1.45, 0.07 - z)
+    sleeve = blend([b.upper_arm - 0.010, limb(p, ELBOW, WRIST - ARM * 0.02, 0.049, 0.045)], 0.03)
+    # The blue mantle falls straight from the shoulders, open at the front, with stones down to the hem.
+    cloak = blend([ellipsoid(p, (0, 0.026, 1.405), (0.196, 0.132, 0.090)),
+                   limb(p, (0.08, 0.020, 1.445), SHOULDER + (0.056, 0.004, -0.060), 0.088, 0.086),
+                   limb(p, (0.110, 0.070, 1.34), (0.180, 0.110, 0.12), 0.115, 0.130),
+                   limb(p, (0.0, 0.095, 1.34), (0.0, 0.165, 0.12), 0.115, 0.135)], 0.06)
+    folds = 0.0075 * np.sin(17 * angle + 0.8 * np.sin(5 * z)) * np.clip((1.36 - z) * 2.5, 0, 1)
+    gap = 0.050 + 0.115 * np.clip((1.40 - z) / 0.65, 0, 1)
+    opening = np.where(y < 0.02, gap - x, -1.0)
+    cloak = within(cloak + folds, z - 1.485, opening, 0.075 - z)
+    edge = within(cloak - 0.004, np.where(y < 0.02, x - gap - 0.024, 1.0), z - 1.335)
+    heights = np.linspace(1.30, 0.16, 11)
+    along = np.clip((1.40 - heights) / 0.65, 0, 1) * 0.115 + 0.066
+    row = np.argmin(np.abs(z[..., None] - heights.astype(np.float32)), -1)
+    offset = np.hypot(z - heights.astype(np.float32)[row], x - along.astype(np.float32)[row])
+    stones = within(cloak - 0.010, offset - 0.0105, y)
+    # A black lambskin hood, turned back to show its white catskin lining.
+    hood = blend([ellipsoid(p, (0, 0.030, 1.678), (0.118, 0.130, 0.128)),
+                  limb(p, (0, 0.042, 1.62), (0, 0.040, 1.47), 0.116, 0.114),
+                  ellipsoid(p, (0, 0.022, 1.452), (0.168, 0.128, 0.052))], 0.035)
+    curls = 0.004 * np.sin(95 * x + 20 * y) * np.sin(95 * z + 30 * y)
+    face = ellipsoid(p, (0, -0.110, 1.615), (0.070, 0.105, 0.108))
+    hole = face
+    lamb = within(-blend([-(hood + curls), hole], 0.012), 1.415 + 0.015 * np.sin(9 * angle) - z)
+    trim = within(hood - 0.008, hole - 0.011, -hole - 0.010, 1.44 - z)
+    # Pale hair, parted under the hood.
+    hair = blend([b.hair - 0.002, limb(p, (0.012, -0.066, 1.735), (0.074, -0.034, 1.660), 0.016, 0.018),
+                  limb(p, (0.074, -0.034, 1.660), (0.078, -0.020, 1.600), 0.016, 0.012)], 0.015) + 0.002 * np.sin(170 * x + 50 * z)
+    # Strings of glass beads between two brooches.
+    brooch = ellipsoid(p, (0.076, -0.118, 1.352), (0.024, 0.015, 0.031))
+    beads = []
+    for drop, count in ((0.030, 7), (0.062, 9)):
+        for t in np.linspace(0, 1, count):
+            beads.append(ellipsoid(p, (0.070 * t, -0.128 - 0.006 * (1 - t), 1.335 - drop * (1 - t * t)), (0.0085, 0.0085, 0.0085)))
+    gloves = blend([limb(p, WRIST - ARM * 0.085, WRIST, 0.050, 0.043), b.hand - 0.005], 0.012)
+    belt = skirt(p, 1.050, 1.015, 0.130, 0.132, 0.0)
+    pouch = box(signed, (0.075, -0.150, 0.940), (0.055, 0.028, 0.065), 0.024)
+    shoes = b.boot - 0.004 + 0.003 * np.sin(120 * x) * np.sin(110 * z)
+    # The raven, on her left shoulder.
+    raven = blend([limb(signed, (0.176, 0.040, 1.568), (0.180, -0.008, 1.628), 0.036, 0.034),
+                   ellipsoid(signed, (0.182, -0.030, 1.664), (0.026, 0.031, 0.026))], 0.02)
+    tail = limb(signed, (0.176, 0.055, 1.560), (0.170, 0.158, 1.470), 0.026, 0.013)
+    wings = blend([limb(signed, (0.209, 0.004, 1.622), (0.200, 0.120, 1.500), 0.019, 0.008),
+                   limb(signed, (0.147, 0.004, 1.622), (0.148, 0.120, 1.500), 0.019, 0.008)], 0.004)
+    bird = blend([raven, tail, wings], 0.008) + 0.0016 * np.sin(130 * z + 80 * y)
+    bill = blend([limb(signed, (0.183, -0.055, 1.664), (0.186, -0.096, 1.652), 0.0105, 0.0035),
+                  limb(signed, (0.168, 0.018, 1.535), (0.168, 0.010, 1.500), 0.006, 0.006),
+                  limb(signed, (0.190, 0.018, 1.535), (0.190, 0.010, 1.500), 0.006, 0.006)], 0.002)
+    return {
+        "skin": b.head, "eye": b.eye, "hair": hair, "gown": union(gown, sleeve), "cloth": cloak, "border": edge, "stones": stones,
+        "lamb": lamb, "cat": union(trim, gloves), "gold": brooch, "glass": union(*beads), "leather": union(belt, pouch), "calf": shoes,
+        "raven": bird, "beak": bill,
+    }
+
+
+def masker(p, across):
+    """Warlock: a gentlewoman who has not been seen without her travelling mask in years."""
+    b = noblewoman(p)
+    x, y, z = p[..., 0], p[..., 1], p[..., 2]
+    signed, angle = with_x(p, across), np.arctan2(y - 0.01, across)
+    # A stiff cone of a skirt, guarded with bands at the hem and front.
+    under = within(skirt(p, 1.045, 0.035, 0.120, 0.315, 0.0), 0.04 - z)
+    bands = within(under - 0.004, union(np.abs(z - 0.095) - 0.020, np.abs(z - 0.165) - 0.007, within(x - 0.030, y)))
+    lattice = within(under - 0.0065, union(within(np.abs(z - 0.095) - 0.018, np.minimum(np.abs(np.sin(26 * angle + 55 * z)), np.abs(np.sin(26 * angle - 55 * z))) * 0.03 - 0.008),
+                                           within(x - 0.026, y, np.minimum(np.abs(np.sin(60 * (z + across))), np.abs(np.sin(60 * (z - across)))) * 0.03 - 0.008)))
+    bodice = within(b.bodice - 0.003, z - 1.445, 0.965 - z)
+    # The loose gown over it, open in front, with rolls at the shoulder and empty sleeves behind.
+    over = blend([b.torso - 0.018, skirt(p, 1.12, 0.035, 0.128, 0.345, 0.030)], 0.05)
+    parting = 0.050 + 0.150 * np.clip((1.40 - z) / 1.3, 0, 1)
+    front = np.where(y < 0, parting - x, -1.0)
+    over = within(over, z - 1.465, front, 0.045 - z)
+    guard = within(over - 0.004, np.where(y < 0, x - parting - 0.022, 1.0))
+    roll = SHOULDER + (0.012, 0, 0.004)
+    q = p - roll.astype(np.float32)
+    along = q @ ARM
+    out = np.sqrt(np.maximum((q * q).sum(-1) - along * along, 0))
+    turn = np.arctan2(q[..., 1], q @ np.array([0.707, 0, 0.707], np.float32))
+    wing = np.hypot(out - 0.066, along) - 0.026
+    wing, wing_lining = slashed(wing, np.cos(11 * turn), 0.006)
+    hanging = limb(p, SHOULDER + (0.030, 0.050, -0.030), (0.300, 0.110, 0.66), 0.036, 0.050)
+    hanging = np.maximum(hanging, 0.70 - z) + 0.004 * np.sin(60 * x)
+    sleeve = blend([along_arm(p, 0.05, 1.0, 0.062, 0.060), limb(p, ELBOW, WRIST - ARM * 0.03, 0.058, 0.036)], 0.02)
+    sleeve, pinked = slashed(sleeve, np.sin(80 * (p @ ARM)) * np.cos(6 * turn), 0.004)
+    gloves = blend([limb(p, WRIST - ARM * 0.060, WRIST - ARM * 0.005, 0.046, 0.038), b.hand - 0.003], 0.010)
+    cuffs = limb(p, WRIST - ARM * 0.080, WRIST - ARM * 0.048, 0.042, 0.055) + 0.003 * np.sin(12 * np.arctan2(y, z - 1.08))
+    # A close ruff, high enough to meet the mask.
+    level = z - 1.522 - 0.16 * (y - 0.01) - 0.010 * np.sin(22 * angle)
+    ruff = within(np.hypot(x / 1.02, y - 0.004) - 0.124, np.abs(level) - 0.020)
+    ruff = blend([ruff, limb(p, (0, 0.016, 1.45), (0, 0.008, 1.52), 0.066, 0.062)], 0.01) * 0.7
+    # The mask: a face with nothing in it, of pale kid leather gone dull with age. There is no mouth.
+    shell = blend([
+        ellipsoid(p, (0, -0.020, 1.668), (0.080, 0.088, 0.078)), ellipsoid(p, (0, -0.038, 1.610), (0.066, 0.072, 0.092)),
+        ellipsoid(p, (0.046, -0.070, 1.606), (0.026, 0.030, 0.026)), ellipsoid(p, (0, -0.074, 1.545), (0.030, 0.034, 0.028))], 0.030)
+    shell = -blend([-shell, ellipsoid(p, (0.033, -0.128, 1.640), (0.027, 0.030, 0.020))], 0.014)
+    shell = blend([shell, limb(p, (0.012, -0.104, 1.667), (0.052, -0.086, 1.672), 0.008, 0.005),
+                   limb(p, (0, -0.106, 1.655), (0, -0.126, 1.604), 0.0075, 0.0115)], 0.012)
+    slant = z - 1.6400 - 0.22 * (x - 0.033)
+    holes = within(np.hypot((x - 0.033) / 1.0, slant * 2.0) - 0.0185, y + 0.03)
+    mask = within(-blend([-shell, holes], 0.003), y + 0.030)
+    behind = within(shell + 0.006, y + 0.050, holes - 0.004)
+    head = np.maximum(b.head, -(ellipsoid(p, (0, -0.128, 1.605), (0.062, 0.046, 0.075))))
+    # A deep black hood, worn close round the mask and falling behind the shoulders.
+    hood = blend([ellipsoid(p, (0, 0.026, 1.680), (0.114, 0.128, 0.122)), limb(p, (0, 0.045, 1.64), (0, 0.060, 1.47), 0.108, 0.116),
+                  limb(p, (0.055, 0.100, 1.48), (0.080, 0.150, 1.16), 0.082, 0.070)], 0.045)
+    hood = hood + 0.0045 * np.sin(13 * angle) * np.clip((1.62 - z) * 5, 0, 1)
+    rim = np.where(y < 0.05, np.hypot(x / 0.078, (z - 1.612) / 0.118) - 1, 1.0) * 0.078
+    hood = within(hood, -rim, np.where(y < 0.02, 1.535 - z, 1.150 + 0.02 * np.cos(9 * x * 10) - z))
+    edge = within(hood - 0.004, rim - 0.0075, y - 0.02)
+    hair = within(b.hair - 0.002, y + 0.02)
+    belt = within(union(bodice, under) - 0.007, np.abs(z - 1.020 - 0.40 * np.minimum(y, 0)) - 0.010)
+    chain = union(*[ellipsoid(signed, np.array((0.050, -0.165, 0.97)) + np.array((0.030, -0.055, -0.20)) * t, (0.007, 0.007, 0.012)) for t in np.linspace(0, 1, 12)])
+    keys = union(*[blend([limb(signed, (0.080 + dx, -0.222, 0.765), (0.080 + dx * 1.6, -0.232, 0.660), 0.006, 0.005),
+                          box(signed, (0.092 + dx * 1.6, -0.232, 0.668), (0.015, 0.005, 0.012), 0.002)], 0.003) for dx in (-0.020, 0.004, 0.026)])
+    return {
+        "skin": head, "eye": union(b.eye + 0.004, behind), "mask": mask, "hair": hair, "hood": hood, "cloth": union(over, wing, hanging), "border": guard,
+        "lining": union(wing_lining, pinked), "velvet": union(bodice, sleeve), "silk": under, "guard": bands,
+        "metal": union(lattice, belt, chain, keys), "linen": union(ruff, cuffs), "rim": edge,
+        "leather": union(b.boot, gloves),
+    }
+
+
+NEWCOMERS = {
+    "hillwoman": Look(hillwoman, {
+        "skin": (0.330, 0.205, 0.150), "hair": (0.150, 0.052, 0.022), "gown": (0.042, 0.050, 0.030), "border": (0.150, 0.050, 0.026),
+        "saffron": (0.400, 0.235, 0.055), "hide": (0.215, 0.105, 0.048), "gold": (0.300, 0.190, 0.070), "leather": (0.062, 0.036, 0.022),
+        "herbs": (0.080, 0.130, 0.040), "metal": (0.260, 0.270, 0.280),
+    }, ("gown", "border", "saffron", "hide"), {}, {"gown": "wool", "border": "wool", "saffron": "linen", "hide": "dappled", "herbs": "wool"},
+        brows=(0.110, 0.040, 0.020)),
+    "seeress": Look(seeress, {
+        "skin": (0.400, 0.300, 0.250), "hair": (0.420, 0.370, 0.270), "gown": (0.105, 0.100, 0.092), "cloth": (0.018, 0.040, 0.110),
+        "border": (0.200, 0.150, 0.075), "stones": (0.300, 0.075, 0.035), "lamb": (0.013, 0.012, 0.014), "cat": (0.500, 0.480, 0.440),
+        "gold": (0.300, 0.190, 0.070), "glass": (0.070, 0.230, 0.260), "leather": (0.064, 0.038, 0.024), "calf": (0.150, 0.100, 0.070),
+        "raven": (0.014, 0.017, 0.028), "beak": (0.022, 0.021, 0.022),
+    }, ("gown", "cloth", "border", "stones"), {}, {
+        "eye": "blind", "iris": "blind", "gown": "wool", "stones": "glass", "border": "gold", "lamb": "fur", "cat": "fur", "calf": "fur",
+        "raven": "feather", "beak": "bone"}, brows=(0.300, 0.260, 0.190)),
+    "masker": Look(masker, {
+        "skin": (0.360, 0.275, 0.235), "mask": (0.330, 0.305, 0.270), "hair": (0.030, 0.017, 0.012), "cloth": (0.018, 0.015, 0.023),
+        "border": (0.100, 0.032, 0.140), "lining": (0.150, 0.050, 0.205), "velvet": (0.050, 0.014, 0.075), "silk": (0.075, 0.066, 0.090),
+        "guard": (0.012, 0.010, 0.015), "metal": (0.270, 0.270, 0.290), "linen": (0.480, 0.465, 0.440), "hood": (0.011, 0.009, 0.013),
+        "rim": (0.070, 0.022, 0.100), "leather": (0.018, 0.015, 0.017),
+    }, ("cloth", "border", "silk", "guard", "metal"), {}, {"mask": "kid", "eye": "void", "iris": "void", "hood": "velvet", "rim": "velvet", "border": "velvet", "guard": "velvet"}),
+}

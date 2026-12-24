@@ -5,11 +5,11 @@ extends RefCounted
 ## what has changed: ruins, raised earth, swamps and burns. People repair their
 ## buildings as time passes, and the land slowly recovers.
 
-enum Kind { HOUSE, TOWN, FARM, WILD }
+enum Kind { HOUSE, TOWN, FARM, WILD, CASTLE }
 
 ## Broken pieces that the people of a place put back each day. Nobody lives in
 ## the wild, so nothing is mended there.
-const REPAIRS := {Kind.HOUSE: 0.25, Kind.FARM: 0.25, Kind.TOWN: 0.5, Kind.WILD: 0.0}
+const REPAIRS := {Kind.HOUSE: 0.25, Kind.FARM: 0.25, Kind.TOWN: 0.5, Kind.WILD: 0.0, Kind.CASTLE: 0.5}
 ## Days for each of these to disappear.
 const MOUND_DAYS := 160.0
 const SWAMP_DAYS := 60.0
@@ -20,6 +20,8 @@ const TREE_DAYS := 700.0
 var title := ""
 var kind := Kind.HOUSE
 var seed := 0
+## Which of CastleMap.STYLES a castle is built in.
+var style := "lowland"
 ## Which side holds it in the strategic game.
 var holder := 0
 ## Days since each broken piece was broken, by its number.
@@ -50,7 +52,7 @@ static func create(called: String, of_kind: Kind, from_seed := 0) -> Hundred:
 ## Places to fight until there is a county map to choose them from.
 static func examples() -> Array[Hundred]:
 	return [create("Hollin Hundred", Kind.HOUSE), create("Market Averel", Kind.TOWN), create("Thornwick Hundred", Kind.FARM, 11),
-			create("The Nine Sisters", Kind.WILD, 5), create("Barrowdene Hundred", Kind.FARM, 23), create("Withy Moss", Kind.WILD, 8)]
+			create("The Nine Sisters", Kind.WILD, 5), create("Barrowdene Hundred", Kind.FARM, 23), create("Withy Moss", Kind.WILD, 8), create("Averel Castle", Kind.CASTLE)]
 
 
 func make_map() -> BattleMap:
@@ -58,6 +60,7 @@ func make_map() -> BattleMap:
 		Kind.TOWN: return TownMap.new()
 		Kind.FARM: return CountryMap.new(seed, false)
 		Kind.WILD: return CountryMap.new(seed, true)
+		Kind.CASTLE: return PalaceMap.new(holder) if style == "palace" else CastleMap.new(style, holder)
 	return BattleMap.new()
 
 

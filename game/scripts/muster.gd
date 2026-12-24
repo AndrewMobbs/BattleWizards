@@ -27,6 +27,8 @@ var _rng: RandomNumberGenerator
 var _outside: Array[Vector3] = []
 var _inside: Array[Vector3] = []
 var _upstairs: Array[Vector3] = []
+## Those of them that are on the walls of a castle.
+var _walls: Array[Vector3] = []
 var _posts: Array[Dictionary] = []
 
 
@@ -38,6 +40,8 @@ func _init(map: BattleMap, nav: NavField, squad: Array[Vector3], rng: RandomNumb
 		var p := nav.position_of(id)
 		if maxf(absf(p.x), absf(p.z)) > edge or squad.any(func(other: Vector3) -> bool: return other.distance_to(p) < CLEAR_OF_SQUAD):
 			continue
+		if not map.is_post(p):
+			continue
 		var building := map.building_at(p)
 		if building == null:
 			_outside.append(p)
@@ -45,6 +49,8 @@ func _init(map: BattleMap, nav: NavField, squad: Array[Vector3], rng: RandomNumb
 			_inside.append(p)
 		elif building.level_at(p) < building.storeys and building.depth_inside(p) < 1.6:
 			_upstairs.append(p)
+			if building is Rampart:
+				_walls.append(p)
 
 
 ## Returns the class and place of each enemy, the chief first. `last` is the
@@ -62,7 +68,7 @@ func arrange(count: int, last := -1) -> Array[Dictionary]:
 			_post("chief", _near(middle, 3.0))
 			_band(middle, 7.0, brutes, archers - sentries)
 			for i in sentries:
-				_post("archer", _far_out(10.0))
+				_post("archer", _far_out(10.0) if _walls.is_empty() else _pick(_walls))
 		Plan.PATROLS:
 			_post("chief", _near(middle, 3.0))
 			var bands := clampi(roundi(count / 3.0), 1, 3)
@@ -73,7 +79,7 @@ func arrange(count: int, last := -1) -> Array[Dictionary]:
 		Plan.GARRISON:
 			var door := _pick(_inside)
 			var building := _map.building_at(door)
-			var windows := _upstairs.filter(func(p: Vector3) -> bool: return _map.building_at(p) == building)
+			var windows := _upstairs.filter(func(p: Vector3) -> bool: return _map.building_at(p) == building or p in _walls)
 			var rooms := _inside.filter(func(p: Vector3) -> bool: return _map.building_at(p) == building)
 			var above := mini(_rng.randi_range(1, MOST_UPSTAIRS), archers) if not windows.is_empty() else 0
 			var within := mini(_rng.randi_range(1, MOST_INSIDE), brutes)

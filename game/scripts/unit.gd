@@ -190,7 +190,7 @@ func melee() -> String:
 ## Plays an attack or spell, returning at the moment it takes effect.
 func perform(id: String) -> void:
 	var ability: Dictionary = Rules.ABILITIES[id]
-	var action := "strike" if ability.get("melee", false) else "shoot" if id == "bow" else "cast"
+	var action := "strike" if ability.get("melee", false) else ("fire" if figure.has_gun else "shoot") if id == "bow" else "cast"
 	figure.act(action)
 	await get_tree().create_timer(Figure.IMPACT[action]).timeout
 

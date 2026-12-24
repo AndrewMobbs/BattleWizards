@@ -9,7 +9,7 @@ const TESTS := [
 	"units_fall_when_floor_goes", "cooldown_and_energy", "gust_pushes", "foe_turn_finishes", "foes_come_downstairs", "battle_can_be_won", "mouse_and_keys",
 	"hidden_until_seen", "guard_notices", "guard_can_be_passed", "shout_carries", "stops_when_spotting",
 	"shows_range", "shows_long_shots", "foe_reacts", "surprised_foe_cannot_react", "wizard_reacts", "parting_blow", "bandits_search",
-	"fright_and_shaking", "broken_foe_flees", "wizard_panics", "warlock_works_on_nerve", "cover_is_no_help_against_unsettle", "last_few_wake", "chief_steadies", "chief_shouts", "chief_describes", "chief_keeps_back", "chief_falls", "flames_burn", "flames_are_avoided", "gust_into_fire", "fog_blocks_sight", "fog_puts_out_fire", "scrying_finds", "augur_guides_warlock", "gust_parts_fog", "swamp_slows", "swamp_and_paths", "fire_boils_swamp", "gust_into_swamp", "swamp_needs_soil", "crows_mob", "crows_driven_off", "augur_guides_crows", "spells_fade_away", "flame_takes_two_clicks", "dying_wizard_saved", "dying_wizard_dies", "dragged_off_the_map", "withdrawing", "winning_saves_the_fallen", "land_is_the_same", "damage_lasts", "repairs_go_upwards", "land_recovers", "mission", "enemies_vary", "real_battle_runs",
+	"fright_and_shaking", "broken_foe_flees", "wizard_panics", "warlock_works_on_nerve", "cover_is_no_help_against_unsettle", "last_few_wake", "chief_steadies", "chief_shouts", "chief_describes", "chief_keeps_back", "chief_falls", "flames_burn", "flames_are_avoided", "gust_into_fire", "fog_blocks_sight", "fog_puts_out_fire", "scrying_finds", "augur_guides_warlock", "gust_parts_fog", "swamp_slows", "swamp_and_paths", "fire_boils_swamp", "gust_into_swamp", "swamp_needs_soil", "crows_mob", "crows_driven_off", "augur_guides_crows", "spells_fade_away", "flame_takes_two_clicks", "dying_wizard_saved", "dying_wizard_dies", "dragged_off_the_map", "withdrawing", "winning_saves_the_fallen", "land_is_the_same", "damage_lasts", "repairs_go_upwards", "land_recovers", "mission", "enemies_vary", "creatures_move", "castle_ways_in", "palace_ravine", "castle_wall_breached", "castle_defended", "real_battle_runs",
 	"town_stairs", "town_doors", "town_view", "town_swamp", "town_horses",
 ]
 
@@ -1401,8 +1401,28 @@ func test_mission() -> void:
 
 
 ## Every plan on every kind of ground puts the enemy somewhere they could be.
+func test_creatures_move() -> void:
+	var everyone := Beast.KINDS.keys() + ["draugr", "cailleach", "washer", "huldra"]
+	for kind: String in everyone:
+		var creature: Node3D
+		if kind in Beast.KINDS:
+			creature = Beast.new()
+			battle.add_child(creature)
+			creature.setup(kind)
+			check(creature.can("call"), kind + " has a call")
+		else:
+			creature = Figure.new()
+			battle.add_child(creature)
+			creature.setup(kind, Color.WHITE, "")
+		var missing := ["idle", "walk", "run", "strike", "hit", "fall"].filter(func(action: String) -> bool: return not creature._player.has_animation(action))
+		check(missing.is_empty(), "%s can do everything (missing %s)" % [kind, missing])
+		var painted: ShaderMaterial = creature.find_children("*", "MeshInstance3D", true, false)[0].material_override
+		check(painted.get_shader_parameter("colour_map") != null, kind + " is painted")
+		creature.free()
+
+
 func test_enemies_vary() -> void:
-	for hundred: Hundred in [Hundred.examples()[1], Hundred.examples()[2], Hundred.examples()[4], Hundred.examples()[5]]:
+	for hundred: Hundred in [Hundred.examples()[1], Hundred.examples()[2], Hundred.examples()[4], Hundred.examples()[5], Hundred.examples()[6]]:
 		battle.queue_free()
 		await process_frame
 		Battle.hundred = hundred
@@ -1434,6 +1454,68 @@ func test_enemies_vary() -> void:
 						check(false, "%s, plan %d: two in one place" % [hundred.title, last])
 		check(repeats == 0, "never the same twice running in %s" % hundred.title)
 		check(plans.size() >= 3, "several plans are used in %s, got %d" % [hundred.title, plans.size()])
+
+
+func reaches(from: Vector3, to: Vector3, within: float) -> bool:
+	return battle.nav.path_to(battle.nav.flood(from, within, [] as Array[Vector3]), to).size() > 0
+
+
+func test_castle_ways_in() -> void:
+	for style: String in ["lowland", "palace"]:
+		var castle := Hundred.create("Castle", Hundred.Kind.CASTLE)
+		castle.style = style
+		await go_to(castle)
+		var outside := Vector3(0, 0, 26)
+		check(reaches(outside, Vector3(0, 0, 2), 26.0), "in through the gate")
+		for x: float in [-1.0, 1.0]:
+			check(reaches(outside, Vector3(14.2 * x, 6.0, -8), 75.0), "up the steps to the walls on side %d" % x)
+			check(reaches(Vector3(14.2 * x, 6.0, -1), Vector3(8 * x, 6.0, 9.6), 24.0), "round the corner tower on side %d" % x)
+		check(reaches(outside, Vector3(-2, 0, -14), 60.0), "into the great hall")
+		check(reaches(Vector3(-28.5, 0, -16.5), Vector3(-11.5, 0, -16.5), 19.0), "over the footbridge and in at the postern")
+		if style == "lowland":
+			check(battle.nav.node_at(Vector3(23.5, battle.map.bed, -4)) < 0 or not reaches(outside, Vector3(23.5, battle.map.bed, -4), 90.0), "nobody walks through the moat")
+		check(not battle.map.is_soft(Vector3(23.5, 0, -4)), "and nothing grows in it")
+
+
+func test_palace_ravine() -> void:
+	var castle := Hundred.create("Castle", Hundred.Kind.CASTLE)
+	castle.style = "palace"
+	await go_to(castle)
+	var far_bank := Vector3(5.5, 0, 25)
+	var foot := Vector3(20.5, battle.map.bed, 20.4)
+	check(reaches(far_bank, Vector3(5.5, 0, 17.0), 70.0), "down the goat path and up to the ledge")
+	check(reaches(Vector3(0, 0, 26), Vector3(-17, 0, -16.5), 90.0), "the ledge leads round to the postern")
+	check(absf(battle.map.surface_height(foot) - battle.map.bed) < 1.5, "the ravine is deep")
+	for piece: Piece in battle.map.pieces.duplicate():
+		if piece.called == "bridge":
+			await battle._blast(battle.units[0], Rules.ABILITIES["fireball"], piece.global_position)
+			break
+	check(battle.map.pieces.any(func(piece: Piece) -> bool: return piece.called == "bridge"), "one fireball doesn't bring down the bridge")
+
+
+func test_castle_wall_breached() -> void:
+	await go_to(Hundred.create("Castle", Hundred.Kind.CASTLE))
+	var out := Vector3(17.5, 0, -10)
+	var court := Vector3(12.8, 0, -5)
+	check(not reaches(out, court, 14.0), "the wall keeps people out")
+	await place(battle.units[0], Vector3(20, 0, -10))
+	var needed := 0
+	while needed < 8 and not reaches(out, Vector3(14.2, 0, -10), 14.0):
+		await battle._blast(battle.units[0], Rules.ABILITIES["fireball"], Vector3(15.6, 1.2, -10))
+		needed += 1
+	check(needed >= 2 and needed < 8, "it takes several fireballs to breach, not %d" % needed)
+	for i in 5:
+		await battle._blast(battle.units[0], Rules.ABILITIES["fireball"], Vector3(16.4, 1.5, -17.0))
+	check(not battle.map.pieces.any(func(piece: Piece) -> bool: return piece.building is RoundTower and piece.position.x > 0.0 and piece.position.z < 0.0), "a corner tower comes down whole")
+	check(not battle.map.pieces.any(func(piece: Piece) -> bool: return piece.support != null and not is_instance_valid(piece.support)), "nothing is left in mid air")
+
+
+func test_castle_defended() -> void:
+	var castle := Hundred.create("Castle", Hundred.Kind.CASTLE)
+	castle.holder = Realm.Faction.PLAYER
+	await go_to(castle)
+	check(battle.living(Unit.Team.WIZARDS).all(func(u: Unit) -> bool: return absf(u.global_position.x) < CastleMap.COURT and u.global_position.z < 8.5), "the squad waits inside its own castle")
+	check(battle.living(Unit.Team.FOE).all(func(u: Unit) -> bool: return not battle.map.building_at(u.global_position) and maxf(absf(u.global_position.x), absf(u.global_position.z + 4.5)) > 21.0), "and the enemy outside it")
 
 
 func test_town_swamp() -> void:

@@ -22,6 +22,8 @@ var _crowns: Array[MeshInstance3D] = []
 ## The place of the building that scripted demos and tests use, and which one it is.
 var house := Transform3D()
 var main_building := 0
+## Whether the weather is as bad as the welcome.
+var gloomy := false
 ## The level that shows every building whole.
 var highest_level := 0
 ## Pieces destroyed so far, by number, and mounds raised.
@@ -41,6 +43,9 @@ func build() -> void:
 		body.collision_mask = 0
 		var mesh := MeshInstance3D.new()
 		mesh.material_override = Masonry.material("ground")
+		if gloomy:
+			mesh.set_instance_shader_parameter("cliffs", 1.0)
+			mesh.set_instance_shader_parameter("blight", Vector3(0.62, 0.63, 0.68))
 		var shape := CollisionShape3D.new()
 		body.add_child(mesh)
 		body.add_child(shape)
@@ -125,6 +130,11 @@ func squad_start() -> Array[Vector3]:
 	for i in 8:
 		places.append(Vector3(-5.0 + i * 2.0, 0, 20.0 + (i % 2) * 1.2))
 	return places
+
+
+## Whether an enemy might wait here before the battle.
+func is_post(_p: Vector3) -> bool:
+	return true
 
 
 func foes() -> Array[Dictionary]:
@@ -488,8 +498,13 @@ func _gap_to(piece: Piece, p: Vector3) -> float:
 	for child in piece.get_children():
 		var shape := child as CollisionShape3D
 		if shape:
-			var half: Vector3 = (shape.shape as BoxShape3D).size / 2.0
 			var q := shape.transform.affine_inverse() * local
+			var drum := shape.shape as CylinderShape3D
+			if drum:
+				var beyond := Vector2(Vector2(q.x, q.z).length() - drum.radius, absf(q.y) - drum.height / 2.0)
+				nearest = minf(nearest, beyond.max(Vector2.ZERO).length())
+				continue
+			var half: Vector3 = (shape.shape as BoxShape3D).size / 2.0
 			nearest = minf(nearest, q.distance_to(q.clamp(-half, half)))
 	return nearest
 

@@ -51,6 +51,7 @@ var ridge_chimney := -1
 var wash := Color.WHITE
 var timber := Color.WHITE
 var roof_tint := Color.WHITE
+var stone := Color.WHITE
 
 var _map: BattleMap
 var _inverse := Transform3D()
@@ -164,6 +165,7 @@ func _show(piece: Piece, named: String, draw: Callable) -> void:
 	look.set_instance_shader_parameter("wash", wash)
 	look.set_instance_shader_parameter("timber", timber)
 	look.set_instance_shader_parameter("roofing", Vector3(roof_tint.r, roof_tint.g, roof_tint.b))
+	look.set_instance_shader_parameter("stonework", Vector3(stone.r, stone.g, stone.b))
 
 
 ## Sides: 0 back, 1 front, 2 left, 3 right. Each section is 2 m wide.

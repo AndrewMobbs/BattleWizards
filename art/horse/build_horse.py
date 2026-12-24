@@ -23,7 +23,7 @@ from mathutils import Vector
 from scipy.spatial import cKDTree
 from skimage.measure import marching_cubes
 
-from build_human import (FPS, X, Z, forward, key_pose, largest_part, make_mesh, mix, positions, reduce_to, sequence, sided,
+from build_human import (FPS, X, Z, forward, key_pose, drop_pockets, make_mesh, mix, positions, reduce_to, sequence, sided,
                          turn, wrap)
 from paint import paint
 
@@ -268,7 +268,7 @@ def main():
     animate(rig)
     for name in [a for a in sys.argv[1:] if a in STABLE] or STABLE:
         dense = make_mesh(name, *surface(name))
-        largest_part(dense)
+        drop_pockets(dense)
         p = positions(dense.data)
         distances = shapes(p, name)
         kinds = list(distances)

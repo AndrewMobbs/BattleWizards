@@ -6,7 +6,7 @@ extends Node3D
 const DETAILS := ["1k", "3k", "8k", "20k", "50k"]
 const BLEND := 0.12
 ## Seconds from the start of each action to the moment it takes effect.
-const IMPACT := {"cast": 0.47, "strike": 0.40, "shoot": 0.66}
+const IMPACT := {"cast": 0.47, "strike": 0.40, "shoot": 0.66, "fire": 0.68}
 
 ## The squad are individuals, each with their own model, height and weapon.
 ## Their models are built only at SQUAD_DETAIL.
@@ -20,6 +20,17 @@ const LOOKS := {
 	"falconer": {"weapon": "rapier", "height": 0.94},
 	# The price of what the scholar learned: nothing they stand in front of goes dark.
 	"scholar": {"weapon": "dagger", "height": 1.02, "shadow": false},
+	"hillwoman": {"weapon": "rowan", "height": 0.99, "seems": "female"},
+	"seeress": {"weapon": "seeing_staff", "height": 1.03, "seems": "female"},
+	"masker": {"weapon": "mirror", "height": 0.99, "seems": "female", "shadow": false},
+	"witchfinder": {"weapon": "pricker", "height": 1.05, "seems": "male"},
+	"gunner": {"weapon": "arquebus", "height": 1.0, "seems": "male"},
+	"zealot": {"weapon": "war_hammer", "height": 1.02, "seems": "male"},
+	# Creatures of the old stories that are shaped like people.
+	"draugr": {"weapon": "barrow_sword", "height": 1.14, "seems": "male"},
+	"cailleach": {"weapon": "frost_staff", "height": 1.80, "seems": "female"},
+	"washer": {"weapon": "", "height": 0.88, "seems": "female"},
+	"huldra": {"weapon": "", "height": 1.0, "seems": "female"},
 }
 
 ## Bandits share one model, told apart by dye, weapon and gear.
@@ -38,6 +49,8 @@ static var _gear_material: ShaderMaterial
 static var _gear := {}
 
 var body: MeshInstance3D
+## A gun is levelled and fired, where a bow is drawn.
+var has_gun := false
 
 static var _ghost: StandardMaterial3D
 var _player: AnimationPlayer
@@ -93,6 +106,14 @@ func setup(outfit: String, colour: Color, weapon: String, variety := -1) -> void
 		"headsman": _hold("hand_r", _joined("headsman", _headsman), "idle", 0.0, Vector3(-0.1, -0.55, 1), 0.06)
 		"shillelagh": _hold("hand_r", _joined("shillelagh", _shillelagh), "idle", 0.0, Vector3(-0.12, 0.75, 1), 0.10)
 		"boathook": _hold("hand_r", _joined("boathook", _boathook), "idle", 0.0, Vector3(-0.06, 1, 0.10), 0.12)
+		"rowan": _hold("hand_r", _joined("rowan", _rowan), "idle", 0.0, Vector3(-0.05, 1, 0.10), 0.12)
+		"seeing_staff": _hold("hand_r", _joined("seeing_staff", _seeing_staff), "idle", 0.0, Vector3(-0.04, 1, 0.08), 0.12)
+		"mirror": _hold("hand_r", _joined("mirror", _mirror), "idle", 0.0, Vector3(-0.15, 0.85, 0.45), 0.02)
+		"pricker": _hold("hand_r", _joined("pricker", _pricker), "idle", 0.0, Vector3(-0.06, 1, 0.08), 0.12)
+		"war_hammer": _hold("hand_r", _joined("war_hammer", _war_hammer), "idle", 0.0, Vector3(-0.10, 0.55, 1), 0.16)
+		"barrow_sword": _hold("hand_r", _joined("barrow_sword", _sword.bind(0.86, 0.056, 0.13, 0.12, false, Color("6b4f3c"))), "idle", 0.0, Vector3(-0.05, -0.35, 1), 0.05)
+		"frost_staff": _hold("hand_r", _joined("frost_staff", _frost_staff), "idle", 0.0, Vector3(-0.05, 1, 0.10), 0.12)
+		"arquebus": _carry_gun()
 		"bow": _hold("hand_l", _joined("bow", _bow), "shoot", 0.5, Vector3.UP, 0.0)
 	if look.get("weapon") == "":
 		_open_hand()
@@ -101,6 +122,19 @@ func setup(outfit: String, colour: Color, weapon: String, variety := -1) -> void
 			part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_player.play("idle")
 	_player.seek(randf() * _player.current_animation_length, true)
+
+
+## The gun stands on its butt like a staff, until it is levelled at someone.
+func _carry_gun() -> void:
+	has_gun = true
+	var stood := _joined("arquebus", _arquebus)
+	var levelled := _joined("arquebus", _arquebus)
+	_hold("hand_r", stood, "idle", 0.0, Vector3(-0.05, 1, 0.05), 0.0)
+	_hold("hand_l", levelled, "fire", 0.5, Vector3(0, 0.01, 1), 0.0)
+	levelled.visible = false
+	_player.current_animation_changed.connect(func(action: String) -> void:
+		levelled.visible = action == "fire"
+		stood.visible = action != "fire")
 
 
 ## Taller than his men, and the only one in both helmet and shield.
@@ -316,8 +350,7 @@ static func _blade() -> Node3D:
 
 
 ## The origin is where the hand grips, just below the crossguard.
-static func _sword(length: float, width: float, guard: float, grip: float, basket := false) -> Node3D:
-	var steel := Color("aeb4ba")
+static func _sword(length: float, width: float, guard: float, grip: float, basket := false, steel := Color("aeb4ba")) -> Node3D:
 	var sword := Node3D.new()
 	var mesh := PrismMesh.new()
 	mesh.size = Vector3(width, length * 0.12, 0.010)
@@ -419,6 +452,190 @@ static func _boathook() -> Node3D:
 	for i in 3:
 		_span(pole, hook[i], hook[i + 1], 0.011, iron)
 	return pole
+
+
+## A young rowan, cut with the leaves and berries still on it. They don't wither.
+static func _rowan() -> Node3D:
+	var staff := Node3D.new()
+	var bark := Color("6b5c4a")
+	var points := [Vector3(0, -0.98, 0), Vector3(0.012, -0.45, 0.008), Vector3(-0.006, 0.10, -0.004), Vector3(0.016, 0.55, 0.012), Vector3(-0.004, 0.92, 0)]
+	for i in 4:
+		_span(staff, points[i], points[i + 1], 0.017 - 0.0015 * i, bark)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5
+	for i in 9:
+		var root: Vector3 = points[3].lerp(points[4], i / 8.0)
+		var out := Vector3(cos(i * 2.4), 0.55 + i * 0.09, sin(i * 2.4)).normalized()
+		var end := root + out * rng.randf_range(0.14, 0.24)
+		_span(staff, root, end, 0.005, bark)
+		# Leaflets stand in pairs along each stem.
+		var side := out.cross(Vector3.UP).normalized()
+		for k in 5:
+			for turn: float in [-1.0, 1.0]:
+				_leaf(staff, root.lerp(end, 0.35 + k * 0.15), (out * 0.55 + side * turn).normalized(), 0.075, Color("4f6b2c").lightened(rng.randf() * 0.18))
+		_leaf(staff, end, out, 0.08, Color("5d7a33"))
+		if i % 3 == 0:
+			for k in 7:
+				var berry := _ball(0.0125, Color("b5281c"))
+				berry.position = end + Vector3(rng.randf_range(-0.03, 0.03), rng.randf_range(-0.05, -0.01), rng.randf_range(-0.03, 0.03))
+				staff.add_child(berry)
+	return staff
+
+
+static func _leaf(parent: Node3D, at: Vector3, along: Vector3, length: float, colour: Color) -> void:
+	var mesh := SphereMesh.new()
+	mesh.radius = 0.5
+	mesh.height = 1.0
+	mesh.radial_segments = 6
+	mesh.rings = 3
+	var leaf := _part(mesh, colour)
+	var side := along.cross(Vector3.UP).normalized()
+	leaf.basis = Basis(side * length * 0.36, along * length, side.cross(along) * length * 0.07)
+	leaf.position = at + along * length * 0.5
+	parent.add_child(leaf)
+
+
+## The blackthorn she strikes the ground with, to freeze it. Rime has grown along one side.
+static func _frost_staff() -> Node3D:
+	var staff := Node3D.new()
+	var bark := Color("2a2422")
+	var rime := Color("8fa6b2")
+	var points := [Vector3(0, -0.98, 0), Vector3(-0.012, -0.40, 0.006), Vector3(0.010, 0.15, -0.006), Vector3(-0.014, 0.62, 0.010), Vector3(0.02, 0.98, 0)]
+	for i in 4:
+		_span(staff, points[i], points[i + 1], 0.017 + 0.0015 * i, bark)
+		_span(staff, points[i] + Vector3(0.008, 0, 0.008), points[i + 1] + Vector3(0.008, 0, 0.008), 0.0115 + 0.002 * i, rime)
+	# The head is a fork of dead twigs, sheathed and hung with ice.
+	for i in 7:
+		var out := Vector3(cos(i * 2.4), 0.75 + 0.12 * i, sin(i * 2.4)).normalized()
+		var root: Vector3 = points[3].lerp(points[4], 0.35 + i * 0.10)
+		var end := root + out * (0.17 + 0.03 * (i % 3))
+		_span(staff, root, end, 0.0085, bark)
+		_span(staff, root.lerp(end, 0.25) + Vector3(0, 0.005, 0), end + out * 0.02, 0.0095, rime)
+		for k in 3:
+			var at := root.lerp(end, 0.4 + 0.3 * k)
+			_span(staff, at, at + Vector3(0, -0.05 - 0.03 * ((i + k) % 3), 0), 0.0045, rime)
+	return staff
+
+
+## As in the saga: a staff with a brass knob, set about with stones. The iron
+## basket below it is copied from staffs found in the graves of seeresses.
+static func _seeing_staff() -> Node3D:
+	var staff := Node3D.new()
+	var brass := Color("b08a3e")
+	var iron := Color("4a4745")
+	_span(staff, Vector3(0, -0.98, 0), Vector3(0, 0.72, 0), 0.014, Color("3b2a20"))
+	for y: float in [0.70, 0.96]:
+		_span(staff, Vector3(0, y - 0.012, 0), Vector3(0, y + 0.012, 0), 0.022, brass)
+	for i in 4:
+		var out := Vector3(cos(i * PI / 2), 0, sin(i * PI / 2))
+		_span(staff, Vector3(0, 0.70, 0) + out * 0.012, Vector3(0, 0.83, 0) + out * 0.042, 0.0055, iron)
+		_span(staff, Vector3(0, 0.83, 0) + out * 0.042, Vector3(0, 0.96, 0) + out * 0.012, 0.0055, iron)
+	var knob := _part(SphereMesh.new(), brass, true)
+	knob.mesh.radius = 0.046
+	knob.mesh.height = 0.092
+	knob.mesh.radial_segments = 16
+	knob.mesh.rings = 8
+	knob.position.y = 1.01
+	staff.add_child(knob)
+	for i in 6:
+		var stone := _ball(0.013, Color("8a2f24") if i % 2 else Color("3f7f8c"))
+		stone.position = Vector3(cos(i * PI / 3) * 0.042, 1.01, sin(i * PI / 3) * 0.042)
+		staff.add_child(stone)
+	return staff
+
+
+## A mirror of polished black volcanic glass, like the one John Dee called up spirits in.
+static func _mirror() -> Node3D:
+	var mirror := Node3D.new()
+	var rim := CylinderMesh.new()
+	rim.top_radius = 0.105
+	rim.bottom_radius = 0.105
+	rim.height = 0.016
+	rim.radial_segments = 28
+	rim.rings = 1
+	var frame := _part(rim, Color("8f9296"), true)
+	frame.position.y = 0.20
+	frame.rotation.x = PI / 2
+	mirror.add_child(frame)
+	var glass := CylinderMesh.new()
+	glass.top_radius = 0.092
+	glass.bottom_radius = 0.092
+	glass.height = 0.020
+	glass.radial_segments = 28
+	glass.rings = 1
+	var dark := _part(glass, Color("0a0a10"), true)
+	dark.position.y = 0.20
+	dark.rotation.x = PI / 2
+	mirror.add_child(dark)
+	_span(mirror, Vector3(0, -0.09, 0), Vector3(0, 0.10, 0), 0.011, Color("8f9296"))
+	var end := _ball(0.018, Color("8f9296"))
+	end.position.y = -0.09
+	mirror.add_child(end)
+	return mirror
+
+
+## A walking staff bound in iron, with a spike at the head for finding witches' marks.
+static func _pricker() -> Node3D:
+	var staff := Node3D.new()
+	var iron := Color("56585b")
+	_span(staff, Vector3(0, -0.98, 0), Vector3(0, 0.62, 0), 0.016, Color("2a1d15"))
+	for y: float in [-0.95, 0.58]:
+		_span(staff, Vector3(0, y - 0.022, 0), Vector3(0, y + 0.022, 0), 0.0215, iron)
+	_span(staff, Vector3(0, 0.60, 0), Vector3(0, 0.70, 0), 0.020, iron)
+	_span(staff, Vector3(0, 0.70, 0), Vector3(0, 0.90, 0), 0.0095, Color("8d9296"))
+	_span(staff, Vector3(0, 0.90, 0), Vector3(0, 1.06, 0), 0.0045, Color("aeb4ba"))
+	return staff
+
+
+static func _war_hammer() -> Node3D:
+	var hammer := Node3D.new()
+	var iron := Color("6a6d70")
+	_span(hammer, Vector3(0, -0.36, 0), Vector3(0, 0.44, 0), 0.0155, Color("4a321f"))
+	for y: float in [-0.34, 0.26, 0.33]:
+		_span(hammer, Vector3(0, y - 0.012, 0), Vector3(0, y + 0.012, 0), 0.019, iron)
+	var mesh := BoxMesh.new()
+	mesh.size = Vector3(0.050, 0.056, 0.085)
+	var head := _part(mesh, iron, true)
+	head.position = Vector3(0, 0.45, 0.055)
+	hammer.add_child(head)
+	var face := BoxMesh.new()
+	face.size = Vector3(0.064, 0.070, 0.022)
+	var front := _part(face, Color("8d9296"), true)
+	front.position = Vector3(0, 0.45, 0.106)
+	hammer.add_child(front)
+	_span(hammer, Vector3(0, 0.45, 0.02), Vector3(0, 0.45, -0.07), 0.017, iron)
+	_span(hammer, Vector3(0, 0.45, -0.07), Vector3(0, 0.41, -0.16), 0.010, iron)
+	_span(hammer, Vector3(0, 0.46, 0), Vector3(0, 0.58, 0), 0.010, iron)
+	return hammer
+
+
+## A matchlock, held by the left hand under the barrel. The muzzle is along +y,
+## and the stock comes back to the right shoulder.
+static func _arquebus() -> Node3D:
+	var gun := Node3D.new()
+	var wood := Color("5a3820")
+	var iron := Color("5d6064")
+	var block := func(size: Vector3, at: Vector3, colour: Color, metal: bool, turn := 0.0) -> void:
+		var mesh := BoxMesh.new()
+		mesh.size = size
+		var part := _part(mesh, colour, metal)
+		part.position = at
+		part.rotation.x = turn
+		gun.add_child(part)
+	block.call(Vector3(0.034, 0.92, 0.036), Vector3(0, 0.06, 0), wood, false)
+	block.call(Vector3(0.036, 0.20, 0.060), Vector3(0, -0.46, 0.012), wood, false, -0.10)
+	block.call(Vector3(0.036, 0.24, 0.100), Vector3(0, -0.65, 0.045), wood, false, -0.16)
+	_span(gun, Vector3(0, -0.36, -0.026), Vector3(0, 0.66, -0.026), 0.0135, iron)
+	_span(gun, Vector3(0, 0.63, -0.026), Vector3(0, 0.67, -0.026), 0.0175, iron)
+	_span(gun, Vector3(0, -0.30, 0.020), Vector3(0, 0.50, 0.020), 0.0045, Color("8a6a44"))
+	block.call(Vector3(0.010, 0.17, 0.034), Vector3(0.021, -0.36, -0.004), iron, true)
+	# The match in its clamp, over the pan, and the long trigger below.
+	_span(gun, Vector3(0.028, -0.40, -0.010), Vector3(0.028, -0.36, -0.060), 0.005, iron)
+	_span(gun, Vector3(0.028, -0.36, -0.060), Vector3(0.022, -0.31, -0.045), 0.005, iron)
+	_span(gun, Vector3(0.022, -0.31, -0.045), Vector3(0.022, -0.285, -0.038), 0.006, Color("ff7a2c"))
+	_span(gun, Vector3(0.028, -0.36, -0.060), Vector3(0.034, -0.46, 0.09), 0.0045, Color("b8a888"))
+	_span(gun, Vector3(0, -0.42, 0.030), Vector3(0, -0.56, 0.075), 0.005, iron)
+	return gun
 
 
 static func _ball(radius: float, colour: Color) -> MeshInstance3D:

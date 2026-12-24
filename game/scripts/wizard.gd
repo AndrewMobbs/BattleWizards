@@ -6,10 +6,10 @@ const NAMES := {
 	"magus": ["Isolde", "Ruy", "Leonor", "Anselm"],
 	"druid": ["Bran", "Oonagh", "Cormac", "Maeve"],
 	"sea_witch": ["Muirne", "Gudrun", "Senara", "Old Nell"],
-	"augur": ["Faolan", "Sibyl", "Tamsin", "Corbin"],
+	"augur": ["Faolan", "Sibyl", "Corbin", "Tamsin"],
 	"warlock": ["Doctor Vane", "Hester", "Crispin", "Mother Shade"],
 }
-const LOOKS := {"magus": ["lady", "mercenary"], "druid": ["herdsman"], "sea_witch": ["fishwife"], "augur": ["falconer"], "warlock": ["scholar"]}
+const LOOKS := {"magus": ["lady", "mercenary"], "druid": ["herdsman", "hillwoman"], "sea_witch": ["fishwife"], "augur": ["falconer", "seeress"], "warlock": ["scholar", "masker"]}
 
 var title := ""
 var class_id := ""

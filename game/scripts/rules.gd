@@ -150,7 +150,12 @@ const CLASSES := {
 const FOLLOWERS := {
 	Realm.Faction.NOBODY: {"brute": "Militiaman", "archer": "Archer", "chief": "Reeve"},
 	Realm.Faction.FOE: {"brute": "Bandit", "archer": "Archer", "chief": "Bandit chief"},
-	Realm.Faction.WITCHFINDERS: {"brute": "Zealot", "archer": "Archer", "chief": "Witchfinder"},
+	Realm.Faction.WITCHFINDERS: {"brute": "Zealot", "archer": "Gunner", "chief": "Witchfinder"},
+}
+
+## The models of those who dress for the part. For now they fight as bandits do.
+const LIVERY := {
+	Realm.Faction.WITCHFINDERS: {"brute": "zealot", "archer": "gunner", "chief": "witchfinder"},
 }
 
 ## The starting squad. Two wizards of one class still look nothing alike.
