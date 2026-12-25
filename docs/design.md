@@ -386,6 +386,40 @@ The legend of the Cueva de Salamanca is that the devil taught black magic to sev
 - The witchfinders have a look of their own. **Proposed**: a leader in a tall hat and falling collar with a pricking staff, gunners in morions with arquebuses, and shaven zealots in buff coats with hammers. They carry only a little iron each: a horseshoe, or a nail on a cord. For now they fight by the bandits' rules.
 - Both warlocks cast no shadow, after the legend of the Marquis of Villena. The game never explains it, and leaves the player to notice.
 
+### Character sheets
+
+**Decided**
+
+- Wizards are individuals, with attributes, belongings and experience, and all of these change how they fight.
+- They can gain artefacts.
+
+**Proposed, and playable in the prototype**
+
+- Six attributes from 1 to 10. An average person has 5, and the plain numbers elsewhere in this document are for someone average:
+
+| Attribute | What each point changes |
+|---|---|
+| Might | 7% on the damage of blows |
+| Skill | 4% on hitting hand to hand, and on not being hit |
+| Speed | 0.6 movement points |
+| Vigour | 8 health |
+| Craft | 5% on the strength of spells, and 1.5% on aim with them |
+| Will | Half a point of energy, and one of nerve |
+
+- Twenty named wizards each have their own attributes, a line of history and starting belongings. Their attributes add up to the same, so nobody starts out better than anyone else.
+- A blow between equals lands three times in four. Enemies have skill as well: a chief is good, an archer is poor.
+- Armour takes a fixed amount off blows, arrows and thrown rocks, but at least a third gets through. Spells ignore it. Chiefs, trolls, lindworms and draugr have some.
+- Everyone who comes home gains experience: a share of what the beaten enemies were worth, something for winning, and a little for their own deeds, which include healing, saving the fallen and frightening enemies off. A small squad learns faster.
+- Each level gives one attribute point, and every second level a talent. The choice is between six talents for anyone and two for each school. Ten is the highest level.
+- Eight places for belongings: weapon, off hand, body, boots, neck, ring and two on the belt for draughts, which are drunk in battle. A weapon replaces the basic strike, and shows in the wizard's hand.
+- Ordinary goods are bought at the college or found after battles.
+- There are twelve artefacts, each the only one of its kind, and each with a price. The first lair of each kind of creature hides one of eight. The rest are in later lairs and the Foe's castles. An artefact lost with its owner turns up again.
+
+**Open**
+
+- Enemies don't get stronger as the squad does, apart from the numbers that already grow with time.
+- Wizards learn no new spells yet. See [Schools of magic](#schools-of-magic).
+
 ## Turns
 
 **Proposed**

@@ -21,7 +21,58 @@ const GRAB_COST := 1.0
 const DRAGGING := 2.0
 const FALL_DAMAGE_PER_METRE := 15.0
 const SAFE_FALL := 1.0
-const MELEE_CHANCE := 0.85
+## Chance of a blow landing between two people who are equally skilled.
+const MELEE_CHANCE := 0.75
+
+## What makes one wizard different from another, from 1 to 10. Someone who is
+## average in everything has the plain numbers in this file.
+const ATTRIBUTES := {
+	"might": "Harder blows",
+	"skill": "Hits and parries better",
+	"speed": "More movement",
+	"vigour": "More health",
+	"craft": "Stronger, surer spells",
+	"will": "More energy and nerve",
+}
+const AVERAGE := 5
+const HIGHEST_ATTRIBUTE := 10
+## What each point above or below the average is worth. Shares, unless they are
+## of something that is counted.
+const BLOW_PER_MIGHT := 0.07
+const AIM_PER_SKILL := 0.04
+const MOVE_PER_SPEED := 0.6
+const HEALTH_PER_VIGOUR := 8
+const SPELL_PER_CRAFT := 0.05
+const AIM_PER_CRAFT := 0.015
+const ENERGY_PER_WILL := 0.5
+const NERVE_PER_WILL := 1.0
+## However good the armour, this share of a blow gets through.
+const LEAST_THROUGH_ARMOUR := 0.35
+
+## Experience needed for the second level. The third needs twice as much more,
+## and so on.
+const EXPERIENCE_PER_LEVEL := 60
+const HIGHEST_LEVEL := 10
+## Experience shared out for each enemy beaten, for a squad of the usual size.
+const WORTH := {"brute": 4.0, "archer": 4.0, "chief": 10.0}
+const WORTH_OF_WINNING := 10
+## Experience for a wizard's own deeds, and the most there can be in a battle.
+const DEED_KILL := 3.0
+const DEED_SAVE := 6.0
+const DEED_ROUT := 3.0
+const DEED_PER_HEALTH_MENDED := 0.06
+const MOST_FOR_DEEDS := 20.0
+## Movement it takes to drink a draught.
+const DRINK_COST := 3.0
+
+## What items and talents can change besides attributes, and how to say it.
+const BOONS := {
+	"health": "%+d health", "move": "%+.1f movement", "energy": "%+.1f energy", "breath": "%+.1f energy a turn", "nerve": "%+d nerve",
+	"armour": "%+d armour", "aim": "%+d%% aim with spells", "blow_aim": "%+d%% to hit hand to hand", "parry": "%+d%% to parry",
+	"calm": "Feels %d%% less fright", "healing": "Recovers %d%% faster", "light_feet": "No parting blows", "steady_hand": "Full aim in reactions",
+	"reaping": "%+d energy for each kill", "riches": "%+d riches a week",
+}
+const SHARES := ["aim", "blow_aim", "parry", "calm", "healing"]
 ## Spells and arrows are at full strength up to their range, then die away over
 ## this share of it again. Melee doesn't: an arm's reach is a real limit.
 const FADE := 0.5
@@ -138,10 +189,10 @@ const ABILITIES := {
 	"venom": {"name": "Venom", "kind": "attack", "mp": 6.0, "energy": 0.0, "cooldown": 1, "range": 12.0, "damage": 34, "shot": Color(0.45, 0.75, 0.20)},
 	"fangs": {"name": "Fangs", "kind": "attack", "melee": true, "mp": 5.0, "energy": 0.0, "cooldown": 0, "range": 2.4, "damage": 48},
 	"club": {"name": "Club", "kind": "attack", "melee": true, "mp": 5.0, "energy": 0.0, "cooldown": 0, "range": 2.6, "damage": 65},
-	"hurl": {"name": "Hurled rock", "kind": "attack", "mp": 7.0, "energy": 0.0, "cooldown": 1, "range": 14.0, "damage": 38, "shot": Color(0.42, 0.40, 0.37)},
+	"hurl": {"name": "Hurled rock", "kind": "attack", "mp": 7.0, "energy": 0.0, "cooldown": 1, "range": 14.0, "damage": 38, "thrown": true, "shot": Color(0.42, 0.40, 0.37)},
 	"pike": {"name": "Pike", "kind": "attack", "melee": true, "mp": 4.0, "energy": 0.0, "cooldown": 0, "range": 2.3, "damage": 36},
 	"barrow_blade": {"name": "Barrow sword", "kind": "attack", "melee": true, "mp": 5.0, "energy": 0.0, "cooldown": 0, "range": 1.9, "damage": 46},
-	"bow": {"name": "Bow", "kind": "attack", "mp": 6.0, "energy": 0.0, "cooldown": 0, "range": 20.0, "damage": 30, "shot": Color("d8d2c0")},
+	"bow": {"name": "Bow", "kind": "attack", "mp": 6.0, "energy": 0.0, "cooldown": 0, "range": 20.0, "damage": 30, "thrown": true, "shot": Color("d8d2c0")},
 }
 
 ## These are aimed at a place, not a person.
@@ -154,24 +205,25 @@ const CLASSES := {
 	"augur": {"title": "Augur", "look": "falconer", "weapon": "staff", "hp": 100, "colour": Color("b9b48f"), "abilities": ["strike", "staff_bolt", "gust", "scry"]},
 	"warlock": {"title": "Warlock", "look": "scholar", "weapon": "staff", "hp": 120, "colour": Color("5b3a73"), "abilities": ["strike", "staff_bolt", "drain", "unsettle", "hearten"]},
 	"brute": {"title": "Bandit", "weapon": "sword", "hp": 90, "colour": Color("5a4636"), "abilities": ["sword"]},
-	"chief": {"title": "Bandit chief", "weapon": "headsman", "hp": 140, "colour": Color("6d1f1c"), "abilities": ["great_axe"], "chief": true},
-	"archer": {"title": "Archer", "weapon": "bow", "hp": 70, "colour": Color("6e6248"), "abilities": ["bow"]},
+	"chief": {"title": "Bandit chief", "weapon": "headsman", "hp": 140, "skill": 7, "armour": 4, "colour": Color("6d1f1c"), "abilities": ["great_axe"], "chief": true},
+	"archer": {"title": "Archer", "weapon": "bow", "hp": 70, "skill": 3, "colour": Color("6e6248"), "abilities": ["bow"]},
 }
 
 ## Creatures of the old stories. `model` is one of Beast.KINDS or Figure.LOOKS.
 ## `mp` is how far they go in a turn, and `turns` how many times they act in one.
 ## `girth` is half their width, and `stature` their height as a share of a
 ## person's. Those that are `fearless` have no nerve to lose, and those that are
-## `heavy` can't be blown about.
+## `heavy` can't be blown about. `skill` is as in ATTRIBUTES, and `armour` is
+## taken off every blow and arrow. People can have those too.
 const CREATURES := {
-	"varg": {"title": "Varg", "model": "varg", "weapon": "", "hp": 75, "mp": 18.0, "colour": Color("7b7f86"), "abilities": ["bite"], "girth": 0.45, "stature": 0.65},
-	"cu_sith": {"title": "Cù-sìth", "model": "cu_sith", "weapon": "", "hp": 210, "mp": 18.0, "turns": 2, "colour": Color("3f5a3c"), "abilities": ["worry", "dread_howl"], "girth": 0.6, "stature": 0.85, "fearless": true},
+	"varg": {"title": "Varg", "model": "varg", "weapon": "", "hp": 75, "skill": 6, "mp": 18.0, "colour": Color("7b7f86"), "abilities": ["bite"], "girth": 0.45, "stature": 0.65},
+	"cu_sith": {"title": "Cù-sìth", "model": "cu_sith", "weapon": "", "hp": 210, "skill": 7, "mp": 18.0, "turns": 2, "colour": Color("3f5a3c"), "abilities": ["worry", "dread_howl"], "girth": 0.6, "stature": 0.85, "fearless": true},
 	"kelpie": {"title": "Kelpie", "model": "kelpie", "weapon": "", "hp": 230, "mp": 20.0, "turns": 2, "colour": Color("2f3a38"), "abilities": ["kick"], "girth": 0.65, "stature": 1.05, "fearless": true, "heavy": true},
 	"nuckelavee": {"title": "Nuckelavee", "model": "nuckelavee", "weapon": "", "hp": 560, "mp": 15.0, "turns": 2, "colour": Color("7a2f28"), "abilities": ["long_arm", "foul_breath"], "girth": 0.8, "stature": 1.4, "fearless": true, "heavy": true},
-	"lindworm": {"title": "Lindworm", "model": "lindworm", "weapon": "", "hp": 480, "mp": 13.0, "turns": 2, "colour": Color("5c6a45"), "abilities": ["fangs", "venom"], "girth": 0.8, "stature": 1.0, "fearless": true, "heavy": true},
-	"troll": {"title": "Troll", "model": "troll", "weapon": "", "hp": 430, "mp": 11.0, "turns": 2, "colour": Color("6d6a5f"), "abilities": ["club", "hurl"], "girth": 0.8, "stature": 1.7, "fearless": true, "heavy": true},
-	"redcap": {"title": "Redcap", "model": "redcap", "weapon": "", "hp": 100, "mp": 15.0, "colour": Color("7d1f1a"), "abilities": ["pike"], "girth": 0.3, "stature": 0.7, "fearless": true},
-	"draugr": {"title": "Draugr", "model": "draugr", "weapon": "", "hp": 130, "mp": 9.0, "colour": Color("4c5a66"), "abilities": ["barrow_blade"], "stature": 1.1, "fearless": true, "heavy": true},
+	"lindworm": {"title": "Lindworm", "model": "lindworm", "weapon": "", "hp": 480, "armour": 10, "mp": 13.0, "turns": 2, "colour": Color("5c6a45"), "abilities": ["fangs", "venom"], "girth": 0.8, "stature": 1.0, "fearless": true, "heavy": true},
+	"troll": {"title": "Troll", "model": "troll", "weapon": "", "hp": 430, "skill": 3, "armour": 8, "mp": 11.0, "turns": 2, "colour": Color("6d6a5f"), "abilities": ["club", "hurl"], "girth": 0.8, "stature": 1.7, "fearless": true, "heavy": true},
+	"redcap": {"title": "Redcap", "model": "redcap", "weapon": "", "hp": 100, "skill": 7, "mp": 15.0, "colour": Color("7d1f1a"), "abilities": ["pike"], "girth": 0.3, "stature": 0.7, "fearless": true},
+	"draugr": {"title": "Draugr", "model": "draugr", "weapon": "", "hp": 130, "skill": 4, "armour": 8, "mp": 9.0, "colour": Color("4c5a66"), "abilities": ["barrow_blade"], "stature": 1.1, "fearless": true, "heavy": true},
 }
 ## How many of a creature there are for each man who would have held the place.
 const PACK := {"varg": 1.0, "cu_sith": 0.34, "kelpie": 0.34, "nuckelavee": 0.17, "lindworm": 0.18, "troll": 0.22, "redcap": 0.8, "draugr": 0.65}
@@ -247,14 +299,45 @@ static func faded(ability: Dictionary, distance: float) -> Dictionary:
 	return weaker
 
 
-## exposure is the share of the target's body the attacker can see, 0 to 1.
-static func hit_chance(ability: Dictionary, distance: float, exposure: float) -> float:
+## What gets past armour. Spells don't care about it.
+static func through_armour(ability: Dictionary, damage: int, armour: int) -> int:
+	if damage <= 0 or not (ability.get("melee", false) or ability.get("thrown", false)):
+		return damage
+	return maxi(ceili(damage * LEAST_THROUGH_ARMOUR), damage - armour)
+
+
+## Experience for beating one of these.
+static func worth(id: String) -> float:
+	return WORTH["brute"] / PACK[id] if id in PACK else WORTH[id]
+
+
+## What a set of boons does, a line for each.
+static func describe_boons(boons: Dictionary) -> PackedStringArray:
+	var lines := PackedStringArray()
+	for what: String in boons:
+		if what == "spells":
+			for id: String in boons[what]:
+				for part: String in boons[what][id]:
+					var more: float = boons[what][id][part]
+					var name: String = {"damage": "healing" if ABILITIES[id]["kind"] == "heal" else "damage", "cooldown": "turns to wait", "gain": "energy gained", "radius": "m wider", "distance": "m further"}.get(part, part)
+					lines.append("%s: %s%s %s" % [ABILITIES[id]["name"], "+" if more > 0.0 else "", String.num(more, 1).trim_suffix(".0"), name])
+		elif what in ATTRIBUTES:
+			lines.append("%+d %s" % [boons[what], what])
+		else:
+			var amount: float = boons[what] * (100.0 if what in SHARES else 1.0)
+			lines.append(BOONS[what] % amount if "%" in BOONS[what] else BOONS[what])
+	return lines
+
+
+## exposure is the share of the target's body the attacker can see, 0 to 1, and
+## parry how much harder than usual they are to hit hand to hand.
+static func hit_chance(ability: Dictionary, distance: float, exposure: float, parry := 0.0) -> float:
 	var left := strength(ability, distance)
 	if exposure <= 0.0 or left <= 0.0:
 		return 0.0
 	if ability.get("melee", false):
-		return MELEE_CHANCE
-	return clampf(lerpf(0.95, 0.6, minf(1.0, distance / ability["range"])) * exposure, 0.05, 0.95) * left
+		return clampf(MELEE_CHANCE + ability.get("aim", 0.0) - parry, 0.25, 0.97)
+	return clampf((lerpf(0.95, 0.6, minf(1.0, distance / ability["range"])) + ability.get("aim", 0.0)) * exposure, 0.05, 0.95) * left
 
 
 static func blast_damage(base: float, distance: float, radius: float, exposure: float) -> int:

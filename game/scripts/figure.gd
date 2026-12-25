@@ -58,8 +58,9 @@ var _skeleton: Skeleton3D
 var _resting := "idle"
 
 
+## `swapped` is a weapon to hold in place of the one a character usually has.
 ## A bandit with a variety from 0 up gets its own mix of dye, weapon and gear.
-func setup(outfit: String, colour: Color, weapon: String, variety := -1) -> void:
+func setup(outfit: String, colour: Color, weapon: String, variety := -1, swapped: Variant = null) -> void:
 	var look: Dictionary = LOOKS.get(outfit, {})
 	var count := SQUAD_DETAIL if look else detail
 	var model: Node3D = load("res://models/human/%s_%s.glb" % [outfit, count]).instantiate()
@@ -94,11 +95,14 @@ func setup(outfit: String, colour: Color, weapon: String, variety := -1) -> void
 			if weapon == "bill":
 				gear.erase("buckler")
 		for item: String in gear:
-			_wear(item)
-	match look.get("weapon", weapon):
+			wear(item)
+	var held: String = look.get("weapon", weapon) if swapped == null else swapped
+	match held:
 		"staff": _hold("hand_r", _joined("staff", _rod.bind(0.018, 1.75, Color("5b4330"))), "idle", 0.0, Vector3(0.05, 1, 0.08), 0.12)
 		"sword": _hold("hand_r", _joined("sword", _blade), "idle", 0.0, Vector3(0, 0.45, 1), 0.38)
 		"longsword": _hold("hand_r", _joined("longsword", _sword.bind(1.02, 0.046, 0.27, 0.24)), "idle", 0.0, Vector3(0, 0.40, 1), 0.10)
+		"tyrfing": _hold("hand_r", _joined("tyrfing", _sword.bind(1.0, 0.056, 0.24, 0.20, false, Color("565f78"))), "idle", 0.0, Vector3(0, 0.40, 1), 0.10)
+		"dyrnwyn": _hold("hand_r", _joined("dyrnwyn", _sword.bind(1.04, 0.050, 0.26, 0.22, false, Color("ffe3ae"))), "idle", 0.0, Vector3(0, 0.40, 1), 0.10)
 		"rapier": _hold("hand_r", _joined("rapier", _sword.bind(1.05, 0.020, 0.15, 0.13, true)), "idle", 0.0, Vector3(0, 0.25, 1), 0.05)
 		"dagger": _hold("hand_r", _joined("dagger", _sword.bind(0.34, 0.030, 0.12, 0.11)), "idle", 0.0, Vector3(0, 0.45, 1), 0.04)
 		"axe": _hold("hand_r", _joined("axe", _axe), "idle", 0.0, Vector3(0, 0.6, 1), 0.18)
@@ -115,7 +119,7 @@ func setup(outfit: String, colour: Color, weapon: String, variety := -1) -> void
 		"frost_staff": _hold("hand_r", _joined("frost_staff", _frost_staff), "idle", 0.0, Vector3(-0.05, 1, 0.10), 0.12)
 		"arquebus": _carry_gun()
 		"bow": _hold("hand_l", _joined("bow", _bow), "shoot", 0.5, Vector3.UP, 0.0)
-	if look.get("weapon") == "":
+	if look and held == "":
 		_open_hand()
 	if not look.get("shadow", true):
 		for part: GeometryInstance3D in model.find_children("*", "GeometryInstance3D", true, false):
@@ -140,8 +144,8 @@ func _carry_gun() -> void:
 ## Taller than his men, and the only one in both helmet and shield.
 func wear_as_chief() -> void:
 	scale = Vector3.ONE * 1.1
-	_wear("kettle_hat")
-	_wear("buckler")
+	wear("kettle_hat")
+	wear("buckler")
 
 
 ## One material for each of the squad, made the first time it is needed.
@@ -198,7 +202,7 @@ func _hold(bone: String, item: Node3D, pose: String, time: float, direction: Vec
 
 
 ## Fixes gear to the body. Positions are for the model at rest, facing +Z.
-func _wear(item: String) -> void:
+func wear(item: String) -> void:
 	match item:
 		"kettle_hat": _strap("head", _joined(item, _kettle_hat), Vector3(0, 1.715, -0.022), Vector3(0.05, 0, 0))
 		"pack": _strap("chest", _joined(item, _pack), Vector3(0, 1.30, -0.20), Vector3(0, 0, 0.12))

@@ -1,6 +1,7 @@
 class_name Wizard
 extends RefCounted
-## One of the college's wizards, who lives on from battle to battle.
+## One of the college's wizards, who lives on from battle to battle: who they
+## are, what they have learned, and what they carry.
 
 const NAMES := {
 	"magus": ["Isolde", "Ruy", "Leonor", "Anselm"],
@@ -11,6 +12,31 @@ const NAMES := {
 }
 const LOOKS := {"magus": ["lady", "mercenary"], "druid": ["herdsman", "hillwoman"], "sea_witch": ["fishwife"], "augur": ["falconer", "seeress"], "warlock": ["scholar", "masker"]}
 
+## Who each of them is when they come to the college. Attributes are in the
+## order of Rules.ATTRIBUTES, and everyone's add up to the same.
+const PEOPLE := {
+	"Isolde": {"made": [3, 3, 5, 4, 9, 8], "gear": {"neck": "ember_pomander", "boots": "riding_boots"}, "story": "Used to being obeyed. Left a great house by night, and it burned the same evening."},
+	"Ruy": {"made": [6, 8, 5, 5, 4, 4], "gear": {"weapon": "longsword", "body": "buff_coat"}, "story": "A captain of mercenaries, until the company found out why the enemy's powder always caught."},
+	"Leonor": {"made": [4, 7, 6, 4, 6, 5], "gear": {"weapon": "rapier"}, "story": "Fought eleven duels over an insult nobody else remembers. Lost the last one on purpose."},
+	"Anselm": {"made": [7, 5, 3, 8, 5, 4], "gear": {"weapon": "longsword"}, "story": "Tended the bell furnace of an abbey, and heard something answer from the fire."},
+	"Bran": {"made": [8, 4, 4, 8, 4, 4], "gear": {"weapon": "shillelagh"}, "story": "Speaks to cattle more than to people. Once carried a bull calf off the hill in a blizzard."},
+	"Oonagh": {"made": [4, 4, 8, 5, 7, 4], "gear": {"weapon": "rowan_staff"}, "story": "Has never owned shoes, and has never been caught."},
+	"Cormac": {"made": [6, 6, 6, 6, 4, 4], "gear": {"weapon": "shillelagh", "belt_1": "aqua_vitae"}, "story": "Drove stolen cattle over three counties, and can find every ford in the dark."},
+	"Maeve": {"made": [3, 3, 5, 6, 8, 7], "gear": {"weapon": "rowan_staff"}, "story": "Slept a night on a fairy hill for a bet, and woke up seven years later."},
+	"Muirne": {"made": [4, 3, 3, 5, 9, 8], "gear": {"weapon": "boathook", "belt_1": "healing_draught"}, "story": "Has buried three husbands at sea, and still talks to them when the tide is right."},
+	"Gudrun": {"made": [7, 5, 4, 8, 4, 4], "gear": {"weapon": "boathook"}, "story": "Rowed out for the drowned when nobody else would. Brought some back."},
+	"Senara": {"made": [3, 4, 8, 4, 7, 6], "gear": {"weapon": "boathook", "boots": "riding_boots"}, "story": "Came ashore in a barrel as a child, and has never explained it."},
+	"Old Nell": {"made": [3, 6, 2, 5, 8, 8], "gear": {"weapon": "boathook", "ring": "silver_ring"}, "story": "Sold winds to sailors, tied up in a knotted cord. Kept the third knot for herself."},
+	"Faolan": {"made": [4, 8, 8, 4, 4, 4], "gear": {"weapon": "rapier"}, "story": "Raised by a falconer, and by the falcons. Sees best from above."},
+	"Sibyl": {"made": [2, 3, 4, 4, 10, 9], "gear": {"weapon": "seeing_staff"}, "story": "Blind from birth, and has read every book in the college. The raven turns the pages."},
+	"Corbin": {"made": [5, 7, 6, 5, 5, 4], "gear": {"weapon": "rapier", "belt_1": "cordial"}, "story": "A spy for two kings at once, until the rooks told each about the other."},
+	"Tamsin": {"made": [4, 4, 6, 5, 7, 6], "gear": {"weapon": "seeing_staff"}, "story": "Foretold a hanging, and was asked how. Left town the day before it."},
+	"Doctor Vane": {"made": [3, 4, 3, 3, 10, 9], "gear": {"weapon": "poniard", "offhand": "chained_book"}, "story": "Finished the college's last course. Has not cast a shadow since, and does not discuss it."},
+	"Hester": {"made": [4, 5, 6, 4, 6, 7], "gear": {"weapon": "black_mirror"}, "story": "Nobody at the college has seen what is under the mask, and one of them asked."},
+	"Crispin": {"made": [5, 7, 6, 4, 6, 4], "gear": {"weapon": "poniard", "belt_1": "aqua_vitae"}, "story": "Cheated at cards with a stranger at a crossroads, and won. The stranger was very polite about it."},
+	"Mother Shade": {"made": [3, 3, 3, 5, 9, 9], "gear": {"weapon": "black_mirror"}, "story": "Ran a foundling hospital. The children were never afraid of the dark there."},
+}
+
 var title := ""
 var class_id := ""
 var look := ""
@@ -18,6 +44,20 @@ var look := ""
 var recovery := 0.0
 ## Anything worth knowing: in a coma, or taken by the enemy.
 var note := ""
+## Points in each of Rules.ATTRIBUTES. Empty in games saved before there were any.
+var made := {}
+var story := ""
+var level := 1
+## Experience towards the next level.
+var experience := 0
+## Attributes to raise and talents to learn that haven't been chosen yet.
+var points := 0
+var picks := 0
+var talents: Array[String] = []
+## The item in each slot of Items.SLOTS that isn't empty.
+var worn := {}
+var battles := 0
+var kills := 0
 
 
 static func create(id: String, index: int) -> Wizard:
@@ -27,7 +67,37 @@ static func create(id: String, index: int) -> Wizard:
 	if index >= NAMES[id].size():
 		wizard.title += " the Younger"
 	wizard.look = LOOKS[id][index % LOOKS[id].size()]
+	wizard.become_someone(index)
 	return wizard
+
+
+## The first of a class who looks like this.
+static func looking(id: String, like: String) -> Wizard:
+	return create(id, LOOKS[id].find(like))
+
+
+## Gives them their attributes, their history and what they came with.
+func become_someone(index := 0) -> void:
+	var name := title.trim_suffix(" the Younger")
+	var who: Dictionary = PEOPLE[name]
+	var points_in: Array = who["made"].duplicate()
+	story = who["story"]
+	if name != title:
+		# Named after someone, but not the same.
+		story = "Took the name of a wizard who was better known."
+		var dice := RandomNumberGenerator.new()
+		dice.seed = hash([title, index])
+		for i in 4:
+			var from := dice.randi() % points_in.size()
+			var to := dice.randi() % points_in.size()
+			if points_in[from] > 2 and points_in[to] < 9:
+				points_in[from] -= 1
+				points_in[to] += 1
+	var i := 0
+	for attribute: String in Rules.ATTRIBUTES:
+		made[attribute] = points_in[i]
+		i += 1
+	worn = who["gear"].duplicate()
 
 
 func is_fit() -> bool:
@@ -37,6 +107,145 @@ func is_fit() -> bool:
 func describe() -> String:
 	var kind: String = Rules.CLASSES[class_id]["title"]
 	if is_fit():
-		return "%s, %s" % [title, kind]
+		return "%s, %s, level %d" % [title, kind, level]
 	var weeks := ceili(recovery / 7.0)
-	return "%s, %s: %s, %d %s" % [title, kind, note if note else "wounded", weeks, "week" if weeks == 1 else "weeks"]
+	return "%s, %s, level %d: %s, %d %s" % [title, kind, level, note if note else "wounded", weeks, "week" if weeks == 1 else "weeks"]
+
+
+# --- What it all adds up to ---
+
+## The weapon in their hand, as Figure knows it.
+func held() -> String:
+	return Items.of(worn["weapon"]).get("model", "") if "weapon" in worn else ""
+
+
+## Everything that talents and belongings add, summed.
+func boons() -> Dictionary:
+	var sum := {}
+	for id in talents:
+		_add(sum, Talents.ALL[id]["boons"])
+	for slot: String in worn:
+		_add(sum, Items.of(worn[slot]).get("boons", {}))
+	return sum
+
+
+static func _add(sum: Dictionary, more: Dictionary) -> void:
+	for what: String in more:
+		if more[what] is Dictionary:
+			if what not in sum:
+				sum[what] = {}
+			_add(sum[what], more[what])
+		else:
+			sum[what] = sum.get(what, 0) + more[what]
+
+
+func boon(what: String) -> float:
+	return boons().get(what, 0.0)
+
+
+## An attribute with whatever they wear.
+func attribute(what: String) -> int:
+	return clampi(made.get(what, Rules.AVERAGE) + int(boon(what)), 1, 12)
+
+
+## How far above the average they are.
+func above(what: String) -> int:
+	return attribute(what) - Rules.AVERAGE
+
+
+func max_hp() -> int:
+	return maxi(30, Rules.CLASSES[class_id]["hp"] + above("vigour") * Rules.HEALTH_PER_VIGOUR + int(boon("health")))
+
+
+func movement() -> float:
+	return maxf(5.0, Rules.MOVE_POINTS + above("speed") * Rules.MOVE_PER_SPEED + boon("move"))
+
+
+func max_energy() -> float:
+	return maxf(4.0, Rules.MAX_ENERGY + above("will") * Rules.ENERGY_PER_WILL + boon("energy"))
+
+
+func breath() -> float:
+	return maxf(0.5, Rules.ENERGY_PER_TURN + boon("breath"))
+
+
+func max_nerve() -> float:
+	return maxf(4.0, Rules.WIZARD_NERVE + above("will") * Rules.NERVE_PER_WILL + boon("nerve"))
+
+
+func armour() -> int:
+	return int(boon("armour"))
+
+
+## How much harder they are to hit hand to hand than an average person.
+func parry() -> float:
+	return above("skill") * Rules.AIM_PER_SKILL + boon("parry")
+
+
+## One of Rules.ABILITIES as this wizard does it.
+func ability(id: String) -> Dictionary:
+	var data: Dictionary = Rules.ABILITIES[id].duplicate()
+	var all := boons()
+	if id == "strike":
+		var weapon: Dictionary = Items.of(worn["weapon"]) if "weapon" in worn else {}
+		data.merge(weapon.get("melee", Items.BARE_HANDS), true)
+		data["name"] = weapon.get("name", Items.BARE_HANDS["name"])
+	if data.get("melee", false):
+		data["damage"] = maxi(1, roundi(data["damage"] * (1.0 + above("might") * Rules.BLOW_PER_MIGHT)))
+		data["aim"] = above("skill") * Rules.AIM_PER_SKILL + all.get("blow_aim", 0.0)
+	else:
+		data["aim"] = above("craft") * Rules.AIM_PER_CRAFT + all.get("aim", 0.0)
+		for what: String in ["damage", "gain", "fright", "heart"]:
+			if data.get(what, 0) > 0:
+				data[what] *= 1.0 + above("craft") * Rules.SPELL_PER_CRAFT
+	var better: Dictionary = all.get("spells", {}).get(id, {})
+	for what: String in better:
+		data[what] += better[what]
+	data["damage"] = roundi(data.get("damage", 0))
+	data["energy"] = maxf(0.0, data["energy"])
+	data["cooldown"] = maxi(0, data["cooldown"])
+	return data
+
+
+# --- Getting better ---
+
+func next_level() -> int:
+	return Rules.EXPERIENCE_PER_LEVEL * level
+
+
+## Returns how many levels it took them up.
+func learn(amount: int) -> int:
+	if level >= Rules.HIGHEST_LEVEL:
+		return 0
+	experience += amount
+	var risen := 0
+	while level < Rules.HIGHEST_LEVEL and experience >= next_level():
+		experience -= next_level()
+		level += 1
+		risen += 1
+		points += 1
+		if level % 2 == 0:
+			picks += 1
+	if level == Rules.HIGHEST_LEVEL:
+		experience = 0
+	return risen
+
+
+func has_choices() -> bool:
+	return points > 0 or picks > 0
+
+
+func can_raise(what: String) -> bool:
+	return points > 0 and made[what] < Rules.HIGHEST_ATTRIBUTE
+
+
+func raise(what: String) -> void:
+	if can_raise(what):
+		made[what] += 1
+		points -= 1
+
+
+func take_talent(id: String) -> void:
+	if picks > 0 and id in Talents.open_to(self):
+		talents.append(id)
+		picks -= 1

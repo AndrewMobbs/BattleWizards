@@ -18,7 +18,7 @@ class Plan:
 static func plan(battle: Battle, unit: Unit) -> Plan:
 	var best := Plan.new()
 	var id: String = unit.abilities[0]
-	var ability: Dictionary = Rules.ABILITIES[id]
+	var ability: Dictionary = unit.ability(id)
 	var melee: bool = ability.get("melee", false)
 	if unit.is_chief and not battle.scripted and not battle.morale.must_fight(unit):
 		best.path = await _command(battle, unit)
@@ -103,7 +103,7 @@ static func _search(battle: Battle, unit: Unit) -> PackedVector3Array:
 	var places := battle.watch.leads(unit)
 	# Archers keep enough back for a shot at whoever they flush out.
 	var budget := unit.mp
-	var ability: Dictionary = Rules.ABILITIES[unit.abilities[0]]
+	var ability: Dictionary = unit.ability(unit.abilities[0])
 	if not ability.get("melee", false) and not battle.scripted:
 		budget -= ability["mp"]
 	if not places.is_empty():
@@ -154,8 +154,8 @@ static func shorten(nav: NavField, path: PackedVector3Array, budget: float) -> P
 
 
 static func _score(battle: Battle, unit: Unit, at: Vector3, cost: float, wizards: Array[Unit], out: Plan) -> float:
-	var melee: bool = Rules.ABILITIES[unit.abilities[0]].get("melee", false)
-	var ready := unit.abilities.filter(func(id: String) -> bool: return unit.cooldowns.get(id, 0) == 0 and unit.mp - cost >= Rules.ABILITIES[id]["mp"])
+	var melee: bool = unit.ability(unit.abilities[0]).get("melee", false)
+	var ready := unit.abilities.filter(func(id: String) -> bool: return unit.cooldowns.get(id, 0) == 0 and unit.mp - cost >= unit.ability(id)["mp"])
 	var nearest := INF
 	var danger := 0.0
 	var best_attack := 0.0
@@ -169,14 +169,14 @@ static func _score(battle: Battle, unit: Unit, at: Vector3, cost: float, wizards
 		var exposure := battle.exposure(at + Vector3.UP * unit.eye_height(), wizard.global_position)
 		danger += exposure
 		for id: String in ready:
-			var ability: Dictionary = Rules.ABILITIES[id]
+			var ability: Dictionary = unit.ability(id)
 			var data := Rules.faded(ability, distance)
-			var harm: float = data["damage"]
+			var harm: float = Rules.through_armour(data, data["damage"], wizard.armour)
 			var full: float = ability["damage"]
 			if ability["kind"] == "fright":
 				harm = minf(data["fright"], wizard.nerve) * Rules.WORTH_OF_FRIGHT
 				full = ability["fright"] * Rules.WORTH_OF_FRIGHT
-			var value := Rules.hit_chance(ability, distance, exposure) * harm
+			var value := Rules.hit_chance(ability, distance, exposure, wizard.parry) * harm
 			if value < Rules.WORTH_A_SHOT * full:
 				continue
 			if unit.mobbed:

@@ -27,8 +27,10 @@ func frighten(unit: Unit, amount: float) -> void:
 	unit.refresh_label()
 
 
-## What is left of a fright once the chief's presence has taken the edge off it.
+## What is left of a fright once their own calm, or the chief's
+## presence, has taken the edge off it.
 func felt(unit: Unit, amount: float) -> float:
+	amount *= 1.0 - unit.calm
 	if unit.team == Unit.Team.FOE and not unit.is_chief:
 		for foe in battle.living(Unit.Team.FOE):
 			if foe.is_chief and not foe.broken and foe.global_position.distance_to(unit.global_position) < Rules.CHIEF_REACH:

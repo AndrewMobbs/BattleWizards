@@ -83,6 +83,7 @@ func put_to_sleep(unit: Unit, other: Unit) -> void:
 	await unit.perform("mend")
 	other.dying = 0
 	other.asleep = true
+	unit.deeds += Rules.DEED_SAVE
 	battle.fx.burst(other.global_position + Vector3.UP * 0.4, Color(0.45, 0.6, 1.0), 30, 1.5, 0.15, 1.2)
 	battle.hud.say("%s sleeps, and will live if they can be brought home" % other.title)
 

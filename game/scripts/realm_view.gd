@@ -19,6 +19,7 @@ var _end := Button.new()
 var _dialog := PanelContainer.new()
 var _dialog_text := Label.new()
 var _dialog_buttons := VBoxContainer.new()
+var _sheet := CharacterSheet.new()
 
 
 func _ready() -> void:
@@ -29,6 +30,9 @@ func _ready() -> void:
 	map.chosen.connect(select)
 	_build_panel()
 	_build_dialog()
+	_sheet.visible = false
+	_sheet.closed.connect(refresh)
+	add_child(_sheet)
 	if Realm.current:
 		_begin(Realm.current)
 	else:
@@ -130,8 +134,23 @@ func select(hundred: int) -> void:
 	refresh()
 
 
+## Opens the character sheets at someone with a choice to make, or the first of
+## the squad.
+func show_sheet() -> void:
+	if realm == null or _dialog.visible or realm.wizards.is_empty():
+		return
+	var list := realm.party.duplicate()
+	list.append_array(realm.wizards.filter(func(wizard: Wizard) -> bool: return wizard not in realm.party))
+	var first: Wizard = list[0]
+	for wizard in list:
+		if wizard.has_choices():
+			first = wizard
+			break
+	_sheet.open(list, first, realm)
+
+
 func end_week() -> void:
-	if realm == null or _dialog.visible or not realm.end_week():
+	if realm == null or _dialog.visible or _sheet.visible or not realm.end_week():
 		return
 	realm.save(AUTOSAVE)
 	refresh()
@@ -236,6 +255,8 @@ func _list_squad() -> void:
 	var can_change := realm.can_change_party()
 	_squad_title.text = "The squad: %d of %d, with %d steps left%s" % [realm.party.size(), Realm.MOST_IN_PARTY, realm.steps, "" if can_change else "\nChange it at the college or a castle you rule"]
 	_clear(_squad)
+	var learning := realm.wizards.filter(func(wizard: Wizard) -> bool: return wizard.has_choices()).size()
+	_button(_squad, "Character sheets (C)%s" % (": %d with something to learn" % learning if learning else ""), show_sheet)
 	for wizard in realm.wizards:
 		var here := wizard in realm.party
 		var button := _button(_squad, "%s %s" % ["●" if here else "○", wizard.describe()], func() -> void:
@@ -285,6 +306,8 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	if not event.pressed or event.echo or realm == null:
 		return
 	match event.keycode:
+		KEY_C:
+			show_sheet()
 		KEY_SPACE:
 			end_week()
 		KEY_F5:

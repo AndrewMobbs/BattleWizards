@@ -2,7 +2,7 @@ extends SceneTree
 ## Checks the rules of the strategic game, without a window. Run with:
 ##   godot --headless --path game --script res://tests/run_realm_tests.gd
 
-const TESTS := ["the_land", "marching", "taking_a_county", "willing_hundreds", "losing_the_castle", "rebels", "wounds", "attacks", "endings", "saving", "weeks_go_by"]
+const TESTS := ["the_land", "marching", "taking_a_county", "willing_hundreds", "losing_the_castle", "rebels", "wounds", "wizards_are_individuals", "belongings", "learning", "old_games", "attacks", "endings", "saving", "weeks_go_by"]
 const YOU := Realm.Faction.PLAYER
 const FOE := Realm.Faction.FOE
 const HUNTERS := Realm.Faction.WITCHFINDERS
@@ -147,6 +147,100 @@ func test_wounds() -> void:
 	realm.steps = 1
 	realm.finish_battle(false, {}, {})
 	check(realm.holder(15) == NOBODY and realm.squad_at != 15, "a lost battle drives the squad out")
+
+
+func test_wizards_are_individuals() -> void:
+	for name: String in Wizard.PEOPLE:
+		var sum := 0
+		for points: int in Wizard.PEOPLE[name]["made"]:
+			sum += points
+		check(sum == 32, "%s starts as able as anyone else, with %d" % [name, sum])
+		for slot: String in Wizard.PEOPLE[name]["gear"]:
+			check(Items.fits(Wizard.PEOPLE[name]["gear"][slot], slot), "%s wears things where they go" % name)
+	var isolde := Wizard.create("magus", 0)
+	var ruy := Wizard.create("magus", 1)
+	check(ruy.ability("strike")["damage"] > 2 * isolde.ability("strike")["damage"], "a captain hits harder than a lady with bare hands")
+	check(ruy.ability("strike")["aim"] > isolde.ability("strike")["aim"], "and more surely")
+	check(isolde.ability("firebolt")["damage"] > ruy.ability("firebolt")["damage"], "but her fire is hotter")
+	check(ruy.max_nerve() < isolde.max_nerve(), "and she has more nerve")
+	check(Rules.ABILITIES["firebolt"]["damage"] == 40, "and nobody else's fire has changed")
+	var younger := Wizard.create("magus", 5)
+	check(younger.title == "Ruy the Younger" and younger.made != ruy.made, "a namesake is someone else")
+
+
+func test_belongings() -> void:
+	var who := realm.wizards[0]
+	who.worn.clear()
+	var before := who.movement()
+	realm.store.assign(["riding_boots", "mail_shirt", "cordial", "cordial"])
+	check(not realm.give(who, "riding_boots", "body"), "boots don't go on the body")
+	check(realm.give(who, "riding_boots", "boots") and who.movement() > before, "boots make their wearer faster")
+	check(realm.give(who, "mail_shirt", "body") and who.armour() == 9, "and mail protects")
+	check(realm.give(who, "cordial", "belt_1") and realm.give(who, "cordial", "belt_2") and realm.store.is_empty(), "there is room for two draughts")
+	check(not realm.give(who, "riding_boots", "boots"), "nothing can be worn twice")
+	realm.take_back(who, "body")
+	check(who.armour() == 0 and Array(realm.store) == ["mail_shirt"], "and what is taken off goes back")
+	realm.riches = 60
+	check(realm.buy("buff_coat") and realm.riches == 10 and "buff_coat" in realm.store, "goods cost riches")
+	check(not realm.buy("mail_shirt") and not realm.buy("tyrfing"), "which run out, and artefacts aren't for sale")
+	for id: String in Items.KINDS:
+		check(not Items.describe(id).is_empty() or "drink" in Items.of(id), "%s says what it does" % id)
+		for what: String in Items.of(id).get("boons", {}):
+			check(what in Rules.ATTRIBUTES or what in Rules.BOONS or what == "spells", "%s does something the rules know" % id)
+	for id: String in Items.artefacts():
+		var costs: bool = Array(Items.of(id)["boons"].values()).any(func(much: Variant) -> bool: return not much is Dictionary and much < 0)
+		check(costs, "%s has its price" % Items.of(id)["name"])
+
+
+func test_learning() -> void:
+	var who := Wizard.create("magus", 1)
+	check(who.learn(59) == 0 and who.learn(1) == 1 and who.level == 2, "sixty points make a second level")
+	check(who.points == 1 and who.picks == 1, "with an attribute to raise and a talent to choose")
+	var before := who.max_hp()
+	who.raise("vigour")
+	check(who.max_hp() == before + Rules.HEALTH_PER_VIGOUR and who.points == 0, "vigour is health")
+	who.raise("vigour")
+	check(who.max_hp() == before + Rules.HEALTH_PER_VIGOUR, "but only as many points as there are")
+	check("dread" not in Talents.open_to(who) and "white_heat" in Talents.open_to(who), "schools keep their talents")
+	who.take_talent("quick_match")
+	check(who.ability("fireball")["cooldown"] == Rules.ABILITIES["fireball"]["cooldown"] - 1 and who.picks == 0, "a talent changes a spell")
+	check(who.learn(100000) == Rules.HIGHEST_LEVEL - 2 and who.level == Rules.HIGHEST_LEVEL, "there is a last level")
+	# A lair teaches everyone who comes home, and has something to find.
+	for i in realm.hundreds.size():
+		if realm.creature_at(i) == "troll":
+			realm.squad_at = i
+	var party := realm.party.duplicate()
+	var fates := {party[0]: Fallen.UNHURT, party[1]: Fallen.DEAD, party[2]: Fallen.UNHURT}
+	var lost: String = party[1].worn.values()[0]
+	realm.finish_battle(true, fates, {}, 30.0, {party[0]: 9.0})
+	check(party[0].experience > party[2].experience and party[2].experience > 0 or party[0].level > party[2].level, "deeds count")
+	check(party[1].battles == 0, "the dead learn nothing")
+	check("troll_heart" in realm.store and Array(realm.found) == ["troll_heart"], "a troll's lair hides its heart")
+	check(lost in realm.store, "and the belongings of the dead come home")
+
+
+func test_old_games() -> void:
+	const PATH := "user://test_old.realm"
+	realm.wizards[2].worn = {"ring": "andvaranaut"}
+	realm.wizards[2].talents.assign(["hardy"])
+	realm.wizards[2].learn(70)
+	realm.save(PATH)
+	var again := Realm.load_from(PATH)
+	check(again.wizards[2].worn == {"ring": "andvaranaut"} and again.wizards[2].talents == realm.wizards[2].talents and again.wizards[2].level == 2 and again.store == realm.store, "belongings and learning are saved")
+	# As they were before wizards had any of this.
+	var file := FileAccess.open(PATH, FileAccess.READ)
+	var data: Dictionary = file.get_var()
+	data.erase("store")
+	data.erase("found")
+	for packed: Dictionary in data["wizards"]:
+		for what: String in ["made", "story", "level", "experience", "points", "picks", "talents", "worn", "battles", "kills"]:
+			packed.erase(what)
+	file = FileAccess.open(PATH, FileAccess.WRITE)
+	file.store_var(data)
+	file.close()
+	again = Realm.load_from(PATH)
+	DirAccess.remove_absolute(PATH)
+	check(again.wizards.all(func(wizard: Wizard) -> bool: return wizard.made.size() == Rules.ATTRIBUTES.size()) and not again.store.is_empty(), "and wizards in older games come into their own")
 
 
 func test_attacks() -> void:
