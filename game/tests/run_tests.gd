@@ -3,7 +3,7 @@ extends SceneTree
 ##   godot --headless --path game --script res://tests/run_tests.gd
 
 const TESTS := [
-	"rules", "walks_exactly_where_told", "cannot_exceed_movement", "reach_is_round", "sprint_spends_energy",
+	"rules", "walks_exactly_where_told", "costs_are_as_shown", "cannot_exceed_movement", "leaving_ends_searches", "reach_is_round", "sprint_spends_energy",
 	"climbs_the_stairs", "units_block_doorways", "walls_give_cover", "fireball_opens_a_wall", "rubble_never_floats",
 	"upper_wall_falls", "fireball_hits_allies", "raised_earth_blocks_sight", "raised_earth_lifts_unit",
 	"units_fall_when_floor_goes", "cooldown_and_energy", "gust_pushes", "foe_turn_finishes", "foes_come_downstairs", "battle_can_be_won", "mouse_and_keys",
@@ -135,6 +135,51 @@ func test_walks_exactly_where_told() -> void:
 	check(await battle.order_move(target), "the move is allowed")
 	check(flat_gap(unit.global_position, target) < 0.01, "stops at the exact point, not a grid cell")
 	check(absf(unit.mp - (Rules.MOVE_POINTS - 3.6)) < 0.8, "pays for the distance walked, has %.2f" % unit.mp)
+
+
+func test_costs_are_as_shown() -> void:
+	var unit := battle.selected
+	for foe in battle.living(Unit.Team.FOE):
+		foe.alive = false
+		foe.collision_layer = 0
+	var walks := 0
+	var wrong := []
+	for sprinting: bool in [false, true]:
+		battle.sprint = sprinting
+		for i in 12:
+			unit.mp = 10.8
+			unit.energy = 8.0
+			battle.refresh()
+			var to := unit.global_position + Vector3(cos(i * 0.9), 0, sin(i * 0.9)) * (2.0 + i % 5)
+			to.y = battle.map.ground_height(to)
+			if battle._route(to).is_empty():
+				continue
+			var said := battle._preview(to, null)
+			var before := Vector2(unit.mp, unit.energy)
+			await battle.order_move(to)
+			walks += 1
+			if said.get_slice(" ", 0) != "%.1f" % (before.x - unit.mp) or (sprinting and said.get_slice(" ", 2) != "%.1f" % (before.y - unit.energy)):
+				wrong.append("%s: %s to %s" % [said.get_slice("\n", 0), before, Vector2(unit.mp, unit.energy)])
+			if unit.mp != float("%.1f" % unit.mp) or unit.energy != float("%.1f" % unit.energy):
+				wrong.append("%s left, %s energy" % [unit.mp, unit.energy])
+	battle.sprint = false
+	check(walks > 10 and wrong.is_empty(), "walks cost what was shown, and leave what is shown: %d walks, wrong %s" % [walks, wrong])
+	for id in unit.abilities:
+		unit.cooldowns.erase(id)
+		unit.energy = 10.0
+		unit.mp = 10.8
+		unit.mp -= 10.8 - unit.ability(id)["mp"]
+		check(unit.why_not(id) == "", "exactly enough movement is enough for %s" % id)
+
+
+## Or else the program hangs as it closes.
+func test_leaving_ends_searches() -> void:
+	var nav := battle.nav
+	battle.refresh()
+	check(not nav._tasks.is_empty(), "a search is at work")
+	root.remove_child(battle)
+	check(nav._tasks.is_empty(), "and is over once the battle is left")
+	root.add_child(battle)
 
 
 func test_cannot_exceed_movement() -> void:

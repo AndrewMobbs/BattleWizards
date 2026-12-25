@@ -118,6 +118,8 @@ func _ready() -> void:
 
 ## The map goes too, so nothing may still be reading it.
 func _exit_tree() -> void:
+	if nav:
+		nav.close()
 	if _reach_shape:
 		_reach_shape.cancelled = true
 	for task in _reach_tasks:
@@ -541,6 +543,10 @@ func _walk(unit: Unit, path: PackedVector3Array, sprinting := false) -> void:
 	var reacted := {}
 	var burned := lingering.flames_at(unit.global_position)
 	unit.set_moving(true)
+	# Added up exactly and paid in tenths, so that many short steps cost the
+	# same as the whole walk was said to.
+	var walked := Vector2.ZERO
+	var paid := Vector2.ZERO
 	for point in _strides(path):
 		for enemy in _enemies_of(unit):
 			if enemy not in reacted and not scripted and not unit.has_boon("light_feet") and watch.holds(enemy, unit, unit.global_position) and not watch.holds(enemy, unit, point):
@@ -548,9 +554,11 @@ func _walk(unit: Unit, path: PackedVector3Array, sprinting := false) -> void:
 				await _react(enemy, unit, enemy.melee(), true)
 				if not unit.alive:
 					return
-		var cost := Rules.move_cost(nav.effort(unit.global_position, point) * _pace(unit), sprinting)
-		unit.mp = maxf(0.0, unit.mp - cost.x)
-		unit.energy = maxf(0.0, unit.energy - cost.y)
+		walked += Rules.move_cost(nav.effort(unit.global_position, point) * _pace(unit), sprinting)
+		var due := Vector2(Rules.tenths(walked.x), Rules.tenths(walked.y))
+		unit.mp = maxf(0.0, unit.mp - (due.x - paid.x))
+		unit.energy = maxf(0.0, unit.energy - (due.y - paid.y))
+		paid = due
 		if unit.spotted:
 			if unit.dragging:
 				fallen.haul(unit, point)
@@ -1576,9 +1584,9 @@ func _preview(point: Vector3, target: Unit) -> String:
 		return "Out of reach" + lasting
 	_draw_path(_hover_path)
 	var cost := Rules.move_cost(nav.effort_of(_hover_path) * _pace(selected), _is_sprinting(selected))
-	var text := "%.1f movement" % cost.x
+	var text := "%.1f movement" % Rules.tenths(cost.x)
 	if cost.y > 0:
-		text += ", %.1f energy" % cost.y
+		text += ", %.1f energy" % Rules.tenths(cost.y)
 	for spot in _hover_path:
 		if not lingering.flames_at(spot).is_empty():
 			text += "\nTHROUGH THE FIRE"

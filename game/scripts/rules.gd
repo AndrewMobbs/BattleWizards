@@ -350,6 +350,12 @@ static func fall_damage(drop: float) -> int:
 	return maxi(0, ceili((drop - SAFE_FALL) * FALL_DAMAGE_PER_METRE))
 
 
+## Movement and energy are counted in tenths, as they are shown. Otherwise 4.96
+## would look like 5.0, and not be enough for something that costs 5.
+static func tenths(amount: float) -> float:
+	return roundf(amount * 10.0) / 10.0
+
+
 static func move_cost(metres: float, sprint: bool) -> Vector2:
 	if sprint:
 		return Vector2(metres * SPRINT_MOVE_FACTOR, metres * SPRINT_ENERGY_PER_METRE)

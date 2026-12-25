@@ -18,11 +18,15 @@ var hp: int
 var max_hp: int
 ## The least health it has had in this battle. Mending doesn't raise it.
 var lowest_hp: int
-var mp := Rules.MOVE_POINTS
+var mp := Rules.MOVE_POINTS:
+	set(value):
+		mp = Rules.tenths(value)
 ## What it has at the start of a turn, and how many times it acts in one.
 var max_mp := Rules.MOVE_POINTS
 var turns := 1
-var energy := Rules.MAX_ENERGY
+var energy := Rules.MAX_ENERGY:
+	set(value):
+		energy = Rules.tenths(value)
 var max_energy := Rules.MAX_ENERGY
 var energy_per_turn := Rules.ENERGY_PER_TURN
 ## How much harder than usual it is to hit hand to hand, what its armour takes
