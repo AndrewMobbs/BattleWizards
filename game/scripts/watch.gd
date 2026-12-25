@@ -184,9 +184,11 @@ func _forget_empty_places(foe: Unit) -> void:
 
 ## A question mark stands where each lost bandit was last seen.
 func _mark() -> void:
+	var wizards := battle.living(Unit.Team.WIZARDS)
 	for foe in battle.units:
 		if foe.team == Unit.Team.FOE:
 			foe.scried = foe.alive and battle.lingering.scried(foe.global_position)
+			foe.ghostly = foe.scried and not wizards.any(func(wizard: Unit) -> bool: return sees(wizard, foe))
 	for foe: Unit in _markers.keys():
 		if foe not in last_seen or not foe.alive:
 			_markers[foe].queue_free()

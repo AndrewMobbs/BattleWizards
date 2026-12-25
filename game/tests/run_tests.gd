@@ -9,7 +9,7 @@ const TESTS := [
 	"units_fall_when_floor_goes", "cooldown_and_energy", "gust_pushes", "foe_turn_finishes", "foes_come_downstairs", "battle_can_be_won", "mouse_and_keys",
 	"hidden_until_seen", "guard_notices", "guard_can_be_passed", "shout_carries", "stops_when_spotting",
 	"shows_range", "shows_long_shots", "foe_reacts", "surprised_foe_cannot_react", "wizard_reacts", "parting_blow", "bandits_search",
-	"fright_and_shaking", "broken_foe_flees", "wizard_panics", "warlock_works_on_nerve", "cover_is_no_help_against_unsettle", "last_few_wake", "chief_steadies", "chief_shouts", "chief_describes", "chief_keeps_back", "chief_falls", "flames_burn", "flames_are_avoided", "gust_into_fire", "fog_blocks_sight", "fog_puts_out_fire", "scrying_finds", "augur_guides_warlock", "gust_parts_fog", "swamp_slows", "swamp_and_paths", "fire_boils_swamp", "gust_into_swamp", "swamp_needs_soil", "crows_mob", "crows_driven_off", "augur_guides_crows", "spells_fade_away", "flame_takes_two_clicks", "dying_wizard_saved", "dying_wizard_dies", "dragged_off_the_map", "withdrawing", "winning_saves_the_fallen", "land_is_the_same", "damage_lasts", "repairs_go_upwards", "land_recovers", "mission", "wizards_differ", "enemies_vary", "creatures_move", "outland_villages", "lairs", "creatures_fight", "bogs_belong", "turf_wall_breached", "castle_ways_in", "palace_ravine", "castle_wall_breached", "castle_defended", "real_battle_runs",
+	"fright_and_shaking", "broken_foe_flees", "wizard_panics", "warlock_works_on_nerve", "cover_is_no_help_against_unsettle", "last_few_wake", "chief_steadies", "chief_shouts", "chief_describes", "chief_keeps_back", "chief_falls", "flames_burn", "flames_are_avoided", "gust_into_fire", "fog_blocks_sight", "fog_puts_out_fire", "scrying_finds", "scried_then_seen", "augur_guides_warlock", "gust_parts_fog", "swamp_slows", "swamp_and_paths", "fire_boils_swamp", "gust_into_swamp", "swamp_needs_soil", "crows_mob", "crows_driven_off", "augur_guides_crows", "spells_fade_away", "flame_takes_two_clicks", "dying_wizard_saved", "dying_wizard_dies", "dragged_off_the_map", "withdrawing", "winning_saves_the_fallen", "land_is_the_same", "damage_lasts", "repairs_go_upwards", "land_recovers", "mission", "wizards_differ", "enemies_vary", "creatures_move", "outland_villages", "lairs", "creatures_fight", "bogs_belong", "turf_wall_breached", "castle_ways_in", "palace_ravine", "castle_wall_breached", "castle_defended", "pick_in_gateway", "boats_stay_dry", "real_battle_runs",
 	"town_stairs", "town_doors", "town_view", "town_swamp", "town_horses",
 ]
 
@@ -924,7 +924,7 @@ func test_scrying_finds() -> void:
 	battle.watch.look()
 	check(foe not in battle.watch.spotted, "a bandit indoors is hidden")
 	check(await battle.use_ability(augur, "scry", in_house(5, 0.1, 9), null), "the birds are sent")
-	check(foe in battle.watch.spotted and foe.scried, "they find him")
+	check(foe in battle.watch.spotted and foe.scried and foe.ghostly, "they find him, as a pale shape")
 	check(not foe.alert, "and he doesn't notice")
 	check(battle._target_problem(augur, "staff_bolt", foe.global_position, foe) != "", "he still can't be shot through the wall")
 	battle._show_units_by_level()
@@ -935,7 +935,30 @@ func test_scrying_finds() -> void:
 	battle.lingering.pass_turn()
 	battle.watch.look()
 	check(foe not in battle.watch.spotted and foe in battle.watch.last_seen, "then leave, and he is only remembered")
-	check(not foe.scried, "without the glow")
+	check(not foe.scried and not foe.ghostly, "without the glow")
+
+
+func test_scried_then_seen() -> void:
+	var foe := lone_foe()
+	var augur := wizard("augur")
+	alone(augur)
+	foe.alert = false
+	var behind := Vector3.INF
+	await place(foe, in_house(8, 0.1, 6))
+	for x in range(0, 11):
+		await place(augur, in_house(x, 0.1, 18))
+		if battle.exposure(augur.eye(), foe.global_position) == 0.0:
+			behind = augur.global_position
+			break
+	await battle.use_ability(augur, "scry", in_house(5, 0.1, 9), null)
+	var overlaid := func() -> bool: return foe.figure.find_children("*", "MeshInstance3D", true, false).any(func(part: MeshInstance3D) -> bool: return part.material_overlay != null)
+	check(foe.ghostly and overlaid.call(), "only the birds see him, so he is a pale shape")
+	await place(augur, in_house(6, 0.1, 6))
+	battle.watch.notice(augur)
+	check(foe.scried and not foe.ghostly and not overlaid.call(), "he turns solid as a wizard walks in on him")
+	await place(augur, behind)
+	battle.watch.look()
+	check(foe.ghostly and overlaid.call(), "and is a pale shape again when only the birds can see him")
 
 
 func test_augur_guides_warlock() -> void:
@@ -1672,6 +1695,67 @@ func test_castle_wall_breached() -> void:
 		await battle._blast(battle.units[0], Rules.ABILITIES["fireball"], Vector3(16.4, 1.5, -17.0))
 	check(not battle.map.pieces.any(func(piece: Piece) -> bool: return piece.building is RoundTower and piece.position.x > 0.0 and piece.position.z < 0.0), "a corner tower comes down whole")
 	check(not battle.map.pieces.any(func(piece: Piece) -> bool: return piece.support != null and not is_instance_valid(piece.support)), "nothing is left in mid air")
+
+
+func test_boats_stay_dry() -> void:
+	for land: Array in [["waste", 3], ["coast", 4]]:
+		await go_to(Hundred.outland("X", land[0], land[1]))
+		var boats := battle.map.pieces.filter(func(piece: Piece) -> bool: return piece.called in ["boat", "longship"])
+		check(boats.size() >= 2, "there are boats on the %s" % land[0])
+		for boat: Piece in boats:
+			var long := boat.called == "longship"
+			for x: float in [-0.5, 0.0, 0.5]:
+				# The bottom boards lie halfway up the sides.
+				var boards: Vector3 = boat.global_transform * Vector3(x * (4.2 if long else 2.4), 0.47 if long else 0.36, 0)
+				check(boards.y > maxf(battle.map.ground_height(boards), 0.0), "the %s on the %s is dry inside" % [boat.called, land[0]])
+
+
+## Whether nothing that is drawn lies between the camera and a point.
+func in_plain_sight(at: Vector3) -> bool:
+	var from: Vector3 = battle.rig.camera.global_position
+	for piece: Piece in battle.map.pieces:
+		if piece.hidden_by_cutaway:
+			continue
+		for look in piece.get_children():
+			if look is MeshInstance3D and look.mesh:
+				var there: Transform3D = look.global_transform.affine_inverse()
+				if look.mesh.get_aabb().intersects_segment(there * from, there * at) and not look.mesh.generate_triangle_mesh().intersect_segment(there * from, there * at).is_empty():
+					return false
+	return true
+
+
+## The arch is one block to an arrow, but the player sees people beneath it.
+func test_pick_in_gateway() -> void:
+	await go_to(Hundred.create("Castle", Hundred.Kind.CASTLE))
+	var gate: Building = battle.map.pieces.filter(func(piece: Piece) -> bool: return piece.building is Gatehouse)[0].building
+	var foe := battle.living(Unit.Team.FOE)[0]
+	await place(foe, Vector3(0, 0, -14))
+	battle.rig.tilt = 0.75
+	battle.rig.yaw = 0.0
+	var ground: Vector3 = gate.place * Vector3(Gatehouse.WIDE / 2, 0, Gatehouse.DEEP - 1.0)
+	battle.rig.look_at_point(ground)
+	battle.rig._apply()
+	var found := battle.pick(battle.rig.camera.unproject_position(ground))
+	check(found["point"].distance_to(ground) < 0.4, "the ground under the arch can be pointed at, not %s" % found["point"])
+	for along: float in [-2.0, 0.0, 2.0]:
+		await place(foe, gate.place * Vector3(Gatehouse.WIDE / 2, 0, Gatehouse.DEEP / 2 + along))
+		foe.spotted = true
+		var seen := 0
+		var missed := 0
+		for i in 12:
+			battle.rig.yaw = i * TAU / 12
+			battle.rig.look_at_point(foe.global_position)
+			battle.rig._apply()
+			battle._update_view_level()
+			if not foe.visible:
+				continue
+			for high: float in [0.5, 1.0, 1.5]:
+				var at := foe.global_position + Vector3.UP * high
+				if in_plain_sight(at):
+					seen += 1
+					if battle.pick(battle.rig.camera.unproject_position(at)).get("unit") != foe:
+						missed += 1
+		check(seen > 0 and missed == 0, "someone %.1f m along the gateway can be pointed at, missed %d of %d" % [along, missed, seen])
 
 
 func test_castle_defended() -> void:

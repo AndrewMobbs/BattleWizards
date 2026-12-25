@@ -410,9 +410,11 @@ func _village_props(placed: Array[Vector3]) -> void:
 		_horse("draught", by, _rng.randf() * TAU, "graze")
 
 
-func _boat(at: Vector3, turn: float, longship: bool) -> void:
+## A boat on the beach leans with it, so that the ground doesn't come up inside.
+func _boat(at: Vector3, turn: float, longship: bool, afloat := false) -> void:
+	var boat: Piece
 	if longship:
-		_thing(at, turn, "longship", "longship", 60, Vector3(6.6, 1.2, 1.5), func(m: Masonry) -> void:
+		boat = _thing(at, turn, "longship", "longship", 60, Vector3(6.6, 1.2, 1.5), func(m: Masonry) -> void:
 			Tackle.hull(m, 8.4, 2.1, 0.95, 0.85, 7)
 			Tackle.dragon(m, Vector3(4.15, 1.75, 0), 1.0)
 			for i in 6:
@@ -422,8 +424,16 @@ func _boat(at: Vector3, turn: float, longship: bool) -> void:
 					m.disc(0.34, Transform3D(Basis(Vector3.UP, 0.0 if side > 0.0 else PI), middle), Masonry.CANVAS, [Color("7a2b22"), Color("c2a45a"), Color("33434f")][i % 3])
 					m.disc(0.34, Transform3D(Basis(Vector3.UP, PI if side > 0.0 else 0.0), middle - Vector3(0, 0, side * 0.03)), Masonry.BOARDS)
 					m.ball(middle + Vector3(0, 0, side * 0.02), 0.08, Color("8d9094"), 0.6), "timbers", 1)
+	else:
+		boat = _thing(at, turn, "boat", "boat", 30, Vector3(3.6, 0.95, 1.1), func(m: Masonry) -> void: Tackle.hull(m, 4.8, 1.5, 0.72, 0.42, 5), "timbers", 2)
+	if afloat:
 		return
-	_thing(at, turn, "boat", "boat", 30, Vector3(3.6, 0.95, 1.1), func(m: Masonry) -> void: Tackle.hull(m, 4.8, 1.5, 0.72, 0.42, 5), "timbers", 2)
+	var along := Basis(Vector3.UP, turn).x * (2.6 if longship else 1.5)
+	var beside := Basis(Vector3.UP, turn).z * 0.6
+	var ground := func(p: Vector3) -> Vector3: return Vector3(p.x, surface_height(p), p.z)
+	var x: Vector3 = (ground.call(at + along) - ground.call(at - along)).normalized()
+	var y: Vector3 = (ground.call(at + beside) - ground.call(at - beside)).cross(x).normalized()
+	boat.basis = Basis(x, y, x.cross(y))
 
 
 func _nets(at: Vector3, turn: float) -> void:
@@ -451,8 +461,8 @@ func _jetty(placed: Array[Vector3]) -> void:
 		span.add_block(Vector3(LENGTH, 0.16, 2.1), Vector3(0, -0.05, 0))
 		span.add_look(Masonry.shape("jetty", Tackle.jetty.bind(LENGTH)), Masonry.material("scenery"))
 		placed.append(Vector3(at.x, 0, z))
-	var moored := Vector3(edge.x + coast * 5.0, -0.30, z + 2.3)
-	_boat(moored, 0.1, false)
+	var moored := Vector3(edge.x + coast * 5.0, -0.26, z + 2.3)
+	_boat(moored, 0.1, false, true)
 
 
 ## What marks the heart of each creature's ground.
@@ -649,6 +659,18 @@ func _pour() -> void:
 				vertices.append(p + Vector3.UP * level)
 				normals.append(Vector3.UP)
 				colours.append(Color((deep + 0.2) / 3.0, 0, 0))
+	# At the edges of the map it goes on down to the bed, like the side of a tank.
+	for side: Vector3 in [Vector3.RIGHT, Vector3.LEFT, Vector3.BACK, Vector3.FORWARD]:
+		var along := Vector3.UP.cross(side)
+		for i in count:
+			var ends: Array[Vector3] = [side * half_size + along * (i * STEP - half_size), side * half_size + along * ((i + 1) * STEP - half_size)]
+			if water != "ice" and ends.any(func(p: Vector3) -> bool: return ground_height(p) < 0.0):
+				for k: Vector2 in [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 0), Vector2(1, 1), Vector2(0, 1)]:
+					var p := ends[int(k.x)]
+					var bed := minf(ground_height(p), 0.0)
+					vertices.append(p + Vector3.UP * bed * k.y)
+					normals.append(side)
+					colours.append(Color((2.4 if bed < -0.3 else -bed * 8.0) / 3.0 + 0.067, 0, 0))
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = vertices

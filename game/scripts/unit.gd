@@ -74,11 +74,14 @@ var dragging: Unit
 var fled := false
 ## Whether the player can see it.
 var spotted := true
-## Whether the Augur's birds can see it. It then shows through walls and roofs.
-var scried := false:
+## Whether the Augur's birds can see it.
+var scried := false
+## Whether only the birds can see it. It is then a pale shape that shows through
+## walls and roofs, until a wizard sees it with their own eyes.
+var ghostly := false:
 	set(value):
-		if value != scried:
-			scried = value
+		if value != ghostly:
+			ghostly = value
 			_label.no_depth_test = value
 			figure.show_through(value)
 ## Where a bandit means to look for trouble, or INF.

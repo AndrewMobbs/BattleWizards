@@ -10,9 +10,7 @@ float ripple(vec2 at) {
 			+ sin((at.x + at.y) * 6.7 + TIME * 1.1) * 0.35;
 }
 
-float speck(vec2 at) {
-	return fract(sin(dot(at, vec2(127.1, 311.7))) * 43758.5453);
-}
+#include "speck.gdshaderinc"
 
 float cloud(vec2 at) {
 	vec2 cell = floor(at);

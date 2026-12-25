@@ -154,6 +154,36 @@ func disc(radius: float, at: Transform3D, layer: int, tint := Color.WHITE) -> vo
 	face(corners, uvs, at.basis.z.normalized(), layer, tint)
 
 
+## The sawn end of a log, facing `at`'s z axis. The grain of a board is bent
+## round the middle to make its rings, inside a rim of bark.
+func log_end(radius: float, at: Transform3D, sides := 8) -> void:
+	# From one side of a single board to the other, so that no gap crosses it.
+	const BOARDS_ACROSS := 9.0
+	var board := floorf(random(0, BOARDS_ACROSS))
+	var start := random(0, 1)
+	var tint := Color.WHITE.darkened(random(0.0, 0.3))
+	var normal := at.basis.z.normalized()
+	var heart := Vector2(random(-0.2, 0.2), random(-0.2, 0.2)) * radius
+	for i in sides:
+		var a := Vector2.from_angle(i * TAU / sides)
+		var b := Vector2.from_angle((i + 1) * TAU / sides)
+		# There and back again, so that the ends of the rings meet.
+		var u := [start + absf(i - sides / 2.0) / sides, start + absf(i + 1 - sides / 2.0) / sides]
+		var ring := func(p: Vector2, along: float, out: float, colour: Color, layer: int) -> Array:
+			return [at * Vector3(p.x, p.y, 0), Vector2(along, (board + lerpf(0.16, 0.86, out)) / BOARDS_ACROSS), layer, colour]
+		var wood := radius * 0.86
+		var core := tint.darkened(0.35)
+		var corners := [ring.call(heart, u[0], 0.0, core, BOARDS), ring.call(b * wood, u[1], 1.0, tint, BOARDS), ring.call(a * wood, u[0], 1.0, tint, BOARDS)]
+		for k: Vector3 in [Vector3(0, 0, wood), Vector3(1, 1, wood), Vector3(1, 1, radius), Vector3(0, 0, wood), Vector3(1, 1, radius), Vector3(0, 0, radius)]:
+			corners.append(ring.call((b if k.x > 0.0 else a) * k.z, u[int(k.y)], k.z / radius, Color(0.55, 0.55, 0.55), BARK))
+		for t in range(0, corners.size(), 3):
+			var turn: Array = corners.slice(t, t + 3)
+			if (turn[2][0] - turn[0][0]).cross(turn[1][0] - turn[0][0]).dot(normal) < 0.0:
+				turn.reverse()
+			for corner: Array in turn:
+				_add(corner[0], normal, corner[1], corner[2], corner[3])
+
+
 ## A box set at any angle, with its own patch of the material.
 func block(size: Vector3, at: Transform3D, layer: int, tint := Color.WHITE) -> void:
 	_box(size, at, layer, tint, true)
