@@ -118,6 +118,8 @@ func _ready() -> void:
 
 ## The map goes too, so nothing may still be reading it.
 func _exit_tree() -> void:
+	if nav:
+		nav.close()
 	if _reach_shape:
 		_reach_shape.cancelled = true
 	for task in _reach_tasks:
@@ -541,6 +543,10 @@ func _walk(unit: Unit, path: PackedVector3Array, sprinting := false) -> void:
 	var reacted := {}
 	var burned := lingering.flames_at(unit.global_position)
 	unit.set_moving(true)
+	# Added up exactly and paid in tenths, so that many short steps cost the
+	# same as the whole walk was said to.
+	var walked := Vector2.ZERO
+	var paid := Vector2.ZERO
 	for point in _strides(path):
 		for enemy in _enemies_of(unit):
 			if enemy not in reacted and not scripted and not unit.has_boon("light_feet") and watch.holds(enemy, unit, unit.global_position) and not watch.holds(enemy, unit, point):
@@ -548,9 +554,11 @@ func _walk(unit: Unit, path: PackedVector3Array, sprinting := false) -> void:
 				await _react(enemy, unit, enemy.melee(), true)
 				if not unit.alive:
 					return
-		var cost := Rules.move_cost(nav.effort(unit.global_position, point) * _pace(unit), sprinting)
-		unit.mp = maxf(0.0, unit.mp - cost.x)
-		unit.energy = maxf(0.0, unit.energy - cost.y)
+		walked += Rules.move_cost(nav.effort(unit.global_position, point) * _pace(unit), sprinting)
+		var due := Vector2(Rules.tenths(walked.x), Rules.tenths(walked.y))
+		unit.mp = maxf(0.0, unit.mp - (due.x - paid.x))
+		unit.energy = maxf(0.0, unit.energy - (due.y - paid.y))
+		paid = due
 		if unit.spotted:
 			if unit.dragging:
 				fallen.haul(unit, point)
@@ -1238,27 +1246,52 @@ func _tend(unit: Unit) -> void:
 func pick(screen: Vector2) -> Dictionary:
 	var from := rig.camera.project_ray_origin(screen)
 	var ray := PhysicsRayQueryParameters3D.create(from, from + rig.camera.project_ray_normal(screen) * 150.0, 3)
-	# Someone the birds are watching can be pointed at through a roof or wall.
+	# Someone whom only the birds can see can be pointed at through a roof or wall.
 	if ability == "" or selected.ability(ability)["kind"] not in Rules.AT_GROUND:
 		var people := PhysicsRayQueryParameters3D.create(from, ray.to, 2)
 		var found := get_world_3d().direct_space_state.intersect_ray(people)
-		if not found.is_empty() and found.collider is Unit and found.collider.scried:
+		if not found.is_empty() and found.collider is Unit and found.collider.ghostly:
 			return {"unit": found.collider, "point": found.collider.global_position}
 	var skip: Array[RID] = []
+	var nearest := INF
+	var result := {}
 	for i in 40:
 		var hit := get_world_3d().direct_space_state.intersect_ray(ray)
-		if hit.is_empty():
-			return {}
-		var hidden_piece: bool = (hit.collider is Piece and hit.collider.hidden_by_cutaway) or (hit.collider is Unit and not hit.collider.visible)
-		if not hidden_piece:
-			var result := {"point": hit.position}
-			if hit.collider is Unit:
-				result["unit"] = hit.collider
-				result["point"] = hit.collider.global_position
-			return result
+		if hit.is_empty() or from.distance_to(hit.position) > nearest:
+			break
+		if not (hit.collider is Piece and hit.collider.hidden_by_cutaway) and not (hit.collider is Unit and not hit.collider.visible):
+			var at := _where_drawn(hit, from, ray.to)
+			if at != Vector3.INF and from.distance_to(at) < nearest:
+				nearest = from.distance_to(at)
+				result = {"point": at}
+				if hit.collider is Unit:
+					result = {"unit": hit.collider, "point": hit.collider.global_position}
 		skip.append(hit.rid)
 		ray.exclude = skip
-	return {}
+	return result
+
+
+## Where a line that runs into something meets what is drawn of it, or INF. What
+## stops arrows is simpler than what is seen: the arch over a gateway is one
+## block, but people stand in plain view beneath it.
+func _where_drawn(hit: Dictionary, from: Vector3, to: Vector3) -> Vector3:
+	if not hit.collider is Piece:
+		return hit.position
+	var nearest := Vector3.INF
+	var looks := false
+	for look in hit.collider.get_children():
+		if look is MeshInstance3D and look.mesh is ArrayMesh:
+			looks = true
+			var there: Transform3D = look.global_transform
+			var met: Dictionary = look.mesh.generate_triangle_mesh().intersect_segment(there.affine_inverse() * from, there.affine_inverse() * to)
+			if not met.is_empty():
+				var at: Vector3 = there * met.position
+				if nearest == Vector3.INF or from.distance_to(at) < from.distance_to(nearest):
+					nearest = at
+	# Close enough to the block: people walk on that, not on what is drawn.
+	if not looks or nearest != Vector3.INF and nearest.distance_to(hit.position) < 0.5:
+		return hit.position
+	return nearest
 
 
 # --- Floors ---
@@ -1551,9 +1584,9 @@ func _preview(point: Vector3, target: Unit) -> String:
 		return "Out of reach" + lasting
 	_draw_path(_hover_path)
 	var cost := Rules.move_cost(nav.effort_of(_hover_path) * _pace(selected), _is_sprinting(selected))
-	var text := "%.1f movement" % cost.x
+	var text := "%.1f movement" % Rules.tenths(cost.x)
 	if cost.y > 0:
-		text += ", %.1f energy" % cost.y
+		text += ", %.1f energy" % Rules.tenths(cost.y)
 	for spot in _hover_path:
 		if not lingering.flames_at(spot).is_empty():
 			text += "\nTHROUGH THE FIRE"

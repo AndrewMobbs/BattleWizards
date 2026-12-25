@@ -7,9 +7,7 @@ uniform vec2 sheet = vec2(1200.0, 900.0);
 // In the units the map is laid out in, whatever size the window is.
 varying vec2 place;
 
-float speck(vec2 at) {
-	return fract(sin(dot(at, vec2(127.1, 311.7))) * 43758.5453);
-}
+#include "speck.gdshaderinc"
 
 float cloud(vec2 at) {
 	vec2 cell = floor(at);

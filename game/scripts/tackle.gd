@@ -8,6 +8,8 @@ extends RefCounted
 ## ends rise above the middle. The planks overlap, so every other one stands out.
 static func hull(m: Masonry, length: float, beam: float, depth: float, high: float, strakes := 6, layer := Masonry.BOARDS, tint := Color.WHITE) -> void:
 	const RIBS := 12
+	# How far up the sides the bottom boards lie.
+	const FLOOR := 0.5
 	var at := func(along: float, up: float, side: float) -> Vector3:
 		# `along` goes from -1 to 1, and `up` from the keel at 0 to the top plank at 1.
 		var full := pow(maxf(0.0, 1.0 - pow(absf(along), 2.4)), 0.75)
@@ -24,6 +26,14 @@ static func hull(m: Masonry, length: float, beam: float, depth: float, high: flo
 			m.sheet(rows, layer, tint * (0.80 + 0.05 * ((s * 3) % 5)), true, Vector2(m.random(0, 1), s * 0.17))
 		for i in RIBS:
 			m.beam(at.call(lerpf(-1.0, 1.0, float(i) / RIBS), 1.0, side), at.call(lerpf(-1.0, 1.0, float(i + 1) / RIBS), 1.0, side), 0.09, 0.07, Masonry.OAK, Vector3.UP)
+		# Behind the planks, so that nothing shows through where they overlap.
+		var lining: Array = []
+		for s in range(strakes, -1, -1):
+			var row := []
+			for i in RIBS + 1:
+				row.append(at.call(lerpf(-1.0, 1.0, float(i) / RIBS) * side, float(s) / strakes, side) + Vector3(0, 0, side * 0.012))
+			lining.append(row)
+		m.sheet(lining, layer, tint * 0.75, true)
 	# Ribs, thwarts and the posts at the ends.
 	for along: float in [-0.6, -0.3, 0.0, 0.3, 0.6]:
 		for side: float in [-1.0, 1.0]:
@@ -32,6 +42,16 @@ static func hull(m: Masonry, length: float, beam: float, depth: float, high: flo
 				var next: Vector3 = at.call(along, k / 3.0, side) - Vector3(0, 0, side * 0.05)
 				m.beam(before, next, 0.06, 0.05, Masonry.OAK, Vector3.RIGHT)
 				before = next
+	# Bottom boards, which also hide the ground or water that the hull sits in.
+	var floor: Array = []
+	for side: float in [-1.0, -0.5, 0.0, 0.5, 1.0]:
+		var row := []
+		for i in RIBS + 1:
+			var along := lerpf(-1.0, 1.0, float(i) / RIBS)
+			var edge: Vector3 = at.call(along, FLOOR, 1.0)
+			row.append(Vector3(edge.x, edge.y, edge.z * side))
+		floor.append(row)
+	m.sheet(floor, layer, tint * 0.72, true)
 	for along: float in [-0.45, 0.0, 0.45]:
 		var from: Vector3 = at.call(along, 0.74, -1.0)
 		var to: Vector3 = at.call(along, 0.74, 1.0)
@@ -175,9 +195,11 @@ static func woodpile(m: Masonry) -> void:
 			var x := -1.02 + i * 0.185 + (row % 2) * 0.08 - 0.02
 			var round := m.random(0.07, 0.092)
 			var at := Vector3(x, 0.08 + row * 0.15, m.random(-0.04, 0.04))
-			m.limb(at - Vector3(0, 0, 0.32), at + Vector3(0, 0, 0.32), round, round, 6, Masonry.BARK)
-			for side: float in [-1.0, 1.0]:
-				m.disc(round, Transform3D(Basis(Vector3.UP, 0.0 if side > 0.0 else PI), at + Vector3(0, 0, side * 0.321)), Masonry.BOARDS, Color(1.25, 1.1, 0.95))
+			var near := at + Vector3(0, 0, 0.32)
+			var far := at - Vector3(0, 0, 0.32)
+			m.limb(far, near, round, round * m.random(0.92, 1.0), 8, Masonry.BARK)
+			m.log_end(round, Transform3D(Basis(Vector3.UP, m.random(-0.08, 0.08)), near))
+			m.log_end(round, Transform3D(Basis(Vector3.UP, PI), far))
 
 
 ## The ribs and jaw of something very large.

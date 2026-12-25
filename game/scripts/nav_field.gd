@@ -27,6 +27,9 @@ var half_size: float
 var lowest := BOTTOM
 var count: int
 var last_rebuild_ms := 0.0
+## Searches at work on other threads, and whether they should give up.
+var _tasks: Array[int] = []
+var _closing := false
 ## Nodes that are swamp, and slow to cross. Replaced, never changed, because
 ## other threads read it.
 var mire := {}
@@ -169,7 +172,7 @@ func flood(start: Vector3, max_distance: float, others: Array[Vector3], hot := {
 	buckets.resize(ceili(max_distance / BUCKET) + 2)
 	buckets[0].append(first)
 	var b := 0
-	while b < buckets.size():
+	while b < buckets.size() and not _closing:
 		if buckets[b].is_empty():
 			b += 1
 			continue
@@ -223,10 +226,21 @@ func _can_cut_across(x: int, z: int, step: Vector2i, y: float, climb: float, rea
 func flood_in_background(tree: SceneTree, start: Vector3, max_distance: float, others: Array[Vector3], hot := {}, dread := INF, exact := false) -> Reach:
 	var result: Array[Reach] = [null]
 	var task := WorkerThreadPool.add_task(func() -> void: result[0] = flood(start, max_distance, others, hot, dread, exact))
-	while not WorkerThreadPool.is_task_completed(task):
+	_tasks.append(task)
+	while task in _tasks and not WorkerThreadPool.is_task_completed(task):
 		await tree.process_frame
-	WorkerThreadPool.wait_for_task_completion(task)
+	if task in _tasks:
+		WorkerThreadPool.wait_for_task_completion(task)
+		_tasks.erase(task)
 	return result[0]
+
+
+## Ends any searches still at work. The program can't close until they are over.
+func close() -> void:
+	_closing = true
+	for task in _tasks:
+		WorkerThreadPool.wait_for_task_completion(task)
+	_tasks.clear()
 
 
 func can_stand(p: Vector3, reach: Reach) -> bool:

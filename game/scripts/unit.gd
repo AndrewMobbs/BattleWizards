@@ -18,11 +18,15 @@ var hp: int
 var max_hp: int
 ## The least health it has had in this battle. Mending doesn't raise it.
 var lowest_hp: int
-var mp := Rules.MOVE_POINTS
+var mp := Rules.MOVE_POINTS:
+	set(value):
+		mp = Rules.tenths(value)
 ## What it has at the start of a turn, and how many times it acts in one.
 var max_mp := Rules.MOVE_POINTS
 var turns := 1
-var energy := Rules.MAX_ENERGY
+var energy := Rules.MAX_ENERGY:
+	set(value):
+		energy = Rules.tenths(value)
 var max_energy := Rules.MAX_ENERGY
 var energy_per_turn := Rules.ENERGY_PER_TURN
 ## How much harder than usual it is to hit hand to hand, what its armour takes
@@ -74,11 +78,14 @@ var dragging: Unit
 var fled := false
 ## Whether the player can see it.
 var spotted := true
-## Whether the Augur's birds can see it. It then shows through walls and roofs.
-var scried := false:
+## Whether the Augur's birds can see it.
+var scried := false
+## Whether only the birds can see it. It is then a pale shape that shows through
+## walls and roofs, until a wizard sees it with their own eyes.
+var ghostly := false:
 	set(value):
-		if value != scried:
-			scried = value
+		if value != ghostly:
+			ghostly = value
 			_label.no_depth_test = value
 			figure.show_through(value)
 ## Where a bandit means to look for trouble, or INF.
