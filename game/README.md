@@ -42,6 +42,7 @@ Controls are shown at the top of the screen. Six wizards face ten bandits, two o
 - **Hundreds:** press M to go on to the next of nineteen places: a farmhouse, a market town, two farms, two wild places, a castle, four villages of the north and west, and eight lairs. Each looks the same whenever you return, but the enemy are placed differently every time. When a battle is over, R brings you back to the same place four weeks later, with the damage still there and some of it repaired. R during a battle starts it again. In a game on the county map, damage is saved with the game.
 - **Villages of the north and west:** turf longhouses in the snow, and thatched cottages by the sea and on the moor. Their people fight as bandits do. Walls of turf can be broken.
 - **Monsters:** each of the eight lairs has one kind. Big ones act twice a turn and can't be pushed. Only vargs can be frightened.
+- **Character sheets:** press C on the county map to see each wizard's attributes, spells, talents and belongings, and to change them. Click or drag things to put them on. Someone with a level to spend is marked in red. C in a battle shows the sheet, but nothing can be changed there. Draughts on the belt appear beside the spells.
 - **Castles:** get in by the gate, by the footbridge and back gate on the west side, or through the wall: two fireballs on one spot bring it down. Steps on the east and west sides lead up to the wall walk. If you hold the castle, you start inside it.
 - **Fallen wizards:** a wizard with no health left is dying, and you have three turns to bring another next to them. Click the fallen wizard, or use the button that appears, to put them into a coma with the sleep-thorn. Click again to drag them. Anyone at the edge of the map can leave, with whoever they are dragging. Winning saves everyone who isn't dead yet.
 - **Crows (Druid):** mob one bandit for two turns. He keeps about a third of his aim, can't react to anyone moving past, and loses a little health and nerve each turn. Fog and fire drive them off. Beside an Augur who has scried him, the Druid can send them indoors.
@@ -94,6 +95,8 @@ Add `-- test_name` to run only some of them, using the names at the top of `test
 | `morale.gd` | Nerve, fleeing and panic |
 | `foe_ai.gd` | Bandit decisions |
 | `demo.gd` | The scripted performance demo |
+| `wizard.gd`, `items.gd`, `talents.gd` | Who each wizard is, everything they can carry, and what they can learn |
+| `character_sheet.gd`, `item_slot.gd` | The page about each wizard, and the squares that hold belongings |
 | `figure.gd` | The animated people, and how detailed they are |
 | `beast.gd` | The animated creatures |
 | `unit.gd`, `effects.gd`, `camera_rig.gd`, `hud.gd` | Figures, spell visuals, camera and interface |

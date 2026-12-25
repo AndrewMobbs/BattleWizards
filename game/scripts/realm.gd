@@ -29,6 +29,10 @@ const WOUND_DAYS := 45.0
 const COMA_DAYS := 84.0
 ## Consent won by driving a creature out of its lair.
 const RID_OF_A_MONSTER := 5.0
+## Chance of finding something ordinary after a battle.
+const CHANCE_OF_SPOILS := 0.5
+## How much each level above the first adds to what a wizard is worth.
+const WORTH_OF_LEVEL := 0.05
 ## The witchfinders leave the college alone for this many weeks.
 const GRACE := 8
 
@@ -65,6 +69,9 @@ var news := PackedStringArray()
 var ending := ""
 var won := false
 var recruited := 0
+## Items that nobody is carrying, and the artefacts found so far.
+var store: Array[String] = []
+var found: Array[String] = []
 ## What one wizard is worth in a battle that is settled without being fought.
 var prowess := 1.7
 var rng := RandomNumberGenerator.new()
@@ -95,6 +102,7 @@ static func create(from_seed: int) -> Realm:
 			realm.wizards.append(Wizard.create(id, i))
 	realm.wizards.append(Wizard.create("magus", 2))
 	realm.wizards.append(Wizard.create("sea_witch", 2))
+	realm.store.assign(Items.STORES)
 	realm.muster()
 	realm._plan_attacks()
 	realm.tell("The Foe is stirring in Blackwold. Hold back the dark.")
@@ -134,6 +142,8 @@ func ruled_by(side: Faction) -> Array:
 ## Weekly income less the keep of the wizards.
 func income() -> int:
 	var sum := COLLEGE_INCOME - KEEP * wizards.size()
+	for wizard in wizards:
+		sum += int(wizard.boon("riches"))
 	for i: int in ruled_by(Faction.PLAYER):
 		sum += taxes(i)
 	return sum
@@ -404,9 +414,11 @@ func mission() -> Dictionary:
 
 
 ## Applies what became of each wizard. `fates` gives each a name for how they
-## ended the battle, and `health` the share of health they had left.
-func finish_battle(victory: bool, fates: Dictionary, health: Dictionary) -> void:
+## ended the battle, and `health` the share of health they had left. `beaten` is
+## what the enemies they beat were worth, and `deeds` what each wizard adds.
+func finish_battle(victory: bool, fates: Dictionary, health: Dictionary, beaten := 0.0, deeds := {}) -> void:
 	var about := mission()
+	_teach(victory, fates, beaten, deeds)
 	steps = 0
 	for wizard: Wizard in fates:
 		match fates[wizard]:
@@ -420,6 +432,7 @@ func finish_battle(victory: bool, fates: Dictionary, health: Dictionary) -> void
 			Fallen.DEAD, Fallen.TAKEN:
 				party.erase(wizard)
 				wizards.erase(wizard)
+				_leave_behind(wizard, victory)
 				tell("%s is %s" % [wizard.title, "dead" if fates[wizard] == Fallen.DEAD else "in the hands of the enemy"])
 	var county := counties[Atlas.county_of(squad_at)]
 	var where := Atlas.name_of(squad_at)
@@ -432,6 +445,7 @@ func finish_battle(victory: bool, fates: Dictionary, health: Dictionary) -> void
 			tell("%s is lost" % where)
 			take(squad_at, Faction.FOE if about["enemy"] == Faction.FOE else Faction.NOBODY)
 	elif victory:
+		_plunder(about)
 		# Nobody mourns a monster.
 		county.consent = clampf(county.consent + (RID_OF_A_MONSTER if about["creature"] else {Faction.FOE: 8.0, Faction.NOBODY: -10.0, Faction.WITCHFINDERS: -5.0}[about["enemy"]]), 0.0, 100.0)
 		tell("%s is taken" % where)
@@ -440,6 +454,79 @@ func finish_battle(victory: bool, fates: Dictionary, health: Dictionary) -> void
 		tell("The squad is driven out of %s" % where)
 	if not victory:
 		_fall_back()
+
+
+## Everyone who comes home has learned something. A small squad learns more.
+func _teach(victory: bool, fates: Dictionary, beaten: float, deeds: Dictionary) -> void:
+	if fates.is_empty():
+		return
+	var share := beaten * PARTY / fates.size() + (Rules.WORTH_OF_WINNING if victory else 0)
+	for wizard: Wizard in fates:
+		if fates[wizard] in [Fallen.DEAD, Fallen.TAKEN]:
+			continue
+		wizard.battles += 1
+		if wizard.learn(roundi(share + deeds.get(wizard, 0.0))) > 0:
+			tell("%s is now level %d" % [wizard.title, wizard.level])
+
+
+## What the lost were carrying comes home with the others if they won.
+func _leave_behind(wizard: Wizard, victory: bool) -> void:
+	for slot: String in wizard.worn:
+		var id: String = wizard.worn[slot]
+		if victory:
+			store.append(id)
+		elif Items.of(id).get("artefact", false):
+			# It will turn up again one day.
+			found.erase(id)
+			tell("%s is lost" % Items.of(id)["name"])
+	wizard.worn.clear()
+
+
+## What the squad finds once it has won. Lairs hide artefacts, and so do the
+## Foe's castles.
+func _plunder(about: Dictionary) -> void:
+	var treasure := ""
+	if about["creature"]:
+		treasure = Items.HOARDS[about["creature"]]
+	if about["creature"] or about["enemy"] == Faction.FOE and Atlas.is_castle(squad_at):
+		if treasure == "" or treasure in found:
+			var left := Items.artefacts().filter(func(id: String) -> bool: return id not in found and id not in Items.HOARDS.values())
+			treasure = left[rng.randi() % left.size()] if not left.is_empty() else ""
+	if treasure:
+		found.append(treasure)
+		store.append(treasure)
+		tell("Among the bones is an artefact: %s" % Items.of(treasure)["name"] if about["creature"] else "In the treasury is an artefact: %s" % Items.of(treasure)["name"])
+	elif rng.randf() < CHANCE_OF_SPOILS:
+		var goods := Items.goods()
+		var spoil := goods[rng.randi() % goods.size()]
+		store.append(spoil)
+		tell("The squad finds a %s" % Items.of(spoil)["name"].to_lower())
+
+
+## Puts something from the store on a wizard, and whatever was there back.
+func give(wizard: Wizard, id: String, slot: String) -> bool:
+	if id not in store or not Items.fits(id, slot):
+		return false
+	store.erase(id)
+	take_back(wizard, slot)
+	wizard.worn[slot] = id
+	return true
+
+
+func take_back(wizard: Wizard, slot: String) -> void:
+	if slot in wizard.worn:
+		store.append(wizard.worn[slot])
+		wizard.worn.erase(slot)
+
+
+## The college's suppliers only deliver where it has a door.
+func buy(id: String) -> bool:
+	var price: int = Items.of(id).get("price", 0)
+	if price == 0 or riches < price or not can_change_party():
+		return false
+	riches -= price
+	store.append(id)
+	return true
 
 
 ## To the nearest friendly ground, or home if there is none next door.
@@ -458,7 +545,10 @@ func _fall_back() -> void:
 ## Chance of winning a battle that is settled without being fought.
 func odds() -> float:
 	var about := mission()
-	var ours := pow(about["party"].size() * prowess, 2.0)
+	var strength := 0.0
+	for wizard: Wizard in about["party"]:
+		strength += prowess * (1.0 + (wizard.level - 1) * WORTH_OF_LEVEL)
+	var ours := pow(strength, 2.0)
 	return ours / (ours + pow(about["count"], 2.0))
 
 
@@ -477,7 +567,8 @@ func settle_battle() -> void:
 		elif left > 0.7:
 			health[wizard] = 1.0
 			fates[wizard] = Fallen.UNHURT
-	finish_battle(victory, fates, health)
+	var each: float = Rules.WORTH["brute"] * about["count"] + (0.0 if about["creature"] else Rules.WORTH["chief"] - Rules.WORTH["brute"])
+	finish_battle(victory, fates, health, each * (1.0 if victory else 0.4))
 
 
 # --- The end of the week ---
@@ -495,7 +586,7 @@ func end_week() -> bool:
 	steps = STEPS
 	riches = maxi(0, riches + income())
 	for wizard in wizards:
-		wizard.recovery = maxf(0.0, wizard.recovery - 7.0)
+		wizard.recovery = maxf(0.0, wizard.recovery - 7.0 * (1.0 + wizard.boon("healing")))
 	for i in hundreds.size():
 		hundreds[i].pass_days(7.0, 0.0 if counties[Atlas.county_of(i)].corruption >= 60.0 else 1.0)
 	_resolve_attacks()
@@ -619,7 +710,7 @@ func save(path: String) -> bool:
 	if file == null:
 		return false
 	var data := {"version": 1, "rng": [rng.seed, rng.state], "party": party.map(func(wizard: Wizard) -> int: return wizards.find(wizard))}
-	for what: String in ["week", "riches", "squad_at", "steps", "threats", "questions", "news", "ending", "won", "recruited"]:
+	for what: String in ["week", "riches", "squad_at", "steps", "threats", "questions", "news", "ending", "won", "recruited", "store", "found"]:
 		data[what] = get(what)
 	for list: String in ["hundreds", "counties", "wizards"]:
 		data[list] = get(list).map(_pack)
@@ -641,13 +732,19 @@ static func load_from(path: String) -> Realm:
 	for what: String in ["week", "riches", "squad_at", "steps", "news", "ending", "won", "recruited"]:
 		realm.set(what, data[what])
 	realm.threats.assign(data["threats"])
+	realm.store.assign(data.get("store", Items.STORES))
+	realm.found.assign(data.get("found", []))
 	realm.questions.assign(data["questions"])
 	for packed: Dictionary in data["hundreds"]:
 		realm.hundreds.append(_unpack(Hundred.new(), packed))
 	for packed: Dictionary in data["counties"]:
 		realm.counties.append(_unpack(County.new(), packed))
 	for packed: Dictionary in data["wizards"]:
-		realm.wizards.append(_unpack(Wizard.new(), packed))
+		var wizard: Wizard = _unpack(Wizard.new(), packed)
+		if wizard.made.is_empty():
+			# From before wizards had attributes.
+			wizard.become_someone()
+		realm.wizards.append(wizard)
 	for i: int in data["party"]:
 		realm.party.append(realm.wizards[i])
 	return realm

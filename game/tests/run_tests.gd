@@ -9,7 +9,7 @@ const TESTS := [
 	"units_fall_when_floor_goes", "cooldown_and_energy", "gust_pushes", "foe_turn_finishes", "foes_come_downstairs", "battle_can_be_won", "mouse_and_keys",
 	"hidden_until_seen", "guard_notices", "guard_can_be_passed", "shout_carries", "stops_when_spotting",
 	"shows_range", "shows_long_shots", "foe_reacts", "surprised_foe_cannot_react", "wizard_reacts", "parting_blow", "bandits_search",
-	"fright_and_shaking", "broken_foe_flees", "wizard_panics", "warlock_works_on_nerve", "cover_is_no_help_against_unsettle", "last_few_wake", "chief_steadies", "chief_shouts", "chief_describes", "chief_keeps_back", "chief_falls", "flames_burn", "flames_are_avoided", "gust_into_fire", "fog_blocks_sight", "fog_puts_out_fire", "scrying_finds", "augur_guides_warlock", "gust_parts_fog", "swamp_slows", "swamp_and_paths", "fire_boils_swamp", "gust_into_swamp", "swamp_needs_soil", "crows_mob", "crows_driven_off", "augur_guides_crows", "spells_fade_away", "flame_takes_two_clicks", "dying_wizard_saved", "dying_wizard_dies", "dragged_off_the_map", "withdrawing", "winning_saves_the_fallen", "land_is_the_same", "damage_lasts", "repairs_go_upwards", "land_recovers", "mission", "enemies_vary", "creatures_move", "outland_villages", "lairs", "creatures_fight", "bogs_belong", "turf_wall_breached", "castle_ways_in", "palace_ravine", "castle_wall_breached", "castle_defended", "real_battle_runs",
+	"fright_and_shaking", "broken_foe_flees", "wizard_panics", "warlock_works_on_nerve", "cover_is_no_help_against_unsettle", "last_few_wake", "chief_steadies", "chief_shouts", "chief_describes", "chief_keeps_back", "chief_falls", "flames_burn", "flames_are_avoided", "gust_into_fire", "fog_blocks_sight", "fog_puts_out_fire", "scrying_finds", "augur_guides_warlock", "gust_parts_fog", "swamp_slows", "swamp_and_paths", "fire_boils_swamp", "gust_into_swamp", "swamp_needs_soil", "crows_mob", "crows_driven_off", "augur_guides_crows", "spells_fade_away", "flame_takes_two_clicks", "dying_wizard_saved", "dying_wizard_dies", "dragged_off_the_map", "withdrawing", "winning_saves_the_fallen", "land_is_the_same", "damage_lasts", "repairs_go_upwards", "land_recovers", "mission", "wizards_differ", "enemies_vary", "creatures_move", "outland_villages", "lairs", "creatures_fight", "bogs_belong", "turf_wall_breached", "castle_ways_in", "palace_ravine", "castle_wall_breached", "castle_defended", "real_battle_runs",
 	"town_stairs", "town_doors", "town_view", "town_swamp", "town_horses",
 ]
 
@@ -1397,6 +1397,64 @@ func test_mission() -> void:
 	await process_frame
 	if current_scene:
 		current_scene.queue_free()
+	Realm.current = null
+
+
+func test_wizards_differ() -> void:
+	Realm.current = Realm.create(5)
+	var realm := Realm.current
+	realm.squad_at = 12
+	var ruy := Wizard.create("magus", 1)
+	var isolde := Wizard.create("magus", 0)
+	isolde.worn["belt_1"] = "healing_draught"
+	ruy.worn["weapon"] = "tyrfing"
+	ruy.worn["offhand"] = "buckler"
+	ruy.worn["body"] = "mail_shirt"
+	ruy.talents.assign(["light_feet"])
+	realm.party.assign([ruy, isolde])
+	battle.queue_free()
+	await process_frame
+	Battle.mission = realm.mission()
+	Battle.hundred = Battle.mission["hundred"]
+	battle = load("res://scenes/main.tscn").instantiate()
+	root.add_child(battle)
+	while battle.busy:
+		await process_frame
+	var squad := battle.living(Unit.Team.WIZARDS)
+	check(squad[0].hp == ruy.max_hp() and squad[0].max_mp == ruy.movement() and squad[1].energy == isolde.max_energy(), "they start the battle as they are")
+	check(squad[0].ability("strike")["damage"] > 60 and squad[0].ability("strike")["name"] == "Tyrfing", "with the weapon they carry")
+	var foe := lone_foe()
+	foe.alert = true
+	foe.spotted = true
+	var strike := {"name": "Test", "kind": "attack", "melee": true, "range": 3.0, "damage": 40, "aim": 5.0}
+	var at := clearing(1.5)
+	place(foe, at)
+	place(squad[0], at + Vector3(1.2, 0, 0))
+	place(squad[1], at + Vector3(-1.2, 0, 0))
+	await battle._physics_settled()
+	check(battle.chance_to_hit(foe, "great_axe", squad[1]) > battle.chance_to_hit(foe, "great_axe", squad[0]) + 0.2, "a swordsman with a buckler is hard to hit")
+	check(battle.chance_to_hit(squad[0], "strike", foe) > battle.chance_to_hit(squad[1], "strike", foe) + 0.2, "and hits more often")
+	# Far too well aimed to miss for long.
+	var before := squad[0].hp
+	while squad[0].hp == before:
+		await battle._attack(foe, strike, squad[0])
+	check(before - squad[0].hp == 31, "mail turns part of a blow, which took %d" % (before - squad[0].hp))
+	squad[1].change_hp(-60)
+	var tasks := battle._tasks(squad[1])
+	check(tasks.any(func(task: Dictionary) -> bool: return task["name"] == "Healing draught"), "a draught can be drunk")
+	before = squad[1].hp
+	await battle._drink(squad[1], "belt_1")
+	check(squad[1].hp == before + 40 and isolde.worn.get("belt_1") == null, "once, and it mends")
+	squad[0].energy = 2.0
+	foe.hp = 5
+	while foe.alive:
+		await battle._attack(squad[0], squad[0].ability("strike"), foe)
+	check(squad[0].energy == 5.0 and squad[0].kills == 1 and squad[0].deeds > 0.0, "Tyrfing feeds on a kill, which counts as a deed")
+	battle.select(squad[1])
+	battle.busy = false
+	battle.show_sheet()
+	check(battle.hud._sheet.visible and battle.hud._sheet.who == isolde and battle.hud._sheet._slots["weapon"].locked, "the sheet can be read in a battle, not changed")
+	Battle.mission = {}
 	Realm.current = null
 
 

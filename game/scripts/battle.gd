@@ -210,7 +210,7 @@ func _spawn_all() -> void:
 		_spawn_for_mission(places)
 		return
 	for i in Rules.SQUAD.size():
-		_spawn(Rules.SQUAD[i]["class"], Unit.Team.WIZARDS, places[i], false, Rules.SQUAD[i]["look"])
+		_spawn(Rules.SQUAD[i]["class"], Unit.Team.WIZARDS, places[i], false, Rules.SQUAD[i]["look"], null if rehearsed or scripted else Wizard.looking(Rules.SQUAD[i]["class"], Rules.SQUAD[i]["look"]))
 	if hundred and hundred.lair:
 		_spawn_creatures(places, hundred.lair, Rules.USUAL_ENEMIES)
 		return
@@ -224,10 +224,7 @@ func _spawn_all() -> void:
 func _spawn_for_mission(places: Array[Vector3]) -> void:
 	var party: Array = mission["party"]
 	for i in mini(party.size(), places.size()):
-		var unit := _spawn(party[i].class_id, Unit.Team.WIZARDS, places[i], false, party[i].look)
-		unit.wizard = party[i]
-		unit.title = party[i].title
-		unit.refresh_label()
+		_spawn(party[i].class_id, Unit.Team.WIZARDS, places[i], false, party[i].look, party[i])
 	if mission["creature"]:
 		_spawn_creatures(places, mission["creature"], mission["count"])
 		return
@@ -264,9 +261,9 @@ func _enemies(squad: Array[Vector3], count: int) -> Array[Dictionary]:
 	return posts
 
 
-func _spawn(id: String, team: Unit.Team, at: Vector3, exact_height := false, look := "") -> Unit:
+func _spawn(id: String, team: Unit.Team, at: Vector3, exact_height := false, look := "", who: Wizard = null) -> Unit:
 	var unit := Unit.new()
-	unit.setup(id, team, "", look, units.size())
+	unit.setup(id, team, "", look, units.size(), who)
 	add_child(unit)
 	units.append(unit)
 	unit.global_position = _free_spot(at, exact_height)
@@ -341,7 +338,7 @@ func exposure_of(from: Vector3, unit: Unit, through_fog := false) -> float:
 
 func chance_to_hit(attacker: Unit, id: String, target: Unit) -> float:
 	var distance := attacker.global_position.distance_to(target.global_position)
-	return Rules.hit_chance(Rules.ABILITIES[id], distance, _clear_shot(attacker, Rules.ABILITIES[id], target)) * _steadiness(attacker)
+	return Rules.hit_chance(attacker.ability(id), distance, _clear_shot(attacker, attacker.ability(id), target), target.parry) * _steadiness(attacker)
 
 
 ## Share of the target an attack can reach. Spirit magic and crows need no line
@@ -389,17 +386,49 @@ func choose_ability(id: String) -> void:
 		return
 	var reason := selected.why_not(id)
 	if reason:
-		hud.say("%s: %s" % [Rules.ABILITIES[id]["name"], reason])
+		hud.say("%s: %s" % [selected.ability(id)["name"], reason])
 		return
 	ability = "" if ability == id else id
 	refresh()
+
+
+## What a wizard can do besides use an ability: help the fallen, leave, or
+## drink something from their belt.
+func _tasks(unit: Unit) -> Array[Dictionary]:
+	var list := fallen.tasks(unit)
+	if unit.wizard == null or unit.dragging:
+		return list
+	for slot: String in ["belt_1", "belt_2"]:
+		if slot in unit.wizard.worn:
+			var item := Items.of(unit.wizard.worn[slot])
+			list.append({"name": item["name"], "cost": Rules.DRINK_COST, "reason": "not enough movement points" if unit.mp < Rules.DRINK_COST else "", "act": _drink.bind(unit, slot)})
+	return list
+
+
+func _drink(unit: Unit, slot: String) -> void:
+	var item := Items.of(unit.wizard.worn[slot])
+	var drink: Dictionary = item["drink"]
+	unit.wizard.worn.erase(slot)
+	unit.mp -= Rules.DRINK_COST
+	await unit.perform("mend")
+	unit.change_hp(drink.get("health", 0))
+	unit.energy = minf(unit.max_energy, unit.energy + drink.get("energy", 0.0))
+	morale.steady(unit, drink.get("nerve", 0.0))
+	fx.burst(unit.global_position + Vector3.UP, Color(0.95, 0.75, 0.35), 20, 2.0, 0.15, 0.7)
+	hud.say("%s drinks a %s" % [unit.title, item["name"].to_lower()])
+
+
+## Shows who the chosen wizard is and what they carry.
+func show_sheet() -> void:
+	if selected and selected.wizard and not busy:
+		hud.show_sheet(selected.wizard)
 
 
 ## Does one of the things that the wizard's surroundings allow.
 func do_task(index: int) -> void:
 	if busy or over or not player_turn or selected == null or not selected.alive:
 		return
-	var tasks := fallen.tasks(selected)
+	var tasks := _tasks(selected)
 	if index >= tasks.size():
 		return
 	if tasks[index]["reason"]:
@@ -453,7 +482,7 @@ func refresh() -> void:
 	var active := selected if player_turn and is_instance_valid(selected) and selected.alive else null
 	var tasks: Array[Dictionary] = []
 	if active:
-		tasks = fallen.tasks(active)
+		tasks = _tasks(active)
 	hud.show_unit(active, ability, sprint, tasks)
 	_ring.visible = active != null
 	_update_view_level()
@@ -514,7 +543,7 @@ func _walk(unit: Unit, path: PackedVector3Array, sprinting := false) -> void:
 	unit.set_moving(true)
 	for point in _strides(path):
 		for enemy in _enemies_of(unit):
-			if enemy not in reacted and not scripted and watch.holds(enemy, unit, unit.global_position) and not watch.holds(enemy, unit, point):
+			if enemy not in reacted and not scripted and not unit.has_boon("light_feet") and watch.holds(enemy, unit, unit.global_position) and not watch.holds(enemy, unit, point):
 				reacted[enemy] = true
 				await _react(enemy, unit, enemy.melee(), true)
 				if not unit.alive:
@@ -578,7 +607,7 @@ func _react(watcher: Unit, mover: Unit, id: String, free := false) -> void:
 	await _show_attack(watcher, mover)
 	fx.floating_text(watcher.eye(), "Parting blow" if free else "Reaction", Color("ffd34d"))
 	await watcher.perform(id)
-	await _attack(watcher, Rules.faded(Rules.ABILITIES[id], watcher.global_position.distance_to(mover.global_position)), mover, Rules.REACTION_AIM)
+	await _attack(watcher, Rules.faded(watcher.ability(id), watcher.global_position.distance_to(mover.global_position)), mover, 1.0 if watcher.has_boon("steady_hand") else Rules.REACTION_AIM)
 	await _attack_shown()
 	if mover.alive:
 		mover.set_moving(true)
@@ -618,7 +647,7 @@ func _attack_shown() -> void:
 func use_ability(unit: Unit, id: String, point: Vector3, target: Unit, line_end := Vector3.INF) -> bool:
 	if busy and player_turn:
 		return false
-	var data: Dictionary = Rules.ABILITIES[id]
+	var data: Dictionary = unit.ability(id)
 	var problem := _target_problem(unit, id, point, target, line_end)
 	if problem:
 		hud.say(problem)
@@ -665,6 +694,7 @@ func use_ability(unit: Unit, id: String, point: Vector3, target: Unit, line_end 
 		"heal":
 			fx.burst(target.global_position + Vector3.UP, Color(0.4, 0.8, 0.9), 25, 2.5, 0.2, 0.8)
 			fx.floating_text(target.eye(), "+%d" % mini(data["damage"], target.max_hp - target.hp), Color("9ff0c0"))
+			unit.deeds += mini(data["damage"], target.max_hp - target.hp) * Rules.DEED_PER_HEALTH_MENDED
 			target.change_hp(data["damage"])
 		"hearten":
 			fx.burst(target.global_position + Vector3.UP, Color(0.75, 0.55, 1.0), 25, 2.5, 0.2, 0.8)
@@ -681,7 +711,7 @@ func use_ability(unit: Unit, id: String, point: Vector3, target: Unit, line_end 
 
 ## Why this can't be targeted, or empty if it can.
 func _target_problem(unit: Unit, id: String, point: Vector3, target: Unit, line_end := Vector3.INF) -> String:
-	var data: Dictionary = Rules.ABILITIES[id]
+	var data: Dictionary = unit.ability(id)
 	var reason := unit.why_not(id)
 	if reason:
 		return reason.capitalize()
@@ -782,7 +812,7 @@ func _attack(unit: Unit, data: Dictionary, target: Unit, aim_factor := 1.0) -> v
 	if data["kind"] == "push":
 		lingering.clear_fog(lingering.gust_path(unit.global_position, target.global_position))
 	var distance := unit.global_position.distance_to(target.global_position)
-	var chance := Rules.hit_chance(data, distance, _clear_shot(unit, data, target)) * aim_factor * _steadiness(unit)
+	var chance := Rules.hit_chance(data, distance, _clear_shot(unit, data, target), target.parry) * aim_factor * _steadiness(unit)
 	# Struck through a wall, nobody can tell where it came from.
 	var unseen := _is_guided(unit, data, target) and exposure_of(unit.eye(), target) <= 0.0
 	if target.team == Unit.Team.FOE:
@@ -813,15 +843,30 @@ func _attack(unit: Unit, data: Dictionary, target: Unit, aim_factor := 1.0) -> v
 		hud.say("%s unsettles %s" % [unit.title, target.title])
 		fx.burst(chest, Color(0.45, 0.2, 0.7), 16, 2.0, 0.15, 0.8)
 		fx.floating_text(chest, "-%d nerve" % roundi(minf(target.nerve, morale.felt(target, data["fright"]))), Color("c9a2ff"))
+		var was_broken := target.broken
 		morale.frighten(target, data["fright"])
+		if target.broken and not was_broken:
+			unit.deeds += Rules.DEED_ROUT
 		return
-	hud.say(shot + "hit for %d" % data["damage"])
-	hurt(target, data["damage"])
+	var damage := Rules.through_armour(data, data["damage"], target.armour)
+	hud.say(shot + "hit for %d" % damage)
+	hurt(target, damage)
+	_credit(unit, target)
 	fx.burst(chest, Color(0.7, 0.12, 0.08), 12, 2.5, 0.12, 0.5)
 	if data["kind"] == "drain":
-		unit.energy = minf(Rules.MAX_ENERGY, unit.energy + data["gain"])
+		unit.energy = minf(unit.max_energy, unit.energy + data["gain"])
 	elif data["kind"] == "push" and target.alive and not target.heavy:
 		await _push(target, unit.global_position, data["distance"])
+
+
+## Notes who beat an enemy, if this blow did.
+func _credit(unit: Unit, target: Unit) -> void:
+	if target.alive or target.team == unit.team:
+		return
+	unit.kills += 1
+	unit.deeds += Rules.DEED_KILL
+	if unit.wizard:
+		unit.energy = minf(unit.max_energy, unit.energy + unit.wizard.boon("reaping"))
 
 
 func hurt(target: Unit, damage: int) -> void:
@@ -873,6 +918,7 @@ func _blast(unit: Unit, data: Dictionary, point: Vector3) -> void:
 	morale.blast(at, data["radius"], unit.team)
 	for victim in blast_victims(at, data):
 		hurt(victim["unit"], victim["damage"])
+		_credit(unit, victim["unit"])
 	lingering.boil_swamps(PackedVector3Array([at]), data["radius"] * 0.5)
 	var destroyed := map.blast(at, data["radius"], data["structure_damage"])
 	var gone: Array[RID] = []
@@ -1075,6 +1121,8 @@ func _unhandled_input(event: InputEvent) -> void:
 				_step_view(-1)
 			KEY_BRACKETRIGHT:
 				_step_view(1)
+			KEY_C:
+				show_sheet()
 			KEY_H:
 				hud.toggle_help()
 			KEY_P:
@@ -1119,7 +1167,15 @@ func _go_home() -> void:
 	for unit: Unit in fallen.fates:
 		fates[unit.wizard] = fallen.fates[unit]
 		health[unit.wizard] = Fallen.soundness(unit)
-	Realm.current.finish_battle(living(Unit.Team.FOE).is_empty(), fates, health)
+	var deeds := {}
+	for unit: Unit in fallen.fates:
+		deeds[unit.wizard] = minf(unit.deeds, Rules.MOST_FOR_DEEDS)
+		unit.wizard.kills += unit.kills
+	var beaten := 0.0
+	for unit in units:
+		if unit.team == Unit.Team.FOE and not unit.alive:
+			beaten += Rules.worth(unit.class_id)
+	Realm.current.finish_battle(living(Unit.Team.FOE).is_empty(), fates, health, beaten, deeds)
 	mission = {}
 	hundred = null
 	get_tree().change_scene_to_file("res://scenes/realm.tscn")
@@ -1145,7 +1201,7 @@ func _click(found: Dictionary) -> void:
 	if busy or over or not player_turn or found.is_empty():
 		return
 	var unit: Unit = found.get("unit")
-	if ability and Rules.ABILITIES[ability]["kind"] == "flame" and _line_from == Vector3.INF:
+	if ability and selected.ability(ability)["kind"] == "flame" and _line_from == Vector3.INF:
 		# The first click sets one end, and the second the other.
 		var problem := _target_problem(selected, ability, found["point"], null)
 		if problem:
@@ -1170,7 +1226,7 @@ func _click(found: Dictionary) -> void:
 
 ## Clicking a fallen wizard does whatever the selected one can for them.
 func _tend(unit: Unit) -> void:
-	var tasks := fallen.tasks(selected)
+	var tasks := _tasks(selected)
 	for i in tasks.size():
 		if unit in tasks[i]["act"].get_bound_arguments():
 			do_task(i)
@@ -1183,7 +1239,7 @@ func pick(screen: Vector2) -> Dictionary:
 	var from := rig.camera.project_ray_origin(screen)
 	var ray := PhysicsRayQueryParameters3D.create(from, from + rig.camera.project_ray_normal(screen) * 150.0, 3)
 	# Someone the birds are watching can be pointed at through a roof or wall.
-	if ability == "" or Rules.ABILITIES[ability]["kind"] not in Rules.AT_GROUND:
+	if ability == "" or selected.ability(ability)["kind"] not in Rules.AT_GROUND:
 		var people := PhysicsRayQueryParameters3D.create(from, ray.to, 2)
 		var found := get_world_3d().direct_space_state.intersect_ray(people)
 		if not found.is_empty() and found.collider is Unit and found.collider.scried:
@@ -1327,7 +1383,7 @@ func _clear_range() -> void:
 ## fades with it beyond, and a mark on everyone it could be used on from here.
 func _draw_range(unit: Unit) -> void:
 	const STEPS := 96
-	var data: Dictionary = Rules.ABILITIES[ability]
+	var data: Dictionary = unit.ability(ability)
 	# The line, then the glow beyond it, as strong as the ability is there.
 	var reaches: Array[float] = [data["range"] - minf(0.12, data["range"] * 0.05), data["range"]]
 	if not data.get("melee", false):
@@ -1389,10 +1445,10 @@ func _mark_target(unit: Unit, target: Unit, friendly: bool) -> void:
 	if friendly:
 		return
 	var label := Label3D.new()
-	var data := Rules.faded(Rules.ABILITIES[ability], unit.global_position.distance_to(target.global_position))
+	var data := Rules.faded(unit.ability(ability), unit.global_position.distance_to(target.global_position))
 	label.text = "%d%%" % roundi(chance_to_hit(unit, ability, target) * 100)
 	if data["damage"] > 0:
-		label.text += "  -%d" % data["damage"]
+		label.text += "  -%d" % Rules.through_armour(data, data["damage"], target.armour)
 	label.modulate = Color("ffd9a0")
 	label.font_size = 48
 	label.outline_size = 16
@@ -1517,7 +1573,7 @@ func _cover_text(at: Vector3) -> String:
 		var seen := exposure(foe.eye(), at)
 		if seen > 0.0:
 			watchers += 1
-			var shot := Rules.hit_chance(Rules.ABILITIES[foe.abilities[0]], foe.global_position.distance_to(at), seen)
+			var shot := Rules.hit_chance(foe.ability(foe.abilities[0]), foe.global_position.distance_to(at), seen)
 			if foe.alert and not foe.mobbed and not foe.is_shaken() and foe.why_not(foe.abilities[0]) == "" and shot * Rules.REACTION_AIM >= Rules.REACTION_MIN_CHANCE:
 				ready += 1
 			worst = maxf(worst, seen)
@@ -1527,7 +1583,7 @@ func _cover_text(at: Vector3) -> String:
 
 
 func _preview_ability(point: Vector3, target: Unit) -> String:
-	var data: Dictionary = Rules.ABILITIES[ability]
+	var data: Dictionary = selected.ability(ability)
 	var kind: String = data["kind"]
 	if kind == "flame":
 		return _preview_flame(point)
@@ -1591,13 +1647,14 @@ func _describe_ability(data: Dictionary, target: Unit) -> String:
 	if kind == "fright":
 		var fright := minf(target.nerve, morale.felt(target, data["fright"]))
 		return "%s: %d%% to take %d of their %d nerve%s" % [target.title, roundi(chance_to_hit(selected, ability, target) * 100), roundi(fright), roundi(target.nerve), ", enough to break them" if target.nerve - morale.felt(target, data["fright"]) <= Rules.BREAKING_POINT else ""] + guide
-	return "%s: %d%% to hit, %d damage" % [target.title, roundi(chance_to_hit(selected, ability, target) * 100), data["damage"]] + guide
+	var through := Rules.through_armour(data, data["damage"], target.armour)
+	return "%s: %d%% to hit, %d damage%s" % [target.title, roundi(chance_to_hit(selected, ability, target) * 100), through, " through armour" if through < data["damage"] else ""] + guide
 
 
 ## Before the first click this shows where the fire would start, and after it,
 ## the whole wall and whom it would burn at once.
 func _preview_flame(point: Vector3) -> String:
-	var data: Dictionary = Rules.ABILITIES[ability]
+	var data: Dictionary = selected.ability(ability)
 	var started := _line_from != Vector3.INF
 	var from := _line_from if started else point
 	var to := point if started else Vector3.INF

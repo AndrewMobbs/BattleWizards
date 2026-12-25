@@ -135,10 +135,10 @@ func reaction(watcher: Unit, mover: Unit) -> String:
 	if not watcher.alert or watcher.broken or watcher.is_shaken() or watcher.mobbed or not sees(watcher, mover):
 		return best
 	for id: String in watcher.abilities:
-		if Rules.ABILITIES[id]["kind"] != "attack" or watcher.why_not(id):
+		if watcher.ability(id)["kind"] != "attack" or watcher.why_not(id):
 			continue
-		var chance := battle.chance_to_hit(watcher, id, mover) * Rules.REACTION_AIM
-		var damage: int = Rules.faded(Rules.ABILITIES[id], watcher.global_position.distance_to(mover.global_position))["damage"]
+		var chance := battle.chance_to_hit(watcher, id, mover) * (1.0 if watcher.has_boon("steady_hand") else Rules.REACTION_AIM)
+		var damage: int = Rules.faded(watcher.ability(id), watcher.global_position.distance_to(mover.global_position))["damage"]
 		if chance >= Rules.REACTION_MIN_CHANCE and chance * damage > best_value:
 			best = id
 			best_value = chance * damage
@@ -148,7 +148,7 @@ func reaction(watcher: Unit, mover: Unit) -> String:
 ## Whether an enemy stands close enough to strike a unit at this spot.
 func holds(watcher: Unit, mover: Unit, at: Vector3) -> bool:
 	return watcher.alert and not watcher.broken and not watcher.mobbed and watcher.dragging == null and watcher.melee() != "" \
-			and watcher.global_position.distance_to(at) <= Rules.ABILITIES[watcher.melee()]["range"] \
+			and watcher.global_position.distance_to(at) <= watcher.ability(watcher.melee())["range"] \
 			and battle.exposure_of(watcher.eye(), mover) > 0.0
 
 

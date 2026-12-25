@@ -1,0 +1,118 @@
+class_name Items
+extends RefCounted
+## Everything a wizard can wear or carry. Each item changes the same things that
+## attributes and talents do. See Rules.BOONS.
+
+## Where each kind of thing goes, in the order the character sheet shows them.
+const SLOTS := {
+	"weapon": "Weapon", "offhand": "Off hand", "body": "Body", "boots": "Boots",
+	"neck": "Neck", "ring": "Ring", "belt_1": "Belt", "belt_2": "Belt",
+}
+
+## Striking with nothing in hand.
+const BARE_HANDS := {"name": "Bare hands", "damage": 20, "mp": 3.0, "range": 1.5}
+
+## kind: where it goes, or "draught" for what is drunk in battle and used up.
+## `melee` replaces the wizard's basic strike. `model` is a weapon that Figure
+## can put in a hand. Goods with a `price` can be bought. An `artefact` is the
+## only one of its kind, and always has a price of another sort.
+const KINDS := {
+	# Weapons.
+	"longsword": {"name": "Longsword", "kind": "weapon", "icon": "sword", "model": "longsword", "price": 60, "about": "A hand and a half of good steel.",
+			"melee": {"damage": 44, "mp": 4.0, "range": 1.8}, "boons": {"parry": 0.03}},
+	"rapier": {"name": "Rapier", "kind": "weapon", "icon": "rapier", "model": "rapier", "price": 60, "about": "Quick and exact, and little use against mail.",
+			"melee": {"damage": 34, "mp": 3.0, "range": 1.9}, "boons": {"blow_aim": 0.08, "parry": 0.04}},
+	"poniard": {"name": "Poniard", "kind": "weapon", "icon": "dagger", "model": "dagger", "price": 20, "about": "Easily hidden in a sleeve.",
+			"melee": {"damage": 28, "mp": 3.0, "range": 1.5}, "boons": {"blow_aim": 0.05}},
+	"shillelagh": {"name": "Shillelagh", "kind": "weapon", "icon": "club", "model": "shillelagh", "price": 30, "about": "Blackthorn, cured in the chimney for two winters.",
+			"melee": {"damage": 42, "mp": 4.0, "range": 1.7}},
+	"boathook": {"name": "Boathook", "kind": "weapon", "icon": "hook", "model": "boathook", "price": 25, "about": "Keeps trouble at a distance.",
+			"melee": {"damage": 34, "mp": 4.0, "range": 2.3}},
+	"rowan_staff": {"name": "Rowan staff", "kind": "weapon", "icon": "staff", "model": "rowan", "price": 50, "about": "Cut living, and still in leaf. It gives a little strength back.",
+			"melee": {"damage": 28, "mp": 4.0, "range": 1.9}, "boons": {"breath": 0.3}},
+	"seeing_staff": {"name": "Seeress's staff", "kind": "weapon", "icon": "staff", "model": "seeing_staff", "price": 50, "about": "Brass-knobbed and set with stones, as the sagas say.",
+			"melee": {"damage": 28, "mp": 4.0, "range": 1.9}, "boons": {"aim": 0.04}},
+	"black_mirror": {"name": "Black mirror", "kind": "weapon", "icon": "mirror", "model": "mirror", "price": 50, "about": "Polished obsidian from across the ocean. Something looks back.",
+			"melee": {"damage": 22, "mp": 3.0, "range": 1.5}, "boons": {"spells": {"unsettle": {"fright": 1.0}}}},
+	# Worn.
+	"buckler": {"name": "Buckler", "kind": "offhand", "icon": "shield", "wear": "buckler", "price": 40, "about": "A fist-sized argument.", "boons": {"parry": 0.10}},
+	"chained_book": {"name": "Chained book", "kind": "offhand", "icon": "book", "price": 70, "about": "It objects to being read aloud.", "boons": {"craft": 1}},
+	"buff_coat": {"name": "Buff coat", "kind": "body", "icon": "coat", "price": 50, "about": "Oxhide as thick as a coin.", "boons": {"armour": 4}},
+	"mail_shirt": {"name": "Mail shirt", "kind": "body", "icon": "mail", "price": 110, "about": "Old-fashioned, heavy, and still the best answer to a sword.", "boons": {"armour": 9, "move": -1.0}},
+	"warded_coat": {"name": "Warded coat", "kind": "body", "icon": "coat", "price": 90, "about": "Names are stitched inside the lining.", "boons": {"armour": 2, "nerve": 2.0}},
+	"riding_boots": {"name": "Riding boots", "kind": "boots", "icon": "boots", "price": 45, "about": "Broken in by someone else.", "boons": {"move": 0.8}},
+	"silver_ring": {"name": "Silver ring", "kind": "ring", "icon": "ring", "price": 60, "about": "Holds a little power for later.", "boons": {"energy": 1.0}},
+	"hagstone": {"name": "Hagstone", "kind": "neck", "icon": "stone", "price": 60, "about": "A pebble with a hole worn by the sea. Look through it and see true.", "boons": {"aim": 0.05}},
+	"ember_pomander": {"name": "Ember pomander", "kind": "neck", "icon": "pomander", "about": "A gold cage of live coals that has never gone out.", "boons": {"spells": {"firebolt": {"damage": 5}}}},
+	# Drunk in battle.
+	"healing_draught": {"name": "Healing draught", "kind": "draught", "icon": "flask", "price": 25, "about": "Drink it in battle to mend 40 health.", "drink": {"health": 40}},
+	"cordial": {"name": "Cordial", "kind": "draught", "icon": "flask", "tint": Color("d6a63c"), "price": 30, "about": "Drink it in battle for 4 energy.", "drink": {"energy": 4.0}},
+	"aqua_vitae": {"name": "Aqua vitae", "kind": "draught", "icon": "flask", "tint": Color("5f86a8"), "price": 15, "about": "Drink it in battle to steady the nerves by 6.", "drink": {"nerve": 6.0}},
+	# Artefacts.
+	"tyrfing": {"name": "Tyrfing", "kind": "weapon", "icon": "sword", "model": "tyrfing", "artefact": true,
+			"about": "Dwarves were forced to make it, and cursed it. It gives back 3 energy for every life, and feeds on its owner between times.",
+			"melee": {"damage": 62, "mp": 4.0, "range": 1.8}, "boons": {"blow_aim": 0.08, "reaping": 3.0, "health": -30}},
+	"dyrnwyn": {"name": "Dyrnwyn", "kind": "weapon", "icon": "sword", "model": "dyrnwyn", "artefact": true,
+			"about": "Rhydderch's white-hilted sword, which burns in a worthy hand. Its owner is never hidden, and never at rest.",
+			"melee": {"damage": 54, "mp": 4.0, "range": 1.8}, "boons": {"will": 2, "spells": {"firebolt": {"damage": 8}, "fireball": {"damage": 12}}, "breath": -0.4}},
+	"andvaranaut": {"name": "Andvaranaut", "kind": "ring", "icon": "ring", "artefact": true,
+			"about": "Andvari's ring draws gold to itself: 12 riches a week. It also draws ruin.", "boons": {"riches": 12, "will": -2, "health": -10}},
+	"cauldron_shard": {"name": "Shard of the Cauldron", "kind": "neck", "icon": "shard", "artefact": true,
+			"about": "From the Cauldron of Rebirth, which gave the dead back without their voices.", "boons": {"healing": 0.4, "spells": {"mend": {"damage": 20}}, "nerve": -3.0}},
+	"hound_collar": {"name": "Hound's collar", "kind": "neck", "icon": "collar", "artefact": true,
+			"about": "Taken from a cù-sìth. People hear a third bark, and nobody quite trusts whoever wears it.", "boons": {"calm": 0.3, "spells": {"unsettle": {"fright": 2.0}}, "parry": -0.05}},
+	"kelpie_bridle": {"name": "Kelpie's bridle", "kind": "offhand", "icon": "bridle", "artefact": true,
+			"about": "Whoever holds it has a kelpie's speed, and a kelpie's thirst for deep water.", "boons": {"move": 2.5, "vigour": -2}},
+	"nuckelavee_gall": {"name": "Nuckelavee's gall", "kind": "neck", "icon": "pomander", "artefact": true,
+			"about": "A black bead that sickens everyone it touches, its owner a little more slowly.", "boons": {"spells": {"drain": {"damage": 14, "gain": 1.0}, "staff_bolt": {"damage": 8}}, "health": -20}},
+	"lindworm_coat": {"name": "Lindworm coat", "kind": "body", "icon": "mail", "artefact": true,
+			"about": "Shed skin, boiled in pitch as Ragnar did it. It turns blades, and it never quite dries.", "boons": {"armour": 14, "move": -1.5}},
+	"troll_heart": {"name": "Troll's heart", "kind": "neck", "icon": "stone", "artefact": true,
+			"about": "Trolls hide their hearts far away. This one is a stone, warm, and beats twice a day.", "boons": {"vigour": 4, "might": 2, "speed": -3}},
+	"redcap_boots": {"name": "Redcap's boots", "kind": "boots", "icon": "boots", "artefact": true,
+			"about": "Shod with iron, and always a little damp. They want to be where the blood is.", "boons": {"move": 2.0, "armour": 3, "will": -2}},
+	"barrow_torc": {"name": "Barrow torc", "kind": "ring", "icon": "torc", "artefact": true,
+			"about": "Gold from a dead king's neck, worn on the arm. The dead don't scare easily, or hurry.", "boons": {"calm": 0.5, "health": 20, "move": -1.5}},
+	"wolf_fetter": {"name": "Broken fetter", "kind": "ring", "icon": "torc", "artefact": true,
+			"about": "A ribbon made from the sound of a cat's footfall. It held the wolf once. Now nothing holds its owner.", "boons": {"light_feet": 1, "speed": 2, "armour": -4}},
+}
+
+## What each creature's lair hides, the first time one is cleared.
+const HOARDS := {
+	"varg": "wolf_fetter", "cu_sith": "hound_collar", "kelpie": "kelpie_bridle", "nuckelavee": "nuckelavee_gall",
+	"lindworm": "lindworm_coat", "troll": "troll_heart", "redcap": "redcap_boots", "draugr": "barrow_torc",
+}
+## What the college has in its stores when the game begins.
+const STORES: Array[String] = ["healing_draught", "healing_draught", "cordial", "aqua_vitae", "buff_coat", "buckler", "riding_boots"]
+
+
+static func of(id: String) -> Dictionary:
+	return KINDS[id]
+
+
+## Whether an item goes in a slot.
+static func fits(id: String, slot: String) -> bool:
+	var kind: String = KINDS[id]["kind"]
+	return slot.begins_with("belt") if kind == "draught" else slot == kind
+
+
+## Things the college can buy, cheapest first.
+static func goods() -> Array[String]:
+	var list: Array[String] = []
+	list.assign(KINDS.keys().filter(func(id: String) -> bool: return "price" in KINDS[id]))
+	list.sort_custom(func(a: String, b: String) -> bool: return KINDS[a]["price"] < KINDS[b]["price"])
+	return list
+
+
+static func artefacts() -> Array:
+	return KINDS.keys().filter(func(id: String) -> bool: return KINDS[id].get("artefact", false))
+
+
+## What it does, a line for each thing.
+static func describe(id: String) -> PackedStringArray:
+	var item := of(id)
+	var lines := PackedStringArray()
+	if "melee" in item:
+		lines.append("%d damage, %d movement, reaches %.1f m" % [item["melee"]["damage"], item["melee"]["mp"], item["melee"]["range"]])
+	lines.append_array(Rules.describe_boons(item.get("boons", {})))
+	return lines

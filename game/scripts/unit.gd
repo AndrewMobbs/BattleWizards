@@ -23,6 +23,16 @@ var mp := Rules.MOVE_POINTS
 var max_mp := Rules.MOVE_POINTS
 var turns := 1
 var energy := Rules.MAX_ENERGY
+var max_energy := Rules.MAX_ENERGY
+var energy_per_turn := Rules.ENERGY_PER_TURN
+## How much harder than usual it is to hit hand to hand, what its armour takes
+## off a blow, and the share of any fright it doesn't feel.
+var parry := 0.0
+var armour := 0
+var calm := 0.0
+## Experience earned in this battle by its own deeds, and enemies killed.
+var deeds := 0.0
+var kills := 0
 var cooldowns := {}
 var abilities: Array
 var alive := true
@@ -85,10 +95,13 @@ var figure: Node3D
 var _look := ""
 var _label := Label3D.new()
 var _shape := CollisionShape3D.new()
+## Its abilities as it does them, by name.
+var _own := {}
 
 
-## look picks one of the squad's models. variety tells bandits apart.
-func setup(id: String, unit_team: Team, unit_title := "", look := "", variety := 0) -> void:
+## look picks one of the squad's models. variety tells bandits apart. `who` is
+## the wizard it is, or nobody in particular.
+func setup(id: String, unit_team: Team, unit_title := "", look := "", variety := 0, who: Wizard = null) -> void:
 	var data: Dictionary = Rules.being(id)
 	class_id = id
 	team = unit_team
@@ -105,6 +118,12 @@ func setup(id: String, unit_team: Team, unit_title := "", look := "", variety :=
 	heavy = data.get("heavy", false)
 	turns = data.get("turns", 1)
 	max_mp = data.get("mp", Rules.MOVE_POINTS)
+	parry = (data.get("skill", Rules.AVERAGE) - Rules.AVERAGE) * Rules.AIM_PER_SKILL
+	armour = data.get("armour", 0)
+	wizard = who
+	if wizard:
+		title = wizard.title
+		_take_after(wizard)
 	mp = max_mp
 	named = is_chief or is_creature
 	collision_layer = 2
@@ -123,7 +142,9 @@ func setup(id: String, unit_team: Team, unit_title := "", look := "", variety :=
 	else:
 		figure = Figure.new()
 		add_child(figure)
-		figure.setup(_look, data["colour"], data["weapon"], -1 if is_chief else variety)
+		figure.setup(_look, data["colour"], data["weapon"], -1 if is_chief else variety, wizard.held() if wizard else null)
+		if wizard and "offhand" in wizard.worn and "wear" in Items.of(wizard.worn["offhand"]):
+			figure.wear(Items.of(wizard.worn["offhand"])["wear"])
 	if is_chief:
 		figure.wear_as_chief()
 	_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
@@ -134,6 +155,39 @@ func setup(id: String, unit_team: Team, unit_title := "", look := "", variety :=
 	_label.pixel_size = 0.0004
 	add_child(_label)
 	refresh_label()
+
+
+## Starts the battle as its wizard is: as strong, as quick and as well armed.
+func _take_after(who: Wizard) -> void:
+	max_hp = who.max_hp()
+	hp = max_hp
+	lowest_hp = hp
+	max_mp = who.movement()
+	max_energy = who.max_energy()
+	energy = max_energy
+	energy_per_turn = who.breath()
+	max_nerve = who.max_nerve()
+	nerve = max_nerve
+	parry = who.parry()
+	armour = who.armour()
+	calm = clampf(who.boon("calm"), 0.0, 0.9)
+	for id: String in abilities:
+		_own[id] = who.ability(id)
+
+
+## One of Rules.ABILITIES as this unit does it.
+func ability(id: String) -> Dictionary:
+	if id not in _own:
+		_own[id] = Rules.ABILITIES[id].duplicate()
+		var skill: int = Rules.being(class_id).get("skill", Rules.AVERAGE)
+		if _own[id].get("melee", false):
+			_own[id]["aim"] = (skill - Rules.AVERAGE) * Rules.AIM_PER_SKILL
+	return _own[id]
+
+
+## Whether its wizard has something with a yes or no effect, like light feet.
+func has_boon(what: String) -> bool:
+	return wizard != null and wizard.boon(what) > 0.0
 
 
 ## What a stranger would take them for, "male" or "female", or nothing if they
@@ -211,15 +265,15 @@ func leave() -> void:
 ## The attack it makes on someone within arm's reach, or "".
 func melee() -> String:
 	for id: String in abilities:
-		if Rules.ABILITIES[id].get("melee", false):
+		if ability(id).get("melee", false):
 			return id
 	return ""
 
 
 ## Plays an attack or spell, returning at the moment it takes effect.
 func perform(id: String) -> void:
-	var ability: Dictionary = Rules.ABILITIES[id]
-	var action := "strike" if ability.get("melee", false) else ("fire" if figure.has_gun else "shoot") if id == "bow" else "cast"
+	var data := ability(id)
+	var action := "strike" if data.get("melee", false) else ("fire" if figure.has_gun else "shoot") if id == "bow" else "cast"
 	if figure is Beast:
 		# Whatever it does at a distance comes out of its mouth.
 		action = "strike" if action == "strike" else "call"
@@ -235,31 +289,31 @@ func perform(id: String) -> void:
 func start_turn() -> void:
 	mp = max_mp * (Rules.STUCK if stuck else 1.0)
 	stuck = false
-	energy = minf(energy + Rules.ENERGY_PER_TURN, Rules.MAX_ENERGY)
+	energy = minf(energy + energy_per_turn, max_energy)
 	for id: String in cooldowns.keys():
 		cooldowns[id] = maxi(0, cooldowns[id] - 1)
 
 
 ## Empty if the unit can use the ability now, otherwise the reason it can't.
 func why_not(id: String) -> String:
-	var ability: Dictionary = Rules.ABILITIES[id]
+	var data := ability(id)
 	if dragging:
 		return "hands full"
 	if cooldowns.get(id, 0) > 0:
 		return "ready in %d turns" % cooldowns[id] if cooldowns[id] > 1 else "ready next turn"
-	if mp < ability["mp"]:
+	if mp < data["mp"]:
 		return "not enough movement points"
-	if energy < ability["energy"]:
+	if energy < data["energy"]:
 		return "not enough energy"
 	return ""
 
 
 func pay(id: String) -> void:
-	var ability: Dictionary = Rules.ABILITIES[id]
-	mp -= ability["mp"]
-	energy -= ability["energy"]
-	if ability["cooldown"] > 0:
-		cooldowns[id] = ability["cooldown"]
+	var data := ability(id)
+	mp -= data["mp"]
+	energy -= data["energy"]
+	if data["cooldown"] > 0:
+		cooldowns[id] = data["cooldown"]
 
 
 func change_hp(amount: int) -> void:

@@ -8,7 +8,7 @@ signal task_pressed(index: int)
 signal sprint_toggled
 
 const HELP := "Left click: select, move or cast    1-9: abilities    Shift: sprint on or off    Tab: next wizard    Space: end turn    Esc: cancel" \
-	+ "\nWASD: pan    Q/E or right-drag: rotate and tilt    Wheel: zoom    [ and ]: hide or show floors    P: crowd test    M: go to the next hundred    R: restart    H: hide this"
+	+ "\nWASD: pan    Q/E or right-drag: rotate and tilt    Wheel: zoom    [ and ]: hide or show floors    P: crowd test    M: go to the next hundred    R: restart    C: character sheet    H: hide this"
 
 var _turn := Label.new()
 var _stats := Label.new()
@@ -22,6 +22,7 @@ var _end := Button.new()
 var _sprint := Button.new()
 var _buttons := HBoxContainer.new()
 var _loading := ColorRect.new()
+var _sheet := CharacterSheet.new()
 
 
 func _ready() -> void:
@@ -59,6 +60,8 @@ func _ready() -> void:
 	_loading.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_loading.visible = false
 	add_child(_loading)
+	_sheet.visible = false
+	add_child(_sheet)
 	var text := Label.new()
 	_style(text, 28)
 	text.text = "Preparing the battle"
@@ -113,6 +116,11 @@ func set_tooltip(text: String, at := Vector2.ZERO) -> void:
 	_tooltip.position = at + Vector2(22, 14)
 
 
+## Opens the character sheet to look at. Nobody changes clothes in a battle.
+func show_sheet(wizard: Wizard) -> void:
+	_sheet.open([wizard] as Array[Wizard], wizard)
+
+
 func toggle_help() -> void:
 	_help.visible = not _help.visible
 
@@ -130,11 +138,11 @@ func show_unit(unit: Unit, active_ability: String, sprinting: bool, tasks: Array
 	_sprint.pressed.connect(func() -> void: sprint_toggled.emit())
 	for i in unit.abilities.size():
 		var id: String = unit.abilities[i]
-		var ability: Dictionary = Rules.ABILITIES[id]
+		var ability := unit.ability(id)
 		var reason := unit.why_not(id)
 		var cost := "%d move" % ability["mp"]
 		if ability["energy"] > 0:
-			cost += ", %s energy" % ability["energy"]
+			cost += ", %s energy" % String.num(ability["energy"], 1).trim_suffix(".0")
 		var button := _button("%d  %s\n%s" % [i + 1, ability["name"], reason if reason else cost], id == active_ability)
 		button.disabled = reason != ""
 		button.pressed.connect(func() -> void: ability_pressed.emit(id))
