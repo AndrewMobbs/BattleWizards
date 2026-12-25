@@ -146,6 +146,9 @@ These creatures are older than the Foe and owe it nothing. Some could become all
 - A college of magic is the squad's base and home. Its model is the Cueva de Salamanca, and emphatically not Hogwarts.
 - The wizards are characters who develop over the campaign. The player chooses a squad from them for each mission.
 - Injured wizards need time to recover after a mission, so the player rotates squads and needs depth on the bench.
+- Wizards travel in groups of up to eight, and everyone in a group joins its battles. Several groups can be out at once. They go back to the college to regroup and reorganise.
+- Two groups never fight in the same battle.
+- The game starts with six trained battle wizards, and the college builds up from there. A test game has a larger roster.
 - If the college falls, the game is lost.
 - The game is won by taking or freeing every county, including the Foe's base. That lies in a dark forest beside tall mountains, at the edge of civilization.
 - Learning new spells means staying at the college and missing missions.
@@ -158,14 +161,15 @@ These creatures are older than the Foe and owe it nothing. Some could become all
 - Buildings and landmarks are hand-designed templates placed by the generator, so interiors make tactical sense.
 - Major story battles use a hand-designed centrepiece inside generated surroundings.
 - Every generated map is checked before use: the goal can be reached, both sides have cover, and nobody starts exposed.
-- The world map is turn-based. One squad is out at a time, and the Foe's forces move and spread while it travels.
-- The roster is about 12 to 16 wizards, so that injuries and study force real choices about who goes.
+- The world map is turn-based. The Foe's forces move and spread while the groups travel.
+- The roster grows to about 12 to 16 wizards, so that injuries and study force real choices about who goes.
 - The first strategy version is playable. Its rules are below as a starting point to tune:
-  - A turn is a week. The squad crosses up to three hundreds, and takes at most one action.
+  - A turn is a week. Each group crosses up to three hundreds, and takes at most one action. Two groups can't stop in the same hundred, except at the college.
   - A ruled county pays 10 riches a week for each level of its people. Unwilling people pay half. Riches buy gifts, garrisons and new wizards.
   - Attacks by the Foe and the witchfinders are shown a week ahead, so the player chooses which to meet.
   - Hundreds with at least 60% consent join without a fight.
-  - The castles of ruled counties are doors to the college, where the squad can be changed.
+  - The castles of ruled counties are hidden doors to the college and to each other, one step apart. Groups are only made and changed at the college itself.
+  - If the college is attacked while fit wizards are idle there, they must form a group to defend it.
   - Rebellion has three answers: independence, gifts, or force. Force adds 30 to corruption, and at 75 the county goes to the Foe.
 - In simulated campaigns, doing nothing loses in about 70 weeks. Ruling only the counties that accept magic and freeing the rest won most often. Ruling everything by force hardly ever won, because it feeds the Foe. A win took about 90 weeks and 60 battles.
 - Castles are fought over on a map of their own: a moat, a causeway and gatehouse, a footbridge to a back gate, and walls that can be walked along or breached. The stone, roofs and banners change with the county and its holder.
@@ -278,6 +282,7 @@ The legend of the Cueva de Salamanca is that the devil taught black magic to sev
 
 **Open**
 
+- Why no more than eight wizards travel together, and why two groups can't meet. Suggestions: a cord of eight knots that hides them and tangles with any other cord, a debt that claims one wherever nine gather, or a world that wears thin around too much magic.
 - The college's backstory, deliberately left for later. One idea is that it was founded on a bargain with the Foe, and the debt is now due.
 
 

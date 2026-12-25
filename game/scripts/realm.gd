@@ -8,9 +8,14 @@ enum Faction { NOBODY, PLAYER, FOE, WITCHFINDERS }
 const SIDE_NAMES := {Faction.NOBODY: "Independent", Faction.PLAYER: "The college", Faction.FOE: "The Foe", Faction.WITCHFINDERS: "The witchfinders"}
 
 const START_RICHES := 150
+## How many a new group has if there is anyone to choose from, and at most.
 const PARTY := 6
 const MOST_IN_PARTY := 8
-## Hundreds the squad can cross in a week.
+## Who the college starts with, by class and which of that class. A test game has
+## everyone there is, and riches to match.
+const FIRST_WIZARDS := [["magus", 0], ["druid", 0], ["sea_witch", 0], ["augur", 0], ["warlock", 0], ["magus", 1]]
+const TEST_RICHES := 1000
+## Hundreds a group can cross in a week.
 const STEPS := 3
 ## What each level of a county's people pays its ruler each week, what the
 ## college itself brings in, and what each wizard costs to keep.
@@ -50,16 +55,43 @@ class County:
 	var gifts := 0
 
 
+## Some wizards who left the college together. They fight together, and stay
+## together until they are back.
+class Band:
+	var at := 0
+	var steps := STEPS
+	var wizards: Array[Wizard] = []
+
+	func title() -> String:
+		return "%s's group" % wizards[0].title if not wizards.is_empty() else "An empty group"
+
+
 var week := 1
 var riches := START_RICHES
 var hundreds: Array[Hundred] = []
 var counties: Array[County] = []
 var wizards: Array[Wizard] = []
-var party: Array[Wizard] = []
+## Every group, and the one that the player is giving orders to, if there is one.
+var bands: Array[Band] = []
+var band: Band
+## Who is in that group.
+var party: Array[Wizard]:
+	get:
+		return band.wizards if band else [] as Array[Wizard]
 ## The hundred that hides the college. If it falls, so does everything.
 var home := 9
-var squad_at := 9
-var steps := STEPS
+## Where that group is, and how far it can still go this week.
+var squad_at: int:
+	get:
+		return band.at if band else home
+	set(value):
+		band.at = value
+var steps: int:
+	get:
+		return band.steps if band else 0
+	set(value):
+		if band:
+			band.steps = value
 ## Attacks that will come at the end of the week: by whom, and where.
 var threats: Array[Dictionary] = []
 ## What the player must decide before the week can end: what, and which county.
@@ -69,6 +101,8 @@ var news := PackedStringArray()
 var ending := ""
 var won := false
 var recruited := 0
+## The names of everyone who has ever joined, so that nobody comes twice.
+var known: Array[String] = []
 ## Items that nobody is carrying, and the artefacts found so far.
 var store: Array[String] = []
 var found: Array[String] = []
@@ -77,7 +111,7 @@ var prowess := 1.7
 var rng := RandomNumberGenerator.new()
 
 
-static func create(from_seed: int) -> Realm:
+static func create(from_seed: int, everyone := false) -> Realm:
 	Atlas.survey()
 	var realm := Realm.new()
 	realm.rng.seed = from_seed
@@ -97,13 +131,16 @@ static func create(from_seed: int) -> Realm:
 	realm.counties[8].corruption = 100.0
 	realm._give(10, Faction.WITCHFINDERS)
 	realm._give(11, Faction.WITCHFINDERS)
-	for id: String in ["magus", "druid", "sea_witch", "augur", "warlock"]:
-		for i in 2:
-			realm.wizards.append(Wizard.create(id, i))
-	realm.wizards.append(Wizard.create("magus", 2))
-	realm.wizards.append(Wizard.create("sea_witch", 2))
+	for who: Array in FIRST_WIZARDS:
+		realm._join(Wizard.create(who[0], who[1]))
+	if everyone:
+		realm.riches = TEST_RICHES
+		for id: String in Wizard.NAMES:
+			for i in Wizard.NAMES[id].size():
+				if Wizard.NAMES[id][i] not in realm.known:
+					realm._join(Wizard.create(id, i))
 	realm.store.assign(Items.STORES)
-	realm.muster()
+	realm.form_band()
 	realm._plan_attacks()
 	realm.tell("The Foe is stirring in Blackwold. Hold back the dark.")
 	return realm
@@ -183,21 +220,30 @@ func fit(from: Array[Wizard]) -> Array[Wizard]:
 	return from.filter(func(wizard: Wizard) -> bool: return wizard.is_fit())
 
 
-# --- The squad ---
+# --- Groups ---
 
-## Hundreds the squad can still get to this week, and how many steps to each.
-## It can enter a hostile hundred, but not pass through one.
+## Hundreds the group can still get to this week, and how many steps to each. It
+## can enter a hostile hundred, but not pass through one, and can't stop where
+## another group is, except at the college.
 func in_range() -> Dictionary:
+	if band == null:
+		return {}
 	var found := {squad_at: 0}
 	var queue: Array[int] = [squad_at]
 	while not queue.is_empty():
 		var at: int = queue.pop_front()
 		if found[at] >= steps or (at != squad_at and is_hostile(at)):
 			continue
-		for near in Atlas.borders[at]:
+		var next := Array(Atlas.borders[at])
+		if is_door(at):
+			next.append_array(_doors())
+		for near: int in next:
 			if near not in found:
 				found[near] = found[at] + 1
 				queue.append(near)
+	for other in bands:
+		if other != band and other.at != home:
+			found.erase(other.at)
 	return found
 
 
@@ -205,28 +251,86 @@ func is_hostile(hundred: int) -> bool:
 	return holder(hundred) in [Faction.FOE, Faction.WITCHFINDERS]
 
 
+## The castles that the college rules hold hidden doors to it, a step away.
+func is_door(hundred: int) -> bool:
+	return hundred == home or (Atlas.is_castle(hundred) and counties[Atlas.county_of(hundred)].ruler == Faction.PLAYER)
+
+
+func _doors() -> Array:
+	return range(hundreds.size()).filter(is_door)
+
+
 func march(to: int) -> bool:
 	var reach := in_range()
-	if to == squad_at or to not in reach or not questions.is_empty() or ending:
+	if to == squad_at or to not in reach or party.is_empty() or not questions.is_empty() or ending:
 		return false
 	steps -= reach[to]
 	squad_at = to
 	return true
 
 
-## Whether the wizards with the squad can be exchanged for others here: at the
-## college, or by its hidden doors in the castles it rules.
+## The group in a hundred, or null. At the college there may be several, and
+## the one with the player's attention comes first.
+func band_at(hundred: int) -> Band:
+	if band and band.at == hundred:
+		return band
+	for other in bands:
+		if other.at == hundred:
+			return other
+	return null
+
+
+func band_of(wizard: Wizard) -> Band:
+	for each in bands:
+		if wizard in each.wizards:
+			return each
+	return null
+
+
+## Everyone at the college who isn't in a group.
+func at_college() -> Array[Wizard]:
+	return wizards.filter(func(wizard: Wizard) -> bool: return band_of(wizard) == null)
+
+
+## Groups are only made and changed at the college.
 func can_change_party() -> bool:
-	return squad_at == home or (Atlas.is_castle(squad_at) and counties[Atlas.county_of(squad_at)].ruler == Faction.PLAYER)
+	return band != null and squad_at == home
 
 
-## Fills the squad with the first wizards who are fit, one of each kind before
+## Makes a group of those who are at the college and fit, and turns to it.
+func form_band() -> bool:
+	if fit(at_college()).is_empty() or ending:
+		return false
+	_drop_empty()
+	band = Band.new()
+	band.at = home
+	bands.append(band)
+	muster()
+	return true
+
+
+## Sends the group's wizards back to their rooms.
+func disband() -> void:
+	if can_change_party():
+		party.clear()
+		_drop_empty()
+
+
+func _drop_empty() -> void:
+	bands = bands.filter(func(each: Band) -> bool: return not each.wizards.is_empty())
+	if band not in bands:
+		band = bands[0] if not bands.is_empty() else null
+
+
+## Fills the group with the first wizards who are fit, one of each kind before
 ## a second.
 func muster() -> void:
+	if not can_change_party():
+		return
 	party.clear()
 	for second in [false, true]:
-		for wizard in fit(wizards):
-			if party.size() < PARTY and wizard not in party and (second or not party.any(func(other: Wizard) -> bool: return other.class_id == wizard.class_id)):
+		for wizard in fit(at_college()):
+			if party.size() < PARTY and (second or not party.any(func(other: Wizard) -> bool: return other.class_id == wizard.class_id)):
 				party.append(wizard)
 
 
@@ -235,8 +339,21 @@ func swap(wizard: Wizard) -> void:
 		return
 	if wizard in party:
 		party.erase(wizard)
-	elif party.size() < MOST_IN_PARTY and wizard.is_fit():
+	elif party.size() < MOST_IN_PARTY and wizard.is_fit() and band_of(wizard) == null:
 		party.append(wizard)
+
+
+## How many wizards there are to know by name.
+static func everyone() -> int:
+	var sum := 0
+	for id: String in Wizard.NAMES:
+		sum += Wizard.NAMES[id].size()
+	return sum
+
+
+func _join(wizard: Wizard) -> void:
+	wizards.append(wizard)
+	known.append(wizard.title)
 
 
 func recruit() -> bool:
@@ -245,8 +362,13 @@ func recruit() -> bool:
 	riches -= RECRUIT_COST
 	var id: String = Wizard.NAMES.keys()[rng.randi() % Wizard.NAMES.size()]
 	recruited += 1
-	var wizard := Wizard.create(id, 2 + recruited)
-	wizards.append(wizard)
+	var index := 0
+	while index < Wizard.NAMES[id].size() and Wizard.NAMES[id][index] in known:
+		index += 1
+	if index == Wizard.NAMES[id].size():
+		index += recruited
+	var wizard := Wizard.create(id, index)
+	_join(wizard)
 	tell("%s joins the college" % wizard.describe())
 	return true
 
@@ -452,8 +574,9 @@ func finish_battle(victory: bool, fates: Dictionary, health: Dictionary, beaten 
 		take(squad_at, Faction.PLAYER)
 	else:
 		tell("The squad is driven out of %s" % where)
-	if not victory:
+	if not victory and band:
 		_fall_back()
+	_drop_empty()
 
 
 ## Everyone who comes home has learned something. A small squad learns more.
@@ -519,23 +642,28 @@ func take_back(wizard: Wizard, slot: String) -> void:
 		wizard.worn.erase(slot)
 
 
-## The college's suppliers only deliver where it has a door.
+## The college's suppliers deliver to its doors, or to whoever is at home.
+func can_buy() -> bool:
+	return is_door(squad_at) or not at_college().is_empty()
+
+
 func buy(id: String) -> bool:
 	var price: int = Items.of(id).get("price", 0)
-	if price == 0 or riches < price or not can_change_party():
+	if price == 0 or riches < price or not can_buy():
 		return false
 	riches -= price
 	store.append(id)
 	return true
 
 
-## To the nearest friendly ground, or home if there is none next door.
+## To friendly ground next door that no other group is on, or home if there is none.
 func _fall_back() -> void:
-	for near in Atlas.borders[squad_at]:
+	var free := Array(Atlas.borders[squad_at]).filter(func(near: int) -> bool: return near == home or band_at(near) == null)
+	for near: int in free:
 		if holder(near) == Faction.PLAYER:
 			squad_at = near
 			return
-	for near in Atlas.borders[squad_at]:
+	for near: int in free:
 		if not is_hostile(near):
 			squad_at = near
 			return
@@ -573,17 +701,37 @@ func settle_battle() -> void:
 
 # --- The end of the week ---
 
-## Whether an attack is about to fall on the squad, which must fight it first.
+## Whether an attack is about to fall on the group, which must fight it first.
 func must_defend() -> bool:
-	return is_threatened(squad_at) and holder(squad_at) == Faction.PLAYER and not fit(party).is_empty()
+	return _is_attacked(band)
+
+
+func _is_attacked(who: Band) -> bool:
+	return who != null and is_threatened(who.at) and holder(who.at) == Faction.PLAYER and not fit(who.wizards).is_empty()
+
+
+## A group that must fight before the week can end, or null.
+func attacked_band() -> Band:
+	for each in bands:
+		if _is_attacked(each):
+			return band if must_defend() else each
+	return null
+
+
+## Whether the college is about to be attacked with nobody but idle wizards in it.
+func must_form_band() -> bool:
+	return is_threatened(home) and holder(home) == Faction.PLAYER and not fit(at_college()).is_empty() \
+			and not bands.any(func(each: Band) -> bool: return each.at == home and _is_attacked(each))
 
 
 func end_week() -> bool:
-	if ending or not questions.is_empty() or must_defend():
+	if ending or not questions.is_empty() or attacked_band() or must_form_band():
 		return false
+	_drop_empty()
 	news.clear()
 	week += 1
-	steps = STEPS
+	for each in bands:
+		each.steps = STEPS
 	riches = maxi(0, riches + income())
 	for wizard in wizards:
 		wizard.recovery = maxf(0.0, wizard.recovery - 7.0 * (1.0 + wizard.boon("healing")))
@@ -709,8 +857,9 @@ func save(path: String) -> bool:
 	var file := FileAccess.open(path, FileAccess.WRITE)
 	if file == null:
 		return false
-	var data := {"version": 1, "rng": [rng.seed, rng.state], "party": party.map(func(wizard: Wizard) -> int: return wizards.find(wizard))}
-	for what: String in ["week", "riches", "squad_at", "steps", "threats", "questions", "news", "ending", "won", "recruited", "store", "found"]:
+	var data := {"version": 1, "rng": [rng.seed, rng.state], "band": bands.find(band),
+			"bands": bands.map(func(each: Band) -> Dictionary: return {"at": each.at, "steps": each.steps, "wizards": each.wizards.map(func(wizard: Wizard) -> int: return wizards.find(wizard))})}
+	for what: String in ["week", "riches", "threats", "questions", "news", "ending", "won", "recruited", "store", "found", "known"]:
 		data[what] = get(what)
 	for list: String in ["hundreds", "counties", "wizards"]:
 		data[list] = get(list).map(_pack)
@@ -729,7 +878,7 @@ static func load_from(path: String) -> Realm:
 	var realm := Realm.new()
 	realm.rng.seed = data["rng"][0]
 	realm.rng.state = data["rng"][1]
-	for what: String in ["week", "riches", "squad_at", "steps", "news", "ending", "won", "recruited"]:
+	for what: String in ["week", "riches", "news", "ending", "won", "recruited"]:
 		realm.set(what, data[what])
 	realm.threats.assign(data["threats"])
 	realm.store.assign(data.get("store", Items.STORES))
@@ -745,8 +894,17 @@ static func load_from(path: String) -> Realm:
 			# From before wizards had attributes.
 			wizard.become_someone()
 		realm.wizards.append(wizard)
-	for i: int in data["party"]:
-		realm.party.append(realm.wizards[i])
+	realm.known.assign(data.get("known", realm.wizards.map(func(wizard: Wizard) -> String: return wizard.title)))
+	# There used to be only one group.
+	for saved: Dictionary in data.get("bands", [{"at": data.get("squad_at"), "steps": data.get("steps"), "wizards": data.get("party")}]):
+		var each := Band.new()
+		each.at = saved["at"]
+		each.steps = saved["steps"]
+		for i: int in saved["wizards"]:
+			each.wizards.append(realm.wizards[i])
+		realm.bands.append(each)
+	var turned_to: int = data.get("band", 0)
+	realm.band = realm.bands[turned_to] if turned_to >= 0 and turned_to < realm.bands.size() else null
 	return realm
 
 

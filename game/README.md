@@ -10,15 +10,16 @@ A strategic map and the battles fought on it, which test the riskiest ideas in t
 
 On Windows, `play.cmd` in the top folder does all of this: it gets the latest version, prepares it and starts the game. It needs Git and Godot 4.8 on the path. After updating by hand, let Godot import the project again before playing, or new scripts won't be found.
 
-The game opens on the county map. Click a hundred to see who holds it, then march the squad there, attack, or ask its people to join. End the week with the button or Space. F5 saves and F9 loads, and the game also saves itself every week. Choose "A single battle" on the first screen to fight without the map.
+The game opens on the county map. Click a hundred to see who holds it, then march a group of wizards there, attack, or ask its people to join. End the week with the button or Space. F5 saves and F9 loads, and the game also saves itself every week. Choose "Test game" on the first screen to start with all 20 wizards and 1,000 riches, or "A single battle" to fight without the map.
 
 On the map:
 
 - **Your aim** is to drive the Foe out of every hundred. If the hundred with the star falls, the college is lost.
 - **Taking a county** needs its castle and two more of its six hundreds. Then you choose to rule it, for riches, or set it free, for its people's trust.
 - **Consent** falls in counties that dislike magic. At nothing they rebel, and crushing them brings them closer to the Foe.
-- **Crossed swords** mark where an attack will fall this week. Put the squad there to meet it.
-- **The squad** can only be changed at the college or in a castle you rule. The wounded need up to seven weeks, and a coma takes twelve. It goes by the lowest their health fell in the battle, and losing 30 or less needs no rest, so there is no need to heal everyone before the last enemy falls.
+- **Crossed swords** mark where an attack will fall this week. Put a group there to meet it.
+- **Groups** of up to eight wizards travel and fight together. Make and change them at the college. Click a group in the panel, or its flag on the map, to give it orders. Two groups can't stop in the same hundred, except at the college. Castles you rule have hidden doors, one step from the college and from each other.
+- **The wounded** stay with their group and don't fight until they are well. They need up to seven weeks, and a coma takes twelve. It goes by the lowest their health fell in the battle, and losing 30 or less needs no rest, so there is no need to heal everyone before the last enemy falls.
 - **Battles** can be fought or settled at the odds shown.
 
 In a battle:
