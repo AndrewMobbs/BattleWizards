@@ -211,10 +211,6 @@ func _scatter_props() -> void:
 		_tree(p, at[1])
 
 
-func _show(piece: Piece, named: String, draw: Callable) -> void:
-	piece.add_look(Masonry.shape(named, draw), Masonry.material("scenery"))
-
-
 ## The church tower, 15 m to its battlements, in five lengths.
 func _tower(at: Vector3) -> void:
 	const WIDE := 4.4
@@ -387,56 +383,6 @@ func _cloth(m: Masonry, from: Vector3, to: Vector3, wide: float, tint: Color) ->
 	for corner in corners:
 		under.append(corner - normal * 0.012)
 	m.face(under, uvs, -normal, Masonry.CANVAS, tint.darkened(0.25))
-
-
-## A two-wheeled cart, loaded with sacks. Its shafts point along +x.
-func _cart(at: Vector3, angle: float) -> void:
-	var cart := _prop(at, angle, 18)
-	cart.called = "cart"
-	cart.add_block(Vector3(2.4, 0.9, 1.4), Vector3(-0.1, 0.95, 0))
-	_show(cart, "cart", _draw_cart)
-
-
-func _draw_cart(m: Masonry) -> void:
-	m.block(Vector3(2.5, 0.07, 1.2), Transform3D(Basis(), Vector3(-0.1, 0.92, 0)), Masonry.BOARDS)
-	for z: float in [-0.5, 0.5]:
-		m.beam(Vector3(-1.35, 0.85, z), Vector3(1.2, 0.85, z * 0.95), 0.10, 0.09)
-		m.beam(Vector3(1.15, 0.85, z * 0.95), Vector3(3.5, 1.06, z * 0.88), 0.09, 0.075)
-	for z: float in [-0.62, 0.62]:
-		for x: float in [-1.25, -0.5, 0.3, 1.05]:
-			m.beam(Vector3(x, 0.85, z), Vector3(x, 1.52, z * 1.12), 0.06, 0.06)
-		for y: float in [1.12, 1.36]:
-			m.beam(Vector3(-1.35, y, z * 1.06), Vector3(1.15, y, z * 1.06), 0.15, 0.03)
-		_draw_wheel(m, Vector3(-0.1, 0.66, z * 1.28), 0.66)
-	m.beam(Vector3(-1.32, 1.24, -0.6), Vector3(-1.32, 1.24, 0.6), 0.34, 0.04)
-	m.beam(Vector3(-0.1, 0.66, -0.85), Vector3(-0.1, 0.66, 0.85), 0.10, 0.10, Masonry.OAK, Vector3.UP)
-	for i in 6:
-		m.boulder(Vector3(0.75, 0.46, 0.55), Vector3(-0.95 + (i % 3) * 0.72, 1.16 + (i / 3) * 0.30, -0.27 + (i % 2) * 0.54), Masonry.CANVAS, Color(0.80, 0.70, 0.52))
-
-
-## A spoked wheel that turns about z.
-func _draw_wheel(m: Masonry, at: Vector3, radius: float) -> void:
-	for i in 14:
-		var turn := Basis(Vector3.BACK, i * TAU / 14)
-		m.block(Vector3(radius * 0.46, 0.09, 0.07), Transform3D(turn, at + turn * Vector3(0, radius - 0.045, 0)), Masonry.OAK, Color(0.85, 0.82, 0.78))
-	for i in 10:
-		var out := Vector3(cos(i * TAU / 10), sin(i * TAU / 10), 0)
-		m.beam(at + out * 0.08, at + out * (radius - 0.06), 0.045, 0.045)
-	m.limb(at - Vector3(0, 0, 0.13), at + Vector3(0, 0, 0.13), 0.11, 0.11, 8, Masonry.OAK)
-
-
-func _barrel(at: Vector3) -> void:
-	var barrel := _prop(at, at.x, 10)
-	barrel.called = "barrel"
-	barrel.add_block(Vector3(0.62, 0.92, 0.62), Vector3(0, 0.46, 0))
-	var draw := func(m: Masonry) -> void:
-		m.limb(Vector3(0, 0, 0), Vector3(0, 0.46, 0), 0.27, 0.34, 12, Masonry.OAK)
-		m.limb(Vector3(0, 0.46, 0), Vector3(0, 0.92, 0), 0.34, 0.27, 12, Masonry.OAK)
-		m.limb(Vector3(0, 0.86, 0), Vector3(0, 0.88, 0), 0.26, 0.0, 12, Masonry.BOARDS)
-		for y: float in [0.10, 0.30, 0.62, 0.82]:
-			var wide := 0.283 + 0.07 * (1.0 - absf(y + 0.02 - 0.46) / 0.46)
-			m.limb(Vector3(0, y, 0), Vector3(0, y + 0.04, 0), wide, wide, 12, Masonry.OAK, Color(0.35, 0.36, 0.38))
-	_show(barrel, "barrel", draw)
 
 
 func _crates(at: Vector3, angle: float) -> void:

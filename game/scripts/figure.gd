@@ -667,13 +667,18 @@ static func _span(parent: Node3D, from: Vector3, to: Vector3, radius: float, col
 	parent.add_child(rod)
 
 
-## Draws a pale shape over the figure that shows through walls and roofs.
-func show_through(on: bool) -> void:
+## A pale shape that shows through walls and roofs.
+static func ghost() -> StandardMaterial3D:
 	if _ghost == null:
 		_ghost = StandardMaterial3D.new()
 		_ghost.albedo_color = Color(0.7, 0.85, 1.0, 0.45)
 		_ghost.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		_ghost.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		_ghost.no_depth_test = true
+	return _ghost
+
+
+## Draws that shape over the figure, or stops.
+func show_through(on: bool) -> void:
 	for part: MeshInstance3D in find_children("*", "MeshInstance3D", true, false):
-		part.material_overlay = _ghost if on else null
+		part.material_overlay = ghost() if on else null

@@ -6,7 +6,9 @@ extends RefCounted
 
 ## In the order of LAYERS in art/scenery/paint_scenery.py.
 enum { PLASTER, OAK, RUBBLE, BOARDS, TILES, GRASS, EARTH, ROCK, BARK, LEAVES, FLAGS, DRY_GRASS,
-		COBBLES, BRICK, ASHLAR, CANVAS }
+		COBBLES, BRICK, ASHLAR, CANVAS, TURF, THATCH, SNOW, SAND, SHINGLE, PINE, HEATHER, NETTING }
+## Those with holes in them, which are drawn on cards and never break into lumps.
+const OPENWORK := [LEAVES, PINE, NETTING]
 
 ## Metres covered by one repeat of a building material.
 const METRES := 2.0
@@ -57,7 +59,7 @@ func _finish() -> ArrayMesh:
 	var broken := PackedInt32Array()
 	for at in _layers:
 		var layer := int(at.x)
-		if layer != LEAVES and layer != CANVAS and layer not in broken:
+		if layer not in OPENWORK and layer != CANVAS and layer not in broken:
 			broken.append(layer)
 	mesh.set_meta("broken", broken)
 	return mesh
@@ -217,14 +219,86 @@ func drum(low: float, high: float, from: float, to: float, layer: int, tint := C
 			_add(quad[k][0], quad[k][1], quad[k][2], layer, tint)
 
 
+## A curved surface through rows of points, all of the same length. The material's
+## U runs along each row and its V from row to row. It faces the side from which
+## the first row is at the top and points run from left to right, or both sides.
+func sheet(rows: Array, layer: int, tint := Color.WHITE, both := false, shift := Vector2.ZERO) -> void:
+	var across: int = rows[0].size()
+	var normals: Array[Vector3] = []
+	var uvs: Array[Vector2] = []
+	var down := 0.0
+	for r in rows.size():
+		var along := 0.0
+		if r > 0:
+			down += rows[r][across / 2].distance_to(rows[r - 1][across / 2])
+		for i in across:
+			if i > 0:
+				along += rows[r][i].distance_to(rows[r][i - 1])
+			var right: Vector3 = rows[r][mini(i + 1, across - 1)] - rows[r][maxi(i - 1, 0)]
+			var below: Vector3 = rows[mini(r + 1, rows.size() - 1)][i] - rows[maxi(r - 1, 0)][i]
+			normals.append(below.cross(right).normalized())
+			uvs.append(Vector2(along, down) / METRES + shift)
+	for side: float in ([1.0, -1.0] if both else [1.0]):
+		for r in rows.size() - 1:
+			for i in across - 1:
+				var order := [[r, i], [r, i + 1], [r + 1, i + 1], [r, i], [r + 1, i + 1], [r + 1, i]]
+				if side < 0.0:
+					order.reverse()
+				for k: Array in order:
+					_add(rows[k[0]][k[1]], normals[k[0] * across + k[1]] * side, uvs[k[0] * across + k[1]], layer, tint)
+
+
+## A tuft of grass, sedge or heather: thin blades that lean outwards.
+func tuft(at: Vector3, tall: float, spread: float, layer: int, tint := Color.WHITE, blades := 6) -> void:
+	for i in blades:
+		var turn := i * 2.4 + random(-0.5, 0.5)
+		var out := Vector3(cos(turn), 0, sin(turn))
+		var side := out.cross(Vector3.UP) * tall * random(0.05, 0.09)
+		var foot := at + out * spread * random(0.0, 0.4)
+		var tip := at + out * spread * random(0.6, 1.3) + Vector3.UP * tall * random(0.6, 1.1)
+		var uv := Vector2(random(0, 1), random(0, 1))
+		for k: Array in [[foot - side, 0.0], [tip, 1.0], [foot + side, 0.0], [foot - side, 0.0], [foot + side, 0.0], [tip, 1.0]]:
+			# Lit from above, like the ground it grows from.
+			_add(k[0], (Vector3.UP + out * 0.4).normalized(), uv + Vector2(0.02, 0.05) * k[1], layer, tint * lerpf(0.65, 1.1, k[1]))
+
+
+## Part of a thick wall that stands along x. It fills the space between two
+## heights and is widest at the foot. The outside is at `out` times z.
+func bank(from: float, to: float, low: float, high: float, inner: float, foot: float, head: float, tall: float, out: float, layer: int, tint := Color.WHITE) -> void:
+	var outside := func(y: float) -> float:
+		var t := clampf(y / tall, 0.0, 1.0)
+		return lerpf(foot, head, t) + sin(t * PI) * 0.05
+	const ROWS := 4
+	var face_out: Array = []
+	for r in ROWS + 1:
+		var y := lerpf(high, low, float(r) / ROWS)
+		var row: Array[Vector3] = [Vector3(from, y, out * outside.call(y)), Vector3(to, y, out * outside.call(y))]
+		if out < 0.0:
+			row.reverse()
+		face_out.append(row)
+	# Measured from the wall's own corner, so that courses run on.
+	sheet(face_out, layer, tint, false, Vector2((from if out > 0.0 else -to) / METRES, -high / METRES))
+	var z := out * inner
+	var flat := func(corners: Array[Vector3], normal: Vector3, u: int, v: int) -> void:
+		var uvs: Array[Vector2] = []
+		for corner in corners:
+			uvs.append(Vector2(corner[u], -corner[v]) / METRES)
+		face(corners, uvs, normal, layer, tint)
+	flat.call([Vector3(from, low, z), Vector3(to, low, z), Vector3(to, high, z), Vector3(from, high, z)] as Array[Vector3], Vector3(0, 0, -out), 0, 1)
+	flat.call([Vector3(from, high, z), Vector3(to, high, z), Vector3(to, high, out * outside.call(high)), Vector3(from, high, out * outside.call(high))] as Array[Vector3], Vector3.UP, 0, 2)
+	flat.call([Vector3(from, low, z), Vector3(to, low, z), Vector3(to, low, out * outside.call(low)), Vector3(from, low, out * outside.call(low))] as Array[Vector3], Vector3.DOWN, 0, 2)
+	for x: float in [from, to]:
+		flat.call([Vector3(x, low, z), Vector3(x, high, z), Vector3(x, high, out * outside.call(high)), Vector3(x, low, out * outside.call(low))] as Array[Vector3], Vector3.LEFT if x == from else Vector3.RIGHT, 2, 1)
+
+
 ## A square of leaves facing `out`, but lit as part of a crown around `centre`.
-func card(at: Vector3, out: Vector3, size: float, centre: Vector3, tint: Color) -> void:
+func card(at: Vector3, out: Vector3, size: float, centre: Vector3, tint: Color, layer := LEAVES) -> void:
 	var across := out.cross(Vector3.UP if absf(out.y) < 0.9 else Vector3.RIGHT).normalized().rotated(out, random(0, TAU))
 	var up := out.cross(across)
 	var corners := [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, -1), Vector2(1, 1), Vector2(-1, 1)]
 	for corner: Vector2 in corners:
 		var p := at + (across * corner.x + up * corner.y) * size / 2.0
-		_add(p, (p - centre).normalized(), corner / 2.0 + Vector2(0.5, 0.5), LEAVES, tint)
+		_add(p, (p - centre).normalized(), corner / 2.0 + Vector2(0.5, 0.5), layer, tint)
 
 
 ## A rounded, lumpy stone that nearly fills a box of this size.

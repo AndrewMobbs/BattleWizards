@@ -27,6 +27,8 @@ const LOST_TO_DARKNESS := 75.0
 ## Days in bed for losing all but the last of one's health, and in a coma.
 const WOUND_DAYS := 45.0
 const COMA_DAYS := 84.0
+## Consent won by driving a creature out of its lair.
+const RID_OF_A_MONSTER := 5.0
 ## The witchfinders leave the college alone for this many weeks.
 const GRACE := 8
 
@@ -79,6 +81,9 @@ static func create(from_seed: int) -> Realm:
 	for i in Atlas.cells.size():
 		realm.hundreds.append(Hundred.create(Atlas.name_of(i), _kind_of(i), from_seed * 100 + i))
 		realm.hundreds[i].style = "palace" if Atlas.name_of(i) == "The Black Palace" else Atlas.COUNTIES[Atlas.county_of(i)]["land"]
+		if not Atlas.is_castle(i):
+			realm.hundreds[i].land = Atlas.outland_of(i)
+			realm.hundreds[i].lair = Atlas.LAIRS.get(Atlas.name_of(i), "")
 	realm._give(0, Faction.PLAYER)
 	realm._give(1, Faction.PLAYER)
 	realm._give(8, Faction.FOE)
@@ -102,7 +107,9 @@ static func _kind_of(hundred: int) -> Hundred.Kind:
 		return Hundred.Kind.CASTLE
 	if hundred % Atlas.HUNDREDS == 1 and Atlas.COUNTIES[Atlas.county_of(hundred)]["people"] >= 3:
 		return Hundred.Kind.TOWN
-	var farms: int = {"lowland": 4, "coast": 3, "moor": 1, "forest": 1}.get(Atlas.COUNTIES[Atlas.county_of(hundred)]["land"], 1)
+	if Atlas.outland_of(hundred):
+		return Hundred.Kind.WILD if Atlas.name_of(hundred) in Atlas.LAIRS else Hundred.Kind.FARM
+	var farms: int = {"lowland": 4, "forest": 1}.get(Atlas.COUNTIES[Atlas.county_of(hundred)]["land"], 1)
 	return Hundred.Kind.FARM if hundred % Atlas.HUNDREDS <= farms else Hundred.Kind.WILD
 
 
@@ -376,6 +383,12 @@ func _answered(county: int) -> void:
 
 # --- Battles ---
 
+## Which creature the squad would meet if it went into a hundred, or nothing.
+## Raiders and the witchfinders fight for themselves.
+func creature_at(hundred: int) -> String:
+	return hundreds[hundred].lair if holder(hundred) in [Faction.NOBODY, Faction.FOE] else ""
+
+
 ## Everything a battle needs to know. If the squad's hundred is under attack it
 ## defends, and otherwise it attacks.
 func mission() -> Dictionary:
@@ -387,7 +400,7 @@ func mission() -> Dictionary:
 			if threat["at"] == squad_at:
 				enemy = threat["by"]
 		count = clampi(5 + week / 20, 5, 9)
-	return {"hundred": hundreds[squad_at], "party": fit(party), "count": count, "enemy": enemy, "defending": defending}
+	return {"hundred": hundreds[squad_at], "party": fit(party), "count": count, "enemy": enemy, "defending": defending, "creature": "" if defending else creature_at(squad_at)}
 
 
 ## Applies what became of each wizard. `fates` gives each a name for how they
@@ -419,7 +432,8 @@ func finish_battle(victory: bool, fates: Dictionary, health: Dictionary) -> void
 			tell("%s is lost" % where)
 			take(squad_at, Faction.FOE if about["enemy"] == Faction.FOE else Faction.NOBODY)
 	elif victory:
-		county.consent = clampf(county.consent + {Faction.FOE: 8.0, Faction.NOBODY: -10.0, Faction.WITCHFINDERS: -5.0}[about["enemy"]], 0.0, 100.0)
+		# Nobody mourns a monster.
+		county.consent = clampf(county.consent + (RID_OF_A_MONSTER if about["creature"] else {Faction.FOE: 8.0, Faction.NOBODY: -10.0, Faction.WITCHFINDERS: -5.0}[about["enemy"]]), 0.0, 100.0)
 		tell("%s is taken" % where)
 		take(squad_at, Faction.PLAYER)
 	else:

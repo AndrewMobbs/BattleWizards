@@ -39,7 +39,9 @@ Controls are shown at the top of the screen. Six wizards face ten bandits, two o
 - **Fog (Sea Witch):** nobody can see through it, and it puts out fire.
 - **Scry (Augur):** birds show you every bandit in an area, even indoors, until the end of your next turn.
 - **Swamp (Druid):** grass and soil turn to bog, which takes four times the movement to cross but doesn't block sight. Fire boils it away in a cloud of steam.
-- **Hundreds:** press M to go on to the next of seven places: a farmhouse, a market town, two farms, two wild places and a castle. Each looks the same whenever you return, but the enemy are placed differently every time. When a battle is over, R brings you back to the same place four weeks later, with the damage still there and some of it repaired. R during a battle starts it again. In a game on the county map, damage is saved with the game.
+- **Hundreds:** press M to go on to the next of nineteen places: a farmhouse, a market town, two farms, two wild places, a castle, four villages of the north and west, and eight lairs. Each looks the same whenever you return, but the enemy are placed differently every time. When a battle is over, R brings you back to the same place four weeks later, with the damage still there and some of it repaired. R during a battle starts it again. In a game on the county map, damage is saved with the game.
+- **Villages of the north and west:** turf longhouses in the snow, and thatched cottages by the sea and on the moor. Their people fight as bandits do. Walls of turf can be broken.
+- **Monsters:** each of the eight lairs has one kind. Big ones act twice a turn and can't be pushed. Only vargs can be frightened.
 - **Castles:** get in by the gate, by the footbridge and back gate on the west side, or through the wall: two fireballs on one spot bring it down. Steps on the east and west sides lead up to the wall walk. If you hold the castle, you start inside it.
 - **Fallen wizards:** a wizard with no health left is dying, and you have three turns to bring another next to them. Click the fallen wizard, or use the button that appears, to put them into a coma with the sleep-thorn. Click again to drag them. Anyone at the edge of the map can leave, with whoever they are dragging. Winning saves everyone who isn't dead yet.
 - **Crows (Druid):** mob one bandit for two turns. He keeps about a third of his aim, can't react to anyone moving past, and loses a little health and nerve each turn. Fog and fire drive them off. Beside an Augur who has scried him, the Druid can send them indoors.
@@ -83,6 +85,8 @@ Add `-- test_name` to run only some of them, using the names at the top of `test
 | `battle_map.gd`, `piece.gd` | Ground, house, scenery and damage |
 | `building.gd` | A kit that builds houses, shops, inns, halls and churches from 2 m pieces |
 | `town_map.gd` | The market town: its layout, stalls, carts and church tower |
+| `outland_map.gd` | The north and west: villages, shores, moors, mountains and lairs |
+| `croft.gd`, `tackle.gd` | Turf, stone and plank houses, and the boats, racks, stones and pines around them |
 | `horse.gd` | A rigged horse, built by [art/horse](../art/horse/README.md) |
 | `masonry.gd` | Turns boxes, beams and leaves into the visible shape of scenery |
 | `nav_field.gd` | Hidden fine grid for finding paths |
@@ -91,4 +95,5 @@ Add `-- test_name` to run only some of them, using the names at the top of `test
 | `foe_ai.gd` | Bandit decisions |
 | `demo.gd` | The scripted performance demo |
 | `figure.gd` | The animated people, and how detailed they are |
+| `beast.gd` | The animated creatures |
 | `unit.gd`, `effects.gd`, `camera_rig.gd`, `hud.gd` | Figures, spell visuals, camera and interface |

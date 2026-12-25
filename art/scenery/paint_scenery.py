@@ -16,7 +16,7 @@ from PIL import Image
 from scipy.ndimage import gaussian_filter
 
 SIZE = int(os.environ.get("PAINT_SIZE", 1024))
-ACROSS, DOWN = 4, 4
+ACROSS, DOWN = 4, 6
 OUT = Path(__file__).resolve().parents[2] / "game/models/scenery"
 
 V, U = np.meshgrid((np.arange(SIZE) + 0.5) / SIZE, (np.arange(SIZE) + 0.5) / SIZE, indexing="ij")
@@ -321,12 +321,122 @@ def canvas():
     return lit(np.broadcast_to(rgb("d8d0bd"), U.shape + (3,)), 0.12 * crease + 0.05 * weave), 0.010 * crease + 0.0008 * weave, 0.9, 1.0
 
 
+def turf():
+    """A wall of cut turf, laid in slanting blocks with a long strip between the rows."""
+    rows = 5
+    row = np.floor(V * rows)
+    y = V * rows - row
+    # Each row leans the other way from the last.
+    lean = np.where(row % 2 == 0, 1.0, -1.0)
+    strip = step(0.80, 0.84, y)
+    x = U * 10 + lean * y * 0.75 + 0.5 * (row % 2) + 0.10 * noise(12, seed=160)
+    k = np.random.default_rng(161).random((rows + 1, 10))[row.astype(int), np.floor(x).astype(int) % 10]
+    side = np.minimum(x % 1, 1 - x % 1)
+    seam = np.maximum((1 - step(0.02, 0.12, side)) * (1 - strip), 1 - step(0.0, 0.035, np.abs(y - 0.82)))
+    seam = np.maximum(seam, 1 - step(0.0, 0.05, np.minimum(y, 1 - y)))
+    rough, fine = clouds(14, seed=162), clouds(60, seed=164, layers=3)
+    roots = clouds(70, 10, seed=167, layers=3)
+    c = lit(shades(k, "54482f", "5c4e35", "4e432d", "615338", "574a32"), 0.16 * rough + 0.16 * fine + 0.10 * roots)
+    green = step(0.0, 0.7, clouds(6, 8, seed=170) + 0.55 * seam + 0.25 * strip)
+    c = mix(c, lit(np.broadcast_to(rgb("5c603a"), c.shape), 0.30 * fine), green * 0.60)
+    return lit(c, -0.24 * seam), 0.030 * (1 - seam) + 0.006 * rough + 0.005 * fine, 0.96, 1.0
+
+
+def thatch():
+    """Bent and straw, laid from the eaves up. V runs down the slope."""
+    straw = clouds(110, 5, seed=180, layers=3, u=U + 0.004 * noise(6, seed=183))
+    coat = clouds(7, 6, seed=184)
+    row = (V * 5 + 0.10 * noise(24, 5, seed=186)) % 1
+    c = lit(mix(rgb("71654e"), rgb("918265"), step(-0.5, 0.6, coat)), 0.34 * straw - 0.22 * step(0.80, 1.0, row))
+    old = step(0.0, 0.7, clouds(5, seed=188, layers=5))
+    return mix(c, rgb("6c6850"), old * 0.55), 0.010 * straw + 0.018 * row + 0.006 * coat, 0.95, 1.0
+
+
+def snow():
+    """Old snow, combed by the wind and crusted here and there."""
+    drift, fine = clouds(3, 6, seed=200), clouds(50, seed=202, layers=3)
+    comb = clouds(4, 22, seed=205, layers=3, v=V + 0.02 * clouds(3, seed=208))
+    c = lit(mix(rgb("d3dbe6"), rgb("f1f3f4"), step(-0.5, 0.5, drift + 0.5 * comb)), 0.03 * fine)
+    return c, 0.020 * drift + 0.010 * comb + 0.002 * fine, 0.75, 1.0
+
+
+def sand():
+    """Pale shell sand, rippled by the tide."""
+    ripple = np.sin((V * 26 + 1.1 * clouds(3, seed=210) + 0.25 * noise(9, seed=212)) * 2 * np.pi)
+    fine = clouds(90, seed=213, layers=2)
+    k, gap = cells(34, 34, seed=215, jitter=0.95, brick=False)
+    shell = step(0.12, 0.3, gap) * (k > 0.965)
+    c = lit(mix(rgb("9c917a"), rgb("b5aa93"), step(-0.6, 0.6, clouds(4, seed=217))), 0.05 * ripple + 0.08 * fine)
+    return mix(c, rgb("ddd6c6"), shell * 0.8), 0.006 * ripple + 0.001 * fine + 0.006 * shell, 0.90, 1.0
+
+
+def shingle():
+    """Sea-worn stones of every size, dry on top."""
+    k, gap = cells(15, 17, seed=220, jitter=0.95, brick=False, warp=0.010)
+    k2, gap2 = cells(37, 41, seed=222, jitter=0.95, brick=False)
+    big = step(0.03, 0.10, gap) * (k > 0.42)
+    crown = step(0.03, 0.55, gap) * big + 0.5 * step(0.03, 0.5, gap2) * (1 - big)
+    c = np.where(big[..., None] > 0.5, shades(k * 7 % 1, "77777a", "8d8a84", "63666b", "9c948a", "565a60", "85786e", "a9a59c"),
+                 shades(k2, "6f6d6a", "87827a", "5c5d5f", "9a9388"))
+    c = lit(c, 0.14 * clouds(40, seed=224, layers=3) - 0.45 * (1 - np.clip(crown * 2.2, 0, 1)))
+    return c, 0.034 * crown, 0.80, 1.0
+
+
+def pine():
+    """A branch of Scots pine on clear ground: a stem along U, with tufts of needles."""
+    from PIL import ImageDraw
+    rng = np.random.default_rng(230)
+    n = SIZE * 2
+    image, relief = Image.new("RGBA", (n, n), (44, 58, 40, 0)), Image.new("L", (n, n), 0)
+    draw, rise = ImageDraw.Draw(image), ImageDraw.Draw(relief)
+    tones = [rgb(t) for t in ("3c5138", "4a6042", "33462f", "556b49", "5f7050")]
+    twigs = [((0.03, 0.5), (0.90, 0.5))]
+    for i in range(9):
+        x, side = 0.10 + i * 0.088, 1 if i % 2 else -1
+        reach = 0.36 * (1 - 0.65 * x) + 0.04
+        twigs.append(((x, 0.5), (x + reach * 0.75, 0.5 + side * reach)))
+    for a, b in twigs:
+        draw.line([(a[0] * n, a[1] * n), (b[0] * n, b[1] * n)], fill=(84, 62, 44, 255), width=max(2, n // 150))
+    total = 3400
+    for i in range(total):
+        a, b = twigs[rng.integers(len(twigs))]
+        t = rng.uniform(0.15, 1.0) ** 0.7
+        at = np.array(a) + (np.array(b) - np.array(a)) * t
+        turn = np.arctan2(b[1] - a[1], b[0] - a[0]) + rng.choice([-1, 1]) * rng.uniform(0.15, 1.1)
+        end = at + np.array([np.cos(turn), np.sin(turn)]) * rng.uniform(0.045, 0.085)
+        if not (0.01 < end[0] < 0.99 and 0.01 < end[1] < 0.99):
+            continue
+        c = tones[rng.integers(len(tones))] * (0.55 + 0.75 * i / total)
+        draw.line([(at[0] * n, at[1] * n), (end[0] * n, end[1] * n)], fill=tuple(int(v * 255) for v in np.clip(c, 0, 1)) + (255,), width=max(2, n // 260))
+        rise.line([(at[0] * n, at[1] * n), (end[0] * n, end[1] * n)], fill=int(60 + 190 * i / total), width=max(2, n // 260))
+    small = np.asarray(image.resize((SIZE, SIZE), Image.BOX)) / 255.0
+    return small[..., :3], 0.02 * np.asarray(relief.resize((SIZE, SIZE))) / 255.0, 0.85, small[..., 3]
+
+
+def heather():
+    """Moorland: heather past its best, with blaeberry, moss and deer grass."""
+    ground = lit(np.broadcast_to(rgb("2f2a1e"), U.shape + (3,)), 0.2 * clouds(20, seed=240))
+    c, h = blades(241, 30000, 0.019, ("5b4a40", "6d5358", "4c4a33", "7a5c68", "57603a", "8a6a78", "665a3e"), ground, 1.3)
+    patch = step(-0.1, 0.5, clouds(5, seed=243, layers=4))
+    bloom = step(0.35, 0.75, clouds(44, seed=245, layers=2) + 0.4 * patch)
+    return mix(c, rgb("8b6480"), bloom * patch * 0.38), 0.045 * h, 0.95, 1.0
+
+
+def netting():
+    """A tarred fishing net on clear ground."""
+    twist = 0.012 * noise(6, seed=250), 0.012 * noise(6, seed=251)
+    a, b = ((U + twist[0] + V + twist[1]) * 22) % 1, ((U + twist[0] - V - twist[1]) * 22) % 1
+    cord = np.maximum(1 - step(0.05, 0.10, np.minimum(a, 1 - a)), 1 - step(0.05, 0.10, np.minimum(b, 1 - b)))
+    c = lit(np.broadcast_to(rgb("4f4031"), U.shape + (3,)), 0.35 * clouds(30, seed=252, layers=3))
+    return c, 0.01 * cord, 0.9, cord
+
+
 LAYERS = (plaster, oak, rubble, boards, tiles, grass, earth, rock, bark, leaves, flags, dry_grass,
-          cobbles, brick, ashlar, canvas)
+          cobbles, brick, ashlar, canvas, turf, thatch, snow, sand, shingle, pine, heather, netting)
 RELIEF = 0.05
 # Shallow materials are stored with their height exaggerated, or rounding would
 # turn it into steps. LIFT in game/shaders/scenery.gdshaderinc undoes this.
-LIFT = {plaster: 3.0, oak: 2.0, brick: 2.5, ashlar: 3.0, canvas: 2.5}
+LIFT = {plaster: 3.0, oak: 2.0, brick: 2.5, ashlar: 3.0, canvas: 2.5, sand: 3.0}
 
 
 def paint(index):

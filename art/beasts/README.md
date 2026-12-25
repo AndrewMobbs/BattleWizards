@@ -1,6 +1,6 @@
 # Creatures of the old stories
 
-These are the creatures of Celtic and Norse folklore that live in the wild lands around the edge of the map. They are models only: none has rules, abilities or a place in a battle yet.
+These are the creatures of Celtic and Norse folklore that live in the wild lands around the edge of the map. Eight can be fought: the varg, cù-sìth, kelpie, nuckelavee, lindworm, troll, redcap and draugr. Their rules are in `CREATURES` in `game/scripts/rules.gd`. The others are models only.
 
 `build_beast.py` builds the ones that aren't shaped like people, into `game/models/beasts`. The draugr, the Cailleach, the washer and the huldra wear clothes over a person's skeleton, so they are in [`art/human/otherfolk.py`](../human/otherfolk.py) and are built with the people.
 

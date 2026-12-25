@@ -129,7 +129,19 @@ const ABILITIES := {
 	"hearten": {"name": "Steady", "kind": "hearten", "mp": 4.0, "energy": 2.0, "cooldown": 0, "range": 12.0, "damage": 0, "heart": 6.0},
 	"sword": {"name": "Strike", "kind": "attack", "melee": true, "mp": 4.0, "energy": 0.0, "cooldown": 0, "range": 1.7, "damage": 40},
 	"great_axe": {"name": "Great axe", "kind": "attack", "melee": true, "mp": 5.0, "energy": 0.0, "cooldown": 0, "range": 1.9, "damage": 55},
-	"bow": {"name": "Bow", "kind": "attack", "mp": 6.0, "energy": 0.0, "cooldown": 0, "range": 20.0, "damage": 30},
+	"bite": {"name": "Bite", "kind": "attack", "melee": true, "mp": 4.0, "energy": 0.0, "cooldown": 0, "range": 1.8, "damage": 28},
+	"worry": {"name": "Bite", "kind": "attack", "melee": true, "mp": 5.0, "energy": 0.0, "cooldown": 0, "range": 2.0, "damage": 45},
+	"dread_howl": {"name": "Third bark", "kind": "fright", "mp": 5.0, "energy": 0.0, "cooldown": 2, "range": 16.0, "damage": 0, "fright": 6.0},
+	"kick": {"name": "Kick", "kind": "attack", "melee": true, "mp": 4.0, "energy": 0.0, "cooldown": 0, "range": 2.0, "damage": 38},
+	"long_arm": {"name": "Long arm", "kind": "attack", "melee": true, "mp": 5.0, "energy": 0.0, "cooldown": 0, "range": 2.8, "damage": 50},
+	"foul_breath": {"name": "Foul breath", "kind": "attack", "mp": 6.0, "energy": 0.0, "cooldown": 1, "range": 9.0, "damage": 32, "shot": Color(0.55, 0.62, 0.30)},
+	"venom": {"name": "Venom", "kind": "attack", "mp": 6.0, "energy": 0.0, "cooldown": 1, "range": 12.0, "damage": 34, "shot": Color(0.45, 0.75, 0.20)},
+	"fangs": {"name": "Fangs", "kind": "attack", "melee": true, "mp": 5.0, "energy": 0.0, "cooldown": 0, "range": 2.4, "damage": 48},
+	"club": {"name": "Club", "kind": "attack", "melee": true, "mp": 5.0, "energy": 0.0, "cooldown": 0, "range": 2.6, "damage": 65},
+	"hurl": {"name": "Hurled rock", "kind": "attack", "mp": 7.0, "energy": 0.0, "cooldown": 1, "range": 14.0, "damage": 38, "shot": Color(0.42, 0.40, 0.37)},
+	"pike": {"name": "Pike", "kind": "attack", "melee": true, "mp": 4.0, "energy": 0.0, "cooldown": 0, "range": 2.3, "damage": 36},
+	"barrow_blade": {"name": "Barrow sword", "kind": "attack", "melee": true, "mp": 5.0, "energy": 0.0, "cooldown": 0, "range": 1.9, "damage": 46},
+	"bow": {"name": "Bow", "kind": "attack", "mp": 6.0, "energy": 0.0, "cooldown": 0, "range": 20.0, "damage": 30, "shot": Color("d8d2c0")},
 }
 
 ## These are aimed at a place, not a person.
@@ -146,11 +158,40 @@ const CLASSES := {
 	"archer": {"title": "Archer", "weapon": "bow", "hp": 70, "colour": Color("6e6248"), "abilities": ["bow"]},
 }
 
+## Creatures of the old stories. `model` is one of Beast.KINDS or Figure.LOOKS.
+## `mp` is how far they go in a turn, and `turns` how many times they act in one.
+## `girth` is half their width, and `stature` their height as a share of a
+## person's. Those that are `fearless` have no nerve to lose, and those that are
+## `heavy` can't be blown about.
+const CREATURES := {
+	"varg": {"title": "Varg", "model": "varg", "weapon": "", "hp": 75, "mp": 18.0, "colour": Color("7b7f86"), "abilities": ["bite"], "girth": 0.45, "stature": 0.65},
+	"cu_sith": {"title": "Cù-sìth", "model": "cu_sith", "weapon": "", "hp": 210, "mp": 18.0, "turns": 2, "colour": Color("3f5a3c"), "abilities": ["worry", "dread_howl"], "girth": 0.6, "stature": 0.85, "fearless": true},
+	"kelpie": {"title": "Kelpie", "model": "kelpie", "weapon": "", "hp": 230, "mp": 20.0, "turns": 2, "colour": Color("2f3a38"), "abilities": ["kick"], "girth": 0.65, "stature": 1.05, "fearless": true, "heavy": true},
+	"nuckelavee": {"title": "Nuckelavee", "model": "nuckelavee", "weapon": "", "hp": 560, "mp": 15.0, "turns": 2, "colour": Color("7a2f28"), "abilities": ["long_arm", "foul_breath"], "girth": 0.8, "stature": 1.4, "fearless": true, "heavy": true},
+	"lindworm": {"title": "Lindworm", "model": "lindworm", "weapon": "", "hp": 480, "mp": 13.0, "turns": 2, "colour": Color("5c6a45"), "abilities": ["fangs", "venom"], "girth": 0.8, "stature": 1.0, "fearless": true, "heavy": true},
+	"troll": {"title": "Troll", "model": "troll", "weapon": "", "hp": 430, "mp": 11.0, "turns": 2, "colour": Color("6d6a5f"), "abilities": ["club", "hurl"], "girth": 0.8, "stature": 1.7, "fearless": true, "heavy": true},
+	"redcap": {"title": "Redcap", "model": "redcap", "weapon": "", "hp": 100, "mp": 15.0, "colour": Color("7d1f1a"), "abilities": ["pike"], "girth": 0.3, "stature": 0.7, "fearless": true},
+	"draugr": {"title": "Draugr", "model": "draugr", "weapon": "", "hp": 130, "mp": 9.0, "colour": Color("4c5a66"), "abilities": ["barrow_blade"], "stature": 1.1, "fearless": true, "heavy": true},
+}
+## How many of a creature there are for each man who would have held the place.
+const PACK := {"varg": 1.0, "cu_sith": 0.34, "kelpie": 0.34, "nuckelavee": 0.17, "lindworm": 0.18, "troll": 0.22, "redcap": 0.8, "draugr": 0.65}
+## How much a bandit or a creature would give to take a point of someone's nerve,
+## compared with a point of their health.
+const WORTH_OF_FRIGHT := 5.0
+
 ## What bandits of each class are called when they serve someone, by faction.
 const FOLLOWERS := {
 	Realm.Faction.NOBODY: {"brute": "Militiaman", "archer": "Archer", "chief": "Reeve"},
 	Realm.Faction.FOE: {"brute": "Bandit", "archer": "Archer", "chief": "Bandit chief"},
 	Realm.Faction.WITCHFINDERS: {"brute": "Zealot", "archer": "Gunner", "chief": "Witchfinder"},
+}
+
+## The same for those who serve nobody in the north and west.
+const FREE_FOLK := {
+	"waste": {"brute": "Housecarl", "archer": "Bowman", "chief": "Jarl"},
+	"mountain": {"brute": "Housecarl", "archer": "Bowman", "chief": "Jarl"},
+	"coast": {"brute": "Clansman", "archer": "Bowman", "chief": "Chieftain"},
+	"moor": {"brute": "Clansman", "archer": "Bowman", "chief": "Chieftain"},
 }
 
 ## The models of those who dress for the part. For now they fight as bandits do.
@@ -236,3 +277,16 @@ static func max_distance(mp: float, energy: float, sprint: bool) -> float:
 	if sprint:
 		return minf(mp / SPRINT_MOVE_FACTOR, energy / SPRINT_ENERGY_PER_METRE)
 	return mp
+
+
+## A class of person or a kind of creature.
+static func being(id: String) -> Dictionary:
+	return CREATURES[id] if id in CREATURES else CLASSES[id]
+
+
+static func followers(side: Realm.Faction, land: String) -> Dictionary:
+	return FREE_FOLK[land] if side == Realm.Faction.NOBODY and land else FOLLOWERS[side]
+
+
+static func pack_size(creature: String, men: int) -> int:
+	return maxi(1, roundi(men * PACK[creature]))

@@ -9,18 +9,26 @@ instance uniform vec3 roofing = vec3(1.0);
 // Which quarry the stone came from. Can be above 1.
 instance uniform vec3 stonework = vec3(1.0);
 
+// How much snow has settled on whatever faces the sky.
+uniform float snowfall = 0.0;
+
 varying flat float layer;
 varying vec3 place;
+varying float skyward;
 
 const float PLASTER = 0.0;
 const float OAK = 1.0;
 const float RUBBLE = 2.0;
 const float TILES = 4.0;
 const float ASHLAR = 14.0;
+const float BOARDS = 3.0;
+const float FLAGS = 10.0;
+const float EARTH = 6.0;
 
 void vertex() {
 	layer = UV2.x;
 	place = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	skyward = normalize(MODEL_NORMAL_MATRIX * NORMAL).y;
 }
 
 void fragment() {
@@ -38,6 +46,12 @@ void fragment() {
 		ALBEDO = mix(ALBEDO, vec3(0.085, 0.092, 0.04) * (0.6 + surface.b), moss * 0.6);
 	}
 	ROUGHNESS = surface.g;
+	// Floors are indoors, where no snow falls.
+	if (snowfall > 0.0 && layer != BOARDS && layer != FLAGS && layer != EARTH) {
+		float settled = smoothstep(0.45, 0.68, skyward + weather * 0.22 + (surface.r - 0.5) * 0.25) * snowfall;
+		ALBEDO = mix(ALBEDO, vec3(0.60, 0.65, 0.72), settled);
+		ROUGHNESS = mix(ROUGHNESS, 0.75, settled);
+	}
 	SPECULAR = 0.3;
 	AO = surface.b;
 	AO_LIGHT_AFFECT = 0.3;

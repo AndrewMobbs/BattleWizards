@@ -24,6 +24,14 @@ const COUNTIES := [
 	{"name": "Saltmarch", "at": Vector2(760, 890), "land": "lowland", "people": 3, "welcome": 20, "hundreds": ["Marshal's Tower", "Saltry", "Eelbridge", "Gunfleet", "Staithe", "Reedham St Loy"]},
 ]
 const HUNDREDS := 6
+## Hundreds in the north and west that belong to a creature. People live in the
+## rest of those counties.
+const LAIRS := {
+	"Sealstrand": "nuckelavee", "Cloghmor": "redcap", "Nant Gwyllt": "kelpie", "Morfa Ddu": "nuckelavee",
+	"Blackwater Moss": "kelpie", "The Nine Sisters": "cu_sith", "Withy Moss": "redcap",
+	"Ormsness": "lindworm", "Skaldic": "varg", "Ulfdal": "varg", "Varghol": "varg", "Frostheim": "draugr",
+	"Hvitfell": "varg", "Troll's Stair": "troll", "Bleakrigg": "draugr",
+}
 
 ## Clockwise from the north west. The land ends at mountains in the east.
 const COAST: PackedVector2Array = [
@@ -55,6 +63,12 @@ static func is_castle(hundred: int) -> bool:
 
 static func name_of(hundred: int) -> String:
 	return COUNTIES[county_of(hundred)]["hundreds"][hundred % HUNDREDS]
+
+
+## The wild kind of land that a hundred is in, or nothing in tamer counties.
+static func outland_of(hundred: int) -> String:
+	var land: String = COUNTIES[county_of(hundred)]["land"]
+	return land if land in OutlandMap.LANDS else ""
 
 
 static func hundreds_of(county: int) -> Array:

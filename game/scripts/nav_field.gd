@@ -23,6 +23,8 @@ const STEP_LENGTHS: Array[float] = [1.0, 1.0, 1.0, 1.0, 1.41421, 1.41421, 1.4142
 const OFF_SEAM := Vector3(0.013, 0, 0.017)
 
 var half_size: float
+## Nobody can stand lower than this, such as in the sea.
+var lowest := BOTTOM
 var count: int
 var last_rebuild_ms := 0.0
 ## Nodes that are swamp, and slow to cross. Replaced, never changed, because
@@ -45,7 +47,8 @@ class Reach:
 	var hot := {}
 
 
-func _init(space: PhysicsDirectSpaceState3D, map_half_size: float) -> void:
+func _init(space: PhysicsDirectSpaceState3D, map_half_size: float, deepest := BOTTOM) -> void:
+	lowest = deepest
 	_space = space
 	half_size = map_half_size
 	count = int(2.0 * half_size / CELL) - 1
@@ -69,7 +72,7 @@ func rebuild(centre: Vector3, extent: float) -> void:
 func _scan_column(x: int, z: int) -> PackedFloat32Array:
 	var heights := PackedFloat32Array()
 	var at := Vector3((x + 1) * CELL - half_size, TOP, (z + 1) * CELL - half_size)
-	var ray := PhysicsRayQueryParameters3D.create(at + OFF_SEAM, Vector3(at.x, BOTTOM, at.z) + OFF_SEAM, 1)
+	var ray := PhysicsRayQueryParameters3D.create(at + OFF_SEAM, Vector3(at.x, lowest, at.z) + OFF_SEAM, 1)
 	var check := PhysicsShapeQueryParameters3D.new()
 	check.shape = _capsule
 	check.collision_mask = 1

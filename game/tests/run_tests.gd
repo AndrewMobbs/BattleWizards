@@ -9,7 +9,7 @@ const TESTS := [
 	"units_fall_when_floor_goes", "cooldown_and_energy", "gust_pushes", "foe_turn_finishes", "foes_come_downstairs", "battle_can_be_won", "mouse_and_keys",
 	"hidden_until_seen", "guard_notices", "guard_can_be_passed", "shout_carries", "stops_when_spotting",
 	"shows_range", "shows_long_shots", "foe_reacts", "surprised_foe_cannot_react", "wizard_reacts", "parting_blow", "bandits_search",
-	"fright_and_shaking", "broken_foe_flees", "wizard_panics", "warlock_works_on_nerve", "cover_is_no_help_against_unsettle", "last_few_wake", "chief_steadies", "chief_shouts", "chief_describes", "chief_keeps_back", "chief_falls", "flames_burn", "flames_are_avoided", "gust_into_fire", "fog_blocks_sight", "fog_puts_out_fire", "scrying_finds", "augur_guides_warlock", "gust_parts_fog", "swamp_slows", "swamp_and_paths", "fire_boils_swamp", "gust_into_swamp", "swamp_needs_soil", "crows_mob", "crows_driven_off", "augur_guides_crows", "spells_fade_away", "flame_takes_two_clicks", "dying_wizard_saved", "dying_wizard_dies", "dragged_off_the_map", "withdrawing", "winning_saves_the_fallen", "land_is_the_same", "damage_lasts", "repairs_go_upwards", "land_recovers", "mission", "enemies_vary", "creatures_move", "castle_ways_in", "palace_ravine", "castle_wall_breached", "castle_defended", "real_battle_runs",
+	"fright_and_shaking", "broken_foe_flees", "wizard_panics", "warlock_works_on_nerve", "cover_is_no_help_against_unsettle", "last_few_wake", "chief_steadies", "chief_shouts", "chief_describes", "chief_keeps_back", "chief_falls", "flames_burn", "flames_are_avoided", "gust_into_fire", "fog_blocks_sight", "fog_puts_out_fire", "scrying_finds", "augur_guides_warlock", "gust_parts_fog", "swamp_slows", "swamp_and_paths", "fire_boils_swamp", "gust_into_swamp", "swamp_needs_soil", "crows_mob", "crows_driven_off", "augur_guides_crows", "spells_fade_away", "flame_takes_two_clicks", "dying_wizard_saved", "dying_wizard_dies", "dragged_off_the_map", "withdrawing", "winning_saves_the_fallen", "land_is_the_same", "damage_lasts", "repairs_go_upwards", "land_recovers", "mission", "enemies_vary", "creatures_move", "outland_villages", "lairs", "creatures_fight", "bogs_belong", "turf_wall_breached", "castle_ways_in", "palace_ravine", "castle_wall_breached", "castle_defended", "real_battle_runs",
 	"town_stairs", "town_doors", "town_view", "town_swamp", "town_horses",
 ]
 
@@ -1400,7 +1400,6 @@ func test_mission() -> void:
 	Realm.current = null
 
 
-## Every plan on every kind of ground puts the enemy somewhere they could be.
 func test_creatures_move() -> void:
 	var everyone := Beast.KINDS.keys() + ["draugr", "cailleach", "washer", "huldra"]
 	for kind: String in everyone:
@@ -1421,6 +1420,113 @@ func test_creatures_move() -> void:
 		creature.free()
 
 
+## Everyone can reach everyone, and every house can be entered.
+func test_outland_villages() -> void:
+	var lands := OutlandMap.LANDS.keys()
+	for i in 8:
+		var land: String = lands[i % lands.size()]
+		await go_to(Hundred.outland("V", land, 40 + i))
+		var name := "%s %d" % [land, 40 + i]
+		var map: OutlandMap = battle.map
+		check(battle.living(Unit.Team.FOE).size() == 10 and battle.living(Unit.Team.FOE)[0].is_chief, name + " is held by people")
+		var reach := battle.nav.flood(battle.units[0].global_position, 400.0, [] as Array[Vector3])
+		for unit in battle.units:
+			if unit != battle.units[0] and battle.nav.path_to(reach, unit.global_position).is_empty():
+				check(false, "%s cuts off %s" % [name, unit.title])
+		check(map.buildings.size() >= 4, "%s has %d houses" % [name, map.buildings.size()])
+		for building in map.buildings:
+			var hearth: Vector3 = building.place * Vector3(building.size().x - 1.5, 0.05, building.size().y / 2)
+			var found := battle.nav.node_at(hearth)
+			check(found >= 0 and reach.cost.has(found), "%s: the %s can be entered" % [name, building.called])
+		if map.water == "sea":
+			check(reach.cost.keys().all(func(id: int) -> bool: return battle.nav.position_of(id).y > map.deepest - 0.01), name + ": nobody walks on the sea bed")
+			var boards := battle.map.pieces.filter(func(piece: Piece) -> bool: return piece.called == "jetty")
+			var end := battle.nav.node_at(boards[-1].global_position)
+			check(end >= 0 and reach.cost.has(end), name + ": the jetty can be walked to its end")
+
+
+func test_lairs() -> void:
+	Atlas.survey()
+	var names := []
+	for i in Atlas.cells.size():
+		names.append(Atlas.name_of(i))
+	check(Atlas.LAIRS.keys().all(func(place: String) -> bool: return place in names), "every lair is on the map")
+	check(Rules.CREATURES.keys().all(func(kind: String) -> bool: return kind in OutlandMap.LAIRS and kind in Rules.PACK), "every creature has a lair")
+	for kind: String in Rules.CREATURES:
+		var where: String = Atlas.LAIRS.find_key(kind)
+		for seed in 2:
+			await go_to(Hundred.outland(where, Atlas.outland_of(names.find(where)), 60 + seed, kind))
+			var foes := battle.living(Unit.Team.FOE)
+			check(foes.size() == Rules.pack_size(kind, 10) and foes.all(func(foe: Unit) -> bool: return foe.class_id == kind and foe.is_creature), "%d of the %s in %s" % [foes.size(), kind, where])
+			var reach := battle.nav.flood(battle.units[0].global_position, 400.0, [] as Array[Vector3])
+			for foe in foes:
+				check(not battle.nav.path_to(reach, foe.global_position).is_empty(), "%s %d: it can get to the squad" % [kind, 60 + seed])
+
+
+## Each can catch a wizard and hurt them, and keeps to its own rules.
+func test_creatures_fight() -> void:
+	for kind: String in Rules.CREATURES:
+		await go_to(Hundred.outland("L", "moor", 5, kind))
+		var foe := lone_foe()
+		var magus := wizard("magus")
+		await alone(magus)
+		var at := clearing(4.0)
+		await place(magus, at)
+		await place(foe, at + Vector3(6, 0, 0))
+		battle.watch.alarm(foe, magus.global_position)
+		foe.start_turn()
+		check(foe.mp == Rules.CREATURES[kind]["mp"], kind + " has its own pace")
+		var hurt := false
+		for i in 12:
+			magus.hp = magus.max_hp
+			magus.nerve = magus.max_nerve
+			foe.start_turn()
+			battle.player_turn = false
+			battle.watch.look()
+			for turn in foe.turns:
+				await battle._act(foe)
+			battle.player_turn = true
+			battle.busy = false
+			if magus.hp < magus.max_hp:
+				hurt = true
+				break
+		check(hurt, kind + " hurts someone")
+		if foe.fearless:
+			var before := foe.nerve
+			battle.morale.frighten(foe, 50.0)
+			check(foe.nerve == before and not foe.broken, kind + " knows no fear")
+		check(battle.nav.blocked_by(battle.positions_except(magus)).size() > 0, kind + " takes up room")
+
+
+func test_bogs_belong() -> void:
+	var hundred := Hundred.outland("M", "moor", 6)
+	await go_to(hundred)
+	check(not battle.map.bogs.is_empty() and battle.lingering.swamps.size() == battle.map.bogs.size(), "a moor has bogs")
+	check(battle.nav.is_mired(battle.nav.ground_below(battle.map.bogs[0]["at"] + Vector3.UP * 2)), "that slow people down")
+	hundred.remember(battle)
+	check(hundred.swamps.is_empty(), "and are not mistaken for a spell's work")
+
+
+func test_turf_wall_breached() -> void:
+	var hundred := Hundred.outland("T", "waste", 3)
+	await go_to(hundred)
+	var walls := battle.map.pieces.filter(func(piece: Piece) -> bool: return piece.remains == "sods")
+	var wall: Piece = walls[1]
+	var roofs := battle.map.pieces.filter(func(piece: Piece) -> bool: return piece.support == wall).size()
+	var at := wall.global_position + Vector3.UP
+	var index := wall.index
+	await battle._blast(battle.units[0], Rules.ABILITIES["fireball"], at)
+	check(index not in battle.map.lost, "turf stands up to one fireball")
+	for i in 2:
+		if index not in battle.map.lost:
+			await battle._blast(battle.units[0], Rules.ABILITIES["fireball"], at)
+	check(index in battle.map.lost and roofs > 0, "but not to more, and the roof comes down with it")
+	hundred.remember(battle)
+	await go_to(hundred)
+	check(not battle.map.pieces.any(func(piece: Piece) -> bool: return piece.index == index), "and it is still down on the next visit")
+
+
+## Every plan on every kind of ground puts the enemy somewhere they could be.
 func test_enemies_vary() -> void:
 	for hundred: Hundred in [Hundred.examples()[1], Hundred.examples()[2], Hundred.examples()[4], Hundred.examples()[5], Hundred.examples()[6]]:
 		battle.queue_free()

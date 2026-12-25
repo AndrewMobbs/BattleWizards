@@ -97,6 +97,17 @@ func arrange(count: int, last := -1) -> Array[Dictionary]:
 	return _posts
 
 
+## Where creatures are: most often at their lair, but sometimes roaming. A pack
+## may be split in two.
+func prowl(creature: String, count: int, lair: Vector3) -> Array[Dictionary]:
+	_posts.clear()
+	var home := _pick(_outside) if _rng.randf() < 0.35 else _near(lair, 6.0)
+	var away := _far_out(12.0) if count >= 4 and _rng.randf() < 0.5 else home
+	for i in count:
+		_post(creature, _near(home if i % 2 == 0 else away, 7.0))
+	return _posts
+
+
 func _post(id: String, at: Vector3) -> void:
 	_posts.append({"class": id, "at": at, "exact": true})
 
