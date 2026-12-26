@@ -42,7 +42,9 @@ var _new_ways: Array[Array] = []
 var _new_cells := Rect2i()
 var _ways_task := -1
 var _space: PhysicsDirectSpaceState3D
-var _capsule := CapsuleShape3D.new()
+## Shared by every column that is scanned, as there are thousands.
+var _ray := PhysicsRayQueryParameters3D.new()
+var _check := PhysicsShapeQueryParameters3D.new()
 
 
 ## The steps that can be taken from a node. They are worked out whenever the
@@ -76,35 +78,71 @@ func _init(space: PhysicsDirectSpaceState3D, map_half_size: float, deepest := BO
 	count = int(2.0 * half_size / CELL) - 1
 	_columns.resize(count * count)
 	_ways.resize(count * count * LAYERS)
-	_capsule.radius = CLEARANCE
-	_capsule.height = 1.3
+	var capsule := CapsuleShape3D.new()
+	capsule.radius = CLEARANCE
+	capsule.height = 1.3
+	_check.shape = capsule
+	_check.collision_mask = 1
+	_ray.collision_mask = 1
 	rebuild(Vector3.ZERO, half_size * 2.0)
 
 
 ## Recalculates the square of the given half width around a point.
 func rebuild(centre: Vector3, extent: float) -> void:
-	finish_ways()
 	var began := Time.get_ticks_usec()
+	var cells := square(centre, extent)
+	var found: Array[PackedFloat32Array] = []
+	for i in cells.get_area():
+		found.append(_scan_cell(cells, i))
+	use_scan(cells, found)
+	last_rebuild_ms = (Time.get_ticks_usec() - began) / 1000.0
+
+
+## Looks at the ground in the same square a little in each frame, so that the
+## picture doesn't stop, and returns what to give to use_scan(). Until then the
+## ground is as it was.
+func scan_slowly(tree: SceneTree, cells: Rect2i) -> Array[PackedFloat32Array]:
+	var found: Array[PackedFloat32Array] = []
+	var pacer := Pacer.new(tree)
+	last_rebuild_ms = 0.0
+	var began := Time.get_ticks_usec()
+	for i in cells.get_area():
+		found.append(_scan_cell(cells, i))
+		if pacer.is_due():
+			last_rebuild_ms += (Time.get_ticks_usec() - began) / 1000.0
+			await pacer.rest()
+			began = Time.get_ticks_usec()
+	last_rebuild_ms += (Time.get_ticks_usec() - began) / 1000.0
+	return found
+
+
+## The part of the grid within a square of the given half width.
+func square(centre: Vector3, extent: float) -> Rect2i:
 	var from := _cell_of(centre - Vector3(extent, 0, extent))
 	var to := _cell_of(centre + Vector3(extent, 0, extent))
-	for z in range(maxi(from.y, 0), mini(to.y, count - 1) + 1):
-		for x in range(maxi(from.x, 0), mini(to.x, count - 1) + 1):
-			_columns[z * count + x] = _scan_column(x, z)
+	return Rect2i(from, to - from + Vector2i.ONE).intersection(Rect2i(0, 0, count, count))
+
+
+func _scan_cell(cells: Rect2i, i: int) -> PackedFloat32Array:
+	return _scan_column(cells.position.x + i % cells.size.x, cells.position.y + i / cells.size.x)
+
+
+func use_scan(cells: Rect2i, found: Array[PackedFloat32Array]) -> void:
+	finish_ways()
+	for i in found.size():
+		_columns[(cells.position.y + i / cells.size.x) * count + cells.position.x + i % cells.size.x] = found[i]
 	# Steps into the square from outside it have changed too.
-	_begin_ways(Rect2i(from - Vector2i(2, 2), to - from + Vector2i(5, 5)).intersection(Rect2i(0, 0, count, count)))
-	last_rebuild_ms = (Time.get_ticks_usec() - began) / 1000.0
+	_begin_ways(cells.grow(2).intersection(Rect2i(0, 0, count, count)))
 
 
 func _scan_column(x: int, z: int) -> PackedFloat32Array:
 	var heights := PackedFloat32Array()
 	var at := Vector3((x + 1) * CELL - half_size, TOP, (z + 1) * CELL - half_size)
-	var ray := PhysicsRayQueryParameters3D.create(at + OFF_SEAM, Vector3(at.x, lowest, at.z) + OFF_SEAM, 1)
-	var check := PhysicsShapeQueryParameters3D.new()
-	check.shape = _capsule
-	check.collision_mask = 1
+	_ray.from = at + OFF_SEAM
+	_ray.to = Vector3(at.x, lowest, at.z) + OFF_SEAM
 	var above := INF
 	for i in LAYERS * 2:
-		var hit := _space.intersect_ray(ray)
+		var hit := _space.intersect_ray(_ray)
 		if hit.is_empty() or heights.size() == LAYERS:
 			break
 		var y: float = hit.position.y
@@ -112,10 +150,10 @@ func _scan_column(x: int, z: int) -> PackedFloat32Array:
 		var has_headroom := above - y > HEADROOM
 		above = y
 		if has_headroom and hit.normal.y > 0.7:
-			check.transform = Transform3D(Basis(), Vector3(at.x, y + 1.1, at.z))
-			if _space.intersect_shape(check, 1).is_empty():
+			_check.transform = Transform3D(Basis(), Vector3(at.x, y + 1.1, at.z))
+			if _space.intersect_shape(_check, 1).is_empty():
 				heights.append(y)
-		ray.from = Vector3(at.x, y - 0.02, at.z) + OFF_SEAM
+		_ray.from = Vector3(at.x, y - 0.02, at.z) + OFF_SEAM
 	return heights
 
 
@@ -321,6 +359,8 @@ func flood(start: Vector3, max_distance: float, others: Array[Vector3], hot := {
 ## As flood, but on another thread, so the picture keeps moving. The world must
 ## not be rebuilt until it returns.
 func flood_in_background(tree: SceneTree, start: Vector3, max_distance: float, others: Array[Vector3], hot := {}, dread := INF, exact := false) -> Reach:
+	while _ways_task >= 0 and not WorkerThreadPool.is_group_task_completed(_ways_task):
+		await tree.process_frame
 	# Only the main thread may do this, before others search.
 	finish_ways()
 	var result: Array[Reach] = [null]

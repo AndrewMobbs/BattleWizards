@@ -77,6 +77,20 @@ Add `--figures` after the `--` to compare crowds of 16, 30 and 60 animated peopl
 
 Leave the window in front while it runs. Frame rate is uncapped, so the report shows how much headroom there is.
 
+Bots can also play short scenes of each sort of battlefield, every spell, enemy turns and the county map, with the same mouse and keys as a player:
+
+```
+godot --path game res://scenes/bots.tscn -- --out=C:/some/folder --size=3840x2160
+```
+
+`--scenes=castle,spells` plays only those. To see which functions are slow as well, start the listener first in another window, and add `--remote-debug tcp://127.0.0.1:6010` before the name of the scene:
+
+```
+godot --headless --path game --script res://scripts/tools/listener.gd -- --out=C:/some/folder
+```
+
+[Timing the game on the reference machine](../docs/timing-rounds.md) lists the runs that compare one version with another.
+
 ## Not in it yet
 
 Snapping to cover, wind-up spells, demons and sound.
@@ -106,7 +120,7 @@ The scripts are in folders. `rules` uses none of the others. Nothing above `batt
 | `maps`, `maps/buildings` | The places fought over. `masonry.gd` turns boxes, beams and leaves into the visible shape of scenery, and `piece.gd` is anything that can be broken |
 | `battle` | The battle (below) |
 | `interface` | The county map, the character sheets and the rest of the screens. `trim.gd` has the leather and parchment themes, and `art/interface/paint_grain.py` paints those |
-| `tools` | The scripted performance demo |
+| `tools` | The scripted performance demo, the bots and the listener |
 
 The campaign hands a battle a `Mission` and gets an `Outcome` back. Neither side reads the other's insides.
 

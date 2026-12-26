@@ -731,6 +731,16 @@ The grey-box battle was measured on the reference machine on 2026-12-23. With 30
 
 With the painted squad and scenery, on the same day and on mains power, 30 people averaged 156 to 181 frames per second in the fields and 154 to 156 in the market town. Four explosions at once gave 103 to 122. The graphics card needed at most 9.1 ms on average, and video memory was about 430 MB. Every scene averaged well above the target, but single slow frames of up to 51 ms followed a fireball. Drawing the walkable area over several frames then cut the worst frame after a fireball in the town from 30 to 34 ms down to 18 to 21 ms, with one or two slow frames each time. One valid run in the fields gave a single slow frame of 18 ms.
 
+On 2026-12-26 bots played every sort of battlefield, every spell and the county map, on a slower computer without a graphics card, to find the costliest work. These changes followed, and none of them shows:
+
+- **Finding routes** takes about a quarter of the time, because the steps between places are worked out once, whenever the ground changes, on other threads.
+- **Broken walls and houses** are scanned for new ways a little in each frame. The longest frame after Break stone fell from 78 to 20 ms with the profiler running.
+- **The ground** looks up only the materials that are there, out of eight. It uses ordinary lookups, because those with given slopes blurred the grass close to the camera.
+- **Figures' pictures** are compressed and have smaller copies for distance. Fifty of them had neither.
+- **Buildings** have about half as many corners, and plain outlines for their shadows.
+- **The interface** rebuilds only the buttons, panels and washes that have changed.
+- **Hidden enemies** stand still until they are seen.
+
 The expected limits are:
 
 - **Draw calls**: use shared materials, a texture atlas and instanced terrain, split into chunks by area and floor.
