@@ -16,6 +16,8 @@ var _squad := VBoxContainer.new()
 var _squad_title := Label.new()
 var _news := Label.new()
 var _end := Button.new()
+## The gold round it, once every group has moved.
+var _rim: ColorRect
 var _dialog := PanelContainer.new()
 var _dialog_text := Label.new()
 var _dialog_buttons := VBoxContainer.new()
@@ -81,6 +83,7 @@ func _build_panel() -> void:
 	_end.add_theme_font_override("font", Chart.capitals)
 	_end.add_theme_font_size_override("font_size", 23)
 	_end.pressed.connect(end_week)
+	_rim = Trim.rim(_end)
 	column.add_child(_end)
 	add_child(_news)
 	_news.set_anchors_and_offsets_preset(PRESET_BOTTOM_LEFT)
@@ -211,6 +214,8 @@ func refresh() -> void:
 		_end.text = "%s is under attack" % realm.attacked_band().title()
 	elif realm.must_form_band():
 		_end.text = "The college is under attack: form a group"
+	_rim.visible = realm.is_week_done()
+	Trim.light_up(_end, _rim.visible)
 	if realm.ending:
 		_ask(realm.ending, {"New game": func() -> void: _begin(Realm.create(randi() % 1000000)), "Load the saved game (F9)": func() -> void: _begin_saved(SAVE)})
 	elif not realm.questions.is_empty():

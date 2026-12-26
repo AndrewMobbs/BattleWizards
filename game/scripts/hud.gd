@@ -24,7 +24,7 @@ var _help := Label.new()
 static var _keys_hidden := false
 var _end := Button.new()
 ## The gold around it, once nobody has much left to do.
-var _rim := ColorRect.new()
+var _rim: ColorRect
 var _sprint := Button.new()
 var _buttons := HBoxContainer.new()
 var _top: PanelContainer
@@ -89,14 +89,7 @@ func _ready() -> void:
 	_end.add_theme_font_size_override("font_size", 25)
 	root.add_child(_end)
 	_end.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT, Control.PRESET_MODE_MINSIZE, 20)
-	var gilt := ShaderMaterial.new()
-	gilt.shader = preload("res://shaders/gilt_rim.gdshader")
-	_rim.material = gilt
-	_rim.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_rim.visible = false
-	_rim.resized.connect(func() -> void: gilt.set_shader_parameter("size", _rim.size))
-	_end.add_child(_rim)
-	_rim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, -4)
+	_rim = Trim.rim(_end)
 	_end.pressed.connect(func() -> void: end_turn_pressed.emit())
 
 	var ending := VBoxContainer.new()
@@ -166,24 +159,8 @@ func set_turn(text: String, player_can_act: bool, squad_done := false) -> void:
 	_turn.text = text
 	_top.reset_size()
 	_end.disabled = not player_can_act
-	_light_up(_end, player_can_act and squad_done)
+	Trim.light_up(_end, player_can_act and squad_done)
 	_rim.visible = player_can_act and squad_done
-
-
-## Gold with dark letters, or as buttons usually are.
-func _light_up(button: Button, on: bool) -> void:
-	if on == button.has_theme_stylebox_override("normal"):
-		return
-	for state: String in ["normal", "hover", "pressed"]:
-		if on:
-			button.add_theme_stylebox_override(state, Trim.gold(Color("e0b04a") if state == "normal" else Color("f2c868")))
-		else:
-			button.remove_theme_stylebox_override(state)
-	for state: String in ["font_color", "font_hover_color", "font_pressed_color"]:
-		if on:
-			button.add_theme_color_override(state, Color("1f1a12"))
-		else:
-			button.remove_theme_color_override(state)
 
 
 func set_stats(text: String) -> void:

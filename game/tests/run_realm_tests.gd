@@ -2,7 +2,7 @@ extends SceneTree
 ## Checks the rules of the strategic game, without a window. Run with:
 ##   godot --headless --path game --script res://tests/run_realm_tests.gd
 
-const TESTS := ["the_land", "marching", "groups", "the_college_attacked", "groups_saved", "recruits", "taking_a_county", "willing_hundreds", "losing_the_castle", "rebels", "wounds", "carried_home", "nobody_to_carry", "wizards_are_individuals", "belongings", "learning", "news_of_learning", "studying", "studying_in_bed", "old_games", "attacks", "retreating", "endings", "the_lamp", "hostile_country", "hostile_numbers", "the_chosen", "hunting", "reports", "last_stand", "saving", "weeks_go_by"]
+const TESTS := ["the_land", "marching", "groups", "the_college_attacked", "groups_saved", "recruits", "taking_a_county", "willing_hundreds", "losing_the_castle", "rebels", "wounds", "carried_home", "nobody_to_carry", "wizards_are_individuals", "belongings", "learning", "news_of_learning", "studying", "studying_in_bed", "old_games", "attacks", "retreating", "week_lights_up", "endings", "the_lamp", "hostile_country", "hostile_numbers", "the_chosen", "hunting", "reports", "last_stand", "saving", "weeks_go_by"]
 const YOU := Realm.Faction.PLAYER
 const FOE := Realm.Faction.FOE
 const HUNTERS := Realm.Faction.WITCHFINDERS
@@ -517,6 +517,31 @@ func test_retreating() -> void:
 	for near in Atlas.borders[far]:
 		realm.hundreds[near].holder = FOE
 	check(realm.refuge() == -1, "a group that is surrounded has to fight")
+
+
+func test_week_lights_up() -> void:
+	realm.threats.clear()
+	check(not realm.is_week_done(), "a group that hasn't moved may have been forgotten")
+	var near: int = Array(Atlas.borders[realm.home]).filter(func(at: int) -> bool: return realm.holder(at) == YOU)[0]
+	check(realm.march(near) and realm.steps > 0 and realm.is_week_done(), "one that has marched is where it was sent")
+	var first := realm.band
+	var second := Realm.Band.new()
+	second.at = realm.home
+	second.steps = Realm.STEPS
+	second.wizards = [Wizard.create("magus", 2)] as Array[Wizard]
+	realm.bands.append(second)
+	check(not realm.is_week_done() and realm.band == first, "each group has to move")
+	second.wizards[0].recovery = 9.0
+	check(realm.is_week_done(), "but not one that is resting at the college")
+	second.wizards[0].recovery = 0.0
+	second.steps = 0
+	check(realm.is_week_done(), "or that has no steps left")
+	realm.hundreds[near].holder = NOBODY
+	check(not realm.is_week_done(), "a group that could still attack hasn't finished")
+	first.steps = 0
+	check(realm.is_week_done(), "until it has")
+	realm.threats = [{"by": FOE, "at": realm.home}] as Array[Dictionary]
+	check(not realm.is_week_done(), "nor is the week over while a group is under attack")
 
 
 func test_attacks() -> void:

@@ -1004,6 +1004,33 @@ func must_form_band() -> bool:
 			and not bands.any(func(each: Band) -> bool: return each.at == home and _is_attacked(each))
 
 
+## Whether every group has made its move, so that nothing is forgotten if the
+## week ends now.
+func is_week_done() -> bool:
+	if ending or not questions.is_empty() or attacked_band() or must_form_band():
+		return false
+	if bands.is_empty():
+		return fit(at_college()).all(func(wizard: Wizard) -> bool: return wizard.studying != "")
+	return bands.all(_has_moved)
+
+
+## Whether a group has marched or acted this week, or has nothing it can do. One
+## that could still attack where it stands hasn't finished.
+func _has_moved(who: Band) -> bool:
+	if who.steps <= 0:
+		return true
+	var able := not fit(who.wizards).is_empty()
+	if able and holder(who.at) != Faction.PLAYER:
+		return false
+	if who.steps < STEPS or not able and who.at == home:
+		return true
+	var was := band
+	band = who
+	var stuck := in_range().size() <= 1
+	band = was
+	return stuck
+
+
 func end_week() -> bool:
 	if ending or not questions.is_empty() or attacked_band() or must_form_band():
 		return false
