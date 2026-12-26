@@ -8,14 +8,14 @@ extends Node3D
 ## `scale` makes them as big as the stories say, because the models are made
 ## near the size of a person or a horse.
 const KINDS := {
-	"cu_sith": {"name": "Cù-sìth", "scale": 1.20},
-	"varg": {"name": "Varg", "scale": 1.12},
-	"boar": {"name": "Twrch Trwyth", "scale": 1.55},
-	"kelpie": {"name": "Kelpie", "scale": 1.06},
-	"nuckelavee": {"name": "Nuckelavee", "scale": 1.15},
-	"lindworm": {"name": "Lindworm", "scale": 1.0},
-	"troll": {"name": "Troll", "scale": 1.75},
-	"redcap": {"name": "Redcap", "scale": 1.0},
+	"cu_sith": {"scale": 1.20},
+	"varg": {"scale": 1.12},
+	"boar": {"scale": 1.55},
+	"kelpie": {"scale": 1.06},
+	"nuckelavee": {"scale": 1.15},
+	"lindworm": {"scale": 1.0},
+	"troll": {"scale": 1.75},
+	"redcap": {"scale": 1.0},
 }
 const BLEND := 0.15
 ## Seconds from the start of an action to the moment it takes effect.

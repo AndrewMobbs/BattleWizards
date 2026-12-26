@@ -3,8 +3,6 @@ extends Node3D
 ## Spells that stay on the battlefield: walls of flame, banks of fog and the
 ## Augur's and Druid's birds for a few turns, and swamps until something dries them.
 
-## Metres between the points that make up a wall of flame.
-const FLAME_STEP := 0.25
 ## Paths that avoid a fire keep this far from its middle. It is wider than the
 ## fire, because path points are up to a third of a metre from the real route.
 const FLAME_BERTH := Rules.FLAME_WIDTH + 0.35
@@ -136,7 +134,7 @@ func _ready() -> void:
 func flame_line(from: Vector3, to: Vector3) -> PackedVector3Array:
 	var points := PackedVector3Array()
 	var flat := Vector3(to.x - from.x, 0.0, to.z - from.z).limit_length(Rules.FLAME_LENGTH)
-	var steps := ceili(flat.length() / FLAME_STEP)
+	var steps := ceili(flat.length() / Rules.FLAME_STEP)
 	var y := from.y
 	for i in steps + 1:
 		var p := from + flat * (float(i) / maxi(1, steps))
@@ -274,6 +272,15 @@ func hides(from: Vector3, to: Vector3) -> bool:
 	for fog in fogs:
 		thickness += fog.between(from, to)
 	return thickness > Rules.FOG_SIGHT
+
+
+## The swamps that somebody made, as {"at", "radius"}, and not those of the land.
+func made_swamps() -> Array[Dictionary]:
+	var made: Array[Dictionary] = []
+	for swamp in swamps:
+		if not swamp.natural:
+			made.append({"at": swamp.at, "radius": swamp.radius})
+	return made
 
 
 # --- Swamp ---

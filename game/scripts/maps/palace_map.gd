@@ -46,7 +46,7 @@ var _school: Building
 var _watch: WatchTower
 
 
-func _init(held_by := Realm.Faction.FOE) -> void:
+func _init(held_by := Faction.FOE) -> void:
 	super("palace", held_by)
 	bed = -6.2
 	water = -5.55
@@ -377,7 +377,7 @@ func _retaining_wall(from: Vector2, to: Vector2, parapet := true) -> void:
 		wall.called = "terrace"
 		var top := TERRACE + (0.95 if parapet else 0.0)
 		wall.add_block(Vector3(length, top, 0.5), Vector3(0, top / 2, 0))
-		_show(wall, "retaining wall %.1f %s" % [length, parapet], _draw_retaining.bind(length, top))
+		give_look(wall, "retaining wall %.1f %s" % [length, parapet], _draw_retaining.bind(length, top))
 
 
 func _draw_retaining(m: Masonry, length: float, top: float) -> void:
@@ -398,7 +398,7 @@ func _ramp_sides() -> void:
 			var wall := _prop(Vector3(at.x, 0, at.y), atan2(-way.y, way.x), 90)
 			wall.called = "ramp"
 			wall.add_block(Vector3(way.length(), tall, 0.4), Vector3(0, tall / 2, 0))
-			_show(wall, "ramp side %d" % i, func(m: Masonry) -> void:
+			give_look(wall, "ramp side %d" % i, func(m: Masonry) -> void:
 				m.box(Vector3(way.length() + 0.02, tall + 0.4, 0.4), Vector3(0, tall / 2 - 0.2, 0), Masonry.RUBBLE)
 				m.box(Vector3(way.length() + 0.08, 0.13, 0.54), Vector3(0, tall, 0), Masonry.ASHLAR))
 
@@ -411,7 +411,7 @@ func _founder(at: Vector2, angle: float) -> void:
 	statue.called = "statue"
 	statue.remains = "stones"
 	statue.add_block(Vector3(0.9, 3.2, 0.9), Vector3(0, 1.6, 0))
-	_show(statue, "founder", _draw_founder)
+	give_look(statue, "founder", _draw_founder)
 
 
 func _draw_founder(m: Masonry) -> void:
@@ -441,7 +441,7 @@ func _brazier(at: Vector2, colour: Color) -> void:
 	var brazier := _prop(p, at.x, 12)
 	brazier.called = "brazier"
 	brazier.add_block(Vector3(0.6, 1.1, 0.6), Vector3(0, 0.55, 0))
-	_show(brazier, "brazier %s" % colour, func(m: Masonry) -> void:
+	give_look(brazier, "brazier %s" % colour, func(m: Masonry) -> void:
 		var iron := Color(0.11, 0.10, 0.10)
 		m.drum(0.20, 0.36, 0.72, 1.02, Masonry.CANVAS, iron, 10)
 		m.disc(0.33, Transform3D(Basis(Vector3.RIGHT, -PI / 2), Vector3.UP * 0.96), Masonry.CANVAS, colour.darkened(0.4))
@@ -456,7 +456,7 @@ func _brazier(at: Vector2, colour: Color) -> void:
 		for i in 6:
 			var out := Vector3(cos(i * 2.4), 0, sin(i * 2.4)) * 0.13
 			m.limb(out + Vector3.UP * 0.98, out * 0.5 + Vector3(m.random(-0.06, 0.06), m.random(1.25, 1.55), m.random(-0.06, 0.06)), m.random(0.05, 0.08), 0.0, 6, Masonry.CANVAS))
-	flame.material_override = Effects._glow(colour, 1.6)
+	flame.material_override = Effects.glow(colour, 1.6)
 	flame.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	brazier.add_child(flame)
 	var light := OmniLight3D.new()
@@ -474,7 +474,7 @@ func _cage(at: Vector2, angle: float) -> void:
 	var cage := _prop(p, angle, 25)
 	cage.called = "cage"
 	cage.add_block(Vector3(1.6, 1.0, 1.2), Vector3(0, 0.5, 0))
-	_show(cage, "cage", func(m: Masonry) -> void:
+	give_look(cage, "cage", func(m: Masonry) -> void:
 		var iron := Color(0.12, 0.11, 0.11)
 		m.box(Vector3(1.7, 0.12, 1.3), Vector3(0, 0.06, 0), Masonry.OAK)
 		m.box(Vector3(1.5, 0.05, 1.1), Vector3(0, 0.14, 0), Masonry.THATCH)
@@ -533,7 +533,7 @@ func _bridges() -> void:
 		var post := _prop(at, each[1], 14)
 		post.called = "gibbet"
 		post.add_block(Vector3(0.3, 4.4, 0.3), Vector3(0, 2.2, 0))
-		_show(post, "gibbet", _draw_gibbet)
+		give_look(post, "gibbet", _draw_gibbet)
 
 
 ## Timber between tall stone piers. The sides are high enough to duck behind.
@@ -548,13 +548,13 @@ func _bridge(from: Vector2, to: Vector2, spans: int) -> void:
 		span.add_block(Vector3(DECK * 2, 0.24, length), Vector3(0, -0.08, 0))
 		for x: float in [-1.0, 1.0]:
 			span.add_block(Vector3(0.16, 1.0, length), Vector3(x * (DECK - 0.08), 0.5, 0))
-		_show(span, "palace bridge %.2f" % length, _draw_span.bind(length))
+		give_look(span, "palace bridge %.2f" % length, _draw_span.bind(length))
 	for i in range(1, spans):
 		var at := from + step * i
 		var pier := _prop(Vector3(at.x, 0, at.y), turn, 300)
 		pier.called = "pier"
 		pier.add_block(Vector3(3.2, -bed + 0.4, 1.1), Vector3(0, bed / 2 - 0.35, 0))
-		_show(pier, "palace pier", _draw_pier)
+		give_look(pier, "palace pier", _draw_pier)
 
 
 func _draw_span(m: Masonry, length: float) -> void:

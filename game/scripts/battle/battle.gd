@@ -99,7 +99,7 @@ func _ready() -> void:
 		hundred.restore_land(map)
 	view_level = map.highest_level
 	rig.limit = map.half_size + 2.0
-	await _physics_settled()
+	await physics_settled()
 	nav = NavField.new(get_world_3d().direct_space_state, map.half_size, map.deepest)
 	for bog in map.bogs:
 		lingering.make_swamp(bog["at"], {"radius": bog["radius"]}, true)
@@ -109,14 +109,28 @@ func _ready() -> void:
 	hud.task_pressed.connect(do_task)
 	hud.end_turn_pressed.connect(end_turn)
 	hud.sprint_toggled.connect(toggle_sprint)
-	await _physics_settled()
+	await physics_settled()
 	await _prepare_effects()
 	watch.look()
 	busy = false
 	select(units[0])
 	if hundred:
-		hundred.restore_marks(self)
+		_restore_marks()
 	hud.say("Drive them off" if hundred == null else hundred.describe())
+
+
+## Brings back what earlier battles here did to the ground.
+func _restore_marks() -> void:
+	for swamp in hundred.swamps_left():
+		lingering.make_swamp(swamp["at"], {"radius": swamp["radius"]})
+	for scorch in hundred.scorches_left():
+		fx.scorch(scorch["at"], scorch["radius"], scorch["strength"])
+	fx.scorches.clear()
+
+
+## Has the place remember what this battle did to it.
+func leave_marks() -> void:
+	hundred.remember(map, fx.scorches, lingering.made_swamps())
 
 
 ## The map goes too, so nothing may still be reading it.
@@ -188,7 +202,7 @@ func _light() -> void:
 
 
 ## Changes to scenery are only visible to queries after a physics step.
-func _physics_settled() -> void:
+func physics_settled() -> void:
 	await get_tree().physics_frame
 	await get_tree().physics_frame
 
@@ -219,14 +233,14 @@ func _spawn_all() -> void:
 	if hundred and hundred.lair:
 		_spawn_creatures(places, hundred.lair, Rules.USUAL_ENEMIES)
 		return
-	if hundred and hundred.holder == Realm.Faction.FOE:
+	if hundred and hundred.holder == Faction.FOE:
 		_spawn_followers(places, Rules.PALACE_ENEMIES, [Chosen.every()[rng.randi() % Chosen.FIVE.size()]], 1.0)
 		return
 	for foe in _enemies(places, Rules.USUAL_ENEMIES):
 		var unit := _spawn(foe["class"], Unit.Team.FOE, foe["at"], foe.get("exact", false))
 		_keep_watch(unit, foe)
 		if hundred and hundred.land:
-			unit.title = Rules.followers(Realm.Faction.NOBODY, hundred.land)[foe["class"]]
+			unit.title = Rules.followers(Faction.NOBODY, hundred.land)[foe["class"]]
 			unit.refresh_label()
 
 
@@ -242,7 +256,7 @@ func _spawn_for_mission(places: Array[Vector3]) -> void:
 		for wizard in units:
 			wizard.nerve = wizard.max_nerve * Realm.IN_THE_DARK
 			wizard.refresh_label()
-	if mission["enemy"] == Realm.Faction.FOE:
+	if mission["enemy"] == Faction.FOE:
 		_spawn_followers(places, mission["count"], mission["chosen"], mission["initiates"])
 		return
 	# Their leader always comes, and then as many as there are.
@@ -579,7 +593,7 @@ func order_move(destination: Vector3) -> bool:
 	var unit := selected
 	refresh()
 	_ring.visible = false
-	await _walk(unit, path, _is_sprinting(unit))
+	await walk(unit, path, _is_sprinting(unit))
 	watch.look()
 	busy = false
 	_check_over()
@@ -592,7 +606,7 @@ func order_move(destination: Vector3) -> bool:
 
 ## Walks a path, paying as it goes. Enemies who see it may react, and a wizard
 ## stops when a new enemy comes into view.
-func _walk(unit: Unit, path: PackedVector3Array, sprinting := false) -> void:
+func walk(unit: Unit, path: PackedVector3Array, sprinting := false) -> void:
 	var reacted := {}
 	var burned := lingering.flames_at(unit.global_position)
 	unit.set_moving(true)
@@ -731,7 +745,7 @@ func use_ability(unit: Unit, id: String, point: Vector3, target: Unit, line_end 
 	if busy and player_turn:
 		return false
 	var data: Dictionary = unit.ability(id)
-	var problem := _target_problem(unit, id, point, target, line_end)
+	var problem := target_problem(unit, id, point, target, line_end)
 	if problem:
 		hud.say(problem)
 		return false
@@ -803,7 +817,7 @@ func use_ability(unit: Unit, id: String, point: Vector3, target: Unit, line_end 
 
 
 ## Why this can't be targeted, or empty if it can.
-func _target_problem(unit: Unit, id: String, point: Vector3, target: Unit, line_end := Vector3.INF) -> String:
+func target_problem(unit: Unit, id: String, point: Vector3, target: Unit, line_end := Vector3.INF) -> String:
 	var data: Dictionary = unit.ability(id)
 	var reason := unit.why_not(id)
 	if reason:
@@ -912,7 +926,7 @@ func _scry(unit: Unit, point: Vector3, data: Dictionary) -> void:
 		await get_tree().create_timer(0.6).timeout
 		return
 	var found := watch.spotted.size() - before
-	hud.say("The birds see nobody new" if found == 0 else "The birds find %d %s" % [found, "enemy" if found == 1 else "enemies"])
+	hud.say("The birds see nobody new" if found == 0 else "The birds find %s" % Words.count(found, "enemy", "enemies"))
 	await get_tree().create_timer(0.6).timeout
 
 
@@ -1116,7 +1130,7 @@ func _bring_down(destroyed: Array[Piece], at: Vector3, radius: float) -> void:
 
 ## Rebuilds walkable ground near a change and lets units find their footing.
 func _world_changed(at: Vector3, extent: float) -> void:
-	await _physics_settled()
+	await physics_settled()
 	await _drawings_finished()
 	nav.rebuild(at, extent)
 	lingering.find_hot_ground()
@@ -1313,7 +1327,7 @@ func _act(foe: Unit) -> void:
 	if foe.spotted:
 		rig.follow(foe)
 	if not plan.path.is_empty():
-		await _walk(foe, plan.path)
+		await walk(foe, plan.path)
 		_check_over()
 	if over or not foe.alive:
 		return
@@ -1382,7 +1396,7 @@ func _stand_guard(foe: Unit) -> void:
 		var reach: NavField.Reach = await routes(foe, 5.0)
 		path = nav.path_to(reach, nav.position_of(reach.cost.keys()[rng.randi() % reach.cost.size()]))
 	if path.size() > 1:
-		await _walk(foe, path)
+		await walk(foe, path)
 	elif foe.alive:
 		foe.face(foe.global_position + ahead)
 		watch.notice(foe)
@@ -1459,7 +1473,7 @@ func _fight_again() -> void:
 	if over:
 		if hundred == null:
 			_choose_hundred(1 if in_town else 0)
-		hundred.remember(self)
+		leave_marks()
 		hundred.pass_days(Rules.DAYS_AWAY)
 	get_tree().reload_current_scene()
 
@@ -1470,7 +1484,7 @@ func _travel() -> void:
 		hud.say("There is a battle to fight here first")
 		return
 	if over and hundred:
-		hundred.remember(self)
+		leave_marks()
 	for each in hundreds:
 		each.pass_days(Rules.DAYS_AWAY)
 	_choose_hundred((hundreds.find(hundred) if hundred else 1 if in_town else 0) + 1)
@@ -1479,7 +1493,7 @@ func _travel() -> void:
 
 ## Takes the news of the battle back to the strategic game.
 func _go_home() -> void:
-	hundred.remember(self)
+	leave_marks()
 	var fates := {}
 	var health := {}
 	for unit: Unit in fallen.fates:
@@ -1548,7 +1562,7 @@ func _click(found: Dictionary) -> void:
 	var unit: Unit = found.get("unit")
 	if ability and selected.ability(ability)["kind"] == "flame" and _line_from == Vector3.INF:
 		# The first click sets one end, and the second the other.
-		var problem := _target_problem(selected, ability, found["point"], null)
+		var problem := target_problem(selected, ability, found["point"], null)
 		if problem:
 			hud.say(problem)
 		else:
@@ -1863,7 +1877,7 @@ func _draw_range(unit: Unit) -> void:
 			colours.append_array([strong, strong, weak, strong, weak, weak])
 	_range_view.mesh = _triangles(vertices, colours)
 	for other in units:
-		if other.alive and other.spotted and data["kind"] not in Rules.AT_GROUND and _target_problem(unit, ability, other.global_position, other) == "":
+		if other.alive and other.spotted and data["kind"] not in Rules.AT_GROUND and target_problem(unit, ability, other.global_position, other) == "":
 			_mark_target(unit, other, data["kind"] in ["heal", "hearten"])
 
 
@@ -2090,7 +2104,7 @@ func _preview_ability(point: Vector3, target: Unit) -> String:
 		if kind in ["fog", "scry"]:
 			_area_view.scale.y = Rules.FOG_HEIGHT
 		_area_view.visible = true
-	var problem := _target_problem(selected, ability, point, target)
+	var problem := target_problem(selected, ability, point, target)
 	_area_view.material_override.albedo_color = REFUSED_COLOUR if problem else CALM_COLOUR if kind in ["fog", "scry", "swamp"] else BLAST_COLOUR
 	if problem == "Out of range":
 		var away := selected.global_position.distance_to(target.global_position if target else point)
@@ -2131,7 +2145,7 @@ func _describe_ability(data: Dictionary, target: Unit) -> String:
 		return "Steady %s" % target.title
 	var guide := "\nGuided by the Augur" if _is_guided(selected, data, target) else ""
 	if kind == "crows":
-		return "Mob %s for %d %s: about a third of its aim, and no reactions" % [target.title, data["turns"], "turn" if data["turns"] == 1 else "turns"] + guide
+		return "Mob %s for %s: about a third of its aim, and no reactions" % [target.title, Words.count(data["turns"], "turn")] + guide
 	if kind == "fright":
 		var fright := minf(target.nerve, morale.felt(target, data["fright"]))
 		return "%s: %d%% to take %d of their %d nerve%s" % [target.title, roundi(chance_to_hit(selected, ability, target) * 100), roundi(fright), roundi(target.nerve), ", enough to break them" if target.nerve - morale.felt(target, data["fright"]) <= Rules.BREAKING_POINT else ""] + guide
@@ -2153,7 +2167,7 @@ func _preview_flame(point: Vector3) -> String:
 	var from := _line_from if started else point
 	var to := point if started else Vector3.INF
 	var points := lingering.flame_line(from, to) if started else PackedVector3Array([point])
-	var problem := _target_problem(selected, ability, from, null, to)
+	var problem := target_problem(selected, ability, from, null, to)
 	_line_view.mesh = _band(points, Rules.FLAME_WIDTH)
 	_line_view.material_override.albedo_color = REFUSED_COLOUR if problem else Color(BLAST_COLOUR, 0.6)
 	if problem:

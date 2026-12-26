@@ -18,8 +18,8 @@ const FROM_SPY := 0.5
 const UNEASY := 20.0
 
 const PLOTS := {
-	Realm.Faction.FOE: ["The Foe's people are gathering carts and torches %s. They mean to move within a fortnight.", "Armed men have been asking about the garrison %s, and paying for the answers.", "Black candles in the windows %s. The Foe expects to have the place soon."],
-	Realm.Faction.WITCHFINDERS: ["A witchfinder has been preaching %s. He has asked how many stakes there are in the timber yard.", "The witchfinders are drawing up a list of names %s.", "Pikes and printed sermons have been delivered by night %s. The witchfinders are coming."],
+	Faction.FOE: ["The Foe's people are gathering carts and torches %s. They mean to move within a fortnight.", "Armed men have been asking about the garrison %s, and paying for the answers.", "Black candles in the windows %s. The Foe expects to have the place soon."],
+	Faction.WITCHFINDERS: ["A witchfinder has been preaching %s. He has asked how many stakes there are in the timber yard.", "The witchfinders are drawing up a list of names %s.", "Pikes and printed sermons have been delivered by night %s. The witchfinders are coming."],
 }
 const SIGNS := {
 	"magus": "A lady in mourning, whose gloves smell of smoke, is staying %s. There have been three fires since she came.",
@@ -81,18 +81,18 @@ static func _all(realm: Realm) -> Array:
 			tales.append({"about": "chosen", "texts": [who.title + " is hurt, and has gone to ground. Not even the Foe's people know where."], "at": -1, "subject": who.title, "who": who, "weight": 1.0})
 	for at in realm.hundreds.size():
 		var count := realm.garrison(at)
-		if realm.holder(at) == Realm.Faction.PLAYER:
+		if realm.holder(at) == Faction.PLAYER:
 			continue
 		if realm.creature_at(at):
 			tales.append({"about": "monster", "texts": SIGHTINGS[realm.creature_at(at)], "at": at, "subject": realm.creature_at(at), "weight": 0.35})
-		elif realm.is_hostile(at) and realm._is_near(at):
-			tales.append({"about": "forces", "texts": ["%s have about %d under arms" % [Realm.SIDE_NAMES[realm.holder(at)], count] + " %s."], "at": at, "weight": 0.4})
+		elif realm.is_hostile(at) and realm.is_near(at):
+			tales.append({"about": "forces", "texts": ["%s have about %d under arms" % [Faction.NAMES[realm.holder(at)], count] + " %s."], "at": at, "weight": 0.4})
 	for i in realm.counties.size():
 		var county := realm.counties[i]
 		var at := Atlas.castle_of(i)
-		if county.ruler != Realm.Faction.FOE and county.corruption >= UNEASY:
+		if county.ruler != Faction.FOE and county.corruption >= UNEASY:
 			tales.append({"about": "corruption", "texts": ["People have stopped meeting each other's eyes %s. The Foe has friends there."], "at": at, "vague": true, "weight": 1.0})
-		if county.ruler == Realm.Faction.NOBODY and county.consent >= Realm.WILLING:
+		if county.ruler == Faction.NOBODY and county.consent >= Realm.WILLING:
 			tales.append({"about": "goodwill", "texts": ["They still leave out milk for the old ones %s, and say the college would be welcome."], "at": at, "vague": true, "weight": 0.7})
 	return tales
 

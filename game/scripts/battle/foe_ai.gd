@@ -152,7 +152,7 @@ static func spell(battle: Battle, unit: Unit) -> Spell:
 static func _consider(battle: Battle, unit: Unit, best: Spell, id: String, worth: float, point: Vector3, target: Unit = null, line_end := Vector3.INF) -> void:
 	var data := unit.ability(id)
 	worth -= data["energy"] * 6.0
-	if worth <= best.worth or Rules.strength(data, unit.global_position.distance_to(point)) < 0.6 or battle._target_problem(unit, id, point, target, line_end):
+	if worth <= best.worth or Rules.strength(data, unit.global_position.distance_to(point)) < 0.6 or battle.target_problem(unit, id, point, target, line_end):
 		return
 	best.ability = id
 	best.worth = worth

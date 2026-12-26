@@ -39,7 +39,7 @@ func test_damage_lasts() -> void:
 	mound.y = battle.map.ground_height(mound)
 	battle.map.raise_ground(mound, 1.5, 2.0)
 	battle.lingering.make_swamp(Vector3(-12, 0, 14), Rules.ABILITIES["swamp"])
-	hundred.remember(battle)
+	battle.leave_marks()
 	await go_to(hundred)
 	check(battle.map.pieces.size() == whole - gone.size(), "it is still broken on the next visit")
 	check(not battle.map.pieces.any(func(piece: Piece) -> bool: return piece.index in gone), "and the same pieces are missing")
@@ -47,7 +47,7 @@ func test_damage_lasts() -> void:
 	check(battle.nav.is_mired(battle.nav.ground_below(Vector3(-12, 8, 14))), "and so is the swamp")
 	# A visit that changes nothing should leave the same record.
 	var before := [hundred.ruined.size(), hundred.mounds.size(), hundred.swamps.size(), hundred.scorches.size()]
-	hundred.remember(battle)
+	battle.leave_marks()
 	check(before == [hundred.ruined.size(), hundred.mounds.size(), hundred.swamps.size(), hundred.scorches.size()], "coming back does not double anything")
 
 
@@ -127,7 +127,7 @@ func test_mission() -> void:
 	var hurt := squad[1].wizard
 	var fallen := squad[2].wizard
 	battle._go_home()
-	check(realm.holder(12) == Realm.Faction.PLAYER, "and the hundred is taken")
+	check(realm.holder(12) == Faction.PLAYER, "and the hundred is taken")
 	check(scratched.is_fit(), "scratches need no rest")
 	check(not hurt.is_fit() and hurt in realm.party, "the wounded need rest")
 	check(fallen.recovery == Realm.COMA_DAYS and fallen in realm.party, "and those in a coma have to be carried")
@@ -170,7 +170,7 @@ func test_wizards_differ() -> void:
 	place(foe, at)
 	place(squad[0], at + Vector3(1.2, 0, 0))
 	place(squad[1], at + Vector3(-1.2, 0, 0))
-	await battle._physics_settled()
+	await battle.physics_settled()
 	check(battle.chance_to_hit(foe, "great_axe", squad[1]) > battle.chance_to_hit(foe, "great_axe", squad[0]) + 0.2, "a swordsman with a buckler is hard to hit")
 	check(battle.chance_to_hit(squad[0], "strike", foe) > battle.chance_to_hit(squad[1], "strike", foe) + 0.2, "and hits more often")
 	# Far too well aimed to miss for long.
@@ -236,7 +236,7 @@ func test_turf_wall_breached() -> void:
 		if index not in battle.map.lost:
 			await battle._blast(battle.units[0], Rules.ABILITIES["fireball"], at)
 	check(index in battle.map.lost and roofs > 0, "but not to more, and the roof comes down with it")
-	hundred.remember(battle)
+	battle.leave_marks()
 	await go_to(hundred)
 	check(not battle.map.pieces.any(func(piece: Piece) -> bool: return piece.index == index), "and it is still down on the next visit")
 

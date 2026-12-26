@@ -377,7 +377,7 @@ func change_hp(amount: int) -> void:
 
 func refresh_label() -> void:
 	if is_down():
-		_label.text = "%s\n%s" % [title, "asleep" if asleep else "dying, %d %s left" % [dying, "turn" if dying == 1 else "turns"]]
+		_label.text = "%s\n%s" % [title, "asleep" if asleep else "dying, %s left" % Words.count(dying, "turn")]
 		_label.modulate = Color("b7c4ff") if asleep else Color("ff6a50")
 		return
 	_label.text = "%s %d/%d" % [title, hp, max_hp] if named else "%d/%d" % [hp, max_hp]

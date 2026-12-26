@@ -26,21 +26,21 @@ func _init(map: BattleMap, school: Building) -> void:
 func furnish() -> void:
 	_board()
 	var dais := _put(Vector2(1.15, 4.0), 0.0, 60, Vector3(2.0, 0.2, 4.6))
-	_school._show(dais, "school dais", func(m: Masonry) -> void: m.box(Vector3(2.0, 0.2, 4.6), Vector3(0, 0.1, 0), Masonry.BOARDS, Color(0.6, 0.55, 0.55)))
+	_school.give_look(dais, "school dais", func(m: Masonry) -> void: m.box(Vector3(2.0, 0.2, 4.6), Vector3(0, 0.1, 0), Masonry.BOARDS, Color(0.6, 0.55, 0.55)))
 	var desk := _put(Vector2(1.75, 4.0), PI / 2, 14, Vector3(1.5, 1.15, 0.6))
 	desk.position.y += 0.2
-	_school._show(desk, "master's desk", _draw_desk)
+	_school.give_look(desk, "master's desk", _draw_desk)
 	for x: float in [4.3, 5.75]:
 		for z: float in [2.3, 5.4]:
 			var bench := _put(Vector2(x, z), PI / 2, 12, Vector3(2.1, 0.85, 0.55))
-			_school._show(bench, "school bench %d" % int(z), _draw_bench)
+			_school.give_look(bench, "school bench %d" % int(z), _draw_bench)
 	for i in 5:
 		var shelves := _put(Vector2(4.2 + i * 2.05, 0.42), 0.0, 16, Vector3(1.9, 2.5, 0.45))
-		_school._show(shelves, "bookshelves %d" % (i % 3), _draw_shelves)
+		_school.give_look(shelves, "bookshelves %d" % (i % 3), _draw_shelves)
 	var table := _put(Vector2(12.2, 1.9), PI / 2, 20, Vector3(2.0, 0.95, 0.8))
-	_school._show(table, "dissecting table", _draw_table)
+	_school.give_look(table, "dissecting table", _draw_table)
 	var jars := _put(Vector2(13.55, 1.6), -PI / 2, 12, Vector3(1.8, 1.6, 0.4))
-	_school._show(jars, "specimens", _draw_specimens)
+	_school.give_look(jars, "specimens", _draw_specimens)
 	_circle()
 	for x: float in [4.8, 11.4]:
 		_lamp(Vector2(x, 4.0))
@@ -52,7 +52,7 @@ func _at(x: float, y: float, z: float) -> Vector3:
 
 ## `size` is that of what blocks the way.
 func _put(at: Vector2, turn: float, hp: int, size: Vector3) -> Piece:
-	var piece := _school._piece(0)
+	var piece := _school.new_piece(0)
 	piece.transform = _school.place * Transform3D(Basis(Vector3.UP, turn), Vector3(at.x, 0, at.y))
 	piece.hp = hp
 	piece.add_block(size, Vector3.UP * size.y / 2)
@@ -62,7 +62,7 @@ func _put(at: Vector2, turn: float, hp: int, size: Vector3) -> Piece:
 ## A great slate on the end wall, with the figure for a summoning worked out on it.
 func _board() -> void:
 	var board := _put(Vector2(0.30, 4.0), PI / 2, 12, Vector3(3.6, 2.7, 0.2))
-	_school._show(board, "school slate", func(m: Masonry) -> void:
+	_school.give_look(board, "school slate", func(m: Masonry) -> void:
 		m.block(Vector3(3.3, 1.7, 0.06), Transform3D(Basis(), Vector3(0, 1.95, 0)), Masonry.CANVAS, Color(0.045, 0.05, 0.055))
 		for y: float in [1.07, 2.83]:
 			m.beam(Vector3(-1.75, y, 0.02), Vector3(1.75, y, 0.02), 0.13, 0.14)
@@ -208,7 +208,7 @@ func _circle() -> void:
 			var at := turn * Vector3(0, 0, REACH - 0.14)
 			m.block(Vector3(0.022, 0.012, 0.17), Transform3D(turn, at), Masonry.CANVAS, Color.WHITE)
 			m.block(Vector3(0.10, 0.012, 0.020), Transform3D(turn * Basis(Vector3.UP, m.random(-0.9, 0.9)), at + turn * Vector3(0.03, 0, m.random(-0.06, 0.06))), Masonry.CANVAS, Color.WHITE))
-	marks.material_override = Effects._glow(WITCHLIGHT.darkened(0.25), 1.6)
+	marks.material_override = Effects.glow(WITCHLIGHT.darkened(0.25), 1.6)
 	marks.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_map.add_child(marks)
 	marks.transform = _school.place * Transform3D(Basis(), Vector3(CIRCLE.x, 0.012, CIRCLE.y))
@@ -251,9 +251,9 @@ static func _star(m: Masonry, middle: Vector3, radius: float, thick: float, turn
 ## An iron ring of candles, hung from the roof on a chain.
 func _lamp(at: Vector2) -> void:
 	const HEIGHT := 3.6
-	var lamp := _school._piece(1)
+	var lamp := _school.new_piece(1)
 	lamp.transform = _school.place * Transform3D(Basis(), Vector3(at.x, HEIGHT, at.y))
-	_school._show(lamp, "school lamp", func(m: Masonry) -> void:
+	_school.give_look(lamp, "school lamp", func(m: Masonry) -> void:
 		m.limb(Vector3(0, 0.7, 0), Vector3(0, _school.storeys * Building.STOREY - HEIGHT + 3.0, 0), 0.025, 0.025, 4, Masonry.CANVAS, IRON)
 		_ring(m, Vector3.ZERO, 0.75, 0.035, Basis(), IRON)
 		for i in 8:

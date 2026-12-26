@@ -226,7 +226,7 @@ func _tower(at: Vector3) -> void:
 		stage.support = below
 		stage.called = "church tower"
 		stage.add_block(Vector3(WIDE, 3, WIDE), Vector3(0, 1.5, 0))
-		_show(stage, "tower %d" % level, _draw_tower.bind(level, WIDE))
+		give_look(stage, "tower %d" % level, _draw_tower.bind(level, WIDE))
 		below = stage
 
 
@@ -296,7 +296,7 @@ func _market_cross(at: Vector3) -> void:
 		m.box(Vector3(0.44, 0.16, 0.44), Vector3(0, 3.72, 0), Masonry.ASHLAR)
 		m.box(Vector3(0.17, 0.95, 0.15), Vector3(0, 4.2, 0), Masonry.ASHLAR)
 		m.box(Vector3(0.62, 0.17, 0.15), Vector3(0, 4.3, 0), Masonry.ASHLAR)
-	_show(cross, "market cross", draw)
+	give_look(cross, "market cross", draw)
 
 
 func _well(at: Vector3) -> void:
@@ -316,7 +316,7 @@ func _well(at: Vector3) -> void:
 		m.limb(Vector3(0.1, 0.84, 0.1), Vector3(0.1, 1.12, 0.1), 0.12, 0.15, 8, Masonry.OAK)
 		for z: float in [-1.0, 1.0]:
 			m.block(Vector3(2.5, 0.07, 1.05), Transform3D(Basis(Vector3.RIGHT, z * 0.75), Vector3(0, 2.36, z * 0.36)), Masonry.TILES)
-	_show(well, "well", draw)
+	give_look(well, "well", draw)
 
 
 ## A trestle under a striped awning. The counter faces +z.
@@ -324,7 +324,7 @@ func _stall(at: Vector3, angle: float, dye: Color, goods: String) -> void:
 	var stall := _prop(at, angle, 10)
 	stall.called = "stall"
 	stall.add_block(Vector3(2.6, 0.95, 1.0), Vector3(0, 0.47, 0.3))
-	_show(stall, "stall %s %s" % [goods, dye.to_html()], _draw_stall.bind(dye, goods))
+	give_look(stall, "stall %s %s" % [goods, dye.to_html()], _draw_stall.bind(dye, goods))
 
 
 func _draw_stall(m: Masonry, dye: Color, goods: String) -> void:
@@ -402,7 +402,7 @@ func _crates(at: Vector3, angle: float) -> void:
 			for x: float in [-1, 1]:
 				for z: float in [-1, 1]:
 					m.block(Vector3(0.07, side, 0.07), turn * Transform3D(Basis(), Vector3(x, 0, z) * side * 0.47), Masonry.OAK)
-	_show(crates, "crates", draw)
+	give_look(crates, "crates", draw)
 
 
 func _hay(at: Vector3) -> void:
@@ -411,7 +411,7 @@ func _hay(at: Vector3) -> void:
 	hay.add_block(Vector3(1.9, 1.2, 1.7), Vector3(0, 0.55, 0))
 	var draw := func(m: Masonry) -> void:
 		m.boulder(Vector3(2.4, 2.3, 2.2), Vector3(0, 0.35, 0), Masonry.DRY_GRASS, Color(1.35, 1.2, 0.85))
-	_show(hay, "hay", draw)
+	give_look(hay, "hay", draw)
 
 
 func _trough(at: Vector3, angle: float) -> void:
@@ -424,7 +424,7 @@ func _trough(at: Vector3, angle: float) -> void:
 		for x: float in [-0.85, 0.85]:
 			m.box(Vector3(0.1, 0.6, 0.6), Vector3(x, 0.3, 0), Masonry.ASHLAR)
 		m.box(Vector3(1.65, 0.05, 0.5), Vector3(0, 0.46, 0), Masonry.CANVAS, Color(0.12, 0.17, 0.18))
-	_show(trough, "trough", draw)
+	give_look(trough, "trough", draw)
 
 
 ## A rail to tie horses to.
@@ -435,4 +435,4 @@ func _rail(at: Vector3) -> void:
 		for x: float in [-1.4, 0.0, 1.4]:
 			m.beam(Vector3(x, -0.2, 0), Vector3(x, 1.12, 0), 0.13, 0.13)
 		m.beam(Vector3(-1.6, 1.06, 0), Vector3(1.6, 1.06, 0), 0.10, 0.10)
-	_show(rail, "rail", draw)
+	give_look(rail, "rail", draw)

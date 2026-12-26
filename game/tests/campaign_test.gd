@@ -2,10 +2,10 @@ class_name CampaignTest
 extends TestCase
 ## The base of every test of the strategic game. Each gets a new campaign.
 
-const YOU := Realm.Faction.PLAYER
-const FOE := Realm.Faction.FOE
-const HUNTERS := Realm.Faction.WITCHFINDERS
-const NOBODY := Realm.Faction.NOBODY
+const YOU := Faction.PLAYER
+const FOE := Faction.FOE
+const HUNTERS := Faction.WITCHFINDERS
+const NOBODY := Faction.NOBODY
 
 var realm: Realm
 

@@ -84,12 +84,12 @@ func test_cover_is_no_help_against_unsettle() -> void:
 		body.look_at_from_position(pair[1].global_position + (warlock.global_position - pair[1].global_position).normalized(), pair[1].global_position)
 		return body
 	var low: StaticBody3D = fence.call(1.2)
-	await battle._physics_settled()
+	await battle.physics_settled()
 	check(battle.chance_to_hit(warlock, "staff_bolt", pair[1]) < bolt * 0.8, "a wall shelters him from a bolt")
 	check(is_equal_approx(battle.chance_to_hit(warlock, "unsettle", pair[1]), open), "but not from Unsettle")
 	low.free()
 	fence.call(4.0)
-	await battle._physics_settled()
+	await battle.physics_settled()
 	check(battle.chance_to_hit(warlock, "unsettle", pair[1]) == 0.0, "and it still can't reach someone wholly hidden")
 
 

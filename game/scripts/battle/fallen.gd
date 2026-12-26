@@ -3,18 +3,11 @@ extends RefCounted
 ## Wizards who are down: dying, asleep under the svefnþorn, or being dragged to
 ## safety. Also how wizards leave a battle, and what became of each of them.
 
-## How each wizard ends a battle.
-const UNHURT := "Unhurt"
-const WOUNDED := "Wounded"
-const COMA := "In a coma"
-const TAKEN := "Taken by the enemy"
-const DEAD := "Dead"
-
 ## Metres from the middle of whoever drags someone to the middle of the dragged.
 const TRAIL := 1.1
 
 var battle: Battle
-## What became of each wizard, once the battle is over.
+## The Fate of each wizard, once the battle is over.
 var fates := {}
 ## Who has asked to leave the battle, and must confirm it.
 var _leaving: Unit
@@ -136,11 +129,11 @@ func settle(won: bool) -> void:
 			continue
 		if unit.is_down():
 			var home := won or unit.fled
-			fates[unit] = COMA if home else TAKEN if unit.asleep else DEAD
+			fates[unit] = Fate.COMA if home else Fate.TAKEN if unit.asleep else Fate.DEAD
 		elif unit.alive or unit.fled:
-			fates[unit] = UNHURT if soundness(unit) == 1.0 else WOUNDED
+			fates[unit] = Fate.UNHURT if soundness(unit) == 1.0 else Fate.WOUNDED
 		else:
-			fates[unit] = DEAD
+			fates[unit] = Fate.DEAD
 
 
 ## How well someone comes out of the battle, from 0 to 1. It goes by the worst
@@ -156,13 +149,13 @@ static func weeks_of_rest(unit: Unit) -> int:
 
 func report() -> String:
 	var lines := PackedStringArray()
-	for fate: String in [UNHURT, WOUNDED, COMA, TAKEN, DEAD]:
+	for fate: int in Fate.NAMES:
 		var who := fates.keys().filter(func(unit: Unit) -> bool: return fates[unit] == fate)
 		if not who.is_empty():
-			lines.append("%s: %s" % [fate, _names(who)])
+			lines.append("%s: %s" % [Fate.NAMES[fate], _names(who)])
 	return "\n".join(lines)
 
 
 func _names(who: Array) -> String:
 	return ", ".join(who.map(func(unit: Unit) -> String:
-		return unit.title + (" (%s)" % Hud.weeks(weeks_of_rest(unit)) if unit.wizard and fates[unit] == WOUNDED else "")))
+		return unit.title + (" (%s)" % Words.count(weeks_of_rest(unit), "week") if unit.wizard and fates[unit] == Fate.WOUNDED else "")))

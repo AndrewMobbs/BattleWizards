@@ -33,7 +33,7 @@ static func _material(named: String, own := false) -> ShaderMaterial:
 	if named not in _materials:
 		var made := ShaderMaterial.new()
 		made.shader = load("res://shaders/%s.gdshader" % named)
-		made.set_shader_parameter("turbulence", Effects._eddies())
+		made.set_shader_parameter("turbulence", Effects.eddies())
 		_materials[named] = made
 	return _materials[named].duplicate() if own else _materials[named]
 
@@ -98,7 +98,7 @@ func _scatter(at: Vector3, mesh: Mesh, material: Material, amount: int, speed: f
 
 ## Soft puffs that spread and fade.
 func _puff(at: Vector3, colour: Color, amount: int, size: float, speed: float, life: float, lift := 0.4) -> void:
-	var material := Effects._smoke()
+	var material := Effects.smoke()
 	material.albedo_color = colour
 	var quad := QuadMesh.new()
 	var puff := _scatter(at, quad, material, amount, speed, size, life, -lift)
@@ -146,7 +146,7 @@ func _fire(from: Vector3, to: Vector3, hit: bool, witch := false) -> void:
 	else:
 		flame.global_position = from
 	var light := _light(flame, DarkSchool.WITCHLIGHT if witch else Color(1.0, 0.55, 0.22), 1.6 if witch else 2.2, 6.0)
-	var embers := fx._rising(PackedVector3Array([Vector3.ZERO, Vector3.ZERO]), 26, 0.7, 0.045, 0.7, Effects._glow(spark, 1.5 if witch else 3.0), false)
+	var embers := fx.rising(PackedVector3Array([Vector3.ZERO, Vector3.ZERO]), 26, 0.7, 0.045, 0.7, Effects.glow(spark, 1.5 if witch else 3.0), false)
 	embers.position = Vector3.ZERO
 	embers.preprocess = 0.0
 	flame.add_child(embers)
@@ -167,7 +167,7 @@ func _fire(from: Vector3, to: Vector3, hit: bool, witch := false) -> void:
 	end.parallel().tween_property(light, "light_energy", 0.0, 0.5)
 	end.tween_interval(0.6)
 	end.tween_callback(flame.queue_free)
-	_scatter(to, fx._spark_mesh, Effects._glow(spark, 1.5 if witch else 3.0), 22, 3.6, 0.05, 0.6)
+	_scatter(to, fx.spark_mesh, Effects.glow(spark, 1.5 if witch else 3.0), 22, 3.6, 0.05, 0.6)
 	_puff(to + Vector3.UP * 0.3, Color(0.20, 0.17, 0.15, 0.35), 5, 0.8, 0.5, 1.1, 1.2)
 	if hit:
 		_cling(to, witch)
@@ -337,10 +337,10 @@ func _water(from: Vector3, to: Vector3, hit: bool) -> void:
 	var after := rope.create_tween()
 	after.tween_method(func(tail: float) -> void: material.set_shader_parameter("tail", tail), length - trailing, length + 0.3, 0.24)
 	after.tween_callback(rope.queue_free)
-	_scatter(to, fx._spark_mesh, _drop(), 90, 4.6 if hit else 3.2, 0.038, 0.75, 9.8)
+	_scatter(to, fx.spark_mesh, _drop(), 90, 4.6 if hit else 3.2, 0.038, 0.75, 9.8)
 	_puff(to, Color(0.78, 0.84, 0.85, 0.40), 7, 0.75, 1.3, 0.55, -0.6)
 	var wet := Decal.new()
-	wet.texture_albedo = Effects._soft_spot(Color(0.03, 0.045, 0.05, 0.75))
+	wet.texture_albedo = Effects.soft_spot(Color(0.03, 0.045, 0.05, 0.75))
 	wet.size = Vector3(1.9, 1.2, 1.9)
 	fx.add_child(wet)
 	wet.global_position = _ground(to)

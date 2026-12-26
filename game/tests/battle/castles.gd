@@ -22,7 +22,7 @@ func test_castle_ways_in() -> void:
 func go_to_palace() -> PalaceMap:
 	var castle := Hundred.create("Castle", Hundred.Kind.CASTLE)
 	castle.style = "palace"
-	castle.holder = Realm.Faction.FOE
+	castle.holder = Faction.FOE
 	await go_to(castle)
 	return battle.map as PalaceMap
 
@@ -243,7 +243,7 @@ func test_house_opens() -> void:
 	check(walls.any(facing) and walls.all(func(piece: Piece) -> bool: return not facing.call(piece) or piece.hidden_by_cutaway), "walls towards the camera are left out")
 	check(walls.any(func(piece: Piece) -> bool: return not piece.hidden_by_cutaway), "and those behind stay")
 	check(map.pieces.all(func(piece: Piece) -> bool: return piece.building != house or piece.level < 2 or piece.hidden_by_cutaway), "the roof is off")
-	await battle._physics_settled()
+	await battle.physics_settled()
 	check(battle.pick(battle.rig.camera.unproject_position(above.global_position + Vector3.UP)).get("unit") == above, "and they can be clicked on")
 	battle._step_view(-1)
 	check(house not in map.opened, "choosing a floor by hand closes it")
@@ -428,7 +428,7 @@ func test_pick_in_gateway() -> void:
 
 func test_castle_defended() -> void:
 	var castle := Hundred.create("Castle", Hundred.Kind.CASTLE)
-	castle.holder = Realm.Faction.PLAYER
+	castle.holder = Faction.PLAYER
 	await go_to(castle)
 	check(battle.living(Unit.Team.WIZARDS).all(func(u: Unit) -> bool: return absf(u.global_position.x) < CastleMap.COURT and u.global_position.z < 8.5), "the squad waits inside its own castle")
 	check(battle.living(Unit.Team.FOE).all(func(u: Unit) -> bool: return not battle.map.building_at(u.global_position) and maxf(absf(u.global_position.x), absf(u.global_position.z + 4.5)) > 21.0), "and the enemy outside it")

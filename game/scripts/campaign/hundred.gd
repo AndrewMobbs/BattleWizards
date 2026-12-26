@@ -70,7 +70,7 @@ static func outland(called: String, of_land: String, from_seed: int, of_lair := 
 static func examples() -> Array[Hundred]:
 	var palace := create("The Black Palace", Kind.CASTLE)
 	palace.style = "palace"
-	palace.holder = Realm.Faction.FOE
+	palace.holder = Faction.FOE
 	return [create("Hollin Hundred", Kind.HOUSE), create("Market Averel", Kind.TOWN), create("Thornwick Hundred", Kind.FARM, 11),
 			create("The Nine Sisters", Kind.WILD, 5), create("Barrowdene Hundred", Kind.FARM, 23), create("Withy Moss", Kind.WILD, 8), create("Averel Castle", Kind.CASTLE), palace,
 			outland("Kaldvik", "waste", 3), outland("Carrick Ree", "coast", 4), outland("Stonegate", "mountain", 9), outland("Glenshiel", "moor", 6),
@@ -147,35 +147,41 @@ func _mend(map: BattleMap) -> void:
 		labour = 0.0
 
 
-## Brings back what needs a battle to be under way.
-func restore_marks(battle: Battle) -> void:
+## The swamps that are left, as {"at", "radius"}. They shrink as they dry.
+func swamps_left() -> Array[Dictionary]:
+	var left: Array[Dictionary] = []
 	for swamp in swamps:
-		battle.lingering.make_swamp(swamp["at"], {"radius": swamp["radius"] * (1.0 - 0.6 * swamp["days"] / SWAMP_DAYS)})
+		left.append({"at": swamp["at"], "radius": swamp["radius"] * (1.0 - 0.6 * swamp["days"] / SWAMP_DAYS)})
+	return left
+
+
+## The burns that are left, as {"at", "radius", "strength"}. They fade.
+func scorches_left() -> Array[Dictionary]:
+	var left: Array[Dictionary] = []
 	for scorch in scorches:
-		battle.fx.scorch(scorch["at"], scorch["radius"], 1.0 - scorch["days"] / SCORCH_DAYS)
-	battle.fx.scorches.clear()
+		left.append({"at": scorch["at"], "radius": scorch["radius"], "strength": 1.0 - scorch["days"] / SCORCH_DAYS})
+	return left
 
 
-## Notes down everything that a battle has changed.
-func remember(battle: Battle) -> void:
-	for piece in battle.map.pieces:
+## Notes down everything that a battle has changed on its map, with the burns it
+## added and all the swamps there are now, as {"at", "radius"}.
+func remember(map: BattleMap, new_scorches: Array[Dictionary], all_swamps: Array[Dictionary]) -> void:
+	for piece in map.pieces:
 		if piece.hp < piece.whole:
 			worn[piece.index] = piece.hp
 			blows[piece.index] = Array(piece.blows)
-	for index in battle.map.lost:
+	for index in map.lost:
 		ruined[index] = 0.0
 		worn.erase(index)
 		blows.erase(index)
-	mounds.append_array(battle.map.mounds)
-	scorches.append_array(battle.fx.scorches)
+	mounds.append_array(map.mounds)
+	scorches.append_array(new_scorches)
 	# Swamps can be boiled away, so the list is made again each time.
 	var before := swamps
 	swamps = []
-	for swamp in battle.lingering.swamps:
-		if swamp.natural:
-			continue
-		var known := before.filter(func(old: Dictionary) -> bool: return old["at"] == swamp.at)
-		swamps.append(known[0] if known else {"at": swamp.at, "radius": swamp.radius, "days": 0.0})
+	for swamp in all_swamps:
+		var known := before.filter(func(old: Dictionary) -> bool: return old["at"] == swamp["at"])
+		swamps.append(known[0] if known else {"at": swamp["at"], "radius": swamp["radius"], "days": 0.0})
 
 
 func describe() -> String:

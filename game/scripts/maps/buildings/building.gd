@@ -161,7 +161,7 @@ func _over_stairs(x: int) -> bool:
 	return x * 2.0 + 2.0 > low + 0.1 and x * 2.0 < top - 0.1
 
 
-func _piece(level: int) -> Piece:
+func new_piece(level: int) -> Piece:
 	var piece := Piece.new()
 	piece.level = level
 	piece.building = self
@@ -220,7 +220,7 @@ func meant_by(p: Vector3) -> Vector3:
 	return p
 
 
-func _show(piece: Piece, named: String, draw: Callable) -> void:
+func give_look(piece: Piece, named: String, draw: Callable) -> void:
 	var look := piece.add_look(Masonry.shape(named, draw), _material())
 	look.set_instance_shader_parameter("wash", wash)
 	look.set_instance_shader_parameter("timber", timber)
@@ -243,7 +243,7 @@ func _section(side: int, i: int, y: float) -> Transform3D:
 
 
 func _wall(side: int, i: int, level: int, kind: String) -> Piece:
-	var wall := _piece(level)
+	var wall := new_piece(level)
 	wall.transform = _section(side, i, level * STOREY)
 	wall.outwards = _outwards(side)
 	if level == 0:
@@ -274,11 +274,11 @@ func _wall(side: int, i: int, level: int, kind: String) -> Piece:
 	var named := "wall %s %d %d %d %d %s" % [kind, made, mini(level, 1), out, corner, last]
 	if made == Walls.FRAMED:
 		var braced := (i / 2) % 2 == 1
-		_show(wall, "%s %s" % [named, braced], _draw_framed.bind(kind, level, out, corner, braced, last))
+		give_look(wall, "%s %s" % [named, braced], _draw_framed.bind(kind, level, out, corner, braced, last))
 	else:
 		if kind == "church":
 			named += " %s" % glass
-		_show(wall, named, _draw_masonry.bind(kind, made, level, out, corner, last))
+		give_look(wall, named, _draw_masonry.bind(kind, made, level, out, corner, last))
 	return wall
 
 
@@ -480,11 +480,11 @@ func _draw_shutter(m: Masonry, at: Vector3, size: Vector2) -> void:
 
 
 func _slab(x: int, z: int, level: int) -> void:
-	var slab := _piece(level)
+	var slab := new_piece(level)
 	slab.hp = 45
 	slab.transform = place * Transform3D(Basis(), Vector3(x * 2 + 1, level * STOREY, z * 2 + 1))
 	slab.add_block(Vector3(2, SLAB, 2), Vector3(0, -SLAB / 2, 0))
-	_show(slab, "floor", _draw_floor)
+	give_look(slab, "floor", _draw_floor)
 
 
 func _draw_floor(m: Masonry) -> void:
@@ -495,7 +495,7 @@ func _draw_floor(m: Masonry) -> void:
 
 ## Half of the roof over one section of the back (0) or front (1) wall.
 func _roof(side: int, i: int) -> Piece:
-	var roof := _piece(storeys)
+	var roof := new_piece(storeys)
 	roof.hp = 45
 	var half := size().y / 2.0
 	var last := bays.x - 1
@@ -514,7 +514,7 @@ func _roof(side: int, i: int) -> Piece:
 	# Turned round, the left end of the back slope is on its right.
 	var low := (left if side == 1 else right) > 0.0
 	var high := (right if side == 1 else left) > 0.0
-	_show(roof, "roof %d %s %s" % [bays.y, low, high], _draw_roof.bind(slope, low, high))
+	give_look(roof, "roof %d %s %s" % [bays.y, low, high], _draw_roof.bind(slope, low, high))
 	return roof
 
 
@@ -539,7 +539,7 @@ func _draw_roof(m: Masonry, size: Vector3, low: bool, high: bool) -> void:
 
 ## Closes the end of the roof above one section of a side wall.
 func _gable(side: int, i: int) -> Piece:
-	var gable := _piece(storeys)
+	var gable := new_piece(storeys)
 	gable.transform = _section(side, i, storeys * STOREY)
 	var depth := size().y
 	# Sections run from front to back, so local x falls as z rises.
@@ -566,7 +566,7 @@ func _gable(side: int, i: int) -> Piece:
 				m.beam(Vector3(x, 0.1, 0), Vector3(x, height.call(x), 0), 0.13, 0.24)
 		if minf(left, right) > 1.5:
 			m.beam(Vector3(-1, 1.95, 0), Vector3(1, 1.95, 0), 0.15, 0.22)
-	_show(gable, "gable %d %d %d" % [bays.y, i, upper], draw)
+	give_look(gable, "gable %d %d %d" % [bays.y, i, upper], draw)
 	return gable
 
 
@@ -577,7 +577,7 @@ func _chimney() -> void:
 	for level in storeys + 1:
 		var tall := STOREY if level < storeys else size().y / 2 * PITCH + 1.2
 		var width := maxf(1.7 - level * 0.35, 0.9)
-		var stack := _piece(level)
+		var stack := new_piece(level)
 		stack.hp = 60
 		stack.support = below
 		stack.transform = place * Transform3D(Basis(), Vector3(-0.5 if chimney == Side.LEFT else size().x + 0.5, level * STOREY, size().y / 2))
@@ -591,7 +591,7 @@ func _chimney() -> void:
 				m.box(Vector3(0.84, 0.10, width + 0.43), Vector3.ZERO, Masonry.FLAGS)
 			if last:
 				_draw_chimney_top(m, tall, Vector2(0.76, width))
-		_show(stack, "chimney %d %s %s %.1f" % [level, last, brick, tall], draw)
+		give_look(stack, "chimney %d %s %s %.1f" % [level, last, brick, tall], draw)
 		below = stack
 
 
@@ -604,7 +604,7 @@ func _draw_chimney_top(m: Masonry, tall: float, wide: Vector2) -> void:
 
 ## A brick stack that comes up through the ridge.
 func _ridge_chimney() -> void:
-	var stack := _piece(storeys)
+	var stack := new_piece(storeys)
 	stack.hp = 60
 	var tall := size().y / 2 * PITCH + 1.3
 	stack.transform = place * Transform3D(Basis(), Vector3(ridge_chimney * 2 + 1, storeys * STOREY, size().y / 2))
@@ -612,20 +612,20 @@ func _ridge_chimney() -> void:
 	var draw := func(m: Masonry) -> void:
 		m.box(Vector3(0.7, tall, 1.0), Vector3(0, tall / 2, 0), Masonry.BRICK)
 		_draw_chimney_top(m, tall, Vector2(0.7, 1.0))
-	_show(stack, "ridge chimney %d" % bays.y, draw)
+	give_look(stack, "ridge chimney %d" % bays.y, draw)
 
 
 func _slab_ground() -> void:
-	var slab := _piece(0)
+	var slab := new_piece(0)
 	slab.hp = 100000
 	var wide := Vector3(size().x, SLAB, size().y)
 	var at := Vector3(size().x / 2, -SLAB / 2, size().y / 2)
 	slab.add_block(wide, at)
-	_show(slab, "ground floor %s" % bays, func(m: Masonry) -> void: m.box(wide, at, Masonry.FLAGS))
+	give_look(slab, "ground floor %s" % bays, func(m: Masonry) -> void: m.box(wide, at, Masonry.FLAGS))
 
 
 func _stairs(level: int) -> void:
-	var flight := _piece(level)
+	var flight := new_piece(level)
 	flight.hp = 60
 	flight.transform = place * Transform3D(Basis(), Vector3(0, level * STOREY, 0))
 	var angle := atan2(STOREY, stairs.y)
@@ -633,7 +633,7 @@ func _stairs(level: int) -> void:
 	# The box is shifted so its top face is the slope.
 	var centre := Vector3(stairs.x + stairs.y / 2, STOREY / 2, 1.05) - Vector3(-sin(angle), cos(angle), 0) * 0.1
 	flight.add_block(Vector3(length, 0.2, 1.8), centre, angle)
-	_show(flight, "stairs %s" % stairs, _draw_stairs)
+	give_look(flight, "stairs %s" % stairs, _draw_stairs)
 
 
 func _draw_stairs(m: Masonry) -> void:

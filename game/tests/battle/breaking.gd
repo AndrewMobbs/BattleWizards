@@ -140,7 +140,7 @@ func test_struck_stone_cracks() -> void:
 	tower.strike(tower.global_position + side * Vector3(-1, 1, 1))
 	check(strikes_shown(tower)[0].w > 0.0 and strikes_shown(tower)[1].w > 0.0, "and one on the far side leaves its own mark")
 	var shown := strikes_shown(tower)
-	hundred.remember(battle)
+	battle.leave_marks()
 	hundred = Realm._unpack_hundred(Realm._pack(hundred))
 	await go_to(hundred)
 	check(strikes_shown(numbered.call(index)) == shown, "it's still cracked when you come back")
@@ -156,7 +156,7 @@ func test_only_stone_breaks() -> void:
 	var at := await bare_ground()
 	battle.map._barrel(at)
 	await place(druid, at + Vector3(0, 0, 6))
-	check(battle._target_problem(druid, "break_stone", at, null) != "", "a barrel isn't stone")
+	check(battle.target_problem(druid, "break_stone", at, null) != "", "a barrel isn't stone")
 
 
 func test_units_fall_when_floor_goes() -> void:

@@ -13,7 +13,7 @@ const SEA_LINE := Color("76897f")
 const RIVER := Color("6f93a0")
 ## A light wash over each kind of land.
 const LAND := {"coast": Color("e6dfb4"), "moor": Color("dfcfa4"), "waste": Color("ece9dc"), "mountain": Color("e4dcc6"), "lowland": Color("ede2b6"), "forest": Color("d5d9ab")}
-const SIDES := {Realm.Faction.NOBODY: Color(0, 0, 0, 0), Realm.Faction.PLAYER: Color(0.24, 0.46, 0.68, 0.46), Realm.Faction.FOE: Color(0.24, 0.10, 0.28, 0.62), Realm.Faction.WITCHFINDERS: Color(0.80, 0.30, 0.14, 0.44)}
+const SIDES := {Faction.NOBODY: Color(0, 0, 0, 0), Faction.PLAYER: Color(0.24, 0.46, 0.68, 0.46), Faction.FOE: Color(0.24, 0.10, 0.28, 0.62), Faction.WITCHFINDERS: Color(0.80, 0.30, 0.14, 0.44)}
 ## The colour painted along the inside of each county's border.
 const EDGES: Array[Color] = [Color("6f9a5a"), Color("dfae34"), Color("c86a62"), Color("dfae34"), Color("6f9a5a"), Color("d98242"), Color("dfae34"), Color("c86a62"), Color("6f9a5a"), Color("6f9a5a"), Color("d98242"), Color("c86a62")]
 const PALE := Color("f3e8cf")
@@ -112,7 +112,7 @@ func _outline_of(county: int) -> PackedVector2Array:
 				var both := Geometry2D.merge_polygons(whole, Geometry2D.offset_polygon(Atlas.cells[i], 0.4)[0])
 				if both.filter(func(p: PackedVector2Array) -> bool: return not Geometry2D.is_polygon_clockwise(p)).size() != 1:
 					continue
-				whole = Atlas._biggest(both)
+				whole = Atlas.biggest(both)
 			left.erase(i)
 			joined = true
 			break
@@ -136,7 +136,7 @@ static func _wander(course: Array) -> PackedVector2Array:
 ## The unmapped country east of the last border.
 func _beyond() -> PackedVector2Array:
 	var land := PackedVector2Array([Vector2(1300, 62), Vector2(1380, 40), Vector2(1470, 58), Vector2(1560, 30), Vector2(ROOM.end.x, 44), Vector2(ROOM.end.x, 664), Vector2(1540, 640), Vector2(1440, 652), Vector2(1370, 622), Vector2(1310, 604)])
-	return Atlas._roughen(land)
+	return Atlas.roughen(land)
 
 
 # --- Paper ---
@@ -223,12 +223,12 @@ func _draw_names() -> void:
 	var written: Array[Rect2] = []
 	for i in Atlas.COUNTIES.size():
 		var at := Atlas.middles[Atlas.castle_of(i)] + Vector2(0, 37)
-		var dark := realm.holder(Atlas.castle_of(i)) == Realm.Faction.FOE
+		var dark := realm.holder(Atlas.castle_of(i)) == Faction.FOE
 		chart.write(Atlas.COUNTIES[i]["name"], at, 28, Chart.capitals, PALE if dark else INK, 2.0, Color(NIGHT if dark else PAPER, 0.9))
 		written.append(_room_for(Atlas.COUNTIES[i]["name"], at, 28, Chart.capitals, 2.0))
 	for i in Atlas.cells.size():
 		if not Atlas.is_castle(i):
-			var dark := realm.holder(i) == Realm.Faction.FOE
+			var dark := realm.holder(i) == Faction.FOE
 			chart.write(Atlas.name_of(i), _label_at(i, written), 18, Chart.italic, PALE if dark else INK, 0.0, Color(NIGHT if dark else PAPER, 0.88))
 
 
@@ -287,12 +287,12 @@ func _draw_key(chart: Chart) -> void:
 	var panel := Rect2(82, -18, 194, 104)
 	chart.strapwork(panel, Color("6f8f6a"), false)
 	var at := panel.position + Vector2(12, 9)
-	for side: Realm.Faction in [Realm.Faction.PLAYER, Realm.Faction.FOE, Realm.Faction.WITCHFINDERS]:
+	for side: Faction.Side in [Faction.PLAYER, Faction.FOE, Faction.WITCHFINDERS]:
 		var patch := Rect2(at, Vector2(20, 15))
 		_ink.draw_rect(patch, LAND["lowland"])
 		_ink.draw_rect(patch, SIDES[side])
 		_ink.draw_rect(patch, INK, false, 1.1, true)
-		_ink.draw_string(Chart.roman, at + Vector2(30, 14), Realm.SIDE_NAMES[side], HORIZONTAL_ALIGNMENT_LEFT, -1, 19, INK)
+		_ink.draw_string(Chart.roman, at + Vector2(30, 14), Faction.NAMES[side], HORIZONTAL_ALIGNMENT_LEFT, -1, 19, INK)
 		at.y += 23
 	_draw_reached(_ink, at + Vector2(10, 8))
 	_ink.draw_string(Chart.roman, at + Vector2(30, 14), "In reach this week", HORIZONTAL_ALIGNMENT_LEFT, -1, 19, INK)

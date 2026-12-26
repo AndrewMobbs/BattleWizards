@@ -84,7 +84,7 @@ func is_stone(level: int) -> bool:
 
 func _wall(side: int, i: int, _level: int, kind: String) -> Piece:
 	var made: Dictionary = MAKES[make]
-	var wall := _piece(0)
+	var wall := new_piece(0)
 	wall.outwards = _outwards(side)
 	wall.transform = _section(side, i, 0.0)
 	wall.hp = made["hp"]
@@ -113,7 +113,7 @@ func _wall(side: int, i: int, _level: int, kind: String) -> Piece:
 			block.call(0.35, to, 0.0, LOW)
 			block.call(-0.35, 0.35, 0.0, 1.05)
 			block.call(-0.35, 0.35, 1.70, LOW)
-	_show(wall, "croft %s %s %d %.2f %.2f %d" % [make, kind, out, from, to, i % 2], _draw_wall.bind(kind, out, from, to))
+	give_look(wall, "croft %s %s %d %.2f %.2f %d" % [make, kind, out, from, to, i % 2], _draw_wall.bind(kind, out, from, to))
 	return wall
 
 
@@ -182,7 +182,7 @@ func _draw_planks(m: Masonry, x0: float, x1: float, y0: float, y1: float, out: f
 ## Half of the roof over one section of the back (0) or front (1) wall.
 func _roof(side: int, i: int) -> Piece:
 	var made: Dictionary = MAKES[make]
-	var roof := _piece(1)
+	var roof := new_piece(1)
 	roof.hp = 40
 	var half := size().y / 2.0
 	var left: float = made["verge"] if i == 0 else 0.0
@@ -197,7 +197,7 @@ func _roof(side: int, i: int) -> Piece:
 	roof.add_block(slope, Vector3(0, 0.1, 0))
 	var low := (left if side == 1 else right) > 0.0
 	var high := (right if side == 1 else left) > 0.0
-	_show(roof, "croft roof %s %s %s %d %s %s %d" % [make, slated, carved, bays.y, low, high, i % 2], _draw_heavy_roof.bind(slope, low, high))
+	give_look(roof, "croft roof %s %s %s %d %s %s %d" % [make, slated, carved, bays.y, low, high, i % 2], _draw_heavy_roof.bind(slope, low, high))
 	return roof
 
 
@@ -292,7 +292,7 @@ func _draw_ropes(m: Masonry, size: Vector3, top: Callable) -> void:
 ## Closes the end of the roof above one section of an end wall.
 func _gable(side: int, i: int) -> Piece:
 	var made: Dictionary = MAKES[make]
-	var gable := _piece(1)
+	var gable := new_piece(1)
 	gable.hp = 40
 	gable.transform = _section(side, i, LOW)
 	var depth := size().y
@@ -320,18 +320,18 @@ func _gable(side: int, i: int) -> Piece:
 			m.beam(Vector3(from, 0.06, out * 0.10), Vector3(to, 0.06, out * 0.10), 0.20, 0.16)
 			for x: float in [-0.5, 0.5]:
 				m.beam(Vector3(x, 0.0, out * 0.09), Vector3(x, height.call(x), out * 0.09), 0.10, 0.08)
-	_show(gable, "croft gable %s %d %d %d" % [make, bays.y, i, side], draw)
+	give_look(gable, "croft gable %s %d %d %d" % [make, bays.y, i, side], draw)
 	return gable
 
 
 ## A low stone stack on one end wall.
 func _stack() -> void:
-	var stack := _piece(1)
+	var stack := new_piece(1)
 	stack.hp = 60
 	var foot := _under(size().y / 2) - 0.35
 	stack.transform = place * Transform3D(Basis(), Vector3(-0.1 if chimney == Side.LEFT else size().x + 0.1, foot, size().y / 2))
 	stack.add_block(Vector3(0.6, 1.1, 0.8), Vector3(0, 0.55, 0))
-	_show(stack, "croft stack %s" % make, func(m: Masonry) -> void:
+	give_look(stack, "croft stack %s" % make, func(m: Masonry) -> void:
 		m.box(Vector3(0.6, 1.05, 0.8), Vector3(0, 0.52, 0), MAKES[make]["layer"])
 		m.box(Vector3(0.72, 0.10, 0.92), Vector3(0, 1.06, 0), Masonry.FLAGS)
 		m.box(Vector3(0.40, 0.10, 0.60), Vector3(0, 1.13, 0), Masonry.RUBBLE, Color(0.12, 0.11, 0.10)))
@@ -339,12 +339,12 @@ func _stack() -> void:
 
 ## Trodden earth, where a better house has flagstones.
 func _slab_ground() -> void:
-	var slab := _piece(0)
+	var slab := new_piece(0)
 	slab.hp = 100000
 	var wide := Vector3(size().x, SLAB, size().y)
 	var at := Vector3(size().x / 2, -SLAB / 2, size().y / 2)
 	slab.add_block(wide, at)
-	_show(slab, "earth floor %s" % bays, func(m: Masonry) -> void:
+	give_look(slab, "earth floor %s" % bays, func(m: Masonry) -> void:
 		m.box(wide, at, Masonry.EARTH)
 		# A long hearth, edged with stones.
 		var middle := Vector3(size().x / 2, 0.03, size().y / 2)

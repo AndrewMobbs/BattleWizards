@@ -12,7 +12,7 @@ func test_hidden_until_seen() -> void:
 	battle._show_units_by_level()
 	check(not pair[1].spotted and not pair[1].visible, "a wall hides it")
 	check(pair[1] in battle.watch._markers, "a mark shows where it was")
-	check(battle._target_problem(pair[0], "firebolt", Vector3.ZERO, pair[1]) != "", "it can't be aimed at")
+	check(battle.target_problem(pair[0], "firebolt", Vector3.ZERO, pair[1]) != "", "it can't be aimed at")
 
 
 func test_guard_notices() -> void:
@@ -179,7 +179,7 @@ func test_real_battle_runs() -> void:
 				break
 			battle.select(unit)
 			for foe: Unit in battle.watch.spotted.keys():
-				if foe.alive and battle._target_problem(unit, unit.abilities[1], foe.global_position, foe) == "":
+				if foe.alive and battle.target_problem(unit, unit.abilities[1], foe.global_position, foe) == "":
 					await battle.use_ability(unit, unit.abilities[1], foe.global_position, foe)
 			if battle._reach and unit.alive and not battle.over:
 				var best := unit.global_position

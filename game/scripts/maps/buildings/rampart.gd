@@ -63,7 +63,7 @@ func _place_for(i: int, level: int) -> Transform3D:
 
 
 func _length(i: int, level: int) -> Piece:
-	var length := _piece(level)
+	var length := new_piece(level)
 	length.transform = _place_for(i, level)
 	length.hp = 80
 	if level == 0:
@@ -75,11 +75,11 @@ func _length(i: int, level: int) -> Piece:
 		for x: float in [-1.0, 1.0]:
 			length.add_block(Vector3(1.0 - HALF, STOREY, THICK), Vector3(x * (1.0 + HALF) / 2, STOREY / 2, 0))
 		length.add_block(Vector3(HALF * 2, STOREY - HEAD, THICK), Vector3(0, (STOREY + HEAD) / 2, 0))
-		_show(length, "rampart postern", _draw_postern.bind(HALF, HEAD))
+		give_look(length, "rampart postern", _draw_postern.bind(HALF, HEAD))
 	else:
 		length.add_block(Vector3(2, STOREY, THICK), Vector3(0, STOREY / 2, 0))
 		var loop := level == 1 and i % 3 == 1
-		_show(length, "rampart %d %s" % [level, loop], _draw_length.bind(level, loop))
+		give_look(length, "rampart %d %s" % [level, loop], _draw_length.bind(level, loop))
 	return length
 
 
@@ -121,13 +121,13 @@ func _draw_postern(m: Masonry, half: float, head: float) -> void:
 
 
 func _battlement(i: int) -> Piece:
-	var wall := _piece(WALK)
+	var wall := new_piece(WALK)
 	wall.transform = _place_for(i, WALK)
 	wall.hp = 45
 	var z := THICK / 2 - PARAPET / 2
 	wall.add_block(Vector3(2, 0.95, PARAPET), Vector3(0, 0.475, z))
 	wall.add_block(Vector3(1.1, 0.9, PARAPET), Vector3(0, 1.4, z))
-	_show(wall, "battlement", func(m: Masonry) -> void:
+	give_look(wall, "battlement", func(m: Masonry) -> void:
 		m.box(Vector3(2, 0.95, PARAPET), Vector3(0, 0.475, z), Masonry.ASHLAR)
 		draw_merlon(m, Transform3D(Basis(), Vector3(0, 0.95, z)), Vector2(1.1, 0.9)))
 	return wall
@@ -143,14 +143,14 @@ static func draw_merlon(m: Masonry, at: Transform3D, wide: Vector2, deep := PARA
 func _steps() -> void:
 	const WIDE := 1.8
 	var rise := WALK * STOREY
-	var flight := _piece(0)
+	var flight := new_piece(0)
 	flight.hp = 150
 	flight.transform = place * Transform3D(Basis(), Vector3(steps, 0, -WIDE / 2))
 	var angle := atan2(rise, FLIGHT)
 	var length := Vector2(FLIGHT, rise).length()
 	flight.add_block(Vector3(length, 0.3, WIDE), Vector3(FLIGHT / 2, rise / 2, 0) - Vector3(-sin(angle), cos(angle), 0) * 0.15, angle)
 	flight.add_block(Vector3(LANDING, rise, WIDE), Vector3(FLIGHT + LANDING / 2, rise / 2, 0))
-	_show(flight, "wall steps", func(m: Masonry) -> void:
+	give_look(flight, "wall steps", func(m: Masonry) -> void:
 		const COUNT := 24
 		var tread := FLIGHT / COUNT
 		for i in COUNT:

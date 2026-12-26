@@ -16,7 +16,7 @@ func test_the_college_attacked() -> void:
 	realm.squad_at = 14
 	var fates := {}
 	for wizard in realm.party:
-		fates[wizard] = Fallen.DEAD
+		fates[wizard] = Fate.DEAD
 	realm.finish_battle(false, fates, {})
 	check(realm.bands.is_empty() and realm.band == null and realm.party.is_empty() and realm.in_range().is_empty(), "a group can be lost")
 	check(not realm.can_attack() and not realm.must_defend() and realm.end_week(), "and time goes on")
@@ -75,7 +75,7 @@ func test_hostile_numbers() -> void:
 	var few := realm.garrison(at)
 	county.consent = 20.0
 	check(realm.garrison(at) == roundi(few * Realm.HOSTILE_NUMBERS), "more take up arms where you are hated, as after a rebellion")
-	realm.hundreds[at].holder = Realm.Faction.WITCHFINDERS
+	realm.hundreds[at].holder = Faction.WITCHFINDERS
 	check(realm.garrison(at) == roundi(few * Realm.HOSTILE_NUMBERS), "or where the witchfinders rule")
 	check(range(72).all(func(i: int) -> bool: return realm.garrison(i) <= Realm.LARGEST_FORCE), "but never too many for the ground")
 	check(realm.garrison(Atlas.castle_of(8)) >= 13, "and the palace is full of them")

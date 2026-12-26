@@ -3,10 +3,6 @@ extends RefCounted
 ## The strategic game: who holds every hundred and county, week by week. It
 ## knows nothing of the screen, so whole campaigns can be played in a test.
 
-enum Faction { NOBODY, PLAYER, FOE, WITCHFINDERS }
-
-const SIDE_NAMES := {Faction.NOBODY: "Independent", Faction.PLAYER: "The college", Faction.FOE: "The Foe", Faction.WITCHFINDERS: "The witchfinders"}
-
 const START_RICHES := 150
 ## How many a new group has if there is anyone to choose from, and at most.
 const PARTY := 6
@@ -234,15 +230,15 @@ func people(county: int) -> int:
 	return Atlas.COUNTIES[county]["people"]
 
 
-func holder(hundred: int) -> Faction:
+func holder(hundred: int) -> Faction.Side:
 	return hundreds[hundred].holder
 
 
-func held_by(side: Faction, county: int) -> int:
+func held_by(side: Faction.Side, county: int) -> int:
 	return Atlas.hundreds_of(county).filter(func(i: int) -> bool: return holder(i) == side).size()
 
 
-func ruled_by(side: Faction) -> Array:
+func ruled_by(side: Faction.Side) -> Array:
 	return range(counties.size()).filter(func(i: int) -> bool: return counties[i].ruler == side)
 
 
@@ -586,7 +582,7 @@ func ask_allegiance() -> bool:
 	return true
 
 
-func take(hundred: int, side: Faction) -> void:
+func take(hundred: int, side: Faction.Side) -> void:
 	var county := Atlas.county_of(hundred)
 	var before := holder(hundred)
 	hundreds[hundred].holder = side
@@ -595,7 +591,7 @@ func take(hundred: int, side: Faction) -> void:
 	var ruler := counties[county].ruler
 	if ruler != Faction.NOBODY and not _is_enough(ruler, county):
 		counties[county].ruler = Faction.NOBODY
-		tell("%s no longer rules %s" % [SIDE_NAMES[ruler], Atlas.COUNTIES[county]["name"]] if ruler != Faction.WITCHFINDERS else "The witchfinders no longer rule %s" % Atlas.COUNTIES[county]["name"])
+		tell("%s no longer rules %s" % [Faction.NAMES[ruler], Atlas.COUNTIES[county]["name"]] if ruler != Faction.WITCHFINDERS else "The witchfinders no longer rule %s" % Atlas.COUNTIES[county]["name"])
 		if side == Faction.NOBODY:
 			# Set free: the last of the old ruler's people leave too.
 			_give(county, Faction.NOBODY)
@@ -609,12 +605,12 @@ func take(hundred: int, side: Faction) -> void:
 	_check_ending()
 
 
-func _is_enough(side: Faction, county: int) -> bool:
+func _is_enough(side: Faction.Side, county: int) -> bool:
 	return holder(Atlas.castle_of(county)) == side and held_by(side, county) >= ENOUGH
 
 
 ## Hands a whole county over.
-func _give(county: int, side: Faction) -> void:
+func _give(county: int, side: Faction.Side) -> void:
 	counties[county].ruler = side
 	for i: int in Atlas.hundreds_of(county):
 		hundreds[i].holder = side
@@ -624,7 +620,7 @@ func _give(county: int, side: Faction) -> void:
 	threats = threats.filter(func(threat: Dictionary) -> bool: return holder(threat["at"]) != threat["by"])
 
 
-static func _is_magical(side: Faction) -> bool:
+static func _is_magical(side: Faction.Side) -> bool:
 	return side in [Faction.PLAYER, Faction.FOE]
 
 
@@ -749,9 +745,9 @@ func initiates(hundred: int) -> float:
 	return clampf(0.2 + week / 50.0, 0.0, 1.0)
 
 
-## Applies what became of each wizard. `fates` gives each a name for how they
-## ended the battle, and `health` the share of health they had left. `beaten` is
-## what the enemies they beat were worth, and `deeds` what each wizard adds.
+## Applies what became of each wizard. `fates` gives the Fate of each, and
+## `health` the share of health they had left. `beaten` is what the enemies they
+## beat were worth, and `deeds` what each wizard adds.
 ## `servants` says how each of the Foe's chosen came out of it.
 func finish_battle(victory: bool, fates: Dictionary, health: Dictionary, beaten := 0.0, deeds := {}, servants := {}) -> void:
 	var about := mission()
@@ -759,24 +755,24 @@ func finish_battle(victory: bool, fates: Dictionary, health: Dictionary, beaten 
 	_judge_chosen(about["chosen"], victory, servants)
 	var risen := _teach(victory, fates, beaten, deeds)
 	steps = 0
-	if victory and fates.values().all(func(fate: String) -> bool: return fate in [Fallen.COMA, Fallen.DEAD]) and Fallen.COMA in fates.values():
+	if victory and fates.values().all(func(fate: int) -> bool: return fate in [Fate.COMA, Fate.DEAD]) and Fate.COMA in fates.values():
 		# Whoever holds the field has time to come round.
-		var hardiest: Wizard = fates.find_key(Fallen.COMA)
-		fates[hardiest] = Fallen.WOUNDED
+		var hardiest: Wizard = fates.find_key(Fate.COMA)
+		fates[hardiest] = Fate.WOUNDED
 		health[hardiest] = 0.1
 	for wizard: Wizard in fates:
 		match fates[wizard]:
-			Fallen.WOUNDED:
+			Fate.WOUNDED:
 				wizard.recovery = WOUND_DAYS * (1.0 - health[wizard])
 				wizard.note = ""
-			Fallen.COMA:
+			Fate.COMA:
 				wizard.recovery = COMA_DAYS
 				wizard.note = Wizard.COMA
-			Fallen.DEAD, Fallen.TAKEN:
+			Fate.DEAD, Fate.TAKEN:
 				party.erase(wizard)
 				wizards.erase(wizard)
 				_leave_behind(wizard, victory)
-				tell("%s is %s" % [wizard.title, "dead" if fates[wizard] == Fallen.DEAD else "in the hands of the enemy"])
+				tell("%s is %s" % [wizard.title, "dead" if fates[wizard] == Fate.DEAD else "in the hands of the enemy"])
 	if band and not band.can_travel():
 		# There is nobody left to carry them away.
 		for wizard in band.carried():
@@ -827,7 +823,7 @@ func _teach(victory: bool, fates: Dictionary, beaten: float, deeds: Dictionary) 
 		return risen
 	var share := beaten * PARTY / fates.size() + (Rules.WORTH_OF_WINNING if victory else 0)
 	for wizard: Wizard in fates:
-		if fates[wizard] in [Fallen.DEAD, Fallen.TAKEN]:
+		if Fate.is_lost(fates[wizard]):
 			continue
 		wizard.battles += 1
 		if wizard.learn(roundi(share + deeds.get(wizard, 0.0))) > 0:
@@ -942,12 +938,12 @@ func settle_battle() -> void:
 	for wizard: Wizard in about["party"]:
 		var left := 1.0 - rng.randf() * (1.35 - chance * (0.85 if victory else 0.35))
 		health[wizard] = clampf(left, 0.1, 1.0)
-		fates[wizard] = Fallen.WOUNDED
+		fates[wizard] = Fate.WOUNDED
 		if left <= 0.0:
-			fates[wizard] = Fallen.COMA if victory or rng.randf() < 0.6 else Fallen.DEAD
+			fates[wizard] = Fate.COMA if victory or rng.randf() < 0.6 else Fate.DEAD
 		elif left > 0.7:
 			health[wizard] = 1.0
-			fates[wizard] = Fallen.UNHURT
+			fates[wizard] = Fate.UNHURT
 	var each: float = Rules.WORTH["brute"] * about["count"] + (0.0 if about["creature"] else Rules.WORTH["chief"] - Rules.WORTH["brute"])
 	var servants := {}
 	for who: Chosen in about["chosen"]:
@@ -1088,10 +1084,10 @@ func _resolve_attacks() -> void:
 		var at: int = threat["at"]
 		if holder(at) == threat["by"] or rng.randf() >= chance_to_fall(at, threat["by"]):
 			if holder(at) == Faction.PLAYER:
-				tell("%s holds against %s" % [Atlas.name_of(at), SIDE_NAMES[threat["by"]].to_lower()])
+				tell("%s holds against %s" % [Atlas.name_of(at), Faction.NAMES[threat["by"]].to_lower()])
 			continue
 		if holder(at) == Faction.PLAYER:
-			tell("%s falls to %s" % [Atlas.name_of(at), SIDE_NAMES[threat["by"]].to_lower()])
+			tell("%s falls to %s" % [Atlas.name_of(at), Faction.NAMES[threat["by"]].to_lower()])
 		var leader := leader_against(at)
 		if leader and threat["by"] == Faction.FOE and rng.randf() < CHANCE_TO_RISE:
 			leader.rise()
@@ -1100,7 +1096,7 @@ func _resolve_attacks() -> void:
 
 
 ## Chance that a hundred falls to an attack that the squad doesn't meet.
-func chance_to_fall(at: int, to: Faction) -> float:
+func chance_to_fall(at: int, to: Faction.Side) -> float:
 	var county := counties[Atlas.county_of(at)]
 	var chance := 0.0
 	if to == Faction.FOE:
@@ -1127,13 +1123,13 @@ func _plan_attacks() -> void:
 	if week >= GRACE:
 		_plan(Faction.WITCHFINDERS, 1 + (ruled_by(Faction.NOBODY).size() + ruled_by(Faction.WITCHFINDERS).size()) / 6)
 	plots.clear()
-	for side: Faction in [Faction.FOE, Faction.WITCHFINDERS]:
+	for side: Faction.Side in [Faction.FOE, Faction.WITCHFINDERS]:
 		var at := _pick_target(side) if side == Faction.FOE or week + 1 >= GRACE else -1
 		if at >= 0:
 			plots.append({"by": side, "at": at})
 
 
-func _plan(side: Faction, count: int) -> void:
+func _plan(side: Faction.Side, count: int) -> void:
 	for plot in plots:
 		if plot["by"] == side and count > 0 and not is_threatened(plot["at"]) and _wants(side, plot["at"]) and rng.randf() < RESOLVE:
 			threats.append({"by": side, "at": plot["at"]})
@@ -1145,7 +1141,7 @@ func _plan(side: Faction, count: int) -> void:
 
 
 ## Somewhere that a side would like to have and isn't attacking yet, or -1.
-func _pick_target(side: Faction) -> int:
+func _pick_target(side: Faction.Side) -> int:
 	var weights := {}
 	var total := 0.0
 	for i in hundreds.size():
@@ -1166,7 +1162,7 @@ func _pick_target(side: Faction) -> int:
 	return -1
 
 
-func _wants(side: Faction, at: int) -> bool:
+func _wants(side: Faction.Side, at: int) -> bool:
 	if side == Faction.FOE:
 		return holder(at) != Faction.FOE and Array(Atlas.borders[at]).any(func(near: int) -> bool: return holder(near) == Faction.FOE)
 	return _is_magical(holder(at)) and Array(Atlas.borders[at]).any(func(near: int) -> bool: return not _is_magical(holder(near)))
@@ -1212,11 +1208,11 @@ func leader_against(hundred: int) -> Chosen:
 func is_seen(who: Chosen) -> bool:
 	if who.dead or who.at < 0:
 		return false
-	return who.errand == Chosen.Errand.LEAD or who.sighted == who.at or _is_near(who.at)
+	return who.errand == Chosen.Errand.LEAD or who.sighted == who.at or is_near(who.at)
 
 
 ## Whether a hundred is near a group, or in a county where the college holds land.
-func _is_near(hundred: int) -> bool:
+func is_near(hundred: int) -> bool:
 	if held_by(Faction.PLAYER, Atlas.county_of(hundred)) > 0:
 		return true
 	return not bands.is_empty() and _far_from(bands.map(func(each: Band) -> int: return each.at))[hundred] <= ALARM

@@ -2,9 +2,9 @@ class_name Effects
 extends Node3D
 ## Spell visuals. None of this affects the rules.
 
-## Materials held so the engine doesn't discard what it prepared for them.
 ## Every burn mark so far, for places that remember them.
 var scorches: Array[Dictionary] = []
+## Materials held so the engine doesn't discard what it prepared for them.
 var kept_ready: Array[Material] = []
 
 static var _turbulence: ImageTexture3D
@@ -13,18 +13,18 @@ static var _reed_material: ShaderMaterial
 
 var bolts := Bolts.new(self)
 
-var _spark_mesh := SphereMesh.new()
+var spark_mesh := SphereMesh.new()
 
 
 func _init() -> void:
-	_spark_mesh.radius = 0.5
-	_spark_mesh.height = 1.0
-	_spark_mesh.radial_segments = 8
-	_spark_mesh.rings = 4
+	spark_mesh.radius = 0.5
+	spark_mesh.height = 1.0
+	spark_mesh.radial_segments = 8
+	spark_mesh.rings = 4
 	add_child(bolts)
 
 
-static func _glow(colour: Color, energy := 3.0) -> StandardMaterial3D:
+static func glow(colour: Color, energy := 3.0) -> StandardMaterial3D:
 	var material := StandardMaterial3D.new()
 	material.albedo_color = colour
 	material.emission_enabled = true
@@ -36,9 +36,9 @@ static func _glow(colour: Color, energy := 3.0) -> StandardMaterial3D:
 ## `streak` draws it out into a line this many metres long, so it can be followed.
 func projectile(from: Vector3, to: Vector3, colour: Color, size: float, speed: float, streak := 0.0) -> void:
 	var ball := MeshInstance3D.new()
-	ball.mesh = _spark_mesh
+	ball.mesh = spark_mesh
 	ball.scale = Vector3.ONE * size
-	ball.material_override = _glow(colour)
+	ball.material_override = glow(colour)
 	add_child(ball)
 	ball.global_position = from
 	if streak > 0.0 and absf((to - from).normalized().y) < 0.99:
@@ -74,8 +74,8 @@ func burst(at: Vector3, colour: Color, amount: int, speed: float, size: float, l
 	shrink_texture.curve = shrink
 	process.scale_curve = shrink_texture
 	particles.process_material = process
-	particles.draw_pass_1 = _spark_mesh
-	particles.material_override = _glow(colour, 2.0)
+	particles.draw_pass_1 = spark_mesh
+	particles.material_override = glow(colour, 2.0)
 	particles.amount = amount
 	particles.lifetime = life
 	particles.one_shot = true
@@ -106,14 +106,14 @@ func explosion(at: Vector3, radius: float) -> void:
 func scorch(at: Vector3, radius: float, strength := 1.0) -> void:
 	scorches.append({"at": at, "radius": radius, "days": 0.0})
 	var decal := Decal.new()
-	decal.texture_albedo = _soft_spot(Color(0.03, 0.02, 0.02, 0.9))
+	decal.texture_albedo = soft_spot(Color(0.03, 0.02, 0.02, 0.9))
 	decal.albedo_mix = strength
 	decal.size = Vector3(radius * 1.8, 2.0, radius * 1.8)
 	add_child(decal)
 	decal.global_position = at
 
 
-static func _soft_spot(colour: Color) -> GradientTexture2D:
+static func soft_spot(colour: Color) -> GradientTexture2D:
 	var gradient := Gradient.new()
 	gradient.set_color(0, colour)
 	gradient.set_color(1, Color(colour, 0.0))
@@ -227,8 +227,8 @@ func floating_text(at: Vector3, text: String, colour: Color) -> void:
 func flames(points: PackedVector3Array) -> Node3D:
 	var root := Node3D.new()
 	root.add_child(_fire(points))
-	root.add_child(_rising(points, 40, 1.5, 0.04, 1.7, _glow(Color(1.0, 0.22, 0.03), 2.5), false))
-	root.add_child(_rising(points, 34, 3.2, 1.7, 1.2, _smoke(), true))
+	root.add_child(rising(points, 40, 1.5, 0.04, 1.7, glow(Color(1.0, 0.22, 0.03), 2.5), false))
+	root.add_child(rising(points, 34, 3.2, 1.7, 1.2, smoke(), true))
 	for share: float in [0.2, 0.8]:
 		var light := OmniLight3D.new()
 		light.light_color = Color(1.0, 0.58, 0.26)
@@ -245,7 +245,7 @@ func flames(points: PackedVector3Array) -> Node3D:
 
 ## The box that the fire is drawn in. The shader needs evenly spaced points.
 func _fire(points: PackedVector3Array) -> MeshInstance3D:
-	const SPACING := Lingering.FLAME_STEP
+	const SPACING := Rules.FLAME_STEP
 	const MOST := 40
 	var from := points[0]
 	var along := points[points.size() - 1] - from
@@ -285,7 +285,7 @@ func _fire(points: PackedVector3Array) -> MeshInstance3D:
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var material := ShaderMaterial.new()
 	material.shader = preload("res://shaders/flame.gdshader")
-	material.set_shader_parameter("turbulence", _eddies())
+	material.set_shader_parameter("turbulence", eddies())
 	material.set_shader_parameter("low", low)
 	material.set_shader_parameter("high", high)
 	material.set_shader_parameter("ground", ground)
@@ -297,7 +297,7 @@ func _fire(points: PackedVector3Array) -> MeshInstance3D:
 
 
 ## Smooth noise in three dimensions that repeats without a seam. Made once.
-static func _eddies() -> ImageTexture3D:
+static func eddies() -> ImageTexture3D:
 	if _turbulence == null:
 		var noise := FastNoiseLite.new()
 		noise.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
@@ -310,7 +310,7 @@ static func _eddies() -> ImageTexture3D:
 
 
 ## Things carried up by a fire: small bright embers, or soft smoke that grows.
-func _rising(points: PackedVector3Array, amount: int, life: float, size: float, speed: float, material: Material, swells: bool) -> GPUParticles3D:
+func rising(points: PackedVector3Array, amount: int, life: float, size: float, speed: float, material: Material, swells: bool) -> GPUParticles3D:
 	var particles := GPUParticles3D.new()
 	var middle := (points[0] + points[points.size() - 1]) / 2.0
 	var along := points[points.size() - 1] - points[0]
@@ -340,7 +340,7 @@ func _rising(points: PackedVector3Array, amount: int, life: float, size: float, 
 		fade.gradient.colors = PackedColorArray([Color(1, 1, 1, 0), Color(1, 1, 1, 1), Color(1, 1, 1, 0)])
 		process.color_ramp = fade
 	particles.process_material = process
-	var mesh: PrimitiveMesh = _spark_mesh
+	var mesh: PrimitiveMesh = spark_mesh
 	if swells:
 		mesh = QuadMesh.new()
 	particles.draw_pass_1 = mesh
@@ -356,10 +356,10 @@ func _rising(points: PackedVector3Array, amount: int, life: float, size: float, 
 	return particles
 
 
-static func _smoke() -> StandardMaterial3D:
+static func smoke() -> StandardMaterial3D:
 	var material := StandardMaterial3D.new()
 	material.albedo_color = Color(0.40, 0.36, 0.32, 0.5)
-	material.albedo_texture = _soft_spot(Color.WHITE)
+	material.albedo_texture = soft_spot(Color.WHITE)
 	material.vertex_color_use_as_albedo = true
 	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA

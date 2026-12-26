@@ -214,7 +214,7 @@ func show_unit(unit: Unit, active_ability: String, sprinting: bool, tasks: Array
 		return
 	_unit.text = unit.title
 	if unit.wizard and Fallen.weeks_of_rest(unit) > 0:
-		_unit.text += ", needs %s of rest" % weeks(Fallen.weeks_of_rest(unit))
+		_unit.text += ", needs %s of rest" % Words.count(Fallen.weeks_of_rest(unit), "week")
 	_gauges["Health"].show_amount(unit.hp, unit.max_hp, "%d/%d" % [unit.hp, unit.max_hp])
 	_gauges["Movement"].show_amount(unit.mp, unit.max_mp, "%.1f" % unit.mp)
 	_gauges["Energy"].show_amount(unit.energy, unit.max_energy, "%.1f" % unit.energy)
@@ -271,7 +271,3 @@ func _button(key: String, title: String, below: String, active: bool, disabled :
 	lines.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	button.custom_minimum_size = (lines.get_combined_minimum_size() + Vector2(24, 10)).max(Vector2(96, 54))
 	return button
-
-
-static func weeks(count: int) -> String:
-	return "%d %s" % [count, "week" if count == 1 else "weeks"]

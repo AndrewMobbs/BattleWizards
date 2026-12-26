@@ -228,12 +228,12 @@ func _describe(at: int) -> void:
 	var where: Dictionary = Atlas.COUNTIES[county]
 	var lines := PackedStringArray()
 	lines.append("%s, %s" % [Atlas.name_of(at), where["name"]])
-	lines.append("%s holds this hundred%s" % [_holder(realm.holder(at)), ", and the castle" if Atlas.is_castle(at) and realm.holder(at) != Realm.Faction.NOBODY else ""] if realm.holder(at) != Realm.Faction.NOBODY else "Independent%s" % (" castle" if Atlas.is_castle(at) else ""))
+	lines.append("%s holds this hundred%s" % [_holder(realm.holder(at)), ", and the castle" if Atlas.is_castle(at) and realm.holder(at) != Faction.NOBODY else ""] if realm.holder(at) != Faction.NOBODY else "Independent%s" % (" castle" if Atlas.is_castle(at) else ""))
 	if realm.creature_at(at):
 		lines.append("The %s has its lair here" % Rules.CREATURES[realm.creature_at(at)]["title"].to_lower())
 	for threat in realm.threats:
 		if threat["at"] == at:
-			var leader := realm.leader_against(at) if threat["by"] == Realm.Faction.FOE else null
+			var leader := realm.leader_against(at) if threat["by"] == Faction.FOE else null
 			lines.append("%s will attack this week%s: %d%% to fall" % [_holder(threat["by"]), ", led by %s" % leader.known_as() if leader else "", roundi(realm.chance_to_fall(at, threat["by"]) * 100)])
 	for who in realm.living_chosen():
 		if who.at == at and who.errand != Chosen.Errand.LEAD and realm.is_seen(who):
@@ -243,11 +243,11 @@ func _describe(at: int) -> void:
 	var light := realm.light_at(at)
 	lines.append("%sThe lamp shelters %d here" % ["Hostile country: %d steps to enter. " % realm.toll(at) if realm.toll(at) > 1 else "", light])
 	lines.append("")
-	lines.append("%s: %s" % [where["name"], "ruled by %s" % _holder(state.ruler).to_lower() if state.ruler != Realm.Faction.NOBODY else "independent" if realm.held_by(Realm.Faction.NOBODY, county) == Atlas.HUNDREDS else "contested"])
+	lines.append("%s: %s" % [where["name"], "ruled by %s" % _holder(state.ruler).to_lower() if state.ruler != Faction.NOBODY else "independent" if realm.held_by(Faction.NOBODY, county) == Atlas.HUNDREDS else "contested"])
 	lines.append("People %d of 5, worth %d riches a week" % [where["people"], where["people"] * Realm.TAX])
 	var drift := realm.drift(county)
-	lines.append("Consent to your rule %d%%%s" % [roundi(state.consent), ", %+.1f a week" % drift if state.ruler == Realm.Faction.PLAYER else ""])
-	if state.ruler == Realm.Faction.PLAYER and drift < 0.0:
+	lines.append("Consent to your rule %d%%%s" % [roundi(state.consent), ", %+.1f a week" % drift if state.ruler == Faction.PLAYER else ""])
+	if state.ruler == Faction.PLAYER and drift < 0.0:
 		lines.append("They will rebel in about %d weeks" % ceili(state.consent / -drift))
 	if state.corruption >= 10.0:
 		lines.append("%s: corruption %d%%" % [Realm.stage(state.corruption), roundi(state.corruption)])
@@ -259,8 +259,8 @@ func _describe(at: int) -> void:
 	_offer_government(county)
 
 
-func _holder(side: Realm.Faction) -> String:
-	return Realm.SIDE_NAMES[side]
+func _holder(side: Faction.Side) -> String:
+	return Faction.NAMES[side]
 
 
 func _offer_retreat(at: int) -> void:
@@ -319,7 +319,7 @@ func _offer_orders(at: int) -> void:
 
 
 func _offer_government(county: int) -> void:
-	if realm.counties[county].ruler != Realm.Faction.PLAYER:
+	if realm.counties[county].ruler != Faction.PLAYER:
 		return
 	var gift := _button(_actions, "Send gifts: %d riches for 20%% consent" % realm.gift_cost(county), func() -> void:
 		realm.give_gift(county)
@@ -349,7 +349,7 @@ func _list_squad() -> void:
 		var hurt := band.awake().size() - realm.fit(band.wizards).size()
 		var about := "%s: %d%s, %s" % [band.title(), band.wizards.size(), _troubles(hurt, carried), "at the college" if band.at == realm.home else Atlas.name_of(band.at)]
 		if band.steps > 0:
-			about += ", %d %s left" % [band.steps, "step" if band.steps == 1 else "steps"]
+			about += ", %s left" % Words.count(band.steps, "step")
 		var button := _button(_squad, ("▶ " if band == realm.band else "    ") + about, _turn_to.bind(band))
 		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	var idle := realm.at_college()
@@ -395,7 +395,7 @@ func _doing(wizard: Wizard, here: bool) -> String:
 	if here and wizard.is_in_coma():
 		return " once home"
 	if realm.is_studying(wizard):
-		return ", learning %s, %s left" % [Rules.ABILITIES[wizard.studying]["name"], Hud.weeks(wizard.weeks_to_learn(wizard.studying))]
+		return ", learning %s, %s left" % [Rules.ABILITIES[wizard.studying]["name"], Words.count(wizard.weeks_to_learn(wizard.studying), "week")]
 	return ", could learn a spell" if realm.should_study(wizard) else ""
 
 

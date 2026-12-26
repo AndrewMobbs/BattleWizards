@@ -37,7 +37,7 @@ func _open_battle() -> void:
 
 func place(unit: Unit, at: Vector3) -> void:
 	unit.global_position = battle.nav.ground_below(at)
-	await battle._physics_settled()
+	await battle.physics_settled()
 	battle.refresh()
 
 

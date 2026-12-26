@@ -75,7 +75,7 @@ func build(map: BattleMap) -> void:
 	for level in storeys:
 		for side: float in [-1.0, 1.0]:
 			for front in 2:
-				var block := _piece(level)
+				var block := new_piece(level)
 				block.transform = _at(side * (HALF + WIDE / 2) / 2, level * STOREY, front)
 				block.hp = 140
 				if level == 0:
@@ -87,45 +87,45 @@ func build(map: BattleMap) -> void:
 				block.support = below.get(Vector2(side, front))
 				below[Vector2(side, front)] = block
 				if hollow:
-					_show(block, "gate room %d %s" % [front, glow], _draw_room.bind(front, wide))
+					give_look(block, "gate room %d %s" % [front, glow], _draw_room.bind(front, wide))
 				else:
-					_show(block, "gate tower %d %d %d" % [level, front, side], _draw_tower.bind(level, front, side, wide))
+					give_look(block, "gate tower %d %d %d" % [level, front, side], _draw_tower.bind(level, front, side, wide))
 		for front in 2:
-			var over := _piece(maxi(level, 0))
+			var over := new_piece(maxi(level, 0))
 			over.transform = _at(0, level * STOREY, front)
 			over.hp = 110
 			over.support = below[Vector2(-1, front)]
 			if level == 0:
 				over.add_block(Vector3(HALF * 2, STOREY - HEAD + 0.15, DEEP / 2), Vector3(0, (STOREY + HEAD - 0.15) / 2, 0))
 				over.called = "gate"
-				_show(over, "gate arch %d" % front, _draw_arch.bind(front))
+				give_look(over, "gate arch %d" % front, _draw_arch.bind(front))
 			elif balcony and level == BALCONY and front:
 				for box: AABB in _balcony():
 					over.add_block(box.size, box.get_center())
-				_show(over, "gate balcony", _draw_balcony)
+				give_look(over, "gate balcony", _draw_balcony)
 			else:
 				over.add_block(Vector3(HALF * 2, STOREY, DEEP / 2 - RECESS), Vector3(0, STOREY / 2, -RECESS / 2 if front else RECESS / 2))
-				_show(over, "over gate %d %d %s %s" % [level, front, glow, colours], _draw_over.bind(level, front))
+				give_look(over, "over gate %d %d %s %s" % [level, front, glow, colours], _draw_over.bind(level, front))
 			below[Vector2(0, front)] = over
 	for side: float in [-1.0, 0.0, 1.0]:
 		for front in 2:
-			var crown := _piece(storeys)
+			var crown := new_piece(storeys)
 			crown.transform = _at(side * (HALF + WIDE / 2) / 2, storeys * STOREY, front)
 			crown.hp = 60
 			crown.support = below[Vector2(side, front)]
 			var wide := HALF * 2 if side == 0.0 else WIDE / 2 - HALF
 			crown.add_block(Vector3(wide, 0.9, DEEP / 2), Vector3(0, 0.45, 0))
 			if spire > 0.0:
-				_show(crown, "gate gallery %d %d" % [side, front], _draw_gallery.bind(side, front, wide))
+				give_look(crown, "gate gallery %d %d" % [side, front], _draw_gallery.bind(side, front, wide))
 			else:
-				_show(crown, "gate crown %d %d" % [side, front], _draw_top.bind(side, front, wide))
+				give_look(crown, "gate crown %d %d" % [side, front], _draw_top.bind(side, front, wide))
 	if spire > 0.0:
 		for front in 2:
-			var roof := _piece(storeys)
+			var roof := new_piece(storeys)
 			roof.transform = place * Transform3D(Basis(), Vector3(WIDE / 2, storeys * STOREY + GALLERY, DEEP / 2))
 			roof.hp = 60
 			roof.support = below[Vector2(0, front)]
-			_show(roof, "gate roof %d %.1f" % [front, spire], _draw_roof_half.bind(1.0 if front else -1.0))
+			give_look(roof, "gate roof %d %.1f" % [front, spire], _draw_roof_half.bind(1.0 if front else -1.0))
 
 
 ## The walls of the back or front half of the room, about the middle of it. The

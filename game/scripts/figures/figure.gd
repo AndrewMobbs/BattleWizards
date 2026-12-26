@@ -177,7 +177,6 @@ func rest(action: String) -> void:
 		_player.play(action, BLEND)
 
 
-## Plays an action once, then goes back to the resting animation.
 ## The hand that is held out furthest towards a point.
 func palm(towards: Vector3) -> Vector3:
 	var best := global_position + Vector3.UP * 1.4
@@ -190,6 +189,7 @@ func palm(towards: Vector3) -> Vector3:
 	return best
 
 
+## Plays an action once, then goes back to the resting animation.
 func act(action: String) -> void:
 	_player.play(action, BLEND)
 

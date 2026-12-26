@@ -159,8 +159,8 @@ func refresh() -> void:
 				button.add_theme_stylebox_override("normal", _box(Color("f6ecd2"), Chart.INK))
 			_names.add_child(button)
 	_title.text = who.title
-	_about.text = "%s, level %d.  %d %s, %d %s%s" % [Rules.CLASSES[who.class_id]["title"], who.level, who.battles, "battle" if who.battles == 1 else "battles",
-			who.kills, "kill" if who.kills == 1 else "kills", "" if who.is_fit() else ".  %s for %s" % [(who.note if who.note else "wounded").capitalize(), Hud.weeks(ceili(who.recovery / 7.0)) + (" once they reach the college" if who.is_in_coma() and realm and realm.band_of(who) else "")]]
+	_about.text = "%s, level %d.  %s, %s%s" % [Rules.CLASSES[who.class_id]["title"], who.level, Words.count(who.battles, "battle"),
+			Words.count(who.kills, "kill"), "" if who.is_fit() else ".  %s for %s" % [(who.note if who.note else "wounded").capitalize(), Words.count(ceili(who.recovery / 7.0), "week") + (" once they reach the college" if who.is_in_coma() and realm and realm.band_of(who) else "")]]
 	_story.text = who.story
 	_bar.max_value = who.next_level()
 	_bar.value = who.experience
@@ -283,9 +283,9 @@ func _list_lessons() -> void:
 	var problem := realm.why_not_study(who)
 	var busy := realm.is_studying(who)
 	var state := Label.new()
-	state.text = "To learn, in %s at the college" % Hud.weeks(Rules.STUDY_WEEKS)
+	state.text = "To learn, in %s at the college" % Words.count(Rules.STUDY_WEEKS, "week")
 	if who.studying:
-		state.text = "%s %s, %s left" % ["Learning" if busy else "Interrupted while learning", Rules.ABILITIES[who.studying]["name"], Hud.weeks(who.weeks_to_learn(who.studying))]
+		state.text = "%s %s, %s left" % ["Learning" if busy else "Interrupted while learning", Rules.ABILITIES[who.studying]["name"], Words.count(who.weeks_to_learn(who.studying), "week")]
 	elif problem:
 		state.text += ". " + problem
 	state.add_theme_font_override("font", Chart.italic)
@@ -296,7 +296,7 @@ func _list_lessons() -> void:
 			realm.study(who, id)
 			refresh())
 		button.disabled = problem != "" or busy and who.studying == id
-		button.tooltip_text = "%s to go" % Hud.weeks(who.weeks_to_learn(id))
+		button.tooltip_text = "%s to go" % Words.count(who.weeks_to_learn(id), "week")
 		button.add_theme_font_size_override("font_size", 16)
 		button.custom_minimum_size.x = 76
 		if problem:

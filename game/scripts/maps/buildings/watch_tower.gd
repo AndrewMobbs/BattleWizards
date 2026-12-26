@@ -148,7 +148,7 @@ func build(map: BattleMap) -> void:
 	close()
 	var below: Piece = null
 	for level in storeys + 1:
-		var part := _piece(level)
+		var part := new_piece(level)
 		part.transform = place * Transform3D(Basis(), Vector3.UP * level * STOREY)
 		part.support = below
 		part.hp = 160 if level < storeys else 60
@@ -158,11 +158,11 @@ func build(map: BattleMap) -> void:
 			_wall_blocks(part, level)
 			for i in SIDES:
 				_add_tilted(part, _tread(i))
-			_show(part, "watchtower %d %.2f" % [level, radius], _draw_storey.bind(level))
+			give_look(part, "watchtower %d %.2f" % [level, radius], _draw_storey.bind(level))
 			_light(part)
 		else:
 			_top_blocks(part)
-			_show(part, "watchtower top %.2f" % radius, _draw_top)
+			give_look(part, "watchtower top %.2f" % radius, _draw_top)
 		below = part
 
 

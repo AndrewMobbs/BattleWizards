@@ -110,10 +110,10 @@ func node_at(p: Vector3, tolerance := 0.6) -> int:
 	var c := _cell_of(p)
 	if c.x < 0 or c.y < 0 or c.x >= count or c.y >= count:
 		return -1
-	return _layer_near(c.y * count + c.x, p.y, tolerance)
+	return layer_near(c.y * count + c.x, p.y, tolerance)
 
 
-func _layer_near(column: int, y: float, tolerance: float) -> int:
+func layer_near(column: int, y: float, tolerance: float) -> int:
 	var best := -1
 	var best_gap := tolerance
 	var heights := _columns[column]
@@ -191,7 +191,7 @@ func flood(start: Vector3, max_distance: float, others: Array[Vector3], hot := {
 			if nx < 0 or nz < 0 or nx >= count or nz >= count:
 				continue
 			var flat := CELL * STEP_LENGTHS[i]
-			var next := _layer_near(nz * count + nx, y, flat * MAX_SLOPE)
+			var next := layer_near(nz * count + nx, y, flat * MAX_SLOPE)
 			if next < 0 or reach.blocked.has(next):
 				continue
 			var climb := _columns[next / LAYERS][next % LAYERS] - y
@@ -215,7 +215,7 @@ func flood(start: Vector3, max_distance: float, others: Array[Vector3], hot := {
 func _can_cut_across(x: int, z: int, step: Vector2i, y: float, climb: float, reach: Reach) -> bool:
 	var longer := Vector2i(signi(step.x), 0) if absi(step.x) == 2 else Vector2i(0, signi(step.y))
 	for between: Vector2i in [longer, step - longer]:
-		var id := _layer_near((z + between.y) * count + x + between.x, y + climb / 2.0, 0.4)
+		var id := layer_near((z + between.y) * count + x + between.x, y + climb / 2.0, 0.4)
 		if id < 0 or reach.blocked.has(id) or reach.hot.has(id):
 			return false
 	return true
@@ -241,11 +241,6 @@ func close() -> void:
 	for task in _tasks:
 		WorkerThreadPool.wait_for_task_completion(task)
 	_tasks.clear()
-
-
-func can_stand(p: Vector3, reach: Reach) -> bool:
-	var id := node_at(p)
-	return id >= 0 and not reach.blocked.has(id)
 
 
 ## A smoothed path following the ground from the start of the flood to an exact

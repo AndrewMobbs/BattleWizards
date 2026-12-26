@@ -89,13 +89,13 @@ static func survey() -> void:
 			sites.append(county["at"] + Vector2.from_angle(turn + i * TAU / (HUNDREDS - 1)) * rng.randf_range(75, 105))
 	for step in 14:
 		for i in sites.size():
-			var cell := _biggest(Geometry2D.intersect_polygons(_cell(sites, i), COAST))
+			var cell := biggest(Geometry2D.intersect_polygons(_cell(sites, i), COAST))
 			if not cell.is_empty():
 				var pull := middle_of(cell).lerp(COUNTIES[county_of(i)]["at"], 0.06)
 				sites[i] = sites[i].lerp(pull, 0.8)
-	coast = _roughen(COAST)
+	coast = roughen(COAST)
 	for i in sites.size():
-		var cell := _biggest(Geometry2D.intersect_polygons(_roughen(_cell(sites, i)), coast))
+		var cell := biggest(Geometry2D.intersect_polygons(roughen(_cell(sites, i)), coast))
 		cells.append(cell)
 		middles.append(middle_of(cell))
 	for i in sites.size():
@@ -143,7 +143,7 @@ static func _shares_border(sites: PackedVector2Array, i: int, j: int) -> bool:
 
 ## Bends straight edges. The bend depends only on the place, so two cells still
 ## meet exactly.
-static func _roughen(outline: PackedVector2Array) -> PackedVector2Array:
+static func roughen(outline: PackedVector2Array) -> PackedVector2Array:
 	var rough := PackedVector2Array()
 	for i in outline.size():
 		var a := outline[i]
@@ -156,7 +156,7 @@ static func _roughen(outline: PackedVector2Array) -> PackedVector2Array:
 	return rough
 
 
-static func _biggest(shapes: Array[PackedVector2Array]) -> PackedVector2Array:
+static func biggest(shapes: Array[PackedVector2Array]) -> PackedVector2Array:
 	var best := PackedVector2Array()
 	for shape in shapes:
 		if not Geometry2D.is_polygon_clockwise(shape) and _area(shape) > _area(best):

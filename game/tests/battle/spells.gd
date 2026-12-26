@@ -25,7 +25,7 @@ func test_flames_burn() -> void:
 	var flame := battle.lingering.flames[0]
 	check(absf(flat_gap(flame.points[0], flame.points[-1]) - 8.0) < 0.3, "it is as long as it was drawn")
 	await place(foe, at + Vector3.FORWARD * 2)
-	await battle._walk(foe, PackedVector3Array([foe.global_position, battle.nav.ground_below(at + Vector3.BACK * 2)]))
+	await battle.walk(foe, PackedVector3Array([foe.global_position, battle.nav.ground_below(at + Vector3.BACK * 2)]))
 	check(foe.hp == 420, "crossing it burns once, not %d" % foe.hp)
 	await place(foe, at)
 	battle.lingering.burn(foe)
@@ -191,7 +191,7 @@ func test_scrying_finds() -> void:
 	check(await battle.use_ability(augur, "scry", in_house(5, 0.1, 9), null), "the birds are sent")
 	check(foe in battle.watch.spotted and foe.scried and foe.ghostly, "they find him, as a pale shape")
 	check(not foe.alert, "and he doesn't notice")
-	check(battle._target_problem(augur, "staff_bolt", foe.global_position, foe) != "", "he still can't be shot through the wall")
+	check(battle.target_problem(augur, "staff_bolt", foe.global_position, foe) != "", "he still can't be shot through the wall")
 	battle._show_units_by_level()
 	check(foe.visible, "he is drawn")
 	battle.lingering.pass_turn()
@@ -241,21 +241,21 @@ func test_augur_guides_warlock() -> void:
 		if battle.exposure(warlock.eye(), foe.global_position) == 0.0:
 			break
 	await place(augur, warlock.global_position + battle.map.house.basis.z * 2)
-	check(battle._target_problem(warlock, "unsettle", foe.global_position, foe) != "", "the warlock can't reach a bandit behind a wall")
+	check(battle.target_problem(warlock, "unsettle", foe.global_position, foe) != "", "the warlock can't reach a bandit behind a wall")
 	await battle.use_ability(augur, "scry", foe.global_position, null)
-	check(battle._target_problem(warlock, "unsettle", foe.global_position, foe) == "", "until an augur beside them scries him")
-	check(battle._target_problem(warlock, "drain", foe.global_position, foe) == "", "and can drain him too")
-	check(battle._target_problem(warlock, "staff_bolt", foe.global_position, foe) != "", "but a bolt is still stopped by the wall")
+	check(battle.target_problem(warlock, "unsettle", foe.global_position, foe) == "", "until an augur beside them scries him")
+	check(battle.target_problem(warlock, "drain", foe.global_position, foe) == "", "and can drain him too")
+	check(battle.target_problem(warlock, "staff_bolt", foe.global_position, foe) != "", "but a bolt is still stopped by the wall")
 	battle.select(warlock)
 	battle.choose_ability("unsettle")
 	battle.rig.look_at_point(foe.global_position)
 	await tree.create_timer(0.5).timeout
-	await battle._physics_settled()
+	await battle.physics_settled()
 	var pointed := battle.rig.camera.unproject_position(foe.global_position + Vector3.UP)
 	check(battle.pick(pointed).get("unit") == foe, "the player can point at him through the house")
 	var near := augur.global_position
 	await place(augur, warlock.global_position + battle.map.house.basis.z * 7)
-	check("Augur" in battle._target_problem(warlock, "unsettle", foe.global_position, foe), "the augur has to stay close")
+	check("Augur" in battle.target_problem(warlock, "unsettle", foe.global_position, foe), "the augur has to stay close")
 	await place(augur, near)
 	battle.rng.seed = 3
 	var nerve := foe.nerve
@@ -273,7 +273,7 @@ func test_gust_parts_fog() -> void:
 	var at := await bare_ground()
 	await place(augur, at + Vector3.BACK * 6)
 	var beyond := battle.nav.ground_below(at + Vector3.FORWARD * 6 + Vector3.UP * 5)
-	check(battle._target_problem(augur, "gust", at, null) != "", "a gust needs a target when there is no fog")
+	check(battle.target_problem(augur, "gust", at, null) != "", "a gust needs a target when there is no fog")
 	battle.lingering.spread_fog(at, Rules.ABILITIES["fog"])
 	check(battle.exposure(augur.eye(), beyond) == 0.0, "fog is in the way")
 	check(await battle.use_ability(augur, "gust", at, null), "a gust can be aimed at the fog")
@@ -364,7 +364,7 @@ func test_gust_into_swamp() -> void:
 func test_swamp_needs_soil() -> void:
 	var druid := wizard("druid")
 	await place(druid, in_house(5, 0.1, 5))
-	check(battle._target_problem(druid, "swamp", in_house(5, 0, 4), null) != "", "a floor can't become swamp")
+	check(battle.target_problem(druid, "swamp", in_house(5, 0, 4), null) != "", "a floor can't become swamp")
 
 
 func test_crows_mob() -> void:
@@ -382,7 +382,7 @@ func test_crows_mob() -> void:
 	check(await battle.use_ability(druid, "crows", foe.global_position, foe), "the crows are sent")
 	check(foe.mobbed and absf(battle.chance_to_hit(foe, "bow", druid) - aim * Rules.CROW_AIM) < 0.01, "they spoil his aim")
 	check(battle.watch.reaction(foe, druid) == "", "and he can't react")
-	check(battle._target_problem(druid, "crows", foe.global_position, foe) != "", "he can't be mobbed twice")
+	check(battle.target_problem(druid, "crows", foe.global_position, foe) != "", "he can't be mobbed twice")
 	var nerve := foe.nerve
 	battle.lingering.peck(foe)
 	check(foe.hp == foe.max_hp - 5 and foe.nerve < nerve, "they hurt him a little and wear down his nerve")
@@ -405,7 +405,7 @@ func test_crows_driven_off() -> void:
 	check(battle.lingering.keeps_crows_off(at) != "", "and they won't fly into it")
 	await place(foe, at + Vector3.FORWARD * 7)
 	battle.lingering.mob(druid, foe, Rules.ABILITIES["crows"])
-	await battle._walk(foe, PackedVector3Array([foe.global_position, battle.nav.ground_below(at + Vector3.FORWARD * 3)]))
+	await battle.walk(foe, PackedVector3Array([foe.global_position, battle.nav.ground_below(at + Vector3.FORWARD * 3)]))
 	check(not foe.mobbed, "he can shake them off by running into it")
 	battle.lingering.pass_turn()
 	battle.lingering.pass_turn()
@@ -436,7 +436,7 @@ func test_augur_guides_crows() -> void:
 		if battle.exposure(druid.eye(), foe.global_position) == 0.0:
 			break
 	await place(augur, druid.global_position + battle.map.house.basis.z * 2)
-	check(battle._target_problem(druid, "crows", foe.global_position, foe) != "", "crows can't find a bandit behind a wall")
+	check(battle.target_problem(druid, "crows", foe.global_position, foe) != "", "crows can't find a bandit behind a wall")
 	await battle.use_ability(augur, "scry", foe.global_position, null)
 	check(await battle.use_ability(druid, "crows", foe.global_position, foe), "until an augur beside the druid scries him")
 	check(foe.mobbed, "and then they mob him indoors")

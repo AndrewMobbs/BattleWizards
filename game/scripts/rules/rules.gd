@@ -160,6 +160,8 @@ const SHAKEN_AIM := 0.8
 ## Metres from the middle of a wall of flame that burn, and its greatest length.
 const FLAME_WIDTH := 0.5
 const FLAME_LENGTH := 8.0
+## Metres between the points that make up a wall of flame.
+const FLAME_STEP := 0.25
 ## How many metres out of their way people go rather than walk through fire.
 const FLAME_DREAD := 10.0
 ## Fog is a dome this high. Nobody can see through more than this much of it.
@@ -183,7 +185,7 @@ const CROW_AIM := 0.35
 ## birds can see.
 const GUIDE_REACH := 5.0
 
-## kind: attack, blast, raise, heal, push, drain, fright, hearten, flame, fog,
+## kind: attack, blast, break, heal, push, drain, fright, hearten, flame, fog,
 ## scry, swamp or crows. Those with `turns` stay that many turns of the bandits.
 ## Those that are `guided` can reach past any wall with an Augur's help. Cover is
 ## no help against those that reach `past_cover`, if any of the target shows.
@@ -282,9 +284,9 @@ const WORTH_OF_FRIGHT := 5.0
 
 ## What bandits of each class are called when they serve someone, by faction.
 const FOLLOWERS := {
-	Realm.Faction.NOBODY: {"brute": "Militiaman", "archer": "Archer", "chief": "Reeve"},
-	Realm.Faction.FOE: {"brute": "Bandit", "archer": "Archer", "chief": "Bandit chief"},
-	Realm.Faction.WITCHFINDERS: {"brute": "Zealot", "archer": "Gunner", "chief": "Witchfinder"},
+	Faction.NOBODY: {"brute": "Militiaman", "archer": "Archer", "chief": "Reeve"},
+	Faction.FOE: {"brute": "Bandit", "archer": "Archer", "chief": "Bandit chief"},
+	Faction.WITCHFINDERS: {"brute": "Zealot", "archer": "Gunner", "chief": "Witchfinder"},
 }
 
 ## The same for those who serve nobody in the north and west.
@@ -297,7 +299,7 @@ const FREE_FOLK := {
 
 ## The models of those who dress for the part. For now they fight as bandits do.
 const LIVERY := {
-	Realm.Faction.WITCHFINDERS: {"brute": "zealot", "archer": "gunner", "chief": "witchfinder"},
+	Faction.WITCHFINDERS: {"brute": "zealot", "archer": "gunner", "chief": "witchfinder"},
 }
 
 ## The starting squad. Two wizards of one class still look nothing alike.
@@ -337,7 +339,7 @@ static func faded(ability: Dictionary, distance: float) -> Dictionary:
 	for what: String in ["damage", "structure_damage"]:
 		if ability.get(what, 0) > 0:
 			weaker[what] = maxi(1, roundi(ability[what] * left))
-	for what: String in ["height", "distance", "gain", "fright", "heart"]:
+	for what: String in ["distance", "gain", "fright", "heart"]:
 		if what in ability:
 			weaker[what] = ability[what] * left
 	if ability["kind"] in ["fog", "scry", "swamp"]:
@@ -435,8 +437,8 @@ static func being(id: String) -> Dictionary:
 	return CREATURES[id] if id in CREATURES else CLASSES[id]
 
 
-static func followers(side: Realm.Faction, land: String) -> Dictionary:
-	return FREE_FOLK[land] if side == Realm.Faction.NOBODY and land else FOLLOWERS[side]
+static func followers(side: Faction.Side, land: String) -> Dictionary:
+	return FREE_FOLK[land] if side == Faction.NOBODY and land else FOLLOWERS[side]
 
 
 static func pack_size(creature: String, men: int) -> int:

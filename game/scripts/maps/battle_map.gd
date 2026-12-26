@@ -451,7 +451,7 @@ func _prop(at: Vector3, angle: float, hp: int) -> Piece:
 	return piece
 
 
-func _show(piece: Piece, named: String, draw: Callable) -> void:
+func give_look(piece: Piece, named: String, draw: Callable) -> void:
 	piece.add_look(Masonry.shape(named, draw), Masonry.material("scenery"))
 
 
@@ -544,7 +544,7 @@ func _cart(at: Vector3, angle: float) -> void:
 	var cart := _prop(at, angle, 18)
 	cart.called = "cart"
 	cart.add_block(Vector3(2.4, 0.9, 1.4), Vector3(-0.1, 0.95, 0))
-	_show(cart, "cart", _draw_cart)
+	give_look(cart, "cart", _draw_cart)
 
 
 func _draw_cart(m: Masonry) -> void:
@@ -586,7 +586,7 @@ func _barrel(at: Vector3) -> void:
 		for y: float in [0.10, 0.30, 0.62, 0.82]:
 			var wide := 0.283 + 0.07 * (1.0 - absf(y + 0.02 - 0.46) / 0.46)
 			m.limb(Vector3(0, y, 0), Vector3(0, y + 0.04, 0), wide, wide, 12, Masonry.OAK, Color(0.35, 0.36, 0.38))
-	_show(barrel, "barrel", draw)
+	give_look(barrel, "barrel", draw)
 
 
 # --- Damage ---

@@ -91,7 +91,7 @@ func _add_square(cell: Vector2i, y: float, from_corner: int) -> void:
 func _node(cell: Vector2i, y: float) -> int:
 	if cell.x < 0 or cell.y < 0 or cell.x >= _nav.count or cell.y >= _nav.count:
 		return -1
-	return _nav._layer_near(cell.y * _nav.count + cell.x, y, 0.6)
+	return _nav.layer_near(cell.y * _nav.count + cell.x, y, 0.6)
 
 
 ## How far inside a place is, averaged with its neighbours.

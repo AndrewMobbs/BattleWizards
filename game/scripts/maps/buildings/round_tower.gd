@@ -48,16 +48,16 @@ func build(map: BattleMap) -> void:
 	_map = map
 	var below: Piece = null
 	for level in storeys + 1:
-		var drum := _piece(level)
+		var drum := new_piece(level)
 		drum.transform = place * Transform3D(Basis(), Vector3.UP * level * STOREY)
 		drum.support = below
 		drum.hp = 160 if level < storeys else 60
 		if level < storeys:
 			drum.add_drum(radius, STOREY, Vector3.UP * STOREY / 2)
-			_show(drum, "round tower %d %.2f %s %.1f" % [level, radius, glow, lit], _draw_drum.bind(level))
+			give_look(drum, "round tower %d %.2f %s %.1f" % [level, radius, glow, lit], _draw_drum.bind(level))
 		else:
 			drum.add_drum(radius + 0.35, 1.7, Vector3.UP * 0.85)
-			_show(drum, "tower top %.2f %s %.1f" % [radius, capped, spire], _draw_cap if capped else _draw_crown)
+			give_look(drum, "tower top %.2f %s %.1f" % [radius, capped, spire], _draw_cap if capped else _draw_crown)
 		below = drum
 
 

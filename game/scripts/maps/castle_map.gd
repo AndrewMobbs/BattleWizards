@@ -24,10 +24,10 @@ const STYLES := {
 	"palace": {"stone": Color(0.185, 0.17, 0.185), "roof": Color(0.27, 0.075, 0.085), "capped": true},
 }
 const BANNERS := {
-	Realm.Faction.NOBODY: [Color("8a2f2a"), Color("d8b55a")],
-	Realm.Faction.PLAYER: [Color("2a5cb8"), Color("f0e6c8")],
-	Realm.Faction.FOE: [Color("4a1458"), Color("0c0a10")],
-	Realm.Faction.WITCHFINDERS: [Color("e8e2d4"), Color("b8431f")],
+	Faction.NOBODY: [Color("8a2f2a"), Color("d8b55a")],
+	Faction.PLAYER: [Color("2a5cb8"), Color("f0e6c8")],
+	Faction.FOE: [Color("4a1458"), Color("0c0a10")],
+	Faction.WITCHFINDERS: [Color("e8e2d4"), Color("b8431f")],
 }
 
 ## From the middle to the near and far bank of the moat, the depth of its bed and
@@ -40,17 +40,17 @@ var causeway := true
 const WADING := 0.4
 
 var style := "lowland"
-var holder := Realm.Faction.NOBODY
+var holder := Faction.NOBODY
 ## Whether the squad starts inside, with the enemy at the gates.
 var defended := false
 
 
-func _init(of_style := "lowland", held_by := Realm.Faction.NOBODY) -> void:
+func _init(of_style := "lowland", held_by := Faction.NOBODY) -> void:
 	chunks = 4
 	main_building = 0
 	style = of_style
 	holder = held_by
-	defended = held_by == Realm.Faction.PLAYER
+	defended = held_by == Faction.PLAYER
 
 
 func _plan_buildings() -> void:
@@ -200,7 +200,7 @@ func _ground_cover(p: Vector3, _normal: Vector3) -> Color:
 
 # --- Scenery ---
 
-func _show(piece: Piece, named: String, draw: Callable) -> void:
+func give_look(piece: Piece, named: String, draw: Callable) -> void:
 	super(piece, named, draw)
 	var stone: Color = STYLES[style]["stone"]
 	for child in piece.get_children():
@@ -262,7 +262,7 @@ func _footbridge() -> void:
 		span.position.y = 0.0
 		span.called = "footbridge"
 		span.add_block(Vector3(length, 0.16, 2.0), Vector3(0, -0.02, 0))
-		_show(span, "footbridge", func(m: Masonry) -> void:
+		give_look(span, "footbridge", func(m: Masonry) -> void:
 			for k in 8:
 				m.beam(Vector3((k - 3.5) * length / 8, 0.03, -1.0 - m.random(0, 0.08)), Vector3((k - 3.5) * length / 8, 0.03, 1.0 + m.random(0, 0.08)), length / 8 - 0.02, 0.07, Masonry.OAK, Vector3.UP)
 			for z: float in [-0.75, 0.75]:
@@ -304,15 +304,15 @@ func _banner(wall: Piece) -> void:
 func _draw_badge(m: Masonry, at: Vector3) -> void:
 	var gold := Color("e0b84a")
 	match holder:
-		Realm.Faction.PLAYER:
+		Faction.PLAYER:
 			m.disc(0.24, Transform3D(Basis(), at), Masonry.CANVAS, gold)
 			for i in 12:
 				var turn := Basis(Vector3.BACK, i * TAU / 12)
 				m.block(Vector3(0.05, 0.20, 0.02), Transform3D(turn, at + turn * Vector3(0, 0.38, 0)), Masonry.CANVAS, gold)
-		Realm.Faction.WITCHFINDERS:
+		Faction.WITCHFINDERS:
 			m.block(Vector3(0.09, 0.95, 0.03), Transform3D(Basis(), at), Masonry.CANVAS, Color("1c1a1a"))
 			m.block(Vector3(0.52, 0.24, 0.04), Transform3D(Basis(), at + Vector3(0, 0.36, 0)), Masonry.CANVAS, Color("1c1a1a"))
-		Realm.Faction.FOE:
+		Faction.FOE:
 			m.block(Vector3(0.46, 0.46, 0.02), Transform3D(Basis(Vector3.BACK, PI / 4), at), Masonry.CANVAS, Color("9be04a"))
 			m.disc(0.17, Transform3D(Basis(), at + Vector3(0, 0, 0.03)), Masonry.CANVAS, Color("0c0a10"))
 		_:

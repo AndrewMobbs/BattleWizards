@@ -48,7 +48,7 @@ func test_dying_wizard_dies() -> void:
 	battle.fallen.pass_turn()
 	check(not two[1].is_down(), "but not after three")
 	battle.fallen.settle(true)
-	check(battle.fallen.fates[two[1]] == Fallen.DEAD, "and they are dead for good")
+	check(battle.fallen.fates[two[1]] == Fate.DEAD, "and they are dead for good")
 
 
 func test_dragged_off_the_map() -> void:
@@ -80,7 +80,7 @@ func test_dragged_off_the_map() -> void:
 	check(two[0].alive, "leaving has to be confirmed")
 	await battle.do_task(1)
 	check(two[0].fled and two[1].fled and battle.over, "then both are gone, and the battle ends")
-	check(battle.fallen.fates[two[1]] == Fallen.COMA and battle.fallen.fates[two[0]] == Fallen.UNHURT, "one in a coma and one unhurt")
+	check(battle.fallen.fates[two[1]] == Fate.COMA and battle.fallen.fates[two[0]] == Fate.UNHURT, "one in a coma and one unhurt")
 
 
 func test_withdrawing() -> void:
@@ -95,9 +95,9 @@ func test_withdrawing() -> void:
 	two[0].leave()
 	battle._check_over()
 	check(battle.over, "the battle ends when nobody is left standing")
-	check(battle.fallen.fates[two[0]] == Fallen.WOUNDED, "whoever left is safe")
-	check(battle.fallen.fates[two[1]] == Fallen.TAKEN, "a sleeper left behind is taken")
-	check(battle.fallen.fates[third] == Fallen.DEAD, "and the dying are lost")
+	check(battle.fallen.fates[two[0]] == Fate.WOUNDED, "whoever left is safe")
+	check(battle.fallen.fates[two[1]] == Fate.TAKEN, "a sleeper left behind is taken")
+	check(battle.fallen.fates[third] == Fate.DEAD, "and the dying are lost")
 
 
 func test_winning_saves_the_fallen() -> void:
@@ -105,4 +105,4 @@ func test_winning_saves_the_fallen() -> void:
 	battle.hurt(two[1], 500)
 	battle.hurt(battle.living(Unit.Team.FOE)[0], 500)
 	battle._check_over()
-	check(battle.over and battle.fallen.fates[two[1]] == Fallen.COMA, "winning saves the dying")
+	check(battle.over and battle.fallen.fates[two[1]] == Fate.COMA, "winning saves the dying")

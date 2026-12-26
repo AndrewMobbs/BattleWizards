@@ -99,7 +99,7 @@ func _play() -> void:
 	_view(magus.global_position, 0.4, 0.8, 18)
 	battle.rig.follow(magus)
 	_time_logic("Find everywhere one wizard can walk", func() -> void: battle.refresh())
-	await _measure("A wizard walking", _walk.bind(magus))
+	await _measure("A wizard walking", walk.bind(magus))
 
 	await _put(magus, house * Vector3(5, 0.1, 15))
 	_view(house * Vector3(5, 1, 9), 0.6, 0.6, 19)
@@ -182,7 +182,7 @@ func _view(at: Vector3, yaw: float, tilt: float, distance: float) -> void:
 func _put(unit: Unit, at: Vector3) -> void:
 	unit.global_position = battle.nav.ground_below(at, 3.0)
 	unit.start_turn()
-	await battle._physics_settled()
+	await battle.physics_settled()
 	battle.select(unit)
 
 
@@ -190,7 +190,7 @@ func _seconds(duration: float) -> void:
 	await get_tree().create_timer(0.5 if quick else duration).timeout
 
 
-func _walk(unit: Unit) -> void:
+func walk(unit: Unit) -> void:
 	var furthest := -1
 	for id: int in battle._reach.cost:
 		if furthest < 0 or battle._reach.cost[id] > battle._reach.cost[furthest]:

@@ -97,10 +97,6 @@ func known_as() -> String:
 	return title if met else "one of the Foe's wizards"
 
 
-func craft_name() -> String:
-	return Rules.CLASSES[class_id]["title"]
-
-
 ## What they say on seeing a squad with these people in it, or nothing. They
 ## only introduce themselves once.
 func greeting(names: Array) -> String:
