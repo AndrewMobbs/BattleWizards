@@ -77,7 +77,7 @@ func _ready() -> void:
 	await physics_settled()
 	nav = NavField.new(get_world_3d().direct_space_state, map.half_size, map.deepest)
 	for bog in map.bogs:
-		lingering.make_swamp(bog["at"], {"radius": bog["radius"]}, true)
+		lingering.make_swamp(bog["at"], bog["radius"], true)
 	add_child(overlays)
 	spawner.everyone()
 	hud.ability_pressed.connect(choose_ability)
@@ -97,7 +97,7 @@ func _ready() -> void:
 ## Brings back what earlier battles here did to the ground.
 func _restore_marks() -> void:
 	for swamp in hundred.swamps_left():
-		lingering.make_swamp(swamp["at"], {"radius": swamp["radius"]})
+		lingering.make_swamp(swamp["at"], swamp["radius"])
 	for scorch in hundred.scorches_left():
 		fx.scorch(scorch["at"], scorch["radius"], scorch["strength"])
 	fx.scorches.clear()

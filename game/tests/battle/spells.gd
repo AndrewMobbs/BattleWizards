@@ -3,7 +3,7 @@ extends BattleTest
 
 
 ## Lights a fire across the way between two points four metres to either side.
-func fire_at(centre: Vector3, along := Vector3.RIGHT) -> Lingering.Flame:
+func fire_at(centre: Vector3, along := Vector3.RIGHT) -> WallOfFlame:
 	var start := battle.nav.ground_below(centre - along * 4 + Vector3.UP * 5)
 	return battle.lingering.light_flames(battle.lingering.flame_line(start, centre + along * 4), Rules.ABILITIES["wall_of_flame"])
 
@@ -316,7 +316,7 @@ func test_swamp_slows() -> void:
 func test_swamp_and_paths() -> void:
 	var foe := lone_foe()
 	var at := await bare_ground()
-	battle.lingering.make_swamp(at, Rules.ABILITIES["swamp"])
+	battle.lingering.make_swamp(at, Rules.ABILITIES["swamp"]["radius"])
 	await place(foe, at + Vector3.FORWARD * 5.5)
 	var goal := battle.nav.position_of(battle.nav.node_at(battle.nav.ground_below(at + Vector3.BACK * 5.5)))
 	var path := battle.nav.path_to(await battle.routes(foe, 60.0), goal)
@@ -330,7 +330,7 @@ func test_swamp_and_paths() -> void:
 func test_fire_boils_swamp() -> void:
 	lone_foe()
 	var at := await bare_ground()
-	battle.lingering.make_swamp(at, Rules.ABILITIES["swamp"])
+	battle.lingering.make_swamp(at, Rules.ABILITIES["swamp"]["radius"])
 	var magus := wizard("magus")
 	await place(magus, at + Vector3.BACK * 7)
 	await battle.use_ability(magus, "wall_of_flame", at + Vector3.LEFT * 4, null, at + Vector3.RIGHT * 4)
@@ -339,7 +339,7 @@ func test_fire_boils_swamp() -> void:
 	battle.lingering.pass_turn()
 	check(battle.lingering.fogs.is_empty(), "which clears after a turn")
 	fire_at(at)
-	battle.lingering.make_swamp(at, Rules.ABILITIES["swamp"])
+	battle.lingering.make_swamp(at, Rules.ABILITIES["swamp"]["radius"])
 	check(battle.lingering.flames_at(at).is_empty(), "a swamp puts out fire already there")
 	magus.start_turn()
 	magus.cooldowns.clear()
@@ -351,7 +351,7 @@ func test_fire_boils_swamp() -> void:
 func test_gust_into_swamp() -> void:
 	var foe := lone_foe()
 	var at := await bare_ground()
-	battle.lingering.make_swamp(at, Rules.ABILITIES["swamp"])
+	battle.lingering.make_swamp(at, Rules.ABILITIES["swamp"]["radius"])
 	await place(foe, at + Vector3.BACK * 4.6)
 	await battle.harm.push(foe, at + Vector3.BACK * 9, 3.0)
 	check(foe.stuck and battle.nav.is_mired(foe.global_position), "someone blown into a swamp is stuck")

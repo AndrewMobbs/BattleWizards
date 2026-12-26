@@ -32,7 +32,7 @@ func happen(cast: Cast) -> void:
 	for unit in battle.units:
 		if unit.alive:
 			battle.lingering.burn(unit)
-	if battle.lingering.boil_swamps(points, Rules.FLAME_WIDTH):
+	if battle.lingering.heat(points, Rules.FLAME_WIDTH):
 		battle.hud.say("The swamp boils away in steam")
 	await battle.get_tree().create_timer(0.6).timeout
 
@@ -80,4 +80,4 @@ func _line(cast: Cast) -> PackedVector3Array:
 
 func _burned(cast: Cast) -> Array[Unit]:
 	var points := _line(cast)
-	return cast.battle.units.filter(func(unit: Unit) -> bool: return unit.alive and Lingering.near(points, unit.global_position))
+	return cast.battle.units.filter(func(unit: Unit) -> bool: return unit.alive and WallOfFlame.would_burn(points, unit.global_position))

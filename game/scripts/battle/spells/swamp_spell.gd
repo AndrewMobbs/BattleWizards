@@ -16,7 +16,7 @@ func unfit(cast: Cast) -> String:
 
 
 func happen(cast: Cast) -> void:
-	cast.battle.lingering.make_swamp(cast.point, cast.data)
+	cast.battle.lingering.make_swamp(cast.point, cast.data["radius"])
 	cast.battle.hud.say("The ground turns to swamp")
 	await cast.battle.get_tree().create_timer(0.8).timeout
 

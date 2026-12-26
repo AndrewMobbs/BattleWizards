@@ -34,7 +34,7 @@ func happen(cast: Cast) -> void:
 
 
 func let_go(cast: Cast) -> void:
-	cast.battle.lingering.clear_fog(_path(cast))
+	cast.battle.lingering.blow(_path(cast))
 
 
 func landed(cast: Cast) -> void:
@@ -88,11 +88,11 @@ func _path(cast: Cast) -> PackedVector3Array:
 
 
 func _is_for_fog(cast: Cast) -> bool:
-	return cast.target == null and not cast.battle.lingering.fogs_across(_path(cast)).is_empty()
+	return cast.target == null and cast.battle.lingering.is_fog_across(_path(cast))
 
 
 func _blow_through_fog(cast: Cast) -> void:
 	var path := _path(cast)
-	cast.battle.lingering.clear_fog(path)
+	cast.battle.lingering.blow(path)
 	cast.battle.hud.say("The wind tears a gap in the fog")
 	await cast.battle.fx.projectile(cast.unit.eye(), path[1] + Vector3.UP * Unit.EYE, colour(cast.data), 0.16, 26.0, 2.5)

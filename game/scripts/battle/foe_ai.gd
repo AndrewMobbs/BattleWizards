@@ -162,7 +162,7 @@ static func _search(battle: Battle, unit: Unit) -> PackedVector3Array:
 
 
 ## The fog that someone suspects, if they don't know of anybody to look for.
-static func _bank_to_watch(battle: Battle, unit: Unit) -> Lingering.Fog:
+static func _bank_to_watch(battle: Battle, unit: Unit) -> FogBank:
 	if battle.scripted or unit.suspicion == Vector3.INF or battle.watch.leads(unit) != ([unit.suspicion] as Array[Vector3]):
 		return null
 	for fog in battle.lingering.fogs:

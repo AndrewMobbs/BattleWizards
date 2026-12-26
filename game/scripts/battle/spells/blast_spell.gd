@@ -21,7 +21,7 @@ func happen(cast: Cast) -> void:
 	var caught := victims(battle, at, data)
 	for unit in caught:
 		battle.harm.strike(cast.unit, unit, caught[unit])
-	battle.lingering.boil_swamps(PackedVector3Array([at]), data["radius"] * 0.5)
+	battle.lingering.heat(PackedVector3Array([at]), data["radius"] * 0.5)
 	var destroyed := battle.map.blast(at, data["radius"], data["structure_damage"])
 	await battle.harm.bring_down(destroyed, at, data["radius"])
 	await battle.get_tree().create_timer(0.5).timeout

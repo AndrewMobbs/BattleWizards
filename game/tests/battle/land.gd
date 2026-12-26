@@ -38,7 +38,7 @@ func test_damage_lasts() -> void:
 	var mound := Vector3(12, 0, 14)
 	mound.y = battle.map.ground_height(mound)
 	battle.map.raise_ground(mound, 1.5, 2.0)
-	battle.lingering.make_swamp(Vector3(-12, 0, 14), Rules.ABILITIES["swamp"])
+	battle.lingering.make_swamp(Vector3(-12, 0, 14), Rules.ABILITIES["swamp"]["radius"])
 	battle.leave_marks()
 	await go_to(hundred)
 	check(battle.map.pieces.size() == whole - gone.size(), "it is still broken on the next visit")

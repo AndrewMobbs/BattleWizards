@@ -121,7 +121,7 @@ func beware_of_fog() -> void:
 					alarm(foe, fog.at, true)
 
 
-func _sees_bank(watcher: Unit, fog: Lingering.Fog) -> bool:
+func _sees_bank(watcher: Unit, fog: FogBank) -> bool:
 	var across := (fog.at - watcher.global_position).cross(Vector3.UP).normalized() * fog.radius * 0.8
 	for place: Vector3 in [fog.at, fog.at + across, fog.at - across]:
 		if _could_see(watcher, place, Rules.SIGHT) and battle.aim.exposure(watcher.eye(), place, true, Rules.FOG_HEIGHT / 2.0) > 0.0:
