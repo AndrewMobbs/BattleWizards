@@ -6,7 +6,7 @@ const TESTS := [
 	"rules", "walks_exactly_where_told", "costs_are_as_shown", "cannot_exceed_movement", "leaving_ends_searches", "reach_is_round", "sprint_spends_energy",
 	"climbs_the_stairs", "units_block_doorways", "walls_give_cover", "fireball_opens_a_wall", "rubble_never_floats",
 	"upper_wall_falls", "fireball_hits_allies", "stone_breaks", "stone_breaks_castles", "only_stone_breaks",
-	"units_fall_when_floor_goes", "cooldown_and_energy", "gust_pushes", "foe_turn_finishes", "foes_come_downstairs", "battle_can_be_won", "mouse_and_keys",
+	"units_fall_when_floor_goes", "cooldown_and_energy", "gust_pushes", "foe_turn_finishes", "foes_come_downstairs", "battle_can_be_won", "mouse_and_keys", "freshest_wizard", "end_turn_lights_up",
 	"hidden_until_seen", "guard_notices", "guard_can_be_passed", "shout_carries", "stops_when_spotting",
 	"shows_range", "shows_long_shots", "foe_reacts", "surprised_foe_cannot_react", "wizard_reacts", "parting_blow", "bandits_search",
 	"fright_and_shaking", "broken_foe_flees", "wizard_panics", "warlock_works_on_nerve", "cover_is_no_help_against_unsettle", "last_few_wake", "chief_steadies", "chief_shouts", "chief_describes", "chief_keeps_back", "chief_falls", "flames_burn", "flames_are_avoided", "gust_into_fire", "fog_blocks_sight", "fog_puts_out_fire", "scrying_finds", "scried_then_seen", "augur_guides_warlock", "gust_parts_fog", "swamp_slows", "swamp_and_paths", "fire_boils_swamp", "gust_into_swamp", "swamp_needs_soil", "crows_mob", "crows_driven_off", "augur_guides_crows", "spells_fade_away", "flame_takes_two_clicks", "dying_wizard_saved", "dying_wizard_dies", "dragged_off_the_map", "withdrawing", "winning_saves_the_fallen", "land_is_the_same", "damage_lasts", "repairs_go_upwards", "land_recovers", "mission", "wizards_differ", "enemies_vary", "creatures_move", "outland_villages", "lairs", "creatures_fight", "bogs_belong", "turf_wall_breached", "castle_ways_in", "palace_ways_in", "ways_are_clear", "palace_ravine", "bridges_hold", "out_of_the_water", "watchtower", "reach_on_bridges", "gust_takes_several", "gust_dashes", "drain_gives", "castle_wall_breached", "castle_defended", "strongholds_hold", "pick_in_gateway", "boats_stay_dry", "hidden_enemies_leave_no_gap", "own_attacks", "chosen_cast", "chosen_help_their_side", "chosen_leave", "crows_on_a_wizard", "enemy_birds", "wither_heals", "school_of_the_foe", "real_battle_runs",
@@ -492,11 +492,53 @@ func test_mouse_and_keys() -> void:
 	check(battle.units.size() + battle.crowd.size() == 30, "P fills the map to 30 figures")
 
 
-func press(key: Key) -> void:
+func press(key: Key, shift := false, down := true) -> void:
 	var event := InputEventKey.new()
 	event.keycode = key
-	event.pressed = true
+	event.pressed = down
+	event.shift_pressed = shift
 	battle._unhandled_input(event)
+
+
+func test_freshest_wizard() -> void:
+	var squad := battle.living(Unit.Team.WIZARDS)
+	for unit in squad:
+		unit.mp = 2.0
+	squad[4].mp = 9.0
+	battle.select(squad[1])
+	press(KEY_SHIFT, true)
+	press(KEY_TAB, true)
+	press(KEY_SHIFT, false, false)
+	check(battle.selected == squad[4], "Shift+Tab picks whoever has the most movement left")
+	check(not battle.sprint, "and leaves sprinting alone")
+	press(KEY_TAB, true)
+	check(battle.selected == squad[4], "and stays there")
+	squad[2].mp = 9.0
+	press(KEY_TAB, true)
+	check(battle.selected == squad[2], "unless someone has as much")
+	press(KEY_SHIFT, true)
+	press(KEY_SHIFT, false, false)
+	check(battle.sprint, "Shift by itself still turns sprinting on")
+
+
+func test_end_turn_lights_up() -> void:
+	var lit := func() -> bool:
+		battle.refresh()
+		return battle.hud._end.has_theme_stylebox_override("normal")
+	var squad := battle.living(Unit.Team.WIZARDS)
+	check(not lit.call(), "nobody has done anything yet")
+	for unit in squad:
+		unit.mp = unit.max_mp * 0.19
+	squad[3].mp = squad[3].max_mp
+	check(not lit.call(), "one wizard has been forgotten")
+	squad[3].energy = 0.2
+	check(lit.call(), "someone without energy has finished")
+	squad[3].energy = 5.0
+	squad[3].mp = 0.0
+	check(lit.call(), "as has someone who can't move")
+	battle.player_turn = false
+	check(not lit.call(), "but not in the enemy's turn")
+	battle.player_turn = true
 
 
 # --- Seeing and reacting ---

@@ -17,7 +17,7 @@ On the map:
 - **Your aim** is to drive the Foe out of every hundred and kill its five named wizards. If the hundred with the star falls, the college is lost.
 - **The Foe's chosen** are those five. Press F to see what is known of them. They guard Blackwold, lead attacks and corrupt counties, and a black seal marks any you can see. Leave an augur at the college to see them all. When a group stands where one is hiding, it can hunt them down.
 - **The lamp** at the college shelters a group from the Foe. It shelters eight near the college and fewer further away, down to four, unless you rule a castle nearby. The panel shows how many it shelters in each hundred.
-- **Hostile country** takes two steps to enter instead of one: land held by the Foe or the witchfinders, or where people have less than 40% consent.
+- **Hostile country** has half as many enemies again, and takes two steps to enter instead of one: land held by the Foe or the witchfinders, or where people have less than 40% consent.
 - **Taking a county** needs its castle and two more of its six hundreds. Then you choose to rule it, for riches, or set it free, for its people's trust.
 - **Consent** falls in counties that dislike magic. At nothing they rebel, and crushing them brings them closer to the Foe.
 - **Crossed swords** mark where an attack will fall this week. Put a group there to meet it.
@@ -27,7 +27,7 @@ On the map:
 
 In a battle:
 
-Controls are shown at the top of the screen. Six wizards face ten bandits, two of them upstairs. Press M to go on to another place.
+Controls are shown at the top of the screen. Shift+Tab goes to the wizard with the most movement left. End turn turns gold once every wizard has less than a fifth of their movement or no energy for anything, so if it stays dark you may have forgotten someone. Six wizards face ten bandits, two of them upstairs. Press M to go on to another place.
 
 ## What to look at
 

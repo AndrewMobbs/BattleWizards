@@ -7,7 +7,7 @@ signal end_turn_pressed
 signal task_pressed(index: int)
 signal sprint_toggled
 
-const HELP := "Left click: select, move or cast    1-9: abilities    Shift: sprint on or off    Tab: next wizard    Space: end turn    Esc: cancel" \
+const HELP := "Left click: select, move or cast    1-9: abilities    Shift: sprint on or off    Tab: next wizard    Shift+Tab: most movement left    Space: end turn    Esc: cancel" \
 	+ "\nWASD: pan    Q/E or right-drag: rotate and tilt    Wheel: zoom    [ and ]: hide or show floors    P: crowd test    M: go to the next hundred    R: restart    C: character sheet    H: hide this"
 
 var _turn := Label.new()
@@ -93,9 +93,30 @@ func _place(root: Control, label: Label, preset: Control.LayoutPreset, offset: V
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 
 
-func set_turn(text: String, player_can_act: bool) -> void:
+## `squad_done` lights up the button, as nobody has much left to do.
+func set_turn(text: String, player_can_act: bool, squad_done := false) -> void:
 	_turn.text = text
 	_end.disabled = not player_can_act
+	_light_up(_end, player_can_act and squad_done)
+
+
+## Gold with dark letters, or as buttons usually are.
+func _light_up(button: Button, on: bool) -> void:
+	if on == button.has_theme_stylebox_override("normal"):
+		return
+	for state: String in ["normal", "hover", "pressed"]:
+		if on:
+			var gold := StyleBoxFlat.new()
+			gold.bg_color = Color("e0b04a") if state == "normal" else Color("f2c868")
+			gold.set_corner_radius_all(3)
+			button.add_theme_stylebox_override(state, gold)
+		else:
+			button.remove_theme_stylebox_override(state)
+	for state: String in ["font_color", "font_hover_color", "font_pressed_color"]:
+		if on:
+			button.add_theme_color_override(state, Color("1f1a12"))
+		else:
+			button.remove_theme_color_override(state)
 
 
 func set_stats(text: String) -> void:

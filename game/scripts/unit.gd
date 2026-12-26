@@ -336,6 +336,12 @@ func why_not(id: String) -> String:
 	return ""
 
 
+## Whether it has little movement left, or too little energy for any spell.
+func is_spent() -> bool:
+	var costs := abilities.map(func(id: String) -> float: return ability(id)["energy"]).filter(func(cost: float) -> bool: return cost > 0.0)
+	return mp < max_mp * Rules.SPENT or (not costs.is_empty() and energy < costs.min())
+
+
 func pay(id: String) -> void:
 	var data := ability(id)
 	mp -= data["mp"]

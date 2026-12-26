@@ -43,6 +43,9 @@ var crowd: Array[Unit] = []
 var selected: Unit
 var ability := ""
 var sprint := false
+## Whether Shift has been pressed and nothing else since. It turns sprinting on
+## or off when it is let go, so that Shift+Tab doesn't.
+var _only_shift := false
 var turn := 1
 var player_turn := true
 var busy := true
@@ -217,7 +220,7 @@ func _spawn_all() -> void:
 		_spawn_creatures(places, hundred.lair, Rules.USUAL_ENEMIES)
 		return
 	if hundred and hundred.holder == Realm.Faction.FOE:
-		_spawn_followers(places, Rules.USUAL_ENEMIES, [Chosen.every()[rng.randi() % Chosen.FIVE.size()]], 1.0)
+		_spawn_followers(places, Rules.PALACE_ENEMIES, [Chosen.every()[rng.randi() % Chosen.FIVE.size()]], 1.0)
 		return
 	for foe in _enemies(places, Rules.USUAL_ENEMIES):
 		var unit := _spawn(foe["class"], Unit.Team.FOE, foe["at"], foe.get("exact", false))
@@ -518,7 +521,7 @@ func refresh() -> void:
 	var names := "Turn %d: %s" % [turn, "your wizards" if player_turn else "the enemy"]
 	if not scripted and player_turn:
 		names += "    Enemies in sight: %d" % watch.spotted.size()
-	hud.set_turn(names, player_turn and not busy and not over)
+	hud.set_turn(names, player_turn and not busy and not over, _is_squad_done())
 	var active := selected if player_turn and is_instance_valid(selected) and selected.alive else null
 	var tasks: Array[Dictionary] = []
 	if active:
@@ -1328,6 +1331,15 @@ func _check_over() -> void:
 # --- Input ---
 
 func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.keycode == KEY_SHIFT:
+		if event.pressed and not event.echo:
+			_only_shift = true
+		elif not event.pressed and _only_shift:
+			_only_shift = false
+			toggle_sprint()
+		return
+	if (event is InputEventKey or event is InputEventMouseButton) and event.pressed:
+		_only_shift = false
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 		_click(pick(event.position))
 	elif event is InputEventKey and event.pressed and not event.echo:
@@ -1338,12 +1350,13 @@ func _unhandled_input(event: InputEvent) -> void:
 					choose_ability(selected.abilities[i])
 				elif selected:
 					do_task(i - selected.abilities.size())
-			KEY_SHIFT:
-				toggle_sprint()
 			KEY_SPACE:
 				end_turn()
 			KEY_TAB:
-				_select_next()
+				if event.shift_pressed:
+					_select_freshest()
+				else:
+					_select_next()
 			KEY_ESCAPE:
 				ability = ""
 				refresh()
@@ -1431,6 +1444,27 @@ func _select_next() -> void:
 	var squad := living(Unit.Team.WIZARDS)
 	if not busy and player_turn and not squad.is_empty():
 		select(squad[(squad.find(selected) + 1) % squad.size()])
+
+
+## Goes to whoever has the most movement left. Those who have as much as each
+## other take turns.
+func _select_freshest() -> void:
+	var squad := living(Unit.Team.WIZARDS)
+	if busy or not player_turn or squad.is_empty():
+		return
+	var most: float = squad.map(func(wizard: Unit) -> float: return wizard.mp).max()
+	for i in squad.size():
+		var wizard := squad[(squad.find(selected) + 1 + i) % squad.size()]
+		if wizard.mp >= most - 0.05:
+			if wizard == selected:
+				hud.say("%s has the most movement left" % wizard.title)
+			select(wizard)
+			return
+
+
+## Whether nobody in the squad has much left to do this turn.
+func _is_squad_done() -> bool:
+	return living(Unit.Team.WIZARDS).all(func(wizard: Unit) -> bool: return wizard.is_spent())
 
 
 func _click(found: Dictionary) -> void:

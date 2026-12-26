@@ -19,6 +19,9 @@ const TEST_RICHES := 1000
 ## people would sooner see them hanged, or serve the Foe, each takes two steps.
 const STEPS := 3
 const HOSTILE_STEPS := 2
+## How many times more of them take up arms there, and the most there can be.
+const HOSTILE_NUMBERS := 1.5
+const LARGEST_FORCE := 16
 ## Consent below which an independent hundred is hostile.
 const UNFRIENDLY := 40.0
 ## Each group carries a candle lit from the college's lamp, which keeps the Foe
@@ -254,7 +257,10 @@ func garrison(hundred: int) -> int:
 			count += 2
 	if Atlas.is_castle(hundred):
 		count += 3 - held_by(Faction.PLAYER, county)
-	return clampi(count, 4, 10)
+	count = clampi(count, 4, 10)
+	if toll(hundred) == HOSTILE_STEPS and creature_at(hundred) == "":
+		count = mini(roundi(count * HOSTILE_NUMBERS), LARGEST_FORCE)
+	return count
 
 
 # --- The lamp ---

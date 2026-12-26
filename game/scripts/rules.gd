@@ -21,6 +21,8 @@ const GRAB_COST := 1.0
 const DRAGGING := 2.0
 const FALL_DAMAGE_PER_METRE := 15.0
 const SAFE_FALL := 1.0
+## Someone with less than this share of their movement has finished their turn.
+const SPENT := 0.2
 ## Chance of a blow landing between two people who are equally skilled.
 const MELEE_CHANCE := 0.75
 
@@ -122,6 +124,8 @@ const PALACE_NERVE := 2.5
 const REGROUPING := 0.25
 ## How many enemies there are in a single battle, with their chief.
 const USUAL_ENEMIES := 10
+## And at the Foe's palace.
+const PALACE_ENEMIES := 15
 const BREAKING_POINT := 1.0
 ## Losing no more health than this in a battle needs no rest afterwards.
 const SCRATCHES := 30
