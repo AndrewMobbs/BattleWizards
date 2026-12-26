@@ -27,7 +27,7 @@ On the map:
 
 In a battle:
 
-Controls are shown at the top of the screen. Shift+Tab goes to the wizard with the most movement left. End turn turns gold once every wizard has less than a fifth of their movement or no energy for anything, so if it stays dark you may have forgotten someone. Six wizards face ten bandits, two of them upstairs. Press M to go on to another place.
+Controls are shown at the top of the screen. Shift+Tab goes to the wizard with the most movement left. End turn turns gold, with a shimmering rim, once every wizard has less than a fifth of their movement or no energy for anything, so if it stays dark you may have forgotten someone. Six wizards face ten bandits, two of them upstairs. Press M to go on to another place.
 
 ## What to look at
 
@@ -112,3 +112,4 @@ Add `-- test_name` to run only some of them, using the names at the top of `test
 | `figure.gd` | The animated people, and how detailed they are |
 | `beast.gd` | The animated creatures |
 | `unit.gd`, `effects.gd`, `camera_rig.gd`, `hud.gd` | Figures, spell visuals, camera and interface |
+| `trim.gd`, `plate.gd`, `gauge.gd` | How the interface looks: the leather and parchment themes, the panels and buttons drawn from shapes, and the tubes for health and so on. `art/interface/paint_grain.py` paints the leather and parchment |

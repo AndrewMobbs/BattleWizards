@@ -172,7 +172,8 @@ func setup(id: String, unit_team: Team, unit_title := "", look := "", variety :=
 		turns = 2
 	_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	_label.position.y = 2.3 if team == Team.WIZARDS else 2.0 * maxf(1.0, stature) + 0.15 * float(is_creature)
-	_label.font_size = 40
+	_label.font = Chart.roman
+	_label.font_size = 46
 	_label.outline_size = 14
 	_label.fixed_size = true
 	_label.pixel_size = 0.0004

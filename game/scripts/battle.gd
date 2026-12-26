@@ -1745,7 +1745,8 @@ func _mark_target(unit: Unit, target: Unit, friendly: bool) -> void:
 	if data["damage"] > 0:
 		label.text += "  -%d" % Rules.through_armour(data, data["damage"], target.armour)
 	label.modulate = Color("ffd9a0")
-	label.font_size = 48
+	label.font = Chart.roman
+	label.font_size = 54
 	label.outline_size = 16
 	label.fixed_size = true
 	label.pixel_size = 0.0004
