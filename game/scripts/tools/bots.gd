@@ -133,11 +133,16 @@ func _end() -> void:
 
 
 func _sun() -> DirectionalLight3D:
-	return battle.find_children("*", "DirectionalLight3D", true, false)[0]
+	return _daylight().find_children("*", "DirectionalLight3D", true, false)[0]
 
 
 func _air() -> Environment:
-	return battle.find_children("*", "WorldEnvironment", true, false)[0].environment
+	return _daylight().find_children("*", "WorldEnvironment", true, false)[0].environment
+
+
+## The battlefield's own light. The character sheet has one too.
+func _daylight() -> Node:
+	return battle.find_children("*", "Node3D", true, false).filter(func(node: Node) -> bool: return node is Daylight)[0]
 
 
 func _hide(which: Callable) -> void:
