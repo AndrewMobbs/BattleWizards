@@ -2,7 +2,7 @@ extends SceneTree
 ## Checks the rules of the strategic game, without a window. Run with:
 ##   godot --headless --path game --script res://tests/run_realm_tests.gd
 
-const TESTS := ["the_land", "marching", "groups", "the_college_attacked", "groups_saved", "recruits", "taking_a_county", "willing_hundreds", "losing_the_castle", "rebels", "wounds", "carried_home", "nobody_to_carry", "wizards_are_individuals", "belongings", "learning", "news_of_learning", "studying", "old_games", "attacks", "endings", "the_lamp", "hostile_country", "hostile_numbers", "the_chosen", "hunting", "reports", "last_stand", "saving", "weeks_go_by"]
+const TESTS := ["the_land", "marching", "groups", "the_college_attacked", "groups_saved", "recruits", "taking_a_county", "willing_hundreds", "losing_the_castle", "rebels", "wounds", "carried_home", "nobody_to_carry", "wizards_are_individuals", "belongings", "learning", "news_of_learning", "studying", "studying_in_bed", "old_games", "attacks", "endings", "the_lamp", "hostile_country", "hostile_numbers", "the_chosen", "hunting", "reports", "last_stand", "saving", "weeks_go_by"]
 const YOU := Realm.Faction.PLAYER
 const FOE := Realm.Faction.FOE
 const HUNTERS := Realm.Faction.WITCHFINDERS
@@ -439,6 +439,28 @@ func test_studying() -> void:
 	again = Realm.load_from(PATH)
 	DirAccess.remove_absolute(PATH)
 	check(again.wizards[1].spells.size() == 3 and again.wizards[1].memorised.size() == 1 and again.wizards[2].spells.is_empty(), "in older games all but beginners keep what they knew")
+
+
+func test_studying_in_bed() -> void:
+	var who := realm.party[0]
+	who.learn(60)
+	who.recovery = 20.0
+	check(realm.should_study(who), "the wounded can study")
+	realm.study(who, "fireball")
+	var week := func() -> void:
+		realm.threats.clear()
+		realm.end_week()
+	week.call()
+	check(who.weeks_to_learn("fireball") == 2 and who.recovery > 0.0 and who.recovery < 20.0, "and heal while they do")
+	who.recovery = 13.0
+	who.note = Wizard.COMA
+	check(not realm.is_studying(who) and not realm.should_study(who) and realm.why_not_study(who) != "", "but not after a coma")
+	week.call()
+	check(who.weeks_to_learn("fireball") == 2, "when they only rest")
+	week.call()
+	check(who.is_fit() and realm.is_studying(who), "until they are well, and go back to their books")
+	week.call()
+	check(who.weeks_to_learn("fireball") == 1, "where they left off")
 
 
 func test_old_games() -> void:

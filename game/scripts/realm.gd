@@ -484,12 +484,13 @@ func swap(wizard: Wizard) -> void:
 
 # --- Study ---
 
-## Why a wizard can't start to study now, or nothing.
+## Why a wizard can't start to study now, or nothing. The wounded can read in
+## bed, but not those getting over a coma.
 func why_not_study(wizard: Wizard) -> String:
 	if wizard.room() < 1:
 		return "No room for one until level 2"
-	if not wizard.is_fit():
-		return "They must be well first"
+	if wizard.is_in_coma():
+		return "Too weak from the coma"
 	var group := band_of(wizard)
 	return "" if group == null or group.at == home else "They are away"
 
@@ -508,7 +509,7 @@ func study(wizard: Wizard, id: String) -> void:
 
 ## Whether they are at work on a spell, and not away with a group.
 func is_studying(wizard: Wizard) -> bool:
-	return wizard.studying != "" and wizard.is_fit() and band_of(wizard) == null
+	return wizard.studying != "" and not wizard.is_in_coma() and band_of(wizard) == null
 
 
 ## Whether they could be learning a spell that they have room for.

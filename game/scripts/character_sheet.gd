@@ -292,13 +292,17 @@ func _list_lessons() -> void:
 	_spells.add_child(state)
 	for id: String in lessons:
 		var row := _spell_row(id, true)
-		row.modulate.a = 0.75
-		var button := _button("Learn", func() -> void:
+		var button := _button("Learning" if busy and who.studying == id else "Learn", func() -> void:
 			realm.study(who, id)
 			refresh())
 		button.disabled = problem != "" or busy and who.studying == id
 		button.tooltip_text = "%s to go" % Hud.weeks(who.weeks_to_learn(id))
 		button.add_theme_font_size_override("font_size", 16)
+		button.custom_minimum_size.x = 76
+		if problem:
+			row.modulate.a = 0.75
+		elif not busy:
+			_invite(button)
 		row.add_child(button)
 		row.move_child(button, 0)
 		_spells.add_child(row)
@@ -525,6 +529,16 @@ func _button(text: String, act: Callable) -> Button:
 	return button
 
 
+## Makes a button stand out as something worth doing, in the red of the headings.
+func _invite(button: Button) -> void:
+	var edge := Chart.RED.darkened(0.4)
+	button.add_theme_stylebox_override("normal", _box(Chart.RED, edge))
+	button.add_theme_stylebox_override("hover", _box(Chart.RED.lightened(0.15), edge))
+	button.add_theme_stylebox_override("pressed", _box(Chart.RED.darkened(0.2), edge))
+	for state: String in ["font_color", "font_hover_color", "font_pressed_color"]:
+		button.add_theme_color_override(state, Color("fbf1d8"))
+
+
 func _clear(box: Node) -> void:
 	for child in box.get_children():
 		box.remove_child(child)
@@ -554,7 +568,7 @@ static func _look() -> Theme:
 		look.set_color(state, "Button", Chart.INK)
 	look.set_color("font_disabled_color", "Button", Color(Chart.INK, 0.45))
 	look.set_stylebox("normal", "Button", _box(Color("e4d5b0"), Color(Chart.INK, 0.45)))
-	look.set_stylebox("disabled", "Button", _box(Color("e4d5b0"), Color(Chart.INK, 0.2)))
+	look.set_stylebox("disabled", "Button", _box(Color.TRANSPARENT, Color(Chart.INK, 0.12)))
 	look.set_stylebox("hover", "Button", _box(Color("f6ecd2"), Chart.INK))
 	look.set_stylebox("pressed", "Button", _box(Color("d6c390"), Chart.INK))
 	look.set_stylebox("background", "ProgressBar", _box(Color("d6c390"), Color(Chart.INK, 0.5)))

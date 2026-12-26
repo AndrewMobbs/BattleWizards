@@ -483,7 +483,7 @@ The legend of the Cueva de Salamanca is that the devil taught black magic to sev
 - Each level gives one attribute point, and every second level a talent. The choice is between six talents for anyone and two for each school. Ten is the highest level.
 - A small battle is worth about 30 to 50 experience to each wizard, and a large one 60 to 90. The levels take 60, 180, 300, 420, 560, 700, 850, 1,000 and 1,200, so level 3 comes after about four or five battles and level 5 after a dozen or more.
 - The five kinds of spell include the standard attack, and a wizard below level 5 has one for each level. So a beginner has no room for a spell, and studies from level 2.
-- Studying takes a wizard out of their group. Being called away interrupts it without losing the weeks already spent. The wounded can't study until they are well.
+- Studying takes a wizard out of their group. Being called away interrupts it without losing the weeks already spent. The wounded can study while they heal. Those recovering from a coma can't until they are well.
 - The Foe's chosen know all the spells of their school.
 - Eight places for belongings: weapon, off hand, body, boots, neck, ring and two on the belt for draughts, which are drunk in battle. A weapon replaces the basic strike, and shows in the wizard's hand.
 - Ordinary goods are bought at the college or found after battles.
