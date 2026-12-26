@@ -740,6 +740,8 @@ On 2026-12-26 bots played every sort of battlefield, every spell and the county 
 - **Buildings** have about half as many corners, and plain outlines for their shadows.
 - **The interface** rebuilds only the buttons, panels and washes that have changed.
 - **Hidden enemies** stand still until they are seen.
+- **The county map** is printed on a picture of its own, and printed again only when something in it changes. It had taken about 14,000 draw calls in every frame, and now takes under 200.
+- **The first Stoop** no longer waits for the graphics driver to prepare its feathers.
 
 The expected limits are:
 

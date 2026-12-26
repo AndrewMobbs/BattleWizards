@@ -32,7 +32,7 @@ const RIVERS := [
 var realm: Realm:
 	set(value):
 		realm = value
-		_ink.queue_redraw()
+		_draw_again([_ink])
 var selected := -1:
 	set(value):
 		selected = value
@@ -40,6 +40,10 @@ var selected := -1:
 var _hover := -1
 var _zoom := 1.0
 var _corner := Vector2.ZERO
+## Everything but the marks takes thousands of strokes to draw. It's printed on
+## a picture of its own, which is only made again when something in it changes.
+var _press := SubViewport.new()
+var _print := TextureRect.new()
 var _paper := Control.new()
 var _washes := Control.new()
 var _ink := Control.new()
@@ -56,19 +60,31 @@ var _drawn := []
 func _ready() -> void:
 	Atlas.survey()
 	_shader.shader = load("res://shaders/chart.gdshader")
+	_press.disable_3d = true
+	_press.gui_disable_input = true
+	_press.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	add_child(_press)
+	_print.texture = _press.get_texture()
+	_print.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_print.mouse_filter = MOUSE_FILTER_IGNORE
+	add_child(_print)
 	# Only the washes, names and marks change from week to week.
 	for layer: Array in [[_paper, _draw_paper], [_washes, _draw_washes], [_ink, _draw_ink], [_names, _draw_names], [_marks, _draw_marks]]:
 		var sheet: Control = layer[0]
 		sheet.mouse_filter = MOUSE_FILTER_IGNORE
 		sheet.material = null if sheet == _marks else _shader
 		sheet.draw.connect(layer[1])
-		add_child(sheet)
-		sheet.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+		if sheet == _marks:
+			add_child(sheet)
+			sheet.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+		else:
+			_press.add_child(sheet)
 	for county in Atlas.COUNTIES.size():
 		_outlines.append(_outline_of(county))
 	for course: Array in RIVERS:
 		_rivers.append(_wander(course))
 	resized.connect(_fit)
+	get_viewport().size_changed.connect(_fit)
 	_fit()
 
 
@@ -76,8 +92,22 @@ func _fit() -> void:
 	_zoom = minf(size.x / ROOM.size.x, size.y / ROOM.size.y)
 	_corner = (size - ROOM.size * _zoom) / 2.0 - ROOM.position * _zoom
 	_shader.set_shader_parameter("sheet", size)
-	for sheet: Control in [_paper, _washes, _ink, _names, _marks]:
+	# One dot of the print for each dot of the screen, whatever the window's size.
+	var fine := get_viewport().get_final_transform().get_scale().x
+	_press.size = Vector2i((size * fine).ceil()).max(Vector2i(2, 2))
+	_press.canvas_transform = Transform2D.IDENTITY.scaled(Vector2.ONE * fine)
+	_press.oversampling_override = fine
+	_print.size = Vector2(_press.size) / fine
+	for sheet: Control in [_paper, _washes, _ink, _names]:
+		sheet.size = size
+	_marks.queue_redraw()
+	_draw_again([_paper, _washes, _ink, _names])
+
+
+func _draw_again(sheets: Array[Control]) -> void:
+	for sheet in sheets:
 		sheet.queue_redraw()
+	_press.render_target_update_mode = SubViewport.UPDATE_ONCE
 
 
 ## Called whenever something has happened in the realm.
@@ -92,8 +122,7 @@ func _draw() -> void:
 		state.append(county.corruption)
 	if state != _drawn:
 		_drawn = state
-		_washes.queue_redraw()
-		_names.queue_redraw()
+		_draw_again([_washes, _names])
 
 
 func _gui_input(event: InputEvent) -> void:
