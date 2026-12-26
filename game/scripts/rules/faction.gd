@@ -11,3 +11,8 @@ const FOE := Side.FOE
 const WITCHFINDERS := Side.WITCHFINDERS
 
 const NAMES := {NOBODY: "Independent", PLAYER: "The college", FOE: "The Foe", WITCHFINDERS: "The witchfinders"}
+
+
+## The witchfinders hate both of these alike.
+static func is_magical(side: Faction.Side) -> bool:
+	return side in [PLAYER, FOE]

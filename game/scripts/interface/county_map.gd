@@ -386,8 +386,8 @@ func _draw_marks() -> void:
 	for threat in realm.threats:
 		_draw_threat(Atlas.middles[threat["at"]] + Vector2(26, -20), SIDES[threat["by"]])
 	var seen := {}
-	for who in realm.living_chosen():
-		if realm.is_seen(who):
+	for who in ChosenPlans.living(realm):
+		if ChosenPlans.is_seen(realm, who):
 			_draw_chosen(Atlas.middles[who.at] + Vector2(2 + 13 * seen.get(who.at, 0), -36))
 			seen[who.at] = seen.get(who.at, 0) + 1
 	# The group with the player's attention is drawn last, over any others at the college.

@@ -193,7 +193,7 @@ func end_week() -> void:
 	refresh()
 
 
-func _turn_to(band: Realm.Band) -> void:
+func _turn_to(band: Band) -> void:
 	realm.band = band
 	select(band.at)
 
@@ -233,10 +233,10 @@ func _describe(at: int) -> void:
 		lines.append("The %s has its lair here" % Rules.CREATURES[realm.creature_at(at)]["title"].to_lower())
 	for threat in realm.threats:
 		if threat["at"] == at:
-			var leader := realm.leader_against(at) if threat["by"] == Faction.FOE else null
-			lines.append("%s will attack this week%s: %d%% to fall" % [_holder(threat["by"]), ", led by %s" % leader.known_as() if leader else "", roundi(realm.chance_to_fall(at, threat["by"]) * 100)])
-	for who in realm.living_chosen():
-		if who.at == at and who.errand != Chosen.Errand.LEAD and realm.is_seen(who):
+			var leader := ChosenPlans.leader_against(realm, at) if threat["by"] == Faction.FOE else null
+			lines.append("%s will attack this week%s: %d%% to fall" % [_holder(threat["by"]), ", led by %s" % leader.known_as() if leader else "", roundi(Attacks.chance_to_fall(realm, at, threat["by"]) * 100)])
+	for who in ChosenPlans.living(realm):
+		if who.at == at and who.errand != Chosen.Errand.LEAD and ChosenPlans.is_seen(realm, who):
 			lines.append("%s is %s" % [who.title if who.met else "One of the Foe's wizards", "here" if who.errand == Chosen.Errand.GUARD else "at work here, corrupting %s" % where["name"]])
 	if at != realm.home and realm.is_door(at):
 		lines.append("Its hidden door is a step from the college" + ("" if realm.has_lamp(at) else ". Rule the county, and the lamp will shine through it"))
@@ -267,7 +267,7 @@ func _offer_retreat(at: int) -> void:
 	var to := realm.refuge()
 	if to >= 0:
 		var threat: Dictionary = realm.threats.filter(func(each: Dictionary) -> bool: return each["at"] == at)[0]
-		_button(_actions, "Retreat to %s (%d%% that %s falls)" % [Atlas.name_of(to), roundi(realm.chance_to_fall(at, threat["by"]) * 100), Atlas.name_of(at)], func() -> void:
+		_button(_actions, "Retreat to %s (%d%% that %s falls)" % [Atlas.name_of(to), roundi(Attacks.chance_to_fall(realm, at, threat["by"]) * 100), Atlas.name_of(at)], func() -> void:
 			realm.retreat()
 			select(to))
 	else:
@@ -295,7 +295,7 @@ func _offer_orders(at: int) -> void:
 		var hunt := realm.mission()
 		var chance := realm.odds()
 		realm.hunting = false
-		_button(_actions, "Hunt down %s: %d of your wizards against %d" % [realm.quarry().known_as(), hunt.party.size(), hunt.count], func() -> void:
+		_button(_actions, "Hunt down %s: %d of your wizards against %d" % [ChosenPlans.quarry(realm).known_as(), hunt.party.size(), hunt.count], func() -> void:
 			realm.hunting = true
 			fight())
 		_button(_actions, "Settle the hunt without a battle (%d%% to win)" % roundi(chance * 100), func() -> void:
@@ -408,22 +408,11 @@ func _wizard_button(wizard: Wizard, here: bool, enabled: bool) -> void:
 
 
 func _put_question(question: Dictionary) -> void:
-	var county: int = question["county"]
-	var where: Dictionary = Atlas.COUNTIES[county]
-	if question["what"] == "rule":
-		var drift := realm.drift(county)
-		var mood := "They would accept you" if drift >= 0.0 else "They would resent it, and rebel in about %d weeks" % ceili(realm.counties[county].consent / -drift)
-		_ask("%s is yours. You hold its castle and enough of its hundreds.\n\nRule it, and it brings in %d riches a week and opens its castle to your wizards. But the Foe can reach it more easily, and the witchfinders will come for it. %s.\n\nOr set it free, and it will trust you and resist the Foe by itself." % [where["name"], realm.taxes(county), mood], {
-			"Rule %s" % where["name"]: _answer.bind(realm.settle_county.bind(county, true)),
-			"Set it free": _answer.bind(realm.settle_county.bind(county, false))})
-		return
-	var choices := {
-		"Grant their independence": _answer.bind(realm.answer_rebels.bind(county, "free")),
-		"Buy them off for %d riches" % realm.gift_cost(county): _answer.bind(realm.answer_rebels.bind(county, "pay")),
-		"Crush them, and let the dark in": _answer.bind(realm.answer_rebels.bind(county, "crush"))}
-	if realm.riches < realm.gift_cost(county):
-		choices.erase("Buy them off for %d riches" % realm.gift_cost(county))
-	_ask("%s has risen against you. Its corruption is %d%%. Force adds 30, and at %d the county goes over to the Foe." % [where["name"], roundi(realm.counties[county].corruption), roundi(Realm.LOST_TO_DARKNESS)], choices)
+	var choices := {}
+	for answer in Questions.answers(realm, question):
+		if answer.allowed:
+			choices[answer.label] = _answer.bind(answer.act)
+	_ask(Questions.text(realm, question), choices)
 
 
 func _answer(act: Callable) -> void:

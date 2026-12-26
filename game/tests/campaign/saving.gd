@@ -25,7 +25,7 @@ func test_old_games() -> void:
 	again = Realm.load_from(PATH)
 	DirAccess.remove_absolute(PATH)
 	check(again.wizards.all(func(wizard: Wizard) -> bool: return wizard.made.size() == Rules.ATTRIBUTES.size()) and not again.store.is_empty(), "and wizards in older games come into their own")
-	check(again.living_chosen().size() == 5, "as do the Foe's")
+	check(ChosenPlans.living(again).size() == 5, "as do the Foe's")
 
 
 func test_saving() -> void:
@@ -85,8 +85,8 @@ func _digest(game: Realm) -> Dictionary:
 		"holders": str(game.hundreds.map(func(hundred: Hundred) -> int: return hundred.holder)),
 		"places": str(game.hundreds.map(func(hundred: Hundred) -> Array: return [hundred.title, hundred.kind, hundred.seed, hundred.style, hundred.land, hundred.lair, hundred.layout, hundred.last_plan])).sha256_text(),
 		"damage": str(game.hundreds.map(func(hundred: Hundred) -> Array: return [hundred.ruined, hundred.worn, hundred.blows, hundred.mounds, hundred.swamps, hundred.scorches, hundred.labour]).filter(func(marks: Array) -> bool: return marks.slice(0, 6).any(func(kind: Variant) -> bool: return not kind.is_empty()))),
-		"counties": game.counties.map(func(county: Realm.County) -> String: return "%d %.2f %.2f %d %d" % [county.ruler, county.consent, county.corruption, county.guard, county.gifts]),
-		"groups": game.bands.map(func(band: Realm.Band) -> String: return "%d %d %s" % [band.at, band.steps, band.wizards.map(func(wizard: Wizard) -> String: return wizard.title)]),
+		"counties": game.counties.map(func(county: County) -> String: return "%d %.2f %.2f %d %d" % [county.ruler, county.consent, county.corruption, county.guard, county.gifts]),
+		"groups": game.bands.map(func(band: Band) -> String: return "%d %d %s" % [band.at, band.steps, band.wizards.map(func(wizard: Wizard) -> String: return wizard.title)]),
 		"wizards": game.wizards.map(func(wizard: Wizard) -> String: return "%s, %s, %s: level %d, %s experience, %d and %d to spend, knows %s, ready %s, studying %s %s, talents %s, %s, wearing %s, %.1f days %s, %d battles, %d kills" % [
 				wizard.title, wizard.class_id, wizard.look, wizard.level, wizard.experience, wizard.points, wizard.picks, wizard.spells, wizard.memorised, wizard.studying, wizard.studied, wizard.talents, wizard.made, wizard.worn, wizard.recovery, wizard.note, wizard.battles, wizard.kills]),
 		"chosen": game.chosen.map(func(one: Chosen) -> String: return "%s, level %d, at %d, doing %d, dead %s, met %s, seen %d, hates %s, %.1f days" % [one.title, one.level, one.at, one.errand, one.dead, one.met, one.sighted, one.grudge, one.recovery]),

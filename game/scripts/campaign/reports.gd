@@ -71,8 +71,8 @@ static func _all(realm: Realm) -> Array:
 	var tales := []
 	for plot in realm.plots:
 		tales.append({"about": "plot %d" % plot["by"], "texts": PLOTS[plot["by"]], "at": plot["at"], "weight": 3.0})
-	for who in realm.living_chosen():
-		if who.errand == Chosen.Errand.WORK and who.at >= 0 and not realm.is_seen(who):
+	for who in ChosenPlans.living(realm):
+		if who.errand == Chosen.Errand.WORK and who.at >= 0 and not ChosenPlans.is_seen(realm, who):
 			var texts := [SIGNS[who.class_id]]
 			if who.met:
 				texts = [who.title + " has been seen %s, under another name."]

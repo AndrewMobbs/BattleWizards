@@ -62,7 +62,7 @@ func test_attacks() -> void:
 	for week in 30:
 		for threat in realm.threats:
 			check(realm.holder(threat["at"]) != threat["by"], "nobody attacks their own")
-			check(realm._wants(threat["by"], threat["at"]) or realm.leader_against(threat["at"]) != null, "and only from next door, unless one of the chosen has raised the place")
+			check(Attacks.wants(realm, threat["by"], threat["at"]) or ChosenPlans.leader_against(realm, threat["at"]) != null, "and only from next door, unless one of the chosen has raised the place")
 		realm.threats = realm.threats.filter(func(threat: Dictionary) -> bool: return threat["at"] != realm.squad_at)
 		realm.end_week()
 
@@ -89,17 +89,17 @@ func test_hostile_numbers() -> void:
 func test_last_stand() -> void:
 	realm._give(8, NOBODY)
 	realm.chosen[0].recovery = 10.0
-	realm.send_chosen()
-	check(realm.living_chosen().all(func(who: Chosen) -> bool: return who.at == -1), "without land they hide")
+	ChosenPlans.plan(realm)
+	check(ChosenPlans.living(realm).all(func(who: Chosen) -> bool: return who.at == -1), "without land they hide")
 	realm.chosen[0].recovery = 0.0
-	realm.send_chosen()
+	ChosenPlans.plan(realm)
 	var held := range(72).filter(func(i: int) -> bool: return realm.holder(i) == FOE)
-	check(held.size() == 2 and realm.chosen_at(held[0]).size() + realm.chosen_at(held[1]).size() == 5, "until all are well, and make a stand")
+	check(held.size() == 2 and ChosenPlans.guarding(realm, held[0]).size() + ChosenPlans.guarding(realm, held[1]).size() == 5, "until all are well, and make a stand")
 	realm.squad_at = held[0]
 	check(not realm.mission().cornered, "while they have another place they can run to it")
 	realm.hundreds[held[1]].holder = NOBODY
 	check(realm.mission().cornered, "and then they can't")
 	for hundred in realm.hundreds:
 		hundred.holder = YOU
-	realm.send_chosen()
+	ChosenPlans.plan(realm)
 	check(realm.hundreds[realm.home].holder == YOU and realm.hundreds.any(func(hundred: RefCounted) -> bool: return hundred.holder == FOE), "they rise against the college if it rules everywhere, so the game can still be won")

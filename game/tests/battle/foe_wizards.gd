@@ -137,7 +137,7 @@ func test_school_of_the_foe() -> void:
 	var palace := Atlas.castle_of(8)
 	realm.squad_at = palace
 	for i in 5:
-		realm._send(realm.chosen[i], Chosen.Errand.GUARD if i < 2 else Chosen.Errand.HIDE, palace)
+		ChosenPlans.send(realm, realm.chosen[i], Chosen.Errand.GUARD if i < 2 else Chosen.Errand.HIDE, palace)
 	var about := realm.mission()
 	await go_to_mission(about)
 	var foes := battle.living(Unit.Team.FOE)
@@ -156,7 +156,7 @@ func test_school_of_the_foe() -> void:
 		battle.harm.hurt(foe, 999)
 	battle.check_over()
 	battle._go_home()
-	check(first.dead and realm.living_chosen().size() == 4, "one who falls is dead for good")
+	check(first.dead and ChosenPlans.living(realm).size() == 4, "one who falls is dead for good")
 	check(not second.dead and second.at == -1 and not second.is_fit(), "one who gets away is hurt, and hides")
 	check(second.grudge == realm.wizards[0].title and second.met and second.greeting([second.grudge]).contains(second.grudge), "and remembers who did it")
 	await tree.process_frame

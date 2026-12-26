@@ -128,7 +128,7 @@ func test_week_lights_up() -> void:
 	var near: int = Array(Atlas.borders[realm.home]).filter(func(at: int) -> bool: return realm.holder(at) == YOU)[0]
 	check(realm.march(near) and realm.steps > 0 and realm.is_week_done(), "one that has marched is where it was sent")
 	var first := realm.band
-	var second := Realm.Band.new()
+	var second := Band.new()
 	second.at = realm.home
 	second.steps = Realm.STEPS
 	second.wizards = [Wizard.create("magus", 2)] as Array[Wizard]

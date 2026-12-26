@@ -40,7 +40,7 @@ static var trouble := ""
 ## leaves the last good one.
 static func write(realm: Realm, path: String) -> bool:
 	var data := {"version": VERSION, "rng": [realm.rng.seed, realm.rng.state], "band": realm.bands.find(realm.band),
-			"bands": realm.bands.map(func(band: Realm.Band) -> Dictionary: return {"at": band.at, "steps": band.steps, "wizards": band.wizards.map(func(wizard: Wizard) -> int: return realm.wizards.find(wizard))})}
+			"bands": realm.bands.map(func(band: Band) -> Dictionary: return {"at": band.at, "steps": band.steps, "wizards": band.wizards.map(func(wizard: Wizard) -> int: return realm.wizards.find(wizard))})}
 	for what: String in FIELDS:
 		data[what] = realm.get(what)
 	for list: String in LISTS:
@@ -81,7 +81,7 @@ static func _make(data: Dictionary) -> Realm:
 	for packed: Dictionary in data["hundreds"]:
 		realm.hundreds.append(_unpack_hundred(packed))
 	for packed: Dictionary in data["counties"]:
-		realm.counties.append(unpack(Realm.County.new(), packed, "counties"))
+		realm.counties.append(unpack(County.new(), packed, "counties"))
 	for packed: Dictionary in data["wizards"]:
 		realm.wizards.append(_unpack_wizard(packed))
 	for packed: Dictionary in data.get("chosen", []):
@@ -89,7 +89,7 @@ static func _make(data: Dictionary) -> Realm:
 	if "chosen" not in data:
 		# From before the Foe had any.
 		realm.chosen = Chosen.every()
-		realm.send_chosen()
+		ChosenPlans.plan(realm)
 	if "known" not in data:
 		realm.known.assign(realm.wizards.map(func(wizard: Wizard) -> String: return wizard.title))
 	_unpack_bands(realm, data)
@@ -118,7 +118,7 @@ static func _unpack_wizard(packed: Dictionary) -> Wizard:
 static func _unpack_bands(realm: Realm, data: Dictionary) -> void:
 	# There used to be only one group.
 	for saved: Dictionary in data.get("bands", [{"at": data.get("squad_at"), "steps": data.get("steps"), "wizards": data.get("party")}]):
-		var band := Realm.Band.new()
+		var band := Band.new()
 		band.at = saved["at"]
 		band.steps = saved["steps"]
 		for i: int in saved["wizards"]:

@@ -27,13 +27,11 @@ func test_weeks_go_by() -> void:
 				else:
 					realm.form_band()
 			for one in realm.bands:
-				check(one.wizards.size() <= Realm.MOST_IN_PARTY and (one.at == realm.home or realm.bands.all(func(two: Realm.Band) -> bool: return one == two or one.at != two.at)), "groups keep their distance")
+				check(one.wizards.size() <= Realm.MOST_IN_PARTY and (one.at == realm.home or realm.bands.all(func(two: Band) -> bool: return one == two or one.at != two.at)), "groups keep their distance")
 			while not realm.questions.is_empty():
-				var question := realm.questions[0]
-				if question["what"] == "rule":
-					realm.settle_county(question["county"], dice.randf() < 0.5)
-				elif not realm.answer_rebels(question["county"], ["free", "pay", "crush"][dice.randi() % 3]):
-					realm.answer_rebels(question["county"], "free")
+				check(Questions.text(realm, realm.questions[0]) != "", "the question can be put")
+				var answers := Questions.answers(realm, realm.questions[0]).filter(func(answer: Questions.Answer) -> bool: return answer.allowed)
+				answers[dice.randi() % answers.size()].act.call()
 			var before := realm.week
 			realm.end_week()
 			if realm.week == before and realm.ending == "":
