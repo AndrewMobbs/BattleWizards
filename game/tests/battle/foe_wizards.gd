@@ -164,3 +164,13 @@ func test_school_of_the_foe() -> void:
 	if tree.current_scene:
 		tree.current_scene.queue_free()
 	Realm.current = null
+
+
+## They react with their ranged attack, and the player is told so.
+func test_chosen_could_react() -> void:
+	var at := await huddle(1)
+	await place(lone_foe(), at + Vector3(30, 0, -30))
+	var lady := await bring("Lady Rohese", at + Vector3(0, 0, -8))
+	battle.watch.look()
+	check(battle.watch.reaction(lady, battle.units[0]) != "", "she would strike from here at anyone who moves")
+	check("1 could react" in battle._cover_text(at), "and the preview counts her: %s" % battle._cover_text(at))

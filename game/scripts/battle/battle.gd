@@ -2077,8 +2077,9 @@ func _cover_text(at: Vector3) -> String:
 		var seen := exposure(foe.eye(), at)
 		if seen > 0.0:
 			watchers += 1
-			var shot := Rules.hit_chance(foe.ability(foe.abilities[0]), foe.global_position.distance_to(at), seen)
-			if foe.alert and not foe.mobbed and not foe.is_shaken() and foe.why_not(foe.abilities[0]) == "" and shot * Rules.REACTION_AIM >= Rules.REACTION_MIN_CHANCE:
+			var id := foe.usual_attack()
+			var shot := Rules.hit_chance(foe.ability(id), foe.global_position.distance_to(at), seen)
+			if foe.alert and not foe.mobbed and not foe.is_shaken() and foe.why_not(id) == "" and shot * Rules.REACTION_AIM >= Rules.REACTION_MIN_CHANCE:
 				ready += 1
 			worst = maxf(worst, seen)
 	if watchers == 0:
