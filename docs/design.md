@@ -440,6 +440,9 @@ The legend of the Cueva de Salamanca is that the devil taught black magic to sev
 
 - Wizards are individuals, with attributes, belongings and experience, and all of these change how they fight.
 - They can gain artefacts.
+- A new wizard knows only the standard attack of their class. A new spell takes three weeks of study at the college.
+- A wizard has at most five kinds of spell ready for a battle, from level 5. If they know more, the player chooses which to keep memorised.
+- The second level comes quickly, the third takes much longer, and each after that longer still. Wizards should grow powerful enough to take the Black Palace, but not soon.
 
 **Proposed, and playable in the prototype**
 
@@ -459,6 +462,10 @@ The legend of the Cueva de Salamanca is that the devil taught black magic to sev
 - Armour takes a fixed amount off blows, arrows and thrown rocks, but at least a third gets through. Spells ignore it. Chiefs, trolls, lindworms and draugr have some.
 - Everyone who comes home gains experience: a share of what the beaten enemies were worth, something for winning, and a little for their own deeds, which include healing, saving the fallen and frightening enemies off. A small squad learns faster.
 - Each level gives one attribute point, and every second level a talent. The choice is between six talents for anyone and two for each school. Ten is the highest level.
+- A small battle is worth about 30 to 50 experience to each wizard, and a large one 60 to 90. The levels take 60, 180, 300, 420, 560, 700, 850, 1,000 and 1,200, so level 3 comes after about four or five battles and level 5 after a dozen or more.
+- The five kinds of spell include the standard attack, and a wizard below level 5 has one for each level. So a beginner has no room for a spell, and studies from level 2.
+- Studying takes a wizard out of their group. Being called away interrupts it without losing the weeks already spent. The wounded can't study until they are well.
+- The Foe's chosen know all the spells of their school.
 - Eight places for belongings: weapon, off hand, body, boots, neck, ring and two on the belt for draughts, which are drunk in battle. A weapon replaces the basic strike, and shows in the wizard's hand.
 - Ordinary goods are bought at the college or found after battles.
 - There are twelve artefacts, each the only one of its kind, and each with a price. The first lair of each kind of creature hides one of eight. The rest are in later lairs and the Foe's castles. An artefact lost with its owner turns up again.
@@ -466,7 +473,7 @@ The legend of the Cueva de Salamanca is that the devil taught black magic to sev
 **Open**
 
 - Enemies don't get stronger as the squad does, apart from the numbers that already grow with time.
-- Wizards learn no new spells yet. See [Schools of magic](#schools-of-magic).
+- There are only two or three spells to learn in each school so far. See [Schools of magic](#schools-of-magic).
 
 ## Turns
 
@@ -661,7 +668,6 @@ The legend of the Cueva de Salamanca is that the devil taught black magic to sev
 **Open**
 
 - Whether the class names stay a mix of traditions or the game takes on a stronger single theme. Proposed: keep the mix.
-- Whether players choose a set of spells before each level or have all known spells available. A chosen set could be explained as spells needing particular artifacts or ingredients.
 
 ## Weapons and melee
 
@@ -736,5 +742,4 @@ Performance is acceptable, and walkable areas rebuild in about 9 ms after a wall
 6. **How much minor magic is there?** Wizards can fight with weapons between major spells, but cheap utility spells are undecided.
 7. **What is the college's backstory?** Deliberately left for later.
 8. **What does the truce look like?** Proposed: the ending depends on how the land is divided. A win with almost every county under magic looks like the Foe's world, one with almost none looks like ours, and a real balance is the best ending.
-9. **Are spells chosen before each level?** Or are all known spells always available.
-10. **Can the player side with the Foe, or keep part of what it was protecting?** This decides how far the moral tension goes.
+9. **Can the player side with the Foe, or keep part of what it was protecting?** This decides how far the moral tension goes.

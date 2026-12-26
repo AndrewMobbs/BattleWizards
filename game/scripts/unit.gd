@@ -144,6 +144,7 @@ func setup(id: String, unit_team: Team, unit_title := "", look := "", variety :=
 	chosen = wizard as Chosen
 	if wizard:
 		title = wizard.title
+		abilities = wizard.abilities()
 		_take_after(wizard)
 	mp = max_mp
 	named = is_chief or is_creature or chosen != null

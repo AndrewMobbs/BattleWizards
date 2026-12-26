@@ -56,6 +56,13 @@ var experience := 0
 var points := 0
 var picks := 0
 var talents: Array[String] = []
+## The spells they have learned, and those they have ready for a battle.
+var spells: Array[String] = []
+var memorised: Array[String] = []
+## The spell they are learning, if any, and the weeks spent so far on each one
+## that isn't finished.
+var studying := ""
+var studied := {}
 ## The item in each slot of Items.SLOTS that isn't empty.
 var worn := {}
 var battles := 0
@@ -73,9 +80,13 @@ static func create(id: String, index: int) -> Wizard:
 	return wizard
 
 
-## The first of a class who looks like this.
+## The first of a class who looks like this, already with every spell, for a
+## battle outside the strategic game.
 static func looking(id: String, like: String) -> Wizard:
-	return create(id, LOOKS[id].find(like))
+	var wizard := create(id, LOOKS[id].find(like))
+	wizard.level = Rules.MOST_SPELLS
+	wizard.know_everything()
+	return wizard
 
 
 ## Gives them their attributes, their history and what they came with.
@@ -215,10 +226,57 @@ func ability(id: String) -> Dictionary:
 	return data
 
 
+# --- Spells ---
+
+## What they can do in a battle.
+func abilities() -> Array:
+	return Rules.CLASSES[class_id]["abilities"].filter(func(id: String) -> bool: return id in memorised or id not in Rules.spells_of(class_id))
+
+
+## How many spells they can have ready besides their standard attack.
+func room() -> int:
+	return mini(level, Rules.MOST_SPELLS) - 1
+
+
+func unknown_spells() -> Array:
+	return Rules.spells_of(class_id).filter(func(id: String) -> bool: return id not in spells)
+
+
+func learn_spell(id: String) -> void:
+	spells.append(id)
+	studied.erase(id)
+	if studying == id:
+		studying = ""
+	_fill_memory()
+
+
+func know_everything() -> void:
+	for id: String in unknown_spells():
+		learn_spell(id)
+
+
+## Makes a spell ready, if there is room, or stops keeping it ready.
+func memorise(id: String) -> void:
+	if id in memorised:
+		memorised.erase(id)
+	elif id in spells and memorised.size() < room():
+		memorised.append(id)
+
+
+func _fill_memory() -> void:
+	for id in spells:
+		if id not in memorised and memorised.size() < room():
+			memorised.append(id)
+
+
+func weeks_to_learn(id: String) -> int:
+	return Rules.STUDY_WEEKS - int(studied.get(id, 0))
+
+
 # --- Getting better ---
 
 func next_level() -> int:
-	return Rules.EXPERIENCE_PER_LEVEL * level
+	return Rules.EXPERIENCE[mini(level, Rules.EXPERIENCE.size()) - 1]
 
 
 ## Returns how many levels it took them up.
@@ -236,6 +294,7 @@ func learn(amount: int) -> int:
 			picks += 1
 	if level == Rules.HIGHEST_LEVEL:
 		experience = 0
+	_fill_memory()
 	return risen
 
 

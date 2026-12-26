@@ -151,7 +151,7 @@ func show_sheet() -> void:
 	list.append_array(realm.wizards.filter(func(wizard: Wizard) -> bool: return wizard not in realm.party))
 	var first: Wizard = list[0]
 	for wizard in list:
-		if wizard.has_choices():
+		if wizard.has_choices() or realm.should_study(wizard):
 			first = wizard
 			break
 	_sheet.open(list, first, realm)
@@ -333,7 +333,7 @@ func _list_squad() -> void:
 	var idle := realm.at_college()
 	if not realm.fit(idle).is_empty():
 		_button(_squad, "Form a new group at the college", _form_group)
-	var learning := realm.wizards.filter(func(wizard: Wizard) -> bool: return wizard.has_choices()).size()
+	var learning := realm.wizards.filter(func(wizard: Wizard) -> bool: return wizard.has_choices() or realm.should_study(wizard)).size()
 	_button(_squad, "Character sheets (C)%s" % (": %d with something to learn" % learning if learning else ""), show_sheet)
 	_button(_squad, "The Foe's chosen (F): %d of %d left" % [realm.living_chosen().size(), realm.chosen.size()], show_chosen)
 	var changing := realm.can_change_party()
@@ -366,8 +366,17 @@ func _troubles(hurt: int, carried: int) -> String:
 	return " (%s)" % ", ".join(parts) if parts else ""
 
 
+## What there is to add about a wizard: a long way home, or a spell to learn.
+func _doing(wizard: Wizard, here: bool) -> String:
+	if here and wizard.is_in_coma():
+		return " once home"
+	if realm.is_studying(wizard):
+		return ", learning %s, %s left" % [Rules.ABILITIES[wizard.studying]["name"], Hud.weeks(wizard.weeks_to_learn(wizard.studying))]
+	return ", could learn a spell" if realm.should_study(wizard) else ""
+
+
 func _wizard_button(wizard: Wizard, here: bool, enabled: bool) -> void:
-	var button := _button(_squad, "%s %s" % ["●" if here else "○", wizard.describe() + (" once home" if here and wizard.is_in_coma() else "")], func() -> void:
+	var button := _button(_squad, "%s %s" % ["●" if here else "○", wizard.describe() + _doing(wizard, here)], func() -> void:
 		realm.swap(wizard)
 		refresh())
 	button.alignment = HORIZONTAL_ALIGNMENT_LEFT
