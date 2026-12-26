@@ -1525,7 +1525,7 @@ func pick(screen: Vector2) -> Dictionary:
 			var at := _where_drawn(hit, from, ray.to)
 			if at != Vector3.INF and from.distance_to(at) < nearest:
 				nearest = from.distance_to(at)
-				result = {"point": at}
+				result = {"point": hit.collider.building.meant_by(at) if hit.collider is Piece and hit.collider.building else at}
 				if hit.collider is Unit:
 					result = {"unit": hit.collider, "point": hit.collider.global_position}
 		skip.append(hit.rid)
@@ -1541,6 +1541,9 @@ func _where_drawn(hit: Dictionary, from: Vector3, to: Vector3) -> Vector3:
 		return hit.position
 	var nearest := Vector3.INF
 	var looks := false
+	var tower: WatchTower = hit.collider.building as WatchTower
+	if tower and tower.opened:
+		return _where_open(tower, hit.collider, from, to)
 	for look in hit.collider.get_children():
 		if look is MeshInstance3D and look.mesh is ArrayMesh:
 			looks = true
@@ -1556,6 +1559,27 @@ func _where_drawn(hit: Dictionary, from: Vector3, to: Vector3) -> Vector3:
 	return nearest
 
 
+## The same for a tower that is open to view: the first thing in the way that
+## hasn't been left out, and the step that it belongs to.
+func _where_open(tower: WatchTower, piece: Piece, from: Vector3, to: Vector3) -> Vector3:
+	var way := from.direction_to(to)
+	for look in piece.get_children():
+		if not (look is MeshInstance3D and look.mesh is ArrayMesh):
+			continue
+		var back: Transform3D = look.global_transform.affine_inverse()
+		var solid: TriangleMesh = look.mesh.generate_triangle_mesh()
+		var start := from
+		for i in 60:
+			var met := solid.intersect_segment(back * start, back * to)
+			if met.is_empty():
+				break
+			var at: Vector3 = look.global_transform * met.position
+			if not tower.is_cut(at):
+				return at
+			start = at + way * 0.02
+	return Vector3.INF
+
+
 # --- Floors ---
 
 func _step_view(change: int) -> void:
@@ -1567,18 +1591,49 @@ func _step_view(change: int) -> void:
 
 ## With no manual choice, hides the floors above the selected unit, in its building.
 func _update_view_level() -> void:
+	_open_towers()
 	if auto_view:
 		view_level = map.highest_level
 		_viewed = null
 		var subject := _subject if is_instance_valid(_subject) else selected
 		if is_instance_valid(subject) and subject.alive:
 			_viewed = map.building_at(subject.global_position)
-			if _viewed:
+			if _viewed and not _is_open(_viewed):
 				view_level = map.level_at(subject.global_position)
 	else:
 		_viewed = null
 	map.set_view_level(view_level, _viewed, _blocking)
 	_show_units_by_level()
+
+
+func _is_open(building: Building) -> bool:
+	return building is WatchTower and building.opened
+
+
+## Opens a tower to view while the selected wizard is in it or beside it, or
+## there is anyone to be seen on its stair. Returns whether that has changed.
+func _open_towers() -> bool:
+	var changed := false
+	for building in map.buildings:
+		var tower := building as WatchTower
+		if tower == null:
+			continue
+		var people: Array[Vector3] = []
+		var wanted := false
+		var subject := _subject if is_instance_valid(_subject) else selected
+		if is_instance_valid(subject) and subject.alive:
+			people.append(subject.global_position)
+			wanted = tower.distance_to(subject.global_position) < 2.0
+		for unit in units:
+			if unit.spotted and (unit.alive or unit.is_down()) and unit != subject and tower.level_at(unit.global_position) != Piece.OUTSIDE:
+				people.append(unit.global_position)
+				wanted = wanted or tower.has_within(unit.global_position)
+		changed = changed or wanted != tower.opened
+		if wanted:
+			tower.open(rig.camera.global_position, people)
+		elif tower.opened:
+			tower.close()
+	return changed
 
 
 func _show_units_by_level() -> void:
@@ -1788,6 +1843,7 @@ func _look_past_buildings(delta: float) -> void:
 					blocking.append(building)
 		for point in points:
 			blocking.erase(map.building_at(point + Vector3.DOWN * 0.7))
+		blocking.assign(blocking.filter(func(building: Building) -> bool: return not _is_open(building)))
 	if blocking != _blocking:
 		_blocking = blocking
 		map.set_view_level(view_level, _viewed, _blocking)
@@ -1802,6 +1858,8 @@ func _process(delta: float) -> void:
 		living(Unit.Team.WIZARDS).size() + living(Unit.Team.FOE).size() + crowd.size(),
 		nav.last_rebuild_ms if nav else 0.0])
 	if nav:
+		if _open_towers():
+			_update_view_level()
 		_show_units_by_level()
 		lingering.sink_people(delta)
 		hover(get_viewport().get_mouse_position())

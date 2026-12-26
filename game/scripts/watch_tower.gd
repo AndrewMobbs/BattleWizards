@@ -2,7 +2,8 @@ class_name WatchTower
 extends RoundTower
 ## A hollow round tower with a winding stair in it, open to the sky at the top.
 ## Angles are measured from the foot of the stair, which climbs anticlockwise
-## as seen from above, once round for each storey. Its place faces the door.
+## as seen from above, once round for each storey. Its place faces the foot of
+## the stair. While someone is on the stair, it opens towards the camera.
 
 ## The room inside, and the post that the stair winds about.
 const ROOM := 1.75
@@ -19,6 +20,17 @@ const LANDING := PI / 2
 const RIM := 0.36
 const TREAD := 0.22
 const PARAPET := 0.95
+const BATTLEMENT := 0.36
+## As many people as the shader makes room for.
+const MOST_SHOWN := 12
+
+## Whether the side towards the camera is left out, to show the stair and
+## whoever is on it, on every storey at once.
+var opened := false
+var _eye := Vector3.BACK
+var _people: Array[Vector3] = []
+var _all_of_top := false
+var _torches: Array[OmniLight3D] = []
 
 
 func _init() -> void:
@@ -46,8 +58,94 @@ func lookouts(towards: Vector3) -> Array[Vector3]:
 	return places
 
 
+func _material() -> ShaderMaterial:
+	return Masonry.material("tower")
+
+
+## Whether someone is on the stair, below the open floor at the top.
+func has_within(p: Vector3) -> bool:
+	return level_at(p) != Piece.OUTSIDE and p.y < place.origin.y + storeys * STOREY - 0.6
+
+
+## Opens the tower towards `eye`, with a clear view of everyone in `people`. The
+## first of them is the one being watched, who may need all of the floor above.
+func open(eye: Vector3, people: Array[Vector3]) -> void:
+	opened = true
+	for torch in _torches:
+		torch.visible = true
+	_all_of_top = not people.is_empty() and level_at(people[0]) == storeys
+	_eye = _inverse * eye
+	_people.assign(people.slice(0, MOST_SHOWN).map(func(feet: Vector3) -> Vector3: return _inverse * feet))
+	var look := _material()
+	look.set_shader_parameter("opened", true)
+	look.set_shader_parameter("inward", _inverse)
+	look.set_shader_parameter("eye", _eye)
+	look.set_shader_parameter("room", ROOM)
+	look.set_shader_parameter("top", storeys * STOREY)
+	look.set_shader_parameter("sides", float(SIDES))
+	look.set_shader_parameter("landing", LANDING)
+	look.set_shader_parameter("people", PackedVector3Array(_people))
+	look.set_shader_parameter("crowd", _people.size())
+	look.set_shader_parameter("all_of_top", _all_of_top)
+	look.set_shader_parameter("rim", radius + RIM - BATTLEMENT)
+
+
+func close() -> void:
+	opened = false
+	for torch in _torches:
+		torch.visible = false
+	_material().set_shader_parameter("opened", false)
+
+
+## The same as in tower_cut.gdshaderinc.
+func is_cut(at: Vector3) -> bool:
+	if not opened:
+		return false
+	var p := _inverse * at
+	var far := Vector2(p.x, p.z).length()
+	var top_floor := storeys * STOREY
+	var angle := atan2(p.x, p.z)
+	if far > ROOM - 0.03 or (p.y > top_floor - 0.225 and angle > 0.0 and angle < LANDING):
+		var turn := TAU / SIDES
+		var out := _out((floorf(angle / turn) + 0.5) * turn)
+		if out.dot(Vector3(_eye.x, 0, _eye.z).normalized()) > -0.15:
+			var stays := _all_of_top or _people.any(func(feet: Vector3) -> bool: return feet.y > top_floor - 0.6 and out.dot(Vector3(feet.x, 0, feet.z).normalized()) > 0.9)
+			if not stays or p.y < top_floor - 0.225 or far > radius + RIM - BATTLEMENT:
+				return true
+	for feet in _people:
+		var body := feet + Vector3.UP * 0.9
+		var way := body.direction_to(_eye)
+		var along := (p - body).dot(way)
+		if along > 0.5 and p.y > feet.y + 0.3 and p.distance_to(body + way * along) < 0.75:
+			return true
+	return false
+
+
+## Pointing at the wall behind the stair, or at the edge of a step, means the
+## step below. At the top it means the floor inside the battlements.
+func meant_by(at: Vector3) -> Vector3:
+	if not opened:
+		return at
+	var p := _inverse * at
+	var far := Vector2(p.x, p.z).length()
+	var angle := fposmod(atan2(p.x, p.z), TAU)
+	var top_floor := storeys * STOREY
+	if p.y > top_floor - 0.25:
+		return place * (_out(angle) * minf(far, radius - 0.45) + Vector3.UP * top_floor)
+	if far > ROOM + 0.05:
+		return at
+	var y := 0.0
+	for storey in storeys:
+		var step := (storey + angle / TAU) * STOREY
+		if step < p.y + 0.35:
+			y = step
+	return place * (_out(angle) * clampf(far, 0.7, 1.3) + Vector3.UP * y)
+
+
 func build(map: BattleMap) -> void:
 	_map = map
+	# The material is shared with the towers of earlier battles.
+	close()
 	var below: Piece = null
 	for level in storeys + 1:
 		var part := _piece(level)
@@ -61,10 +159,24 @@ func build(map: BattleMap) -> void:
 			for i in SIDES:
 				_add_tilted(part, _tread(i))
 			_show(part, "watchtower %d %.2f" % [level, radius], _draw_storey.bind(level))
+			_light(part)
 		else:
 			_top_blocks(part)
 			_show(part, "watchtower top %.2f" % radius, _draw_top)
 		below = part
+
+
+## Without a light of its own, the stair is too dark to make people out.
+func _light(part: Piece) -> void:
+	var torch := OmniLight3D.new()
+	torch.light_color = Color("ffc583")
+	torch.light_energy = 1.6
+	torch.omni_range = 4.5
+	torch.position = Vector3.UP * 2.0
+	torch.visible = false
+	part.add_child(torch)
+	part.tree_exiting.connect(func() -> void: _torches.erase(torch))
+	_torches.append(torch)
 
 
 ## The way out from the middle, at an angle.
@@ -121,9 +233,9 @@ func _top_blocks(part: Piece) -> void:
 		_add_tilted(part, [Vector3(long, TREAD, rim - ROOM), _around(angle, (rim + ROOM) / 2, -TREAD / 2)])
 		if angle < LANDING:
 			_add_tilted(part, [Vector3(2.0 * ROOM * tan(PI / SIDES), TREAD, ROOM), _around(angle, ROOM / 2, -TREAD / 2)])
-		_add_tilted(part, [Vector3(long, PARAPET, 0.36), _around(angle, rim - 0.18, PARAPET / 2)])
+		_add_tilted(part, [Vector3(long, PARAPET, BATTLEMENT), _around(angle, rim - BATTLEMENT / 2, PARAPET / 2)])
 		if i % 2 == 0:
-			_add_tilted(part, [Vector3(0.95, 0.9, 0.36), _around(angle, rim - 0.18, PARAPET + 0.45)])
+			_add_tilted(part, [Vector3(0.95, 0.9, BATTLEMENT), _around(angle, rim - BATTLEMENT / 2, PARAPET + 0.45)])
 
 
 ## A length of a ring, from one distance and height to another. Lengths meet
@@ -198,7 +310,7 @@ func _draw_door(m: Masonry) -> void:
 
 
 func _draw_top(m: Masonry) -> void:
-	const WALL_THICK := 0.36
+	const WALL_THICK := BATTLEMENT
 	_draw_corbels(m)
 	var rim := radius + RIM
 	for i in SIDES:

@@ -9,7 +9,7 @@ const TESTS := [
 	"units_fall_when_floor_goes", "cooldown_and_energy", "gust_pushes", "foe_turn_finishes", "foes_come_downstairs", "battle_can_be_won", "mouse_and_keys", "freshest_wizard", "end_turn_lights_up", "hud_panels",
 	"hidden_until_seen", "guard_notices", "guard_can_be_passed", "shout_carries", "stops_when_spotting",
 	"shows_range", "shows_long_shots", "foe_reacts", "surprised_foe_cannot_react", "wizard_reacts", "parting_blow", "bandits_search",
-	"fright_and_shaking", "broken_foe_flees", "wizard_panics", "warlock_works_on_nerve", "cover_is_no_help_against_unsettle", "last_few_wake", "chief_steadies", "chief_shouts", "chief_describes", "chief_keeps_back", "chief_falls", "flames_burn", "flames_are_avoided", "gust_into_fire", "fog_blocks_sight", "fog_puts_out_fire", "scrying_finds", "scried_then_seen", "augur_guides_warlock", "gust_parts_fog", "swamp_slows", "swamp_and_paths", "fire_boils_swamp", "gust_into_swamp", "swamp_needs_soil", "crows_mob", "crows_driven_off", "augur_guides_crows", "spells_fade_away", "flame_takes_two_clicks", "dying_wizard_saved", "dying_wizard_dies", "dragged_off_the_map", "withdrawing", "winning_saves_the_fallen", "land_is_the_same", "damage_lasts", "repairs_go_upwards", "land_recovers", "mission", "wizards_differ", "enemies_vary", "creatures_move", "outland_villages", "lairs", "creatures_fight", "bogs_belong", "turf_wall_breached", "castle_ways_in", "palace_ways_in", "ways_are_clear", "palace_ravine", "bridges_hold", "out_of_the_water", "watchtower", "reach_on_bridges", "gust_takes_several", "gust_dashes", "drain_gives", "castle_wall_breached", "castle_defended", "strongholds_hold", "pick_in_gateway", "boats_stay_dry", "hidden_enemies_leave_no_gap", "own_attacks", "chosen_cast", "chosen_help_their_side", "chosen_leave", "crows_on_a_wizard", "enemy_birds", "wither_heals", "school_of_the_foe", "real_battle_runs",
+	"fright_and_shaking", "broken_foe_flees", "wizard_panics", "warlock_works_on_nerve", "cover_is_no_help_against_unsettle", "last_few_wake", "chief_steadies", "chief_shouts", "chief_describes", "chief_keeps_back", "chief_falls", "flames_burn", "flames_are_avoided", "gust_into_fire", "fog_blocks_sight", "fog_puts_out_fire", "scrying_finds", "scried_then_seen", "augur_guides_warlock", "gust_parts_fog", "swamp_slows", "swamp_and_paths", "fire_boils_swamp", "gust_into_swamp", "swamp_needs_soil", "crows_mob", "crows_driven_off", "augur_guides_crows", "spells_fade_away", "flame_takes_two_clicks", "dying_wizard_saved", "dying_wizard_dies", "dragged_off_the_map", "withdrawing", "winning_saves_the_fallen", "land_is_the_same", "damage_lasts", "repairs_go_upwards", "land_recovers", "mission", "wizards_differ", "enemies_vary", "creatures_move", "outland_villages", "lairs", "creatures_fight", "bogs_belong", "turf_wall_breached", "castle_ways_in", "palace_ways_in", "ways_are_clear", "palace_ravine", "bridges_hold", "out_of_the_water", "watchtower", "tower_opens", "tower_clicks", "reach_on_bridges", "gust_takes_several", "gust_dashes", "drain_gives", "castle_wall_breached", "castle_defended", "strongholds_hold", "pick_in_gateway", "boats_stay_dry", "hidden_enemies_leave_no_gap", "own_attacks", "chosen_cast", "chosen_help_their_side", "chosen_leave", "crows_on_a_wizard", "enemy_birds", "wither_heals", "school_of_the_foe", "real_battle_runs",
 	"town_stairs", "town_doors", "town_view", "town_swamp", "town_horses",
 ]
 
@@ -1942,6 +1942,74 @@ func test_watchtower() -> void:
 	var foot: Piece = palace.pieces.filter(func(piece: Piece) -> bool: return piece.building == tower and piece.level == 0)[0]
 	check(await casts_to_break(foot, tower.place * Vector3(0, 1.2, -tower.radius)) == 3, "three casts bring it down")
 	check(up.all(func(foe: Unit) -> bool: return foe.hp < foe.max_hp and foe.global_position.y < 3.0), "and them with it")
+
+
+## A place on the stair, so many times round from its foot.
+func on_stair(tower: WatchTower, turns: float) -> Vector3:
+	return tower.place * (Vector3(sin(turns * TAU), 0, cos(turns * TAU)) + Vector3.UP * turns * Building.STOREY)
+
+
+func test_tower_opens() -> void:
+	var palace: PalaceMap = await go_to_palace()
+	var tower := palace._watch
+	var druid := wizard("druid")
+	battle.select(druid)
+	await process_frame
+	check(not tower.opened, "it is whole while nobody is near")
+	druid.global_position = on_stair(tower, 0.4)
+	var foes := battle.living(Unit.Team.FOE)
+	foes[0].global_position = on_stair(tower, 1.4)
+	foes[0].spotted = true
+	battle.refresh()
+	await process_frame
+	check(tower.opened, "it opens for someone on the stair")
+	check(foes[0].visible and druid.visible, "who can see the storey above without changing the floors shown")
+	var towards := tower.place.origin.direction_to(battle.rig.camera.global_position)
+	towards = Vector3(towards.x, 0, towards.z).normalized()
+	check(tower.is_cut(tower.place.origin + towards * 2.5 + Vector3.UP), "the wall towards the camera is gone")
+	check(not tower.is_cut(tower.place.origin - towards * 2.5 + Vector3.UP), "and the one behind isn't")
+	battle.select(wizard("magus"))
+	await process_frame
+	check(tower.opened, "it stays open for an enemy who can be seen on the stair")
+	foes[0].spotted = false
+	druid.global_position = wizard("magus").global_position + Vector3(1, 0, 1)
+	await process_frame
+	check(not tower.opened, "and closes after them")
+
+
+func test_tower_clicks() -> void:
+	var palace: PalaceMap = await go_to_palace()
+	var tower := palace._watch
+	var druid := wizard("druid")
+	var foe := battle.living(Unit.Team.FOE)[0]
+	foe.spotted = true
+	battle.select(druid)
+	druid.global_position = on_stair(tower, 0.35)
+	foe.global_position = on_stair(tower, 1.5)
+	battle.rig.distance = 15.0
+	battle.rig.look_at_point(tower.place * Vector3(0, 3, 0))
+	await physics_frame
+	var right := 0
+	var wrong := 0
+	for side in 8:
+		battle.rig.yaw = side * TAU / 8
+		battle.rig._apply()
+		battle._open_towers()
+		await physics_frame
+		for person: Unit in [druid, foe]:
+			var found := battle.pick(battle.rig.camera.unproject_position(person.global_position + Vector3.UP * 1.1))
+			check(found.get("unit") == person, "%s can be clicked from side %d" % [person.title, side])
+		for i in range(2, 32):
+			var step := on_stair(tower, i / 16.0)
+			var found := battle.pick(battle.rig.camera.unproject_position(step))
+			if found.has("unit"):
+				continue
+			if found.has("point") and found["point"].distance_to(step) < 0.6 and battle.nav.node_at(found["point"]) >= 0:
+				right += 1
+			else:
+				wrong += 1
+	print("    %d steps clicked, %d hidden behind others" % [right, wrong])
+	check(right > 3 * wrong, "most of the stair can be clicked from any side, on every storey")
 
 
 func test_reach_on_bridges() -> void:

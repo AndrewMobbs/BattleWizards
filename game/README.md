@@ -33,7 +33,7 @@ Controls are shown at the top of the screen. Shift+Tab goes to the wizard with t
 
 - **Performance:** frame rate and draw calls are at the top right. Press P to bring the map up to 30 animated figures, then throw a fireball.
 - **Clarity without a grid:** hover to see the path, its cost and how exposed you would be there.
-- **Floors:** floors above the selected wizard are hidden. Use [ and ] to choose for yourself.
+- **Floors:** floors above the selected wizard are hidden. Use [ and ] to choose for yourself. The watchtower opens towards the camera instead, like a doll's house, while you are in it or can see someone on its stair. Every storey shows at once, and whatever hides a person is left out. Click on any step you can see, or on the wall behind it, to go there.
 - **Destruction:** a fireball breaks walls and trees. "Walkable area rebuilt" shows how long the game took to work out the new routes.
 
 - **Morale:** wounded and outnumbered bandits get shaken, then run for the edge of the map. Those who hold a castle have far more nerve, and more still at the Foe's palace. If it goes, they fall back out of sight and return a few turns later. Wizards can panic too. The Warlock can frighten enemies or steady allies.
