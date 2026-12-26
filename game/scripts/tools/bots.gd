@@ -39,6 +39,9 @@ var LOOKS := {
 	"sharpened_67": func() -> void: _scale(0.67, Viewport.SCALING_3D_MODE_FSR),
 	# As in play, where the size follows what the graphics card can manage.
 	"adapting": func() -> void: battle.add_child(Fineness.new()),
+	"paced": func() -> void:
+		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_MAILBOX)
+		Pace.follow_screen(),
 }
 
 var battle: Battle
@@ -77,6 +80,7 @@ func _ready() -> void:
 	DirAccess.make_dir_recursive_absolute(out)
 	# Uncapped, so that the numbers show the real headroom.
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+	Pace.uncap()
 	DisplayServer.window_set_size(size)
 	_view = get_viewport().get_viewport_rid()
 	RenderingServer.viewport_set_measure_render_time(_view, true)

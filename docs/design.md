@@ -741,6 +741,7 @@ On 2026-12-26 bots played every sort of battlefield, every spell and the county 
 - **The interface** rebuilds only the buttons, panels and washes that have changed.
 - **Hidden enemies** stand still until they are seen.
 - **On large screens** the 3D scene is drawn at 85, 77 or 67% of the size and sharpened, but only while the graphics card can't keep up with 60 frames a second. At 3840 x 2160 the reference machine needed 13 to 24 ms a frame at full size, and drawing at 77% saved about 5. Words and buttons stay at full size.
+- **Vsync** is of the "mailbox" kind, with a limit at the screen's own rate. Ordinary vsync kept falling to 30 frames a second on the reference machine, in a window and in full screen, even when frames were ready in time.
 - **The county map** is printed on a picture of its own, and printed again only when something in it changes. It had taken about 14,000 draw calls in every frame, and now takes under 200.
 - **The first Stoop** no longer waits for the graphics driver to prepare its feathers.
 

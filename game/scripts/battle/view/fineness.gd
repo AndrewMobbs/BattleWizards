@@ -12,8 +12,8 @@ const BEFORE_COARSER := 2
 const BEFORE_FINER := 6
 ## The most of the time between refreshes that drawing may take, and what it has
 ## to stay under to go back up a step. The gap keeps it from going to and fro.
-const MOST := 0.88
-const ROOM := 0.72
+const MOST := 0.80
+const ROOM := 0.65
 
 ## Which step it's at. Kept for the next battle.
 static var step := 0

@@ -48,6 +48,7 @@ func _ready() -> void:
 	Battle.scripted = true
 	# Uncapped, so the numbers show the real headroom.
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+	Pace.uncap()
 	DisplayServer.window_set_size(Vector2i(1920, 1080))
 	_viewport = get_viewport().get_viewport_rid()
 	RenderingServer.viewport_set_measure_render_time(_viewport, true)
