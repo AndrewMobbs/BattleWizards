@@ -140,7 +140,7 @@ func flame_line(from: Vector3, to: Vector3) -> PackedVector3Array:
 		if battle.nav.node_at(p) < 0:
 			break
 		y = p.y
-		if not fogs.any(func(fog: Fog) -> bool: return fog.covers(p)):
+		if not in_fog(p):
 			points.append(p)
 	return points
 
@@ -179,7 +179,7 @@ func burn(unit: Unit, already: Array[Flame] = []) -> void:
 		already.append(flame)
 		if unit.spotted:
 			battle.hud.say("%s is burned for %d" % [unit.title, flame.damage])
-		battle.hurt(unit, flame.damage)
+		battle.harm.hurt(unit, flame.damage)
 		if unit.alive and unit.team == Unit.Team.FOE:
 			battle.watch.alarm(unit, flame.middle())
 
@@ -261,6 +261,10 @@ func clear_fog(path: PackedVector3Array) -> void:
 	for fog in fogs_across(path):
 		fog.gaps.append_array(path)
 		battle.fx.part_fog(fog.view, fog.gaps, Rules.GUST_WIDTH)
+
+
+func in_fog(p: Vector3) -> bool:
+	return fogs.any(func(fog: Fog) -> bool: return fog.covers(p))
 
 
 ## Whether there is too much fog between two points to see through.
@@ -416,14 +420,14 @@ func peck(unit: Unit) -> void:
 		if unit.spotted:
 			battle.hud.say("The crows tear at %s" % unit.title)
 			battle.fx.burst(unit.eye(), Crow.PLUMAGE, 10, 1.5, 0.1, 0.9)
-		battle.hurt(unit, crows.damage)
+		battle.harm.hurt(unit, crows.damage)
 		if unit.alive:
 			battle.morale.frighten(unit, crows.fright)
 
 
 ## Why crows won't go near a spot, or empty if they will.
 func keeps_crows_off(p: Vector3) -> String:
-	if fogs.any(func(fog: Fog) -> bool: return fog.covers(p)):
+	if in_fog(p):
 		return "Crows won't fly into fog"
 	return "" if flames_at(p).is_empty() else "Crows won't fly into fire"
 

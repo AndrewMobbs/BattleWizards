@@ -217,7 +217,7 @@ func fall_back(foe: Unit) -> void:
 	var reach: NavField.Reach = await battle.routes(foe, 60.0)
 	var wizards := battle.living(Unit.Team.WIZARDS)
 	var hidden := func(p: Vector3) -> bool:
-		return wizards.all(func(wizard: Unit) -> bool: return battle.exposure(wizard.eye(), p) <= 0.0)
+		return wizards.all(func(wizard: Unit) -> bool: return battle.aim.exposure(wizard.eye(), p) <= 0.0)
 	if not (battle.map.is_post(foe.global_position) and hidden.call(foe.global_position)):
 		var within := reach.cost.keys().filter(func(id: int) -> bool: return battle.map.is_post(battle.nav.position_of(id)))
 		var goal := -1
@@ -260,7 +260,7 @@ func panic(wizard: Unit) -> void:
 		var p := battle.nav.position_of(id)
 		var score := 0.0
 		for foe in foes:
-			score += minf(20.0, p.distance_to(foe.global_position)) * 0.1 - battle.exposure(foe.eye(), p) * 3.0
+			score += minf(20.0, p.distance_to(foe.global_position)) * 0.1 - battle.aim.exposure(foe.eye(), p) * 3.0
 		if score > best:
 			best = score
 			goal = id

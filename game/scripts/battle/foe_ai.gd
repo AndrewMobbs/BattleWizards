@@ -2,8 +2,6 @@ class_name FoeAi
 extends RefCounted
 ## Chooses a bandit's turn by scoring a limited set of reachable positions.
 
-## How much a point of health given back is worth to them, next to one taken away.
-const WORTH_OF_MENDING := 2.0
 const SAMPLES := 40
 ## How much worse a place is for being on fire.
 const IN_FLAMES := 12.0
@@ -13,16 +11,6 @@ const SLICE_USEC := 3000
 
 ## How far the Foe's chosen like to stay from the squad, at the least and most.
 const CHOSEN_GAP := Vector2(7.0, 13.0)
-
-
-## A spell worth casting before anything else: at whom or where, and how much
-## it is worth compared with a point of someone's health.
-class Spell:
-	var ability := ""
-	var point := Vector3.INF
-	var line_end := Vector3.INF
-	var target: Unit
-	var worth := 0.0
 
 
 class Plan:
@@ -85,105 +73,29 @@ static func shot(battle: Battle, unit: Unit) -> Unit:
 	var best: Unit
 	var most := Rules.WORTH_A_SHOT
 	for wizard in battle.watch.targets():
-		var chance := battle.chance_to_hit(unit, id, wizard)
+		var chance := battle.aim.chance(unit, id, wizard)
 		if chance > most:
 			most = chance
 			best = wizard
 	return best
 
 
-## The best spell to cast now, if there is one. Plain attacks aren't counted.
-static func spell(battle: Battle, unit: Unit) -> Spell:
-	var best := Spell.new()
-	best.worth = Rules.WORTH_A_SPELL
+## The best spell to cast before anything else, or null. Energy spent on one
+## can't be spent on another.
+static func spell(battle: Battle, unit: Unit) -> Cast:
+	var best: Cast = null
+	var most := Rules.WORTH_A_SPELL
 	var wizards := battle.watch.targets()
 	for id: String in unit.abilities:
 		if unit.why_not(id):
 			continue
-		var data := unit.ability(id)
-		match data["kind"]:
-			"blast":
-				for wizard in wizards:
-					var at := battle.impact_point(unit.eye(), wizard.global_position)
-					var harm := 0.0
-					for victim in battle.blast_victims(at, data):
-						var hit: Unit = victim["unit"]
-						harm += minf(victim["damage"], hit.hp) * (1.0 if hit.team != unit.team else -Rules.OWN_SIDE)
-					_consider(battle, unit, best, id, harm, wizard.global_position)
-			"flame":
-				for wizard in wizards:
-					_consider_flames(battle, unit, best, id, wizard, wizards)
-			"fog":
-				if unit.leaving:
-					_consider(battle, unit, best, id, 90.0, unit.global_position)
-				_consider_crowd(battle, unit, best, id, wizards, 24.0)
-			"swamp":
-				_consider_crowd(battle, unit, best, id, wizards.filter(func(w: Unit) -> bool: return not battle.nav.is_mired(w.global_position)), 26.0)
-			"crows":
-				for wizard in wizards:
-					_consider(battle, unit, best, id, 56.0 + wizard.kills * 4.0 - wizard.global_position.distance_to(unit.global_position) * 0.3, wizard.global_position, wizard)
-			"heal", "hearten":
-				for friend in battle.living(unit.team):
-					var need := WORTH_OF_MENDING * mini(data["damage"], friend.max_hp - friend.hp) + (15.0 if friend.chosen else 0.0)
-					if data["kind"] == "hearten":
-						need = 60.0 if friend.broken else 48.0 if friend.is_shaken() else 0.0
-					if friend.alert and need > 0.0 and battle.exposure_of(unit.eye(), friend) > 0.0:
-						_consider(battle, unit, best, id, need, friend.global_position, friend)
-			"scry":
-				if wizards.is_empty() and not battle.watch.leads(unit).is_empty():
-					_consider(battle, unit, best, id, 70.0, battle.watch.leads(unit)[0])
-			"push":
-				for wizard in wizards:
-					var close := wizard.global_position.distance_to(unit.global_position) < 2.5
-					var high := battle.nav.ground_below(wizard.global_position + (wizard.global_position - unit.global_position).normalized() * 2.0).y < wizard.global_position.y - 1.5
-					if close or high:
-						_consider(battle, unit, best, id, (75.0 if high else 55.0) * battle.chance_to_hit(unit, id, wizard), wizard.global_position, wizard)
-	return best if best.ability else null
-
-
-## Keeps a spell if it's allowed and better than the best so far. Energy spent
-## on it can't be spent on another.
-static func _consider(battle: Battle, unit: Unit, best: Spell, id: String, worth: float, point: Vector3, target: Unit = null, line_end := Vector3.INF) -> void:
-	var data := unit.ability(id)
-	worth -= data["energy"] * 6.0
-	if worth <= best.worth or Rules.strength(data, unit.global_position.distance_to(point)) < 0.6 or battle.target_problem(unit, id, point, target, line_end):
-		return
-	best.ability = id
-	best.worth = worth
-	best.point = point
-	best.target = target
-	best.line_end = line_end
-
-
-## A wall of flame through someone, towards whoever stands nearest to them.
-static func _consider_flames(battle: Battle, unit: Unit, best: Spell, id: String, wizard: Unit, wizards: Array[Unit]) -> void:
-	var along := (wizard.global_position - unit.global_position).cross(Vector3.UP).normalized() * 3.0
-	for other in wizards:
-		if other != wizard and other.global_position.distance_to(wizard.global_position) < Rules.FLAME_LENGTH - 1.0:
-			along = (other.global_position - wizard.global_position).normalized() * 3.0
-			break
-	var from := battle.nav.ground_below(wizard.global_position - along.normalized())
-	var to := from + along.normalized() * Rules.FLAME_LENGTH
-	var points := battle.lingering.flame_line(from, to)
-	var harm := 0.0
-	for each in battle.units:
-		if each.alive and Lingering.near(points, each.global_position):
-			harm += minf(unit.ability(id)["damage"], each.hp) * (1.0 if each.team != unit.team else -Rules.OWN_SIDE)
-	if harm > 0.0:
-		_consider(battle, unit, best, id, harm + 12.0, from, null, to)
-
-
-## Something thrown over a group of wizards, worth so much for each of them. It
-## isn't thrown over the caster's own side, or anywhere there is fog already.
-static func _consider_crowd(battle: Battle, unit: Unit, best: Spell, id: String, wizards: Array[Unit], each: float) -> void:
-	var radius: float = unit.ability(id)["radius"]
-	for wizard in wizards:
-		var at := wizard.global_position
-		if battle.lingering.fogs.any(func(fog: Lingering.Fog) -> bool: return fog.covers(at)):
-			continue
-		var caught := wizards.filter(func(other: Unit) -> bool: return other.global_position.distance_to(at) < radius - 0.5).size()
-		var own := battle.living(unit.team).filter(func(other: Unit) -> bool: return other.global_position.distance_to(at) < radius).size()
-		_consider(battle, unit, best, id, caught * each - own * 20.0, at)
+		var any := Cast.new(battle, unit, id)
+		for cast in any.spell.options(any, wizards):
+			var worth: float = cast.worth - cast.data["energy"] * 6.0
+			if worth > most and Rules.strength(cast.data, unit.global_position.distance_to(cast.point)) >= 0.6 and cast.problem() == "":
+				best = cast
+				most = worth
+	return best
 
 
 ## The chief keeps close to as many of his men as he can, out of the wizards'
@@ -210,7 +122,7 @@ static func _command(battle: Battle, unit: Unit) -> PackedVector3Array:
 		if not battle.lingering.flames_at(p).is_empty():
 			score -= IN_FLAMES
 		for wizard in wizards:
-			score -= battle.exposure(wizard.eye(), p) * 1.5
+			score -= battle.aim.exposure(wizard.eye(), p) * 1.5
 			score -= maxf(0.0, Rules.CHIEF_KEEPS_AWAY - p.distance_to(wizard.global_position)) * 0.5
 		if score > best:
 			best = score
@@ -264,7 +176,7 @@ static func _bank_to_watch(battle: Battle, unit: Unit) -> Lingering.Fog:
 static func blind_aim(battle: Battle, unit: Unit) -> Vector3:
 	var id := unit.usual_attack()
 	var data := unit.ability(id)
-	if battle.scripted or data["kind"] != "attack" or data.get("melee", false) or unit.why_not(id):
+	if battle.scripted or not Rules.is_kind(data, "quick") or data.get("melee", false) or unit.why_not(id):
 		return Vector3.INF
 	for fog in battle.lingering.fogs:
 		var about := fog.at
@@ -277,9 +189,9 @@ static func blind_aim(battle: Battle, unit: Unit) -> Vector3:
 			continue
 		var way := Vector3.FORWARD.rotated(Vector3.UP, battle.rng.randf() * TAU)
 		var feet := battle.nav.ground_below(about + way * error * sqrt(battle.rng.randf()) + Vector3.UP)
-		if feet == Vector3.INF or Rules.strength(data, unit.global_position.distance_to(feet)) <= 0.0 or battle.exposure(unit.eye(), feet, true) <= 0.0:
+		if feet == Vector3.INF or Rules.strength(data, unit.global_position.distance_to(feet)) <= 0.0 or battle.aim.exposure(unit.eye(), feet, true) <= 0.0:
 			continue
-		var own := battle.living(unit.team).any(func(other: Unit) -> bool: return other != unit and battle.passes(unit.eye(), feet + Vector3.UP * 1.1, other, 1.2))
+		var own := battle.living(unit.team).any(func(other: Unit) -> bool: return other != unit and battle.aim.passes(unit.eye(), feet + Vector3.UP * 1.1, other, 1.2))
 		if not own:
 			return feet + Vector3.UP * 1.1
 	return Vector3.INF
@@ -329,7 +241,8 @@ static func _score(battle: Battle, unit: Unit, at: Vector3, cost: float, wizards
 	var melee: bool = unit.ability(unit.usual_attack()).get("melee", false)
 	var ready := unit.abilities.filter(func(id: String) -> bool:
 		var data := unit.ability(id)
-		return data["kind"] in ["attack", "drain", "fright"] and unit.cooldowns.get(id, 0) == 0 and unit.mp - cost >= data["mp"] and unit.energy >= data["energy"])
+		var kind := Spells.of(data["kind"]) as StrikeSpell
+		return kind and kind.goes_with_moving() and unit.cooldowns.get(id, 0) == 0 and unit.mp - cost >= data["mp"] and unit.energy >= data["energy"])
 	var nearest := INF
 	var danger := 0.0
 	var best_attack := 0.0
@@ -340,23 +253,18 @@ static func _score(battle: Battle, unit: Unit, at: Vector3, cost: float, wizards
 		if distance > 1.7 and unit.global_position.distance_to(wizard.global_position) <= 1.7:
 			breaking_away += 1
 		nearest = minf(nearest, distance)
-		var exposure := battle.exposure(at + Vector3.UP * unit.eye_height(), wizard.global_position)
+		var exposure := battle.aim.exposure(at + Vector3.UP * unit.eye_height(), wizard.global_position)
 		danger += exposure
 		for id: String in ready:
 			var ability: Dictionary = unit.ability(id)
 			var data := Rules.faded(ability, distance)
-			var harm: float = Rules.through_armour(data, data["damage"], wizard.armour)
-			var full: float = ability["damage"]
-			if ability["kind"] == "fright":
-				harm = minf(data["fright"], wizard.nerve) * Rules.WORTH_OF_FRIGHT
-				full = ability["fright"] * Rules.WORTH_OF_FRIGHT
-			var value := Rules.hit_chance(ability, distance, exposure, wizard.parry) * harm
-			if value < Rules.WORTH_A_SHOT * full:
+			var kind := Spells.of(ability["kind"]) as StrikeSpell
+			var value := Rules.hit_chance(ability, distance, exposure, wizard.parry) * kind.harm(data, wizard)
+			if value < Rules.WORTH_A_SHOT * kind.most_harm(ability):
 				continue
 			if unit.mobbed:
 				value *= Rules.CROW_AIM
-			if ability["kind"] == "drain":
-				value += minf(ability.get("life", 0), unit.max_hp - unit.hp) * 0.7
+			value += kind.gain(ability, unit)
 			if unit.chosen and wizard.title == unit.chosen.grudge:
 				value *= Rules.GRUDGE
 			if wizard == battle.morale.pointed_out:

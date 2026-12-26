@@ -182,8 +182,30 @@ const CROW_AIM := 0.35
 ## birds can see.
 const GUIDE_REACH := 5.0
 
-## kind: attack, blast, break, heal, push, drain, fright, hearten, flame, fog,
-## scry, swamp or crows. Those with `turns` stay that many turns of the bandits.
+## What an ability is aimed at.
+enum At { ENEMY, FRIEND, GROUND }
+
+## What the rules need to know about each kind of ability. What they do is in
+## battle/spells, a class for each. Those that are `loud` can be heard. Someone
+## can use those that are `quick` in the other side's turn, or loose them into
+## fog. Past their range some `shrink`, and some have fixed values, `far`.
+const KINDS := {
+	"attack": {"at": At.ENEMY, "loud": true, "quick": true},
+	"drain": {"at": At.ENEMY, "loud": true},
+	"push": {"at": At.ENEMY, "loud": true},
+	"fright": {"at": At.ENEMY},
+	"crows": {"at": At.ENEMY, "far": {"turns": 1}},
+	"heal": {"at": At.FRIEND, "heals": true},
+	"hearten": {"at": At.FRIEND},
+	"blast": {"at": At.GROUND, "loud": true},
+	"break": {"at": At.GROUND, "loud": true},
+	"flame": {"at": At.GROUND, "loud": true, "line": true},
+	"fog": {"at": At.GROUND, "shrinks": true},
+	"scry": {"at": At.GROUND, "shrinks": true},
+	"swamp": {"at": At.GROUND, "shrinks": true},
+}
+
+## `kind` is one of KINDS. Those with `turns` stay that many turns of the bandits.
 ## Those that are `guided` can reach past any wall with an Augur's help. Cover is
 ## no help against those that reach `past_cover`, if any of the target shows.
 ## `action` is the movement that goes with it, if not a blow or a spell.
@@ -223,9 +245,6 @@ const ABILITIES := {
 	"whisper": {"name": "Whisper", "kind": "fright", "mp": 5.0, "energy": 2.0, "cooldown": 2, "range": 14.0, "damage": 0, "fright": 3.5, "past_cover": true},
 	"bow": {"name": "Bow", "kind": "attack", "mp": 6.0, "energy": 0.0, "cooldown": 0, "range": 20.0, "damage": 30, "thrown": true, "shot": Color("d8d2c0"), "action": "shoot"},
 }
-
-## These are aimed at a place, not a person.
-const AT_GROUND := ["blast", "break", "flame", "fog", "scry", "swamp"]
 
 ## The classes of wizard. `melee` and `ranged` are the abilities that everyone in
 ## a class knows, and the rest are spells to be learned. `ranged_as` is what is
@@ -310,6 +329,16 @@ const SQUAD := [
 ]
 
 
+## Whether an ability is aimed at that.
+static func is_at(ability: Dictionary, what: At) -> bool:
+	return KINDS[ability["kind"]]["at"] == what
+
+
+## Whether something in KINDS is true of an ability, such as "loud".
+static func is_kind(ability: Dictionary, what: String) -> bool:
+	return KINDS[ability["kind"]].get(what, false)
+
+
 ## How strong an ability is at a distance: 1 up to its range, then falling to 0,
 ## fastest at first. Both the chance to hit and the effect are multiplied by it.
 static func strength(ability: Dictionary, distance: float) -> float:
@@ -339,10 +368,9 @@ static func faded(ability: Dictionary, distance: float) -> Dictionary:
 	for what: String in ["distance", "gain", "fright", "heart"]:
 		if what in ability:
 			weaker[what] = ability[what] * left
-	if ability["kind"] in ["fog", "scry", "swamp"]:
+	if is_kind(ability, "shrinks"):
 		weaker["radius"] = ability["radius"] * lerpf(0.3, 1.0, left)
-	if ability["kind"] == "crows":
-		weaker["turns"] = 1
+	weaker.merge(KINDS[ability["kind"]].get("far", {}), true)
 	weaker["scatter"] = SCATTER * (1.0 - left)
 	return weaker
 
@@ -367,7 +395,7 @@ static func describe_boons(boons: Dictionary) -> PackedStringArray:
 			for id: String in boons[what]:
 				for part: String in boons[what][id]:
 					var more: float = boons[what][id][part]
-					var name: String = {"damage": "healing" if ABILITIES[id]["kind"] == "heal" else "damage", "cooldown": "turns to wait", "gain": "energy gained", "radius": "m wider", "distance": "m further"}.get(part, part)
+					var name: String = {"damage": "healing" if is_kind(ABILITIES[id], "heals") else "damage", "cooldown": "turns to wait", "gain": "energy gained", "radius": "m wider", "distance": "m further"}.get(part, part)
 					lines.append("%s: %s%s %s" % [ABILITIES[id]["name"], "+" if more > 0.0 else "", String.num(more, 1).trim_suffix(".0"), name])
 		elif what in ATTRIBUTES:
 			lines.append("%+d %s" % [boons[what], what])

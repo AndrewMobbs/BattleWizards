@@ -32,7 +32,7 @@ func _found(foe: Unit, wizards: Array[Unit]) -> bool:
 
 
 func _sees_point(watcher: Unit, feet: Vector3, tall := 1.0, wide := Unit.RADIUS) -> bool:
-	return _could_see(watcher, feet, Rules.SIGHT if watcher.alert else Rules.UNAWARE_SIGHT) and battle.exposure(watcher.eye(), feet, false, tall, wide) > 0.0
+	return _could_see(watcher, feet, Rules.SIGHT if watcher.alert else Rules.UNAWARE_SIGHT) and battle.aim.exposure(watcher.eye(), feet, false, tall, wide) > 0.0
 
 
 ## Whether a place is near enough, and in front of someone who isn't on guard.
@@ -124,7 +124,7 @@ func beware_of_fog() -> void:
 func _sees_bank(watcher: Unit, fog: Lingering.Fog) -> bool:
 	var across := (fog.at - watcher.global_position).cross(Vector3.UP).normalized() * fog.radius * 0.8
 	for place: Vector3 in [fog.at, fog.at + across, fog.at - across]:
-		if _could_see(watcher, place, Rules.SIGHT) and battle.exposure(watcher.eye(), place, true, Rules.FOG_HEIGHT / 2.0) > 0.0:
+		if _could_see(watcher, place, Rules.SIGHT) and battle.aim.exposure(watcher.eye(), place, true, Rules.FOG_HEIGHT / 2.0) > 0.0:
 			return true
 	return false
 
@@ -162,9 +162,9 @@ func reaction(watcher: Unit, mover: Unit) -> String:
 	if not watcher.alert or watcher.broken or watcher.is_shaken() or watcher.mobbed or not sees(watcher, mover):
 		return best
 	for id: String in watcher.abilities:
-		if watcher.ability(id)["kind"] != "attack" or watcher.why_not(id):
+		if not Rules.is_kind(watcher.ability(id), "quick") or watcher.why_not(id):
 			continue
-		var chance := battle.chance_to_hit(watcher, id, mover) * (1.0 if watcher.has_boon("steady_hand") else Rules.REACTION_AIM)
+		var chance := battle.aim.chance(watcher, id, mover) * (1.0 if watcher.has_boon("steady_hand") else Rules.REACTION_AIM)
 		var damage: int = Rules.faded(watcher.ability(id), watcher.global_position.distance_to(mover.global_position))["damage"]
 		if chance >= Rules.REACTION_MIN_CHANCE and chance * damage > best_value:
 			best = id
@@ -176,7 +176,7 @@ func reaction(watcher: Unit, mover: Unit) -> String:
 func holds(watcher: Unit, mover: Unit, at: Vector3) -> bool:
 	return watcher.alert and not watcher.broken and not watcher.mobbed and watcher.dragging == null and watcher.melee() != "" \
 			and watcher.global_position.distance_to(at) <= watcher.ability(watcher.melee())["range"] \
-			and battle.exposure_of(watcher.eye(), mover) > 0.0
+			and battle.aim.exposure_of(watcher.eye(), mover) > 0.0
 
 
 func _set_spotted(foe: Unit, now: bool) -> void:

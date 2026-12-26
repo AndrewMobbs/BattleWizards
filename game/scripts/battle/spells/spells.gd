@@ -1,0 +1,27 @@
+class_name Spells
+extends RefCounted
+## Every kind of ability, by the names that Rules.KINDS and Rules.ABILITIES use.
+
+static var _kinds: Dictionary[String, Spell] = {
+	"attack": StrikeSpell.new(),
+	"drain": DrainSpell.new(),
+	"push": GustSpell.new(),
+	"fright": FrightSpell.new(),
+	"crows": CrowsSpell.new(),
+	"heal": MendSpell.new(),
+	"hearten": HeartenSpell.new(),
+	"blast": BlastSpell.new(),
+	"break": BreakSpell.new(),
+	"flame": FlameSpell.new(),
+	"fog": FogSpell.new(),
+	"scry": ScrySpell.new(),
+	"swamp": SwampSpell.new(),
+}
+
+
+static func of(kind: String) -> Spell:
+	return _kinds[kind]
+
+
+static func names() -> Array[String]:
+	return _kinds.keys()

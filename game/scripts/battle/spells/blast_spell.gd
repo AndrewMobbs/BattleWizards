@@ -1,0 +1,63 @@
+class_name BlastSpell
+extends GroundSpell
+## Explodes where it lands, which hurts everyone near and breaks what stands there.
+
+
+## The first thing that it meets on the way.
+func landing(cast: Cast) -> Vector3:
+	return cast.battle.aim.impact_point(cast.unit.eye(), cast.point)
+
+
+func happen(cast: Cast) -> void:
+	var battle := cast.battle
+	var data := cast.data
+	var astray: Vector3 = Vector3.FORWARD.rotated(Vector3.UP, battle.rng.randf() * TAU) * battle.rng.randf() * data.get("scatter", 0.0)
+	var at := battle.aim.impact_point(cast.unit.eye(), cast.point + astray)
+	await battle.fx.projectile(cast.unit.eye(), at, Color(1.0, 0.45, 0.1), 0.45, 18.0)
+	battle.fx.explosion(at, data["radius"])
+	battle.map.startle(at, data["radius"] * 4.0)
+	battle.watch.noise(at, Rules.BLAST_NOISE, at)
+	battle.morale.blast(at, data["radius"], cast.unit.team)
+	var caught := victims(battle, at, data)
+	for unit in caught:
+		battle.harm.strike(cast.unit, unit, caught[unit])
+	battle.lingering.boil_swamps(PackedVector3Array([at]), data["radius"] * 0.5)
+	var destroyed := battle.map.blast(at, data["radius"], data["structure_damage"])
+	await battle.harm.bring_down(destroyed, at, data["radius"])
+	await battle.get_tree().create_timer(0.5).timeout
+
+
+func describe(cast: Cast) -> String:
+	var lines := PackedStringArray()
+	var caught := victims(cast.battle, landing(cast), cast.data)
+	for unit in caught:
+		if unit.spotted:
+			lines.append(toll(unit, caught[unit]))
+	if cast.data.get("scatter", 0.0) > 0.3:
+		lines.append("May land up to %.1f m away" % cast.data["scatter"])
+	return "\n".join(lines) if lines.size() else "Hits nobody"
+
+
+func options(cast: Cast, wizards: Array[Unit]) -> Array[Cast]:
+	var found: Array[Cast] = []
+	for wizard in wizards:
+		var aimed := cast.at(wizard.global_position)
+		var caught := victims(cast.battle, landing(aimed), cast.data)
+		var harm := 0.0
+		for unit in caught:
+			harm += minf(caught[unit], unit.hp) * (1.0 if unit.team != cast.unit.team else -Rules.OWN_SIDE)
+		found.append(aimed.valued(harm))
+	return found
+
+
+## Everyone an explosion would hurt, friend or foe, and by how much.
+static func victims(battle: Battle, at: Vector3, data: Dictionary) -> Dictionary[Unit, int]:
+	var caught: Dictionary[Unit, int] = {}
+	for unit in battle.units:
+		if unit.alive:
+			var distance := at.distance_to(unit.global_position + Vector3.UP * 0.9)
+			if distance < data["radius"] + 0.5:
+				var damage := Rules.blast_damage(data["damage"], maxf(0.0, distance - 0.5), data["radius"], battle.aim.exposure_of(at, unit, true))
+				if damage > 0:
+					caught[unit] = damage
+	return caught

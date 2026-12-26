@@ -66,7 +66,7 @@ func _task(unit: Unit, name: String, cost: float, act: Callable) -> Dictionary:
 
 func in_reach(unit: Unit, other: Unit) -> bool:
 	return unit.global_position.distance_to(other.global_position) <= Rules.THORN_REACH \
-			and battle.exposure(unit.eye(), other.global_position) > 0.0
+			and battle.aim.exposure(unit.eye(), other.global_position) > 0.0
 
 
 ## The sleep-thorn, with which Odin put Brynhildr to sleep.

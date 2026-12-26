@@ -22,7 +22,7 @@ func pair() -> Array[Unit]:
 
 func test_dying_wizard_saved() -> void:
 	var two: Array[Unit] = await pair()
-	battle.hurt(two[1], 500)
+	battle.harm.hurt(two[1], 500)
 	check(two[1].is_down() and two[1].dying == 3 and not battle.over, "a wizard with no health is dying")
 	battle.refresh()
 	var tasks := battle.fallen.tasks(two[0])
@@ -39,7 +39,7 @@ func test_dying_wizard_saved() -> void:
 
 func test_dying_wizard_dies() -> void:
 	var two: Array[Unit] = await pair()
-	battle.hurt(two[1], 500)
+	battle.harm.hurt(two[1], 500)
 	await place(two[0], two[0].global_position + Vector3.LEFT * 4)
 	check(battle.fallen.tasks(two[0]).is_empty(), "nobody can help from a distance")
 	battle.fallen.pass_turn()
@@ -53,7 +53,7 @@ func test_dying_wizard_dies() -> void:
 
 func test_dragged_off_the_map() -> void:
 	var two: Array[Unit] = await pair()
-	battle.hurt(two[1], 500)
+	battle.harm.hurt(two[1], 500)
 	two[1].dying = 0
 	two[1].asleep = true
 	battle.do_task(0)
@@ -87,8 +87,8 @@ func test_withdrawing() -> void:
 	var two: Array[Unit] = await pair()
 	var third := wizard("augur")
 	third.alive = true
-	battle.hurt(two[1], 500)
-	battle.hurt(third, 500)
+	battle.harm.hurt(two[1], 500)
+	battle.harm.hurt(third, 500)
 	two[1].dying = 0
 	two[1].asleep = true
 	two[0].change_hp(-60)
@@ -102,7 +102,7 @@ func test_withdrawing() -> void:
 
 func test_winning_saves_the_fallen() -> void:
 	var two: Array[Unit] = await pair()
-	battle.hurt(two[1], 500)
-	battle.hurt(battle.living(Unit.Team.FOE)[0], 500)
+	battle.harm.hurt(two[1], 500)
+	battle.harm.hurt(battle.living(Unit.Team.FOE)[0], 500)
 	battle._check_over()
 	check(battle.over and battle.fallen.fates[two[1]] == Fate.COMA, "winning saves the dying")

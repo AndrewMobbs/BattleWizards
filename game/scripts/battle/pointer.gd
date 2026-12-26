@@ -14,7 +14,7 @@ func pick(screen: Vector2) -> Dictionary:
 	var from := battle.rig.camera.project_ray_origin(screen)
 	var ray := PhysicsRayQueryParameters3D.create(from, from + battle.rig.camera.project_ray_normal(screen) * 150.0, 3)
 	# Someone whom only the birds can see can be pointed at through a roof or wall.
-	if battle.ability == "" or battle.selected.ability(battle.ability)["kind"] not in Rules.AT_GROUND:
+	if battle.ability == "" or not Rules.is_at(battle.selected.ability(battle.ability), Rules.At.GROUND):
 		var people := PhysicsRayQueryParameters3D.create(from, ray.to, 2)
 		var found := battle.get_world_3d().direct_space_state.intersect_ray(people)
 		if not found.is_empty() and found.collider is Unit and found.collider.ghostly:

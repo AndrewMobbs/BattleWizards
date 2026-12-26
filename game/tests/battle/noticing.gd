@@ -12,7 +12,7 @@ func test_hidden_until_seen() -> void:
 	battle.cutaway.show_units()
 	check(not pair[1].spotted and not pair[1].visible, "a wall hides it")
 	check(pair[1] in battle.watch._markers, "a mark shows where it was")
-	check(battle.target_problem(pair[0], "firebolt", Vector3.ZERO, pair[1]) != "", "it can't be aimed at")
+	check(Cast.new(battle, pair[0], "firebolt", Vector3.ZERO, pair[1]).problem() != "", "it can't be aimed at")
 
 
 func test_guard_notices() -> void:
@@ -80,10 +80,10 @@ func test_shows_long_shots() -> void:
 	pair[1].global_position = battle.nav.ground_below(pair[0].global_position + Vector3(0, 6, -19), 8.0)
 	battle.rig.distance = 9.0
 	battle.rig.follow(pair[1])
-	await battle._show_attack(pair[1], pair[0])
+	await battle.show_attack(pair[1], pair[0])
 	check(battle.rig.shows(pair[0].global_position) and battle.rig.shows(pair[1].global_position), "the archer and the target are both on screen")
 	check(battle.overlays.marks.size() == 1, "the target is marked")
-	await battle._attack_shown()
+	await battle.attack_shown()
 	check(battle.overlays.marks.is_empty() and battle.rig.distance == 9.0, "the mark goes, and the player's zoom is kept")
 	for i in 40:
 		await tree.process_frame
@@ -179,7 +179,7 @@ func test_real_battle_runs() -> void:
 				break
 			battle.select(unit)
 			for foe: Unit in battle.watch.spotted.keys():
-				if foe.alive and battle.target_problem(unit, unit.abilities[1], foe.global_position, foe) == "":
+				if foe.alive and Cast.new(battle, unit, unit.abilities[1], foe.global_position, foe).problem() == "":
 					await battle.use_ability(unit, unit.abilities[1], foe.global_position, foe)
 			if battle.walks.reach and unit.alive and not battle.over:
 				var best := unit.global_position

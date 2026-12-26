@@ -51,10 +51,10 @@ var pointer := Pointer.new(self)
 var walks := WalkPlan.new(self)
 var cutaway: Cutaway
 ## Where a wall of flame starts, once the player has chosen, or INF.
-var _line_from := Vector3.INF
-var _area_at := Vector3.ZERO
-var _hover_key := ""
-var _hover_path := PackedVector3Array()
+var line_from := Vector3.INF
+var previews := Previews.new(self)
+var aim := Aim.new(self)
+var harm := Harm.new(self)
 
 
 func _ready() -> void:
@@ -294,61 +294,6 @@ func positions_except(unit: Unit, known := false) -> Array[Vector3]:
 	return positions
 
 
-# --- Sight ---
-
-## Share of a unit's body visible from a point, 0 to 1, from nine traced lines.
-## Fog stops sight but not an explosion.
-## `tall` is their height as a share of a person's, and `wide` half their width.
-func exposure(from: Vector3, feet: Vector3, through_fog := false, tall := 1.0, wide := Unit.RADIUS) -> float:
-	var space := get_world_3d().direct_space_state
-	var side := (feet - from).cross(Vector3.UP).normalized() * wide * 0.75
-	var seen := 0
-	for height: float in [0.3, 0.9, 1.5]:
-		for offset: float in [-1.0, 0.0, 1.0]:
-			var to := feet + Vector3.UP * height * tall + side * offset
-			if not through_fog and not lingering.fogs.is_empty() and lingering.hides(from, to):
-				continue
-			var ray := PhysicsRayQueryParameters3D.create(from, to, 1)
-			if space.intersect_ray(ray).is_empty():
-				seen += 1
-	return seen / 9.0
-
-
-func exposure_of(from: Vector3, unit: Unit, through_fog := false) -> float:
-	return exposure(from, unit.global_position, through_fog, unit.stature, unit.girth)
-
-
-func chance_to_hit(attacker: Unit, id: String, target: Unit) -> float:
-	var distance := attacker.global_position.distance_to(target.global_position)
-	return Rules.hit_chance(attacker.ability(id), distance, _clear_shot(attacker, attacker.ability(id), target), target.parry) * _steadiness(attacker)
-
-
-## Share of the target an attack can reach. Spirit magic and crows need no line
-## of sight when an Augur guides them.
-func _clear_shot(attacker: Unit, data: Dictionary, target: Unit) -> float:
-	if _is_guided(attacker, data, target):
-		return 1.0
-	var showing := exposure_of(attacker.eye(), target)
-	return 1.0 if showing > 0.0 and data.get("past_cover", false) else showing
-
-
-func _is_guided(attacker: Unit, data: Dictionary, target: Unit) -> bool:
-	return data.get("guided", false) and lingering.guided(attacker, target)
-
-
-func _steadiness(attacker: Unit) -> float:
-	return (Rules.SHAKEN_AIM if attacker.is_shaken() else 1.0) * (Rules.CROW_AIM if attacker.mobbed else 1.0)
-
-
-## Where a thrown spell really lands: the first thing it meets on the way.
-func impact_point(from: Vector3, to: Vector3) -> Vector3:
-	var aim := to + Vector3.UP * 0.3
-	var hit := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(from, aim, 1))
-	if hit.is_empty():
-		return aim
-	return hit.position + hit.normal * 0.15
-
-
 # --- Orders ---
 
 func select(unit: Unit) -> void:
@@ -429,11 +374,12 @@ func do_task(index: int) -> void:
 
 
 ## Nobody sprints with someone in tow.
-func _is_sprinting(unit: Unit) -> bool:
+func is_sprinting(unit: Unit) -> bool:
 	return sprint and unit.dragging == null
 
 
-func _pace(unit: Unit) -> float:
+## How much more effort walking takes than usual.
+func pace(unit: Unit) -> float:
 	return Rules.DRAGGING if unit.dragging else 1.0
 
 
@@ -444,9 +390,8 @@ func toggle_sprint() -> void:
 
 ## Recalculates what the selected unit can do and redraws the previews.
 func refresh() -> void:
-	_hover_key = ""
-	_hover_path = PackedVector3Array()
-	_line_from = Vector3.INF
+	previews.forget()
+	line_from = Vector3.INF
 	overlays.clear()
 	walks.forget()
 	var names := "Turn %d: %s" % [turn, "your wizards" if player_turn else "the enemy"]
@@ -464,7 +409,7 @@ func refresh() -> void:
 		return
 	overlays.ring.global_position = active.global_position + Vector3.UP * 0.05
 	if not busy and ability == "":
-		walks.work_out(active, Rules.max_distance(active.mp, active.energy, _is_sprinting(active)) / _pace(active))
+		walks.work_out(active, Rules.max_distance(active.mp, active.energy, is_sprinting(active)) / pace(active))
 	elif not busy:
 		_show_range(active)
 
@@ -475,13 +420,14 @@ func _show_range(unit: Unit) -> void:
 	var data: Dictionary = unit.ability(ability)
 	overlays.spell_range.mesh = RangeView.draw(map, unit, data)
 	for other in units:
-		if not other.alive or not other.spotted or data["kind"] in Rules.AT_GROUND or target_problem(unit, ability, other.global_position, other):
+		var cast := Cast.new(self, unit, ability, other.global_position, other)
+		if not other.alive or not other.spotted or cast.is_at_ground() or cast.problem():
 			continue
-		if data["kind"] in ["heal", "hearten"]:
+		if not cast.is_attack():
 			overlays.mark(other, Overlays.FRIEND_COLOUR)
 			continue
-		var there := Rules.faded(data, unit.global_position.distance_to(other.global_position))
-		var words := "%d%%" % roundi(chance_to_hit(unit, ability, other) * 100)
+		var there := cast.faded().data
+		var words := "%d%%" % roundi(aim.chance(unit, ability, other) * 100)
 		if there["damage"] > 0:
 			words += "  -%d" % Rules.through_armour(there, there["damage"], other.armour)
 		overlays.mark(other, Overlays.ENEMY_COLOUR, words)
@@ -503,7 +449,7 @@ func order_move(destination: Vector3) -> bool:
 	var unit := selected
 	refresh()
 	overlays.ring.visible = false
-	await walk(unit, path, _is_sprinting(unit))
+	await walk(unit, path, is_sprinting(unit))
 	watch.look()
 	busy = false
 	_check_over()
@@ -525,7 +471,7 @@ func walk(unit: Unit, path: PackedVector3Array, sprinting := false) -> void:
 	var walked := Vector2.ZERO
 	var paid := Vector2.ZERO
 	for point in _strides(path):
-		for enemy in _enemies_of(unit):
+		for enemy in enemies_of(unit):
 			if enemy not in reacted and not scripted and not unit.has_boon("light_feet") and watch.holds(enemy, unit, unit.global_position) and not watch.holds(enemy, unit, point):
 				reacted[enemy] = true
 				await _react(enemy, unit, enemy.melee(), true)
@@ -534,7 +480,7 @@ func walk(unit: Unit, path: PackedVector3Array, sprinting := false) -> void:
 		if unit.team == Unit.Team.WIZARDS and _hidden_at(point):
 			# There is somebody there after all.
 			break
-		walked += Rules.move_cost(nav.effort(unit.global_position, point) * _pace(unit), sprinting)
+		walked += Rules.move_cost(nav.effort(unit.global_position, point) * pace(unit), sprinting)
 		var due := Vector2(Rules.tenths(walked.x), Rules.tenths(walked.y))
 		unit.mp = maxf(0.0, unit.mp - (due.x - paid.x))
 		unit.energy = maxf(0.0, unit.energy - (due.y - paid.y))
@@ -542,7 +488,7 @@ func walk(unit: Unit, path: PackedVector3Array, sprinting := false) -> void:
 		if unit.spotted:
 			if unit.dragging:
 				fallen.haul(unit, point)
-			await unit.step_to(point, _pace(unit), nav.is_mired(point))
+			await unit.step_to(point, pace(unit), nav.is_mired(point))
 		else:
 			unit.face(point)
 			unit.global_position = point
@@ -555,7 +501,7 @@ func walk(unit: Unit, path: PackedVector3Array, sprinting := false) -> void:
 		var fresh := watch.notice(unit)
 		if unit.team == Unit.Team.FOE and not fresh.is_empty():
 			rig.follow(unit)
-		for enemy in _enemies_of(unit):
+		for enemy in enemies_of(unit):
 			if enemy in reacted:
 				continue
 			var id := watch.reaction(enemy, unit)
@@ -599,7 +545,7 @@ func _strides(path: PackedVector3Array) -> PackedVector3Array:
 	return points
 
 
-func _enemies_of(unit: Unit) -> Array[Unit]:
+func enemies_of(unit: Unit) -> Array[Unit]:
 	return living(Unit.Team.FOE if unit.team == Unit.Team.WIZARDS else Unit.Team.WIZARDS)
 
 
@@ -611,106 +557,47 @@ func _react(watcher: Unit, mover: Unit, id: String, free := false) -> void:
 	if watcher.team == Unit.Team.FOE:
 		watcher.spotted = true
 	watcher.face(mover.global_position)
-	await _show_attack(watcher, mover)
+	await show_attack(watcher, mover)
 	fx.floating_text(watcher.eye(), "Parting blow" if free else "Reaction", Color("ffd34d"))
 	await watcher.perform(id)
-	await _attack(watcher, Rules.faded(watcher.ability(id), watcher.global_position.distance_to(mover.global_position)), mover, 1.0 if watcher.has_boon("steady_hand") else Rules.REACTION_AIM)
-	await _attack_shown()
+	await strike(watcher, id, mover, 1.0 if watcher.has_boon("steady_hand") else Rules.REACTION_AIM)
+	await attack_shown()
 	if mover.alive:
 		mover.set_moving(true)
 
 
-## Brings an attacker and target into view together and marks the target. The
-## player's own attacks only move the camera if one of the two is off screen.
-func _show_attack(attacker: Unit, target: Unit) -> void:
-	if scripted:
-		return
-	overlays.mark(target, Overlays.ENEMY_COLOUR)
-	if player_turn and attacker.team == Unit.Team.WIZARDS and rig.shows(attacker.global_position) and rig.shows(target.global_position):
-		return
-	cutaway.subject = attacker if map.building_at(attacker.global_position) else target
-	cutaway.update()
-	await rig.frame(attacker.global_position, target.global_position)
-
-
-## Leaves time to see the result, then lets the camera go back.
-func _attack_shown() -> void:
-	if scripted:
-		await get_tree().create_timer(0.3).timeout
-		return
-	await get_tree().create_timer(0.7).timeout
-	overlays.clear_range()
-	rig.unframe()
-	cutaway.subject = null
-	cutaway.update()
-
-
-## Casts or attacks. Returns false if it isn't allowed. A wall of flame runs
-## from `point` to `line_end`.
+## Casts or attacks, if it is allowed, and returns whether it was. A wall of
+## flame runs from `point` to `line_end`.
 func use_ability(unit: Unit, id: String, point: Vector3, target: Unit, line_end := Vector3.INF) -> bool:
+	return await perform(Cast.new(self, unit, id, point, target, line_end))
+
+
+func perform(cast: Cast) -> bool:
 	if busy and player_turn:
 		return false
-	var data: Dictionary = unit.ability(id)
-	var problem := target_problem(unit, id, point, target, line_end)
+	var problem := cast.problem()
 	if problem:
 		hud.say(problem)
 		return false
-	data = Rules.faded(data, _gap(unit, data, point, target, line_end))
+	var unit := cast.unit
+	var is_enemy := unit.team == Unit.Team.FOE
+	cast = cast.faded()
 	busy = true
-	unit.pay(id)
-	unit.face(target.global_position if target and data["kind"] not in Rules.AT_GROUND else point)
+	unit.pay(cast.id)
+	unit.face(cast.where())
 	refresh()
-	if unit.team == Unit.Team.FOE:
+	if is_enemy:
 		unit.spotted = true
-	var aimed: bool = target != null and data["kind"] in ["attack", "drain", "push", "fright", "crows"]
-	if aimed:
-		await _show_attack(unit, target)
-	elif unit.team == Unit.Team.FOE and not scripted:
-		await rig.frame(unit.global_position, target.global_position if target else point)
-	await unit.perform(id)
-	if unit.team == Unit.Team.WIZARDS and not scripted and data["kind"] not in ["heal", "hearten", "fright", "fog", "scry", "swamp", "crows"]:
+	var watched := is_enemy and not scripted and not cast.is_attack()
+	if cast.is_attack():
+		await show_attack(unit, cast.target)
+	elif watched:
+		await rig.frame(unit.global_position, cast.where())
+	await unit.perform(cast.id)
+	if not is_enemy and not scripted and Rules.is_kind(cast.data, "loud"):
 		watch.noise(unit.global_position, Rules.FIGHT_NOISE, unit.global_position)
-	match data["kind"]:
-		"attack", "drain", "push", "fright":
-			if target:
-				# The wind takes everyone in its way, the furthest first.
-				if data["kind"] == "push":
-					for other in in_the_wind(unit, target):
-						await _attack(unit, data, other)
-				if target.alive:
-					await _attack(unit, data, target)
-				await _attack_shown()
-			else:
-				await _blow_through_fog(unit, point)
-		"blast":
-			await _blast(unit, data, point)
-		"break":
-			await _break_stone(unit, data, point)
-		"flame":
-			await _light_flames(data, lingering.flame_line(point, line_end))
-		"fog":
-			lingering.spread_fog(point, data, unit.team == Unit.Team.WIZARDS)
-			hud.say("Fog rolls in")
-			await get_tree().create_timer(0.6).timeout
-		"swamp":
-			lingering.make_swamp(point, data)
-			hud.say("The ground turns to swamp")
-			await get_tree().create_timer(0.8).timeout
-		"scry":
-			await _scry(unit, point, data)
-		"crows":
-			await _send_crows(unit, data, target)
-			await _attack_shown()
-		"heal":
-			fx.burst(target.global_position + Vector3.UP, Color(0.4, 0.8, 0.9), 25, 2.5, 0.2, 0.8)
-			fx.floating_text(target.eye(), "+%d" % mini(data["damage"], target.max_hp - target.hp), Color("9ff0c0"))
-			unit.deeds += mini(data["damage"], target.max_hp - target.hp) * Rules.DEED_PER_HEALTH_MENDED
-			target.change_hp(data["damage"])
-		"hearten":
-			fx.burst(target.global_position + Vector3.UP, Color(0.75, 0.55, 1.0), 25, 2.5, 0.2, 0.8)
-			morale.steady(target, data["heart"])
-			hud.say("%s is steadied" % target.title)
-	if not aimed and unit.team == Unit.Team.FOE and not scripted:
+	await cast.spell.happen(cast)
+	if watched:
 		await get_tree().create_timer(0.5).timeout
 		rig.unframe()
 	watch.look()
@@ -722,379 +609,35 @@ func use_ability(unit: Unit, id: String, point: Vector3, target: Unit, line_end 
 	return true
 
 
-## Why this can't be targeted, or empty if it can.
-func target_problem(unit: Unit, id: String, point: Vector3, target: Unit, line_end := Vector3.INF) -> String:
-	var data: Dictionary = unit.ability(id)
-	var reason := unit.why_not(id)
-	if reason:
-		return reason.capitalize()
-	var kind: String = data["kind"]
-	if kind in Rules.AT_GROUND:
-		if Rules.strength(data, _gap(unit, data, point, target, line_end)) <= 0.0:
-			return "Out of range"
-		if kind == "break" and map.stone_near(point, data["radius"]).is_empty():
-			return "There is no stone to break here"
-		if kind == "swamp" and not map.is_soft(point):
-			return "Only grass and soil turn to swamp"
-		if kind == "flame":
-			if nav.node_at(point) < 0:
-				return "Nothing to burn on here"
-			if line_end != Vector3.INF and lingering.flame_line(point, line_end).size() < 3:
-				return "No room for a fire here"
-		return ""
-	if target == null and kind == "push" and not lingering.fogs_across(lingering.gust_path(unit.global_position, point)).is_empty():
-		return ""
-	if target == null or not target.alive:
-		return "Choose a target"
-	var friendly := kind in ["heal", "hearten"]
-	if (target.team == unit.team) != friendly:
-		return "Choose an ally" if friendly else "Choose an enemy"
-	if Rules.strength(data, unit.global_position.distance_to(target.global_position)) <= 0.0:
-		return "Out of range"
-	if kind == "crows":
-		if target.mobbed:
-			return "Already mobbed by crows"
-		var refused := lingering.keeps_crows_off(target.global_position)
-		if refused:
-			return refused
-	if kind == "fright" and target.fearless:
-		return "It knows no fear"
-	if kind == "hearten":
-		return "Already steady" if target.nerve >= target.max_nerve else ""
-	if kind == "heal":
-		return "Already at full health" if target.hp == target.max_hp else ""
-	if data.get("guided", false) and target.scried and _clear_shot(unit, data, target) <= 0.0:
-		return "No line of sight. An Augur within %d m could guide it" % Rules.GUIDE_REACH
-	if chance_to_hit(unit, id, target) <= 0.0 or not target.spotted:
-		return "No line of sight"
-	return ""
+## One quick blow or shot at someone, outside of the usual order.
+func strike(unit: Unit, id: String, target: Unit, aim_factor := 1.0) -> void:
+	var cast := Cast.new(self, unit, id, target.global_position, target).faded()
+	await cast.spell.strike(cast, aim_factor)
 
 
-## How far an ability has to reach. For a wall of flame, to its far end.
-func _gap(unit: Unit, data: Dictionary, point: Vector3, target: Unit, line_end := Vector3.INF) -> float:
-	if target and data["kind"] not in Rules.AT_GROUND:
-		point = target.global_position
-	var gap := unit.global_position.distance_to(point)
-	if data["kind"] == "flame" and line_end != Vector3.INF:
-		var points := lingering.flame_line(point, line_end)
-		if not points.is_empty():
-			gap = maxf(gap, unit.global_position.distance_to(points[points.size() - 1]))
-	return gap
-
-
-func _light_flames(data: Dictionary, points: PackedVector3Array) -> void:
-	var middle := points[points.size() / 2]
-	lingering.light_flames(points, data)
-	watch.noise(middle, Rules.FIGHT_NOISE, middle)
-	map.startle(middle, Rules.FLAME_LENGTH)
-	hud.say("A wall of flame springs up")
-	for unit in units:
-		if unit.alive:
-			lingering.burn(unit)
-	if lingering.boil_swamps(points, Rules.FLAME_WIDTH):
-		hud.say("The swamp boils away in steam")
-	await get_tree().create_timer(0.6).timeout
-
-
-## Other enemies that a gust aimed at someone would catch, the furthest first.
-func in_the_wind(unit: Unit, target: Unit) -> Array[Unit]:
-	var path := lingering.gust_path(unit.global_position, target.global_position)
-	var caught := _enemies_of(unit).filter(func(other: Unit) -> bool:
-		var at := other.global_position
-		var nearest := Geometry3D.get_closest_point_to_segment(at, path[0], path[1])
-		return other != target and (other.spotted or unit.team == Unit.Team.FOE) and absf(at.y - path[0].y) < 2.0 \
-				and Vector2(at.x - nearest.x, at.z - nearest.z).length() < Rules.GUST_WIDTH and exposure_of(unit.eye(), other) > 0.0)
-	caught.sort_custom(func(a: Unit, b: Unit) -> bool: return a.global_position.distance_to(path[0]) > b.global_position.distance_to(path[0]))
-	return caught
-
-
-func _blow_through_fog(unit: Unit, point: Vector3) -> void:
-	var path := lingering.gust_path(unit.global_position, point)
-	lingering.clear_fog(path)
-	hud.say("The wind tears a gap in the fog")
-	await fx.projectile(unit.eye(), path[1] + Vector3.UP * Unit.EYE, Color(0.8, 0.9, 1.0), 0.16, 26.0, 2.5)
-
-
-## Nobody can tell who sent them.
-func _send_crows(unit: Unit, data: Dictionary, target: Unit) -> void:
-	lingering.mob(unit, target, data)
-	watch.alarm(target, target.global_position)
-	hud.say("Crows mob %s" % target.title)
-	await get_tree().create_timer(Flock.ARRIVAL + 0.6).timeout
-
-
-func _scry(unit: Unit, point: Vector3, data: Dictionary) -> void:
-	var before := watch.spotted.size()
-	lingering.scry(unit, point, data)
-	watch.look()
-	if unit.team == Unit.Team.FOE:
-		hud.say("Birds gather overhead, and watch the squad")
-		await get_tree().create_timer(0.6).timeout
+## Brings an attacker and target into view together and marks the target. The
+## player's own attacks only move the camera if one of the two is off screen.
+func show_attack(attacker: Unit, target: Unit) -> void:
+	if scripted:
 		return
-	var found := watch.spotted.size() - before
-	hud.say("The birds see nobody new" if found == 0 else "The birds find %s" % Words.count(found, "enemy", "enemies"))
-	await get_tree().create_timer(0.6).timeout
-
-
-func _attack(unit: Unit, data: Dictionary, target: Unit, aim_factor := 1.0) -> void:
-	var melee: bool = data.get("melee", false)
-	if data["kind"] == "push":
-		lingering.clear_fog(lingering.gust_path(unit.global_position, target.global_position))
-	var distance := unit.global_position.distance_to(target.global_position)
-	var chance := Rules.hit_chance(data, distance, _clear_shot(unit, data, target), target.parry) * aim_factor * _steadiness(unit)
-	# Struck through a wall, nobody can tell where it came from.
-	var unseen := _is_guided(unit, data, target) and exposure_of(unit.eye(), target) <= 0.0
-	if target.team == Unit.Team.FOE:
-		watch.alarm(target, target.global_position if unseen else unit.global_position)
-	var hit := rng.randf() < chance
-	var chest := target.global_position + Vector3.UP * 1.1
-	if not melee:
-		var aim := chest if hit else chest + Vector3(rng.randf_range(-1, 1), rng.randf_range(0.4, 1.0), rng.randf_range(-1, 1))
-		var colour: Color = data.get("shot", Color(1.0, 0.5, 0.2))
-		if data["kind"] == "fright":
-			colour = Color(0.45, 0.2, 0.7)
-		elif data["kind"] == "drain":
-			colour = Color(0.65, 0.3, 0.9)
-		elif data["kind"] == "push":
-			colour = Color(0.8, 0.9, 1.0)
-		if unseen:
-			fx.burst(unit.eye(), colour, 16, 2.0, 0.15, 0.6)
-			await get_tree().create_timer(0.4).timeout
-			fx.burst(aim, colour, 16, 2.0, 0.15, 0.6)
-		elif "bolt" in data:
-			await fx.bolts.loose(data["bolt"], unit.palm(aim), aim, unit.global_position, hit)
-		else:
-			await fx.projectile(unit.eye(), aim, colour, 0.16, 26.0, 1.5)
-	var shot := "%s attacks %s%s: " % [unit.title, target.title, " with %s" % data["name"].to_lower() if "bolt" in data else ""]
-	if not hit:
-		hud.say(shot + "missed")
-		fx.floating_text(target.eye(), "Miss", Color("dddddd"))
+	overlays.mark(target, Overlays.ENEMY_COLOUR)
+	if player_turn and attacker.team == Unit.Team.WIZARDS and rig.shows(attacker.global_position) and rig.shows(target.global_position):
 		return
-	if data["kind"] == "fright":
-		hud.say("%s unsettles %s" % [unit.title, target.title])
-		fx.burst(chest, Color(0.45, 0.2, 0.7), 16, 2.0, 0.15, 0.8)
-		fx.floating_text(chest, "-%d nerve" % roundi(minf(target.nerve, morale.felt(target, data["fright"]))), Color("c9a2ff"))
-		var was_broken := target.broken
-		morale.frighten(target, data["fright"])
-		if target.broken and not was_broken:
-			unit.deeds += Rules.DEED_ROUT
+	cutaway.subject = attacker if map.building_at(attacker.global_position) else target
+	cutaway.update()
+	await rig.frame(attacker.global_position, target.global_position)
+
+
+## Leaves time to see the result, then lets the camera go back.
+func attack_shown() -> void:
+	if scripted:
+		await get_tree().create_timer(0.3).timeout
 		return
-	var damage := Rules.through_armour(data, data["damage"], target.armour)
-	hud.say(shot + "hit for %d" % damage)
-	hurt(target, damage)
-	_credit(unit, target)
-	fx.burst(chest, Color(0.7, 0.12, 0.08), 12, 2.5, 0.12, 0.5)
-	if data["kind"] == "drain":
-		unit.energy = minf(unit.max_energy, unit.energy + data["gain"])
-		if data.get("life", 0) > 0 and unit.hp < unit.max_hp:
-			fx.floating_text(unit.eye(), "+%d" % mini(data["life"], unit.max_hp - unit.hp), Color("9ff0c0"))
-			unit.change_hp(data["life"])
-	elif data["kind"] == "push" and target.alive and not target.heavy:
-		await _push(target, unit.global_position, data["distance"], data.get("dash", 0.0))
-
-
-## Notes who beat an enemy, if this blow did.
-func _credit(unit: Unit, target: Unit) -> void:
-	if target.chosen and target.team != unit.team:
-		target.hurt_by = unit.title
-	if target.alive or target.team == unit.team:
-		return
-	unit.kills += 1
-	unit.deeds += Rules.DEED_KILL
-	if unit.wizard:
-		unit.energy = minf(unit.max_energy, unit.energy + unit.wizard.boon("reaping"))
-
-
-func hurt(target: Unit, damage: int) -> void:
-	if damage <= 0 or not target.alive:
-		return
-	fx.floating_text(target.eye(), "-%d" % damage, Color("ff8d70"))
-	target.change_hp(-damage)
-	if not target.alive and target.team == Unit.Team.WIZARDS:
-		fallen.go_down(target)
-	if target.alive:
-		morale.frighten(target, damage * Rules.FRIGHT_PER_DAMAGE)
-	else:
-		morale.fallen(target)
-
-
-## Slides a unit away in a straight line. It can go over an edge. If something
-## stops it, it takes `dash` damage for every metre it had left to go.
-func _push(target: Unit, from: Vector3, distance: float, dash := 0.0) -> void:
-	var direction := target.global_position - from
-	direction.y = 0.0
-	direction = direction.normalized()
-	var blocked := nav.blocked_by(positions_except(target))
-	var end := target.global_position
-	var stopped := 0.0
-	for i in ceili(distance / 0.25):
-		var next := end + direction * 0.25
-		var landing := nav.ground_below(next, 0.6)
-		var id := nav.node_at(landing)
-		var into_water := end.y - landing.y > 0.5 and map.is_deep(landing)
-		if landing.y - end.y > 0.35 or (id < 0 and not into_water) or blocked.has(id):
-			stopped = distance - i * 0.25
-			break
-		end = Vector3(next.x, maxf(landing.y, end.y - 0.2) if end.y - landing.y < 0.5 else end.y, next.z)
-		if end.y - landing.y > 0.5:
-			break
-	var tween := create_tween()
-	tween.tween_property(target, "global_position", end, 0.25).set_ease(Tween.EASE_OUT)
-	await tween.finished
-	if stopped * dash >= 1.0:
-		# Thrown against a wall, a rock or somebody else.
-		fx.floating_text(target.eye() + Vector3.UP * 0.4, "Dashed against it", Color("ffd34d"))
-		hurt(target, roundi(stopped * dash))
-	await _settle_units()
-	lingering.burn(target)
-	if target.alive and nav.is_mired(target.global_position):
-		target.stuck = true
-		fx.floating_text(target.eye(), "Stuck in the mire", Color("b9c27a"))
-
-
-func _blast(unit: Unit, data: Dictionary, point: Vector3) -> void:
-	var astray: Vector3 = Vector3.FORWARD.rotated(Vector3.UP, rng.randf() * TAU) * rng.randf() * data.get("scatter", 0.0)
-	var at := impact_point(unit.eye(), point + astray)
-	await fx.projectile(unit.eye(), at, Color(1.0, 0.45, 0.1), 0.45, 18.0)
-	fx.explosion(at, data["radius"])
-	map.startle(at, data["radius"] * 4.0)
-	watch.noise(at, Rules.BLAST_NOISE, at)
-	morale.blast(at, data["radius"], unit.team)
-	for victim in blast_victims(at, data):
-		hurt(victim["unit"], victim["damage"])
-		_credit(unit, victim["unit"])
-	lingering.boil_swamps(PackedVector3Array([at]), data["radius"] * 0.5)
-	var destroyed := map.blast(at, data["radius"], data["structure_damage"])
-	await _bring_down(destroyed, at, data["radius"])
-	await get_tree().create_timer(0.5).timeout
-
-
-## Everyone a blast would hurt, friend or foe, and by how much.
-func blast_victims(at: Vector3, data: Dictionary) -> Array[Dictionary]:
-	var victims: Array[Dictionary] = []
-	for unit in units:
-		if unit.alive:
-			var distance := at.distance_to(unit.global_position + Vector3.UP * 0.9)
-			if distance < data["radius"] + 0.5:
-				var damage := Rules.blast_damage(data["damage"], maxf(0.0, distance - 0.5), data["radius"], exposure_of(at, unit, true))
-				if damage > 0:
-					victims.append({"unit": unit, "damage": damage})
-	return victims
-
-
-## Cracks open whatever stone is there. The splinters hurt anyone next to it,
-## and cover is no help, because the cover is what flies apart.
-func _break_stone(unit: Unit, data: Dictionary, point: Vector3) -> void:
-	const DUST := Color("8d8678")
-	fx.burst(point, DUST, 24, 3.0, 0.2, 0.7)
-	await get_tree().create_timer(0.25).timeout
-	fx.burst(point, DUST, 50, 5.0, 0.35, 1.0)
-	watch.noise(point, Rules.BLAST_NOISE, point)
-	map.startle(point, data["radius"] * 4.0)
-	for victim in _near_splinters(point, data):
-		hurt(victim, data["damage"])
-		_credit(unit, victim)
-	var destroyed := map.blast(point, data["radius"], data["structure_damage"], true)
-	var standing := map.stone_near(point, data["radius"])
-	if not standing.is_empty():
-		fx.chips(standing[0], point, unit.global_position)
-	hud.say("The stone cracks" if destroyed.is_empty() else "The stone breaks apart")
-	await _bring_down(destroyed, point, data["radius"])
-	await get_tree().create_timer(0.4).timeout
-
-
-func _near_splinters(point: Vector3, data: Dictionary) -> Array[Unit]:
-	return units.filter(func(unit: Unit) -> bool: return unit.alive and point.distance_to(unit.global_position + Vector3.UP * 0.9) < data["radius"] + 0.5)
-
-
-func _describe_breaking(data: Dictionary) -> String:
-	var lines := PackedStringArray()
-	var most := 0
-	for piece in map.stone_near(_area_at, data["radius"]):
-		most = maxi(most, ceili(float(piece.hp) / data["structure_damage"]))
-	lines.append("Breaks this stone now" if most <= 1 else "Breaks this stone in %d casts" % most)
-	for unit in _near_splinters(_area_at, data):
-		if unit.spotted:
-			lines.append("%s%s: %d damage" % ["ALLY " if unit.team == Unit.Team.WIZARDS else "", unit.title, data["damage"]])
-	return "\n".join(lines)
-
-
-## Clears away pieces that have been destroyed.
-func _bring_down(destroyed: Array[Piece], at: Vector3, radius: float) -> void:
-	if destroyed.is_empty():
-		return
-	var gone: Array[RID] = []
-	var extent := radius
-	for piece in destroyed:
-		gone.append(piece.get_rid())
-		extent = maxf(extent, Vector2(piece.global_position.x - at.x, piece.global_position.z - at.z).length() + piece.reach)
-	for piece in destroyed:
-		fx.debris(piece, gone)
-		piece.queue_free()
-	await _world_changed(at, minf(extent, radius + 12.0) + 3.0)
-
-
-## Rebuilds walkable ground near a change and lets units find their footing.
-func _world_changed(at: Vector3, extent: float) -> void:
-	await physics_settled()
-	await walks.finished()
-	nav.rebuild(at, extent)
-	lingering.find_hot_ground()
-	lingering.find_mire()
-	await _settle_units()
-
-
-func _settle_units() -> void:
-	var tween: Tween
-	var falls := {}
-	for unit in units:
-		if unit.fled:
-			continue
-		# Look from well above, in case the ground has risen past the unit.
-		var here := unit.global_position
-		var ground := nav.ground_below(here, 0.6)
-		if map.level_at(here) == Piece.OUTSIDE:
-			ground = nav.ground_below(here, 2.5)
-		if absf(ground.y - here.y) > 0.02:
-			if tween == null:
-				tween = create_tween().set_parallel()
-			tween.tween_property(unit, "global_position", ground, 0.35).set_ease(Tween.EASE_IN)
-			falls[unit] = here.y - ground.y
-	if tween:
-		await tween.finished
-		for unit: Unit in falls:
-			var wet := map.is_deep(unit.global_position)
-			# Water breaks a fall, though not kindly.
-			hurt(unit, Rules.fall_damage(falls[unit]) / (2 if wet else 1))
-			if wet and (unit.alive or unit.team == Unit.Team.WIZARDS):
-				await _climb_out(unit)
-
-
-## Nobody stays in deep water. They come out on the nearest bank that can be
-## walked to from where the squad began, and spend their next turn getting dry.
-func _climb_out(unit: Unit) -> void:
-	var here := unit.global_position
-	var land := nav.flood(map.squad_start()[0], 500.0, positions_except(unit))
-	var best := Vector3.INF
-	for id: int in land.cost:
-		var p := nav.position_of(id)
-		# A steep climb counts for more than a swim.
-		if not land.blocked.has(id) and _swim(here, p) < _swim(here, best):
-			best = p
-	if best == Vector3.INF:
-		return
-	fx.burst(Vector3(here.x, map.deepest + 0.4, here.z), Color("9fc4cf"), 30, 3.5, 0.2, 0.8)
-	var tween := create_tween()
-	tween.tween_property(unit, "global_position", nav.ground_below(best), 0.8).set_ease(Tween.EASE_IN_OUT)
-	await tween.finished
-	unit.stuck = true
-	if unit.alive:
-		fx.floating_text(unit.eye(), "Climbs out, soaked", Color("9fc4cf"))
-		hud.say("%s climbs out of the water" % unit.title)
-
-
-static func _swim(from: Vector3, to: Vector3) -> float:
-	return Vector2(to.x - from.x, to.z - from.z).length() + absf(to.y - from.y) * 0.5
+	await get_tree().create_timer(0.7).timeout
+	overlays.clear_range()
+	rig.unframe()
+	cutaway.subject = null
+	cutaway.update()
 
 
 # --- Turns ---
@@ -1193,7 +736,7 @@ func _say(foe: Unit, words: String) -> void:
 
 
 ## The chosen don't die for the Foe if they can help it: they leave when they
-## are badly hurt or their people are gone, unless there is nowhere left to go.
+## are badly harm.hurt or their people are gone, unless there is nowhere left to go.
 func _has_had_enough(foe: Unit) -> bool:
 	if mission and mission.cornered:
 		return false
@@ -1217,7 +760,7 @@ func _cast(foe: Unit) -> void:
 		return
 	if foe.spotted:
 		rig.follow(foe)
-	await use_ability(foe, spell.ability, spell.point, spell.target, spell.line_end)
+	await perform(spell)
 	await get_tree().create_timer(0.25).timeout
 
 
@@ -1249,39 +792,29 @@ func _act(foe: Unit) -> void:
 			await _shoot_blind(foe, foe.usual_attack(), aim)
 
 
-## Whether a shot from one point through another passes close to someone.
-func passes(from: Vector3, through: Vector3, unit: Unit, wide: float) -> bool:
-	var feet := unit.global_position
-	var beyond := through + from.direction_to(through) * 3.0
-	var nearest := Geometry3D.get_closest_points_between_segments(from, beyond, feet + Vector3.UP * 0.3, feet + Vector3.UP * 1.7 * unit.stature)
-	return nearest[0].distance_to(nearest[1]) < wide
-
-
 ## Looses a shot into fog, at nobody in particular. A cry gives away whoever it
 ## hits.
-func _shoot_blind(foe: Unit, id: String, aim: Vector3) -> void:
+func _shoot_blind(foe: Unit, id: String, mark: Vector3) -> void:
 	foe.pay(id)
-	foe.face(aim)
+	foe.face(mark)
 	foe.spotted = true
-	await rig.frame(foe.global_position, aim + Vector3.DOWN * 1.1)
+	await rig.frame(foe.global_position, mark + Vector3.DOWN * 1.1)
 	await foe.perform(id)
 	var struck: Unit = null
 	for wizard in living(Unit.Team.WIZARDS):
-		if passes(foe.eye(), aim, wizard, Rules.BLIND_WIDTH) and rng.randf() < exposure_of(foe.eye(), wizard, true) \
+		if aim.passes(foe.eye(), mark, wizard, Rules.BLIND_WIDTH) and rng.randf() < aim.exposure_of(foe.eye(), wizard, true) \
 				and (struck == null or foe.global_position.distance_to(wizard.global_position) < foe.global_position.distance_to(struck.global_position)):
 			struck = wizard
 	var data := foe.ability(id)
-	var end := struck.global_position + Vector3.UP * 1.1 if struck else aim
-	if "bolt" in data:
-		await fx.bolts.loose(data["bolt"], foe.palm(end), end, foe.global_position, struck != null)
-	else:
-		await fx.projectile(foe.eye(), end, data.get("shot", Color(1.0, 0.5, 0.2)), 0.16, 26.0, 1.5)
+	var end := struck.global_position + Vector3.UP * 1.1 if struck else mark
+	var shot := Cast.new(self, foe, id)
+	await (shot.spell as StrikeSpell).loose(shot, end, struck != null)
 	if struck:
 		data = Rules.faded(data, foe.global_position.distance_to(struck.global_position))
 		var damage := Rules.through_armour(data, data["damage"], struck.armour)
 		hud.say("%s shoots into the fog, and hits %s for %d" % [foe.title, struck.title, damage])
 		fx.burst(end, Color(0.7, 0.12, 0.08), 12, 2.5, 0.12, 0.5)
-		hurt(struck, damage)
+		harm.hurt(struck, damage)
 		if struck.alive:
 			watch.known[struck] = struck.global_position
 	else:
@@ -1468,17 +1001,17 @@ func _click(found: Dictionary) -> void:
 	if busy or over or not player_turn or found.is_empty():
 		return
 	var unit: Unit = found.get("unit")
-	if ability and selected.ability(ability)["kind"] == "flame" and _line_from == Vector3.INF:
+	if ability and Rules.is_kind(selected.ability(ability), "line") and line_from == Vector3.INF:
 		# The first click sets one end, and the second the other.
-		var problem := target_problem(selected, ability, found["point"], null)
+		var problem := Cast.new(self, selected, ability, found["point"]).problem()
 		if problem:
 			hud.say(problem)
 		else:
-			_line_from = found["point"]
-			_hover_key = ""
+			line_from = found["point"]
+			previews.forget()
 			hud.say("Now choose the other end")
-	elif ability and _line_from != Vector3.INF:
-		use_ability(selected, ability, _line_from, null, found["point"])
+	elif ability and line_from != Vector3.INF:
+		use_ability(selected, ability, line_from, null, found["point"])
 	elif ability:
 		use_ability(selected, ability, found["point"], unit)
 	elif unit and unit.is_down():
@@ -1501,8 +1034,6 @@ func _tend(unit: Unit) -> void:
 	hud.say("Bring a wizard next to %s first" % unit.title)
 
 
-# --- Previews ---
-
 func _process(delta: float) -> void:
 	cutaway.look_past(delta)
 	hud.set_stats("%d frames per second\n%d draw calls\n%d units\nWalkable area rebuilt in %.0f ms" % [
@@ -1515,173 +1046,7 @@ func _process(delta: float) -> void:
 			cutaway.update()
 		cutaway.show_units()
 		lingering.sink_people(delta)
-		hover(get_viewport().get_mouse_position())
-
-
-func hover(screen: Vector2) -> void:
-	if busy or over or not player_turn or selected == null:
-		hud.set_tooltip("")
-		return
-	var found := pointer.pick(screen)
-	if found.is_empty():
-		hud.set_tooltip("")
-		overlays.clear_preview()
-		return
-	var point: Vector3 = found["point"]
-	var target: Unit = found.get("unit")
-	var key := "%s %s %s" % [point.snapped(Vector3.ONE * 0.1), target, ability]
-	if key != _hover_key:
-		_hover_key = key
-		hud.set_tooltip(_preview(point, target), screen)
-	else:
-		hud.set_tooltip(hud._tooltip.text, screen)
-
-
-## Draws the preview for the hovered spot and returns its description.
-func _preview(point: Vector3, target: Unit) -> String:
-	overlays.clear_preview()
-	if ability:
-		return _preview_ability(point, target)
-	if target and target.is_down():
-		return "%s is in a coma. Drag them to the edge of the map, or win" % target.title if target.asleep else "%s is dying. Bring another wizard to use the sleep-thorn" % target.title
-	if target:
-		return "%s  %d/%d%s" % [target.title, target.hp, target.max_hp, "" if target.alert else "\nUnaware of you"] + ("\n" + lingering.crows_left(target) if target.mobbed else "")
-	_hover_path = walks.route(point)
-	var lasting := lingering.describe(point)
-	if lasting:
-		lasting = "\n" + lasting
-	if _hover_path.is_empty():
-		return "Out of reach" + lasting
-	overlays.show_path(_hover_path)
-	var cost := Rules.move_cost(nav.effort_of(_hover_path) * _pace(selected), _is_sprinting(selected))
-	var text := "%.1f movement" % Rules.tenths(cost.x)
-	if cost.y > 0:
-		text += ", %.1f energy" % Rules.tenths(cost.y)
-	for spot in _hover_path:
-		if not lingering.flames_at(spot).is_empty():
-			text += "\nTHROUGH THE FIRE"
-			break
-	if Array(_hover_path).any(nav.is_mired):
-		text += "\nWading through swamp"
-	return text + lasting + "\n" + _cover_text(_hover_path[_hover_path.size() - 1])
-
-
-func _cover_text(at: Vector3) -> String:
-	var watchers := 0
-	var worst := 0.0
-	var ready := 0
-	for foe in living(Unit.Team.FOE):
-		if not foe.spotted:
-			continue
-		var seen := exposure(foe.eye(), at)
-		if seen > 0.0:
-			watchers += 1
-			var id := foe.usual_attack()
-			var shot := Rules.hit_chance(foe.ability(id), foe.global_position.distance_to(at), seen)
-			if foe.alert and not foe.mobbed and not foe.is_shaken() and foe.why_not(id) == "" and shot * Rules.REACTION_AIM >= Rules.REACTION_MIN_CHANCE:
-				ready += 1
-			worst = maxf(worst, seen)
-	if watchers == 0:
-		return "Out of sight of known enemies"
-	return "In view of %d, at most %d%% exposed\n%d could react" % [watchers, roundi(worst * 100), ready]
-
-
-func _preview_ability(point: Vector3, target: Unit) -> String:
-	var data: Dictionary = selected.ability(ability)
-	var kind: String = data["kind"]
-	if kind == "flame":
-		return _preview_flame(point)
-	if kind == "push" and target == null:
-		var path := lingering.gust_path(selected.global_position, point)
-		if not lingering.fogs_across(path).is_empty():
-			overlays.show_band(map.along_ground(path), Rules.GUST_WIDTH, Overlays.CALM_COLOUR)
-			return "Blow a gap through the fog"
-	var problem := target_problem(selected, ability, point, target)
-	if kind in Rules.AT_GROUND:
-		_area_at = impact_point(selected.eye(), point) if kind == "blast" else point
-		var size: Vector3 = Vector3.ONE * Rules.faded(data, selected.global_position.distance_to(point))["radius"]
-		if kind == "swamp":
-			size.y = 0.6
-		if kind in ["fog", "scry"]:
-			size.y = Rules.FOG_HEIGHT
-		overlays.show_area(_area_at, size, Overlays.REFUSED_COLOUR if problem else Overlays.CALM_COLOUR if kind in ["fog", "scry", "swamp"] else Overlays.HARM_COLOUR)
-	if problem == "Out of range":
-		var away := selected.global_position.distance_to(target.global_position if target else point)
-		return "Out of range: %.0f m away, dies out at %.0f m" % [away, Rules.furthest(data)]
-	if problem:
-		return problem
-	var gap := selected.global_position.distance_to(target.global_position if target and kind not in Rules.AT_GROUND else point)
-	var left := Rules.strength(data, gap)
-	data = Rules.faded(data, gap)
-	var text := _describe_ability(data, target)
-	return text if left >= 1.0 else text + "\nBeyond its range: %d%% strength" % roundi(left * 100)
-
-
-## What an ability would do, at the strength it has left.
-func _describe_ability(data: Dictionary, target: Unit) -> String:
-	var kind: String = data["kind"]
-	if kind == "blast":
-		var lines := PackedStringArray()
-		for victim in blast_victims(_area_at, data):
-			var who: Unit = victim["unit"]
-			if not who.spotted:
-				continue
-			lines.append("%s%s: %d damage" % ["ALLY " if who.team == Unit.Team.WIZARDS else "", who.title, victim["damage"]])
-		if data.get("scatter", 0.0) > 0.3:
-			lines.append("May land up to %.1f m away" % data["scatter"])
-		return "\n".join(lines) if lines.size() else "Hits nobody"
-	if kind == "fog":
-		return "Fog that nobody can see through, for %d turns\nEnemies who see it will be wary of it" % data["turns"]
-	if kind == "swamp":
-		return "Turn the ground to swamp, which takes %d times the movement to cross" % roundi(Rules.MIRE_COST)
-	if kind == "scry":
-		return "See everyone in this area, even indoors, until the end of your next turn"
-	if kind == "break":
-		return _describe_breaking(data)
-	if kind == "heal":
-		return "Heal %s for %d" % [target.title, mini(data["damage"], target.max_hp - target.hp)]
-	if kind == "hearten":
-		return "Steady %s" % target.title
-	var guide := "\nGuided by the Augur" if _is_guided(selected, data, target) else ""
-	if kind == "crows":
-		return "Mob %s for %s: about a third of its aim, and no reactions" % [target.title, Words.count(data["turns"], "turn")] + guide
-	if kind == "fright":
-		var fright := minf(target.nerve, morale.felt(target, data["fright"]))
-		return "%s: %d%% to take %d of their %d nerve%s" % [target.title, roundi(chance_to_hit(selected, ability, target) * 100), roundi(fright), roundi(target.nerve), ", enough to break them" if target.nerve - morale.felt(target, data["fright"]) <= Rules.BREAKING_POINT else ""] + guide
-	var through := Rules.through_armour(data, data["damage"], target.armour)
-	if kind == "push":
-		guide += "\nThrows them %d m, or against whatever is in the way" % roundi(data["distance"])
-		for other in in_the_wind(selected, target):
-			guide += "\n%s: %d%% to hit" % [other.title, roundi(chance_to_hit(selected, ability, other) * 100)]
-	elif kind == "drain":
-		guide += "\nGives you %d health and %d energy" % [mini(data.get("life", 0), selected.max_hp - selected.hp), roundi(minf(data["gain"], selected.max_energy - selected.energy))]
-	return "%s: %d%% to hit, %d damage%s" % [target.title, roundi(chance_to_hit(selected, ability, target) * 100), through, " through armour" if through < data["damage"] else ""] + guide
-
-
-## Before the first click this shows where the fire would start, and after it,
-## the whole wall and whom it would burn at once.
-func _preview_flame(point: Vector3) -> String:
-	var data: Dictionary = selected.ability(ability)
-	var started := _line_from != Vector3.INF
-	var from := _line_from if started else point
-	var to := point if started else Vector3.INF
-	var points := lingering.flame_line(from, to) if started else PackedVector3Array([point])
-	var problem := target_problem(selected, ability, from, null, to)
-	overlays.show_band(points, Rules.FLAME_WIDTH, Overlays.REFUSED_COLOUR if problem else Color(Overlays.HARM_COLOUR, 0.6))
-	if problem:
-		return problem
-	if not started:
-		return "Click where the wall of flame starts"
-	var gap := _gap(selected, data, from, null, to)
-	var left := Rules.strength(data, gap)
-	data = Rules.faded(data, gap)
-	var lines := PackedStringArray(["Burns anyone who crosses it for %d, for %d turns" % [data["damage"], data["turns"]]])
-	for unit in units:
-		if unit.alive and unit.spotted and Lingering.near(points, unit.global_position):
-			lines.append("%s%s: %d damage now" % ["ALLY " if unit.team == Unit.Team.WIZARDS else "", unit.title, data["damage"]])
-	if left < 1.0:
-		lines.append("Beyond its range: %d%% strength" % roundi(left * 100))
-	return "\n".join(lines)
+		previews.hover(get_viewport().get_mouse_position())
 
 
 # --- Performance test ---

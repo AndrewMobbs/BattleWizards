@@ -49,7 +49,7 @@ func test_costs_are_as_shown() -> void:
 			to.y = battle.map.ground_height(to)
 			if battle.walks.route(to).is_empty():
 				continue
-			var said := battle._preview(to, null)
+			var said := battle.previews.at(to, null)
 			var before := Vector2(unit.mp, unit.energy)
 			await battle.order_move(to)
 			walks += 1
@@ -148,7 +148,7 @@ func test_units_block_doorways() -> void:
 
 func test_walls_give_cover() -> void:
 	var from := in_house(1, 1.5, 13)
-	check(battle.exposure(from, in_house(1, 0, 6)) == 0.0, "a solid wall blocks sight")
-	check(battle.exposure(from, in_house(1, 0, 10)) == 1.0, "nothing hides a unit in the open")
-	var through_window := battle.exposure(in_house(7, 1.5, 11), in_house(7, 0, 7))
+	check(battle.aim.exposure(from, in_house(1, 0, 6)) == 0.0, "a solid wall blocks sight")
+	check(battle.aim.exposure(from, in_house(1, 0, 10)) == 1.0, "nothing hides a unit in the open")
+	var through_window := battle.aim.exposure(in_house(7, 1.5, 11), in_house(7, 0, 7))
 	check(through_window > 0.0 and through_window < 1.0, "a window shows part of a unit, got %.2f" % through_window)

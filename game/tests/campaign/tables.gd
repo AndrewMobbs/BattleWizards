@@ -68,3 +68,10 @@ func test_weapons_can_be_held() -> void:
 	for beings: Dictionary in [Figure.LOOKS, Rules.CLASSES, Rules.FOLK, Rules.CREATURES]:
 		for id: String in beings:
 			check(beings[id]["weapon"] in ["", "arquebus"] or beings[id]["weapon"] in Figure.WEAPONS, "%s can hold their weapon" % id)
+
+
+func test_every_kind_of_spell() -> void:
+	check(Spells.names() == Array(Rules.KINDS.keys(), TYPE_STRING, "", null), "every kind of ability has a class that does it")
+	for id: String in Rules.ABILITIES:
+		check(Rules.ABILITIES[id]["kind"] in Rules.KINDS, "%s is of a known kind" % id)
+		check(not Rules.is_at(Rules.ABILITIES[id], Rules.At.GROUND) or "radius" in Rules.ABILITIES[id] or Rules.is_kind(Rules.ABILITIES[id], "line"), "and if it is aimed at the ground, there is a size to it")

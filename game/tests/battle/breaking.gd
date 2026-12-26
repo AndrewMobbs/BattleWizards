@@ -92,13 +92,13 @@ func test_stone_breaks() -> void:
 	var at := await bare_ground()
 	battle.map._low_wall(at, 0.0)
 	battle.map.pieces.back().index = -1
-	await battle._world_changed(at, 3.0)
+	await battle.harm.ground_changed(at, 3.0)
 	await place(druid, at + Vector3(0, 0, 7))
 	await place(foe, at + Vector3(0, 0, -0.9))
-	var before := battle.exposure(druid.eye(), foe.global_position)
+	var before := battle.aim.exposure(druid.eye(), foe.global_position)
 	check(before < 0.8, "a wall is cover")
 	check(await battle.use_ability(druid, "break_stone", at + Vector3.UP * 0.4, null), "which a druid can break")
-	check(battle.exposure(druid.eye(), foe.global_position) > before, "and then it isn't")
+	check(battle.aim.exposure(druid.eye(), foe.global_position) > before, "and then it isn't")
 	check(foe.hp < foe.max_hp, "and the splinters hurt whoever was behind it")
 
 
@@ -132,10 +132,10 @@ func test_struck_stone_cracks() -> void:
 	check(strikes_shown(tower)[0].w == 0.0, "whole stone has no cracks")
 	var side := Vector3(tower.building.size().x / 2, 1.2, 0)
 	var at := tower.global_position + side
-	await battle._break_stone(wizard("druid"), Rules.ABILITIES["break_stone"], at)
+	await cast_at("break_stone", at, wizard("druid"))
 	var once: Vector4 = strikes_shown(tower)[0]
 	check(once.w > 0.3 and Vector3(once.x, once.y, once.z).is_equal_approx(at), "a blow cracks it, where it fell")
-	await battle._break_stone(wizard("druid"), Rules.ABILITIES["break_stone"], at + Vector3(0, 0.3, 0))
+	await cast_at("break_stone", at + Vector3(0, 0.3, 0), wizard("druid"))
 	check(strikes_shown(tower)[0].w > once.w and strikes_shown(tower)[1].w == 0.0, "another at the same place makes that worse")
 	tower.strike(tower.global_position + side * Vector3(-1, 1, 1))
 	check(strikes_shown(tower)[0].w > 0.0 and strikes_shown(tower)[1].w > 0.0, "and one on the far side leaves its own mark")
@@ -156,7 +156,7 @@ func test_only_stone_breaks() -> void:
 	var at := await bare_ground()
 	battle.map._barrel(at)
 	await place(druid, at + Vector3(0, 0, 6))
-	check(battle.target_problem(druid, "break_stone", at, null) != "", "a barrel isn't stone")
+	check(Cast.new(battle, druid, "break_stone", at).problem() != "", "a barrel isn't stone")
 
 
 func test_units_fall_when_floor_goes() -> void:
@@ -167,7 +167,7 @@ func test_units_fall_when_floor_goes() -> void:
 		if piece.level == 1 and battle.map.gap_to(piece, foe.global_position) < 0.3:
 			battle.map.pieces.erase(piece)
 			piece.queue_free()
-	await battle._world_changed(foe.global_position, 4.0)
+	await battle.harm.ground_changed(foe.global_position, 4.0)
 	check(battle.map.level_at(foe.global_position) == 0, "lands on the ground floor")
 	check(foe.hp < foe.max_hp, "the fall hurts")
 

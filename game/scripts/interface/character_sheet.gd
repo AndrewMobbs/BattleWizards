@@ -314,14 +314,14 @@ func _spell_row(id: String, brief := false) -> HBoxContainer:
 	var data := who.ability(id)
 	var parts := PackedStringArray()
 	if data["damage"] > 0:
-		parts.append("%s %d" % ["heals" if data["kind"] == "heal" else "damage", data["damage"]])
+		parts.append("%s %d" % ["heals" if Rules.is_kind(data, "heals") else "damage", data["damage"]])
 	if data.get("fright", 0.0) > 0.0:
 		parts.append("nerve -%s" % String.num(data["fright"], 1))
 	if data.get("heart", 0.0) > 0.0:
 		parts.append("nerve +%s" % String.num(data["heart"], 1))
 	if data.get("melee", false):
 		parts.append("%d%% to hit" % roundi(Rules.hit_chance(data, 0.0, 1.0) * 100))
-	elif not brief and data["kind"] in ["attack", "drain", "push", "fright", "crows"] and absf(data["aim"]) >= 0.005:
+	elif not brief and Rules.is_at(data, Rules.At.ENEMY) and absf(data["aim"]) >= 0.005:
 		parts.append("aim %+d%%" % roundi(data["aim"] * 100))
 	parts.append("%s m" % String.num(data["range"], 1).trim_suffix(".0"))
 	if data["cooldown"] > 0:

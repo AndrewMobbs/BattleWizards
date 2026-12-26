@@ -32,7 +32,7 @@ func test_damage_lasts() -> void:
 	var whole := battle.map.pieces.size()
 	var walls := battle.map.pieces.filter(func(piece: Piece) -> bool: return piece.remains == "rubble")
 	var at: Vector3 = walls[0].global_position
-	await battle._blast(battle.units[0], Rules.ABILITIES["fireball"], at)
+	await cast_at("fireball", at)
 	var gone := battle.map.lost.duplicate()
 	check(not gone.is_empty(), "the fireball breaks something: %d" % gone.size())
 	var mound := Vector3(12, 0, 14)
@@ -106,14 +106,14 @@ func test_mission() -> void:
 	check(squad[0].wizard == realm.party[1] and squad[0].title == realm.party[1].title, "each as themselves")
 	var foes := battle.living(Unit.Team.FOE)
 	check(foes.size() == realm.garrison(12) and foes[0].is_chief, "against the garrison and its leader")
-	battle.hurt(squad[0], Rules.SCRATCHES)
-	battle.hurt(squad[1], 60)
+	battle.harm.hurt(squad[0], Rules.SCRATCHES)
+	battle.harm.hurt(squad[1], 60)
 	var weeks := Fallen.weeks_of_rest(squad[1])
 	squad[1].change_hp(60)
 	check(weeks > 0 and Fallen.weeks_of_rest(squad[1]) == weeks, "mending a wound doesn't shorten the rest it needs")
-	battle.hurt(squad[2], 500)
+	battle.harm.hurt(squad[2], 500)
 	for foe in foes:
-		battle.hurt(foe, 500)
+		battle.harm.hurt(foe, 500)
 	battle._check_over()
 	check(battle.over, "the battle ends")
 	var scratched := squad[0].wizard
@@ -157,12 +157,12 @@ func test_wizards_differ() -> void:
 	place(squad[0], at + Vector3(1.2, 0, 0))
 	place(squad[1], at + Vector3(-1.2, 0, 0))
 	await battle.physics_settled()
-	check(battle.chance_to_hit(foe, "great_axe", squad[1]) > battle.chance_to_hit(foe, "great_axe", squad[0]) + 0.2, "a swordsman with a buckler is hard to hit")
-	check(battle.chance_to_hit(squad[0], "strike", foe) > battle.chance_to_hit(squad[1], "strike", foe) + 0.2, "and hits more often")
+	check(battle.aim.chance(foe, "great_axe", squad[1]) > battle.aim.chance(foe, "great_axe", squad[0]) + 0.2, "a swordsman with a buckler is hard to hit")
+	check(battle.aim.chance(squad[0], "strike", foe) > battle.aim.chance(squad[1], "strike", foe) + 0.2, "and hits more often")
 	# Far too well aimed to miss for long.
 	var before := squad[0].hp
 	while squad[0].hp == before:
-		await battle._attack(foe, strike, squad[0])
+		await strike_with(strike, foe, squad[0])
 	check(before - squad[0].hp == 31, "mail turns part of a blow, which took %d" % (before - squad[0].hp))
 	squad[1].change_hp(-60)
 	var tasks := battle._tasks(squad[1])
@@ -173,7 +173,7 @@ func test_wizards_differ() -> void:
 	squad[0].energy = 2.0
 	foe.hp = 5
 	while foe.alive:
-		await battle._attack(squad[0], squad[0].ability("strike"), foe)
+		await battle.strike(squad[0], "strike", foe)
 	check(squad[0].energy == 5.0 and squad[0].kills == 1 and squad[0].deeds > 0.0, "Tyrfing feeds on a kill, which counts as a deed")
 	battle.select(squad[1])
 	battle.busy = false
@@ -216,11 +216,11 @@ func test_turf_wall_breached() -> void:
 	var roofs := battle.map.pieces.filter(func(piece: Piece) -> bool: return piece.support == wall).size()
 	var at := wall.global_position + Vector3.UP
 	var index := wall.index
-	await battle._blast(battle.units[0], Rules.ABILITIES["fireball"], at)
+	await cast_at("fireball", at)
 	check(index not in battle.map.lost, "turf stands up to one fireball")
 	for i in 2:
 		if index not in battle.map.lost:
-			await battle._blast(battle.units[0], Rules.ABILITIES["fireball"], at)
+			await cast_at("fireball", at)
 	check(index in battle.map.lost and roofs > 0, "but not to more, and the roof comes down with it")
 	battle.leave_marks()
 	await go_to(hundred)
@@ -301,3 +301,10 @@ func test_maps_on_record() -> void:
 func _signature(piece: Piece) -> Array:
 	var at := piece.global_position * 100.0
 	return [piece.index, piece.called, piece.remains, piece.level, 0 if piece.unbreakable else piece.whole, piece.is_stone(), roundi(at.x), roundi(at.y), roundi(at.z), piece.support.index if piece.support else -1]
+
+
+## A blow with whatever weapon this describes.
+func strike_with(weapon: Dictionary, foe: Unit, target: Unit) -> void:
+	var cast := Cast.new(battle, foe, foe.usual_attack(), target.global_position, target)
+	cast.data = weapon
+	await StrikeSpell.new().strike(cast)

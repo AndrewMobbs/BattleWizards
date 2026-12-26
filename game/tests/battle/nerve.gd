@@ -4,19 +4,19 @@ extends BattleTest
 
 func test_fright_and_shaking() -> void:
 	var pair := await duel(7.0)
-	var steady_aim := battle.chance_to_hit(pair[0], "firebolt", pair[1])
+	var steady_aim := battle.aim.chance(pair[0], "firebolt", pair[1])
 	battle.morale.frighten(pair[0], 8.0)
 	check(pair[0].is_shaken() and not pair[0].broken, "a fright shakes a wizard")
-	check(battle.chance_to_hit(pair[0], "firebolt", pair[1]) < steady_aim, "who then aims worse")
+	check(battle.aim.chance(pair[0], "firebolt", pair[1]) < steady_aim, "who then aims worse")
 	check(battle.watch.reaction(pair[0], pair[1]) == "", "and doesn't react")
 	var before := pair[0].nerve
 	battle.watch.look()
-	battle.hurt(pair[1], 999)
+	battle.harm.hurt(pair[1], 999)
 	check(pair[0].nerve > before, "seeing an enemy fall helps")
 	battle.units[1].alive = true
 	await place(battle.units[1], pair[0].global_position + Vector3(1.5, 0, 0))
 	before = pair[0].nerve
-	battle.hurt(battle.units[1], 999)
+	battle.harm.hurt(battle.units[1], 999)
 	check(pair[0].nerve < before, "seeing a friend fall hurts")
 
 
@@ -71,8 +71,8 @@ func test_cover_is_no_help_against_unsettle() -> void:
 	var warlock := wizard("warlock")
 	warlock.alive = true
 	await place(warlock, pair[0].global_position + Vector3(1.5, 0, 0))
-	var open := battle.chance_to_hit(warlock, "unsettle", pair[1])
-	var bolt := battle.chance_to_hit(warlock, "staff_bolt", pair[1])
+	var open := battle.aim.chance(warlock, "unsettle", pair[1])
+	var bolt := battle.aim.chance(warlock, "staff_bolt", pair[1])
 	var fence := func(height: float) -> StaticBody3D:
 		var body := StaticBody3D.new()
 		var shape := CollisionShape3D.new()
@@ -85,20 +85,20 @@ func test_cover_is_no_help_against_unsettle() -> void:
 		return body
 	var low: StaticBody3D = fence.call(1.2)
 	await battle.physics_settled()
-	check(battle.chance_to_hit(warlock, "staff_bolt", pair[1]) < bolt * 0.8, "a wall shelters him from a bolt")
-	check(is_equal_approx(battle.chance_to_hit(warlock, "unsettle", pair[1]), open), "but not from Unsettle")
+	check(battle.aim.chance(warlock, "staff_bolt", pair[1]) < bolt * 0.8, "a wall shelters him from a bolt")
+	check(is_equal_approx(battle.aim.chance(warlock, "unsettle", pair[1]), open), "but not from Unsettle")
 	low.free()
 	fence.call(4.0)
 	await battle.physics_settled()
-	check(battle.chance_to_hit(warlock, "unsettle", pair[1]) == 0.0, "and it still can't reach someone wholly hidden")
+	check(battle.aim.chance(warlock, "unsettle", pair[1]) == 0.0, "and it still can't reach someone wholly hidden")
 
 
 func test_last_few_wake() -> void:
 	var foes := battle.living(Unit.Team.FOE)
 	for i in 6:
-		battle.hurt(foes[i], 999)
+		battle.harm.hurt(foes[i], 999)
 	check(not foes[9].alert or foes[9].suspicion != Vector3.INF, "nobody wakes for no reason")
-	battle.hurt(foes[6], 999)
+	battle.harm.hurt(foes[6], 999)
 	check(battle.living(Unit.Team.FOE).all(func(f: Unit) -> bool: return f.alert), "the last three come looking")
 
 
@@ -191,5 +191,5 @@ func test_chief_keeps_back() -> void:
 
 func test_chief_falls() -> void:
 	var band := await warband()
-	battle.hurt(band[0], 999)
+	battle.harm.hurt(band[0], 999)
 	check(band[1].nerve <= 5.0 and band[2].nerve <= 5.0, "his fall shakes the men near him")

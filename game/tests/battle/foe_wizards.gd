@@ -21,10 +21,10 @@ func test_chosen_cast() -> void:
 		battle.watch.look()
 		check(who.turns == 2 and who.max_hp > Rules.CLASSES[who.class_id]["hp"], "%s is a hard one to beat" % who.title)
 		var spell := FoeAi.spell(battle, who)
-		check(spell != null and spell.ability in each[1], "%s casts what they are known for" % who.title)
+		check(spell != null and spell.id in each[1], "%s casts what they are known for" % who.title)
 		if spell:
 			battle.player_turn = false
-			check(await battle.use_ability(who, spell.ability, spell.point, spell.target, spell.line_end), "and it can be cast")
+			check(await battle.perform(spell), "and it can be cast")
 			battle.player_turn = true
 			check(who.energy < who.max_energy, "at a cost")
 		who.alive = false
@@ -43,7 +43,7 @@ func test_chosen_cast() -> void:
 		await place(men[i], at + Vector3((i - 1.5) * 1.1, 0, 2.0))
 	battle.watch.look()
 	var spell := FoeAi.spell(battle, lady)
-	check(spell == null or spell.ability != "fireball", "nobody throws fire among their own")
+	check(spell == null or spell.id != "fireball", "nobody throws fire among their own")
 
 
 func test_chosen_help_their_side() -> void:
@@ -55,7 +55,7 @@ func test_chosen_help_their_side() -> void:
 	var widow := await bring("The Widow Carrow", at + Vector3(0, 0, -8))
 	battle.watch.look()
 	var spell := FoeAi.spell(battle, widow)
-	check(spell != null and spell.ability == "mend" and spell.target == man, "the hurt are mended")
+	check(spell != null and spell.id == "mend" and spell.target == man, "the hurt are mended")
 	widow.alive = false
 	man.hp = man.max_hp
 	man.nerve = 0.0
@@ -63,7 +63,7 @@ func test_chosen_help_their_side() -> void:
 	var master := await bring("Master Crake", at + Vector3(0, 0, -8))
 	battle.watch.look()
 	spell = FoeAi.spell(battle, master)
-	check(spell != null and spell.ability == "hearten" and spell.target == man, "and the frightened steadied")
+	check(spell != null and spell.id == "hearten" and spell.target == man, "and the frightened steadied")
 	check(not FoeAi._score(battle, master, master.global_position, 0.0, battle.watch.targets(), FoeAi.Plan.new()) == INF, "and they can weigh a place to stand")
 
 
@@ -125,7 +125,7 @@ func test_wither_heals() -> void:
 	var target := battle.units[0]
 	battle.watch.look()
 	for i in 12:
-		await battle._attack(blade, blade.ability("wither"), target)
+		await battle.strike(blade, "wither", target)
 		if target.hp < target.max_hp:
 			break
 	check(target.hp < target.max_hp and blade.hp == before + Rules.ABILITIES["wither"]["life"], "what it takes from one it gives to the other")
@@ -148,12 +148,12 @@ func test_school_of_the_foe() -> void:
 	check(battle.units[0].is_shaken() == (Realm.IN_THE_DARK < Rules.SHAKEN) and battle.units[0].nerve < battle.units[0].max_nerve, "six are too many for the light this far away")
 	var first := foes[0].chosen
 	var second := foes[1].chosen
-	battle.hurt(foes[0], 999)
-	battle.hurt(foes[1], 30)
-	battle._credit(battle.units[0], foes[1])
+	battle.harm.hurt(foes[0], 999)
+	battle.harm.hurt(foes[1], 30)
+	battle.harm.strike(battle.units[0], foes[1], 0)
 	foes[1].leave()
 	for foe in foes.slice(2):
-		battle.hurt(foe, 999)
+		battle.harm.hurt(foe, 999)
 	battle._check_over()
 	battle._go_home()
 	check(first.dead and realm.living_chosen().size() == 4, "one who falls is dead for good")
@@ -173,4 +173,4 @@ func test_chosen_could_react() -> void:
 	var lady := await bring("Lady Rohese", at + Vector3(0, 0, -8))
 	battle.watch.look()
 	check(battle.watch.reaction(lady, battle.units[0]) != "", "she would strike from here at anyone who moves")
-	check("1 could react" in battle._cover_text(at), "and the preview counts her: %s" % battle._cover_text(at))
+	check("1 could react" in battle.previews.cover(at), "and the preview counts her: %s" % battle.previews.cover(at))

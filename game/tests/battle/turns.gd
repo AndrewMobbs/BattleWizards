@@ -45,7 +45,7 @@ func test_foes_come_downstairs() -> void:
 		battle.units[i].alive = false
 		battle.units[i].collision_layer = 0
 	await place(battle.units[0], in_house(9, 0, 3))
-	check(battle.exposure(archer.eye(), battle.units[0].global_position) == 0.0, "the archer can't see anyone")
+	check(battle.aim.exposure(archer.eye(), battle.units[0].global_position) == 0.0, "the archer can't see anyone")
 	for i in 3:
 		if not battle.over and battle.map.level_at(archer.global_position) == 1:
 			await battle.end_turn()
@@ -54,7 +54,7 @@ func test_foes_come_downstairs() -> void:
 
 func test_battle_can_be_won() -> void:
 	for foe in battle.living(Unit.Team.FOE):
-		battle.hurt(foe, 999)
+		battle.harm.hurt(foe, 999)
 	battle._check_over()
 	check(battle.over, "the battle ends when the bandits are gone")
 

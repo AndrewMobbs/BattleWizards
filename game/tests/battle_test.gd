@@ -91,11 +91,17 @@ func clearing(radius: float) -> Vector3:
 	return Vector3.ZERO
 
 
+## Has a spell happen somewhere, however far away that is.
+func cast_at(id: String, at: Vector3, by: Unit = battle.units[0]) -> void:
+	var cast := Cast.new(battle, by, id, at)
+	await cast.spell.happen(cast)
+
+
 ## How many casts it takes until a piece is gone.
 func casts_to_break(piece: Piece, at: Vector3) -> int:
 	var druid := wizard("druid")
 	for i in 6:
-		await battle._break_stone(druid, Rules.ABILITIES["break_stone"], at)
+		await cast_at("break_stone", at, druid)
 		if not is_instance_valid(piece) or piece.is_queued_for_deletion():
 			return i + 1
 	return 99
@@ -132,7 +138,7 @@ func bare_ground() -> Vector3:
 		if piece.level == Piece.OUTSIDE and flat_gap(piece.position, at) < 10.0:
 			battle.map.pieces.erase(piece)
 			piece.queue_free()
-	await battle._world_changed(at, 11.0)
+	await battle.harm.ground_changed(at, 11.0)
 	return battle.nav.ground_below(at + Vector3.UP * 5)
 
 

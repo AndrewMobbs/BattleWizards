@@ -115,7 +115,7 @@ func test_palace_ravine() -> void:
 	check(absf(palace.surface_height(Vector3(5, 0, 16)) - palace.bed) < 1.5, "the ravine is deep")
 	for piece: Piece in palace.pieces.duplicate():
 		if piece.called == "bridge":
-			await battle._blast(battle.units[0], Rules.ABILITIES["fireball"], piece.global_position)
+			await cast_at("fireball", piece.global_position)
 			break
 	check(palace.pieces.any(func(piece: Piece) -> bool: return piece.called == "bridge"), "one fireball doesn't bring down the bridge")
 
@@ -150,7 +150,7 @@ func test_out_of_the_water() -> void:
 			palace.pieces.erase(piece)
 			piece.queue_free()
 	fallen.global_position = over
-	await battle._world_changed(over, 6.0)
+	await battle.harm.ground_changed(over, 6.0)
 	check(fallen.hp < fallen.max_hp and fallen.alive, "falling in hurts, but not to death")
 	check(not palace.is_deep(fallen.global_position) and reaches(palace.squad_start()[3], fallen.global_position, 90.0), "and they climb out where they can walk on")
 	fallen.start_turn()
@@ -170,7 +170,7 @@ func test_watchtower() -> void:
 	var up := battle.living(Unit.Team.FOE).filter(func(foe: Unit) -> bool: return tower.level_at(foe.global_position) == 2)
 	check(up.size() == 2, "two of the enemy keep watch there, not %d" % up.size())
 	var bank := battle.nav.ground_below(Vector3(25.4, 3, 23))
-	check(up.any(func(foe: Unit) -> bool: return battle.exposure(foe.eye(), bank) > 0.3), "over the head of the bridge")
+	check(up.any(func(foe: Unit) -> bool: return battle.aim.exposure(foe.eye(), bank) > 0.3), "over the head of the bridge")
 	var foot: Piece = palace.pieces.filter(func(piece: Piece) -> bool: return piece.building == tower and piece.level == 0)[0]
 	check(await casts_to_break(foot, tower.place * Vector3(0, 1.2, -tower.radius)) == 3, "three casts bring it down")
 	check(up.all(func(foe: Unit) -> bool: return foe.hp < foe.max_hp and foe.global_position.y < 3.0), "and them with it")
@@ -187,7 +187,7 @@ func test_gate_balcony() -> void:
 		check(foe.facing().dot(foe.global_position.direction_to(bank)) > 0.7, "and look towards the bridge")
 		check(reaches(Vector3(4, 0, 0.5), foe.global_position, 60.0), "and can be reached from the yard")
 		for at: Vector3 in [Vector3(25.4, 0, 17), Vector3(25, 0, 9.5)]:
-			check(battle.exposure(foe.eye(), battle.nav.ground_below(at + Vector3.UP)) > 0.3, "and can see the first bridge and the outwork")
+			check(battle.aim.exposure(foe.eye(), battle.nav.ground_below(at + Vector3.UP)) > 0.3, "and can see the first bridge and the outwork")
 	await battle.end_turn()
 	check(guards.all(func(foe: Unit) -> bool: return foe.alert or foe.facing().dot(foe.global_position.direction_to(bank)) > 0.6), "and go on looking")
 
@@ -343,11 +343,11 @@ func test_castle_wall_breached() -> void:
 	await place(battle.units[0], Vector3(20, 0, -10))
 	var needed := 0
 	while needed < 8 and not reaches(out, Vector3(14.2, 0, -10), 14.0):
-		await battle._blast(battle.units[0], Rules.ABILITIES["fireball"], Vector3(15.6, 1.2, -10))
+		await cast_at("fireball", Vector3(15.6, 1.2, -10))
 		needed += 1
 	check(needed >= 2 and needed < 8, "it takes several fireballs to breach, not %d" % needed)
 	for i in 5:
-		await battle._blast(battle.units[0], Rules.ABILITIES["fireball"], Vector3(16.4, 1.5, -17.0))
+		await cast_at("fireball", Vector3(16.4, 1.5, -17.0))
 	check(not battle.map.pieces.any(func(piece: Piece) -> bool: return piece.building is RoundTower and piece.position.x > 0.0 and piece.position.z < 0.0), "a corner tower comes down whole")
 	check(not battle.map.pieces.any(func(piece: Piece) -> bool: return piece.support != null and not is_instance_valid(piece.support)), "nothing is left in mid air")
 
