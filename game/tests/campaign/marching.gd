@@ -29,7 +29,7 @@ func test_the_land() -> void:
 func test_marching() -> void:
 	var reach := realm.in_range()
 	check(reach.values().max() == Realm.STEPS, "the squad has three steps")
-	var far: int = reach.keys().filter(func(i: int) -> bool: return reach[i] == 3)[0]
+	var far: int = reach.keys().filter(func(i: int) -> bool: return reach[i] == 3 and not realm.is_door(i))[0]
 	check(realm.march(far) and realm.squad_at == far and realm.steps == 0, "which take it there")
 	check(realm.in_range().size() == 1, "and then it can go no further")
 	realm.end_week()
@@ -65,7 +65,7 @@ func test_groups() -> void:
 	check(realm.bands.size() == 1 and first not in realm.bands, "a group ends where it began")
 	# A ruled castle has a door to the college.
 	realm.squad_at = Atlas.castle_of(0)
-	realm.steps = 1
+	realm.steps = Realm.STEPS
 	check(realm.home in realm.in_range(), "a castle's door leads home")
 	realm.steps = 3
 	realm._give(6, YOU)
@@ -112,12 +112,17 @@ func test_castle_doors() -> void:
 	realm.squad_at = castle
 	check(realm.home not in realm.in_range(), "someone else's castle has no way home")
 	realm.hundreds[castle].holder = YOU
-	check(realm.is_door(castle) and realm.in_range().get(realm.home) == 1, "one that the college holds is a step from it")
+	check(realm.is_door(castle) and realm.in_range().get(realm.home) == Realm.STEPS, "one that the college holds is a whole week from it")
+	realm.steps = Realm.STEPS - 1
+	check(realm.home not in realm.in_range(), "so nobody can walk there first")
+	realm.steps = Realm.STEPS
 	check(realm.light_at(castle) == light and not realm.has_lamp(castle), "but the lamp doesn't shine through")
 	var hurt := realm.party[1]
 	hurt.recovery = 80.0
 	hurt.note = Wizard.COMA
-	check(realm.march(realm.home) and realm.band_of(hurt) == null and castle in realm.in_range(), "so the comatose can be brought home, and the others go back")
+	check(realm.march(realm.home) and realm.band_of(hurt) == null and realm.steps == 0, "the comatose can be brought home")
+	realm.steps = Realm.STEPS
+	check(castle in realm.in_range(), "and the others go back the week after")
 	realm.counties[Atlas.county_of(castle)].ruler = YOU
 	check(realm.light_at(castle) == 8 and realm.has_lamp(castle), "until the whole county is ruled")
 

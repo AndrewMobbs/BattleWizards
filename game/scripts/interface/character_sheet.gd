@@ -167,7 +167,7 @@ func refresh() -> void:
 	_experience.text = "%d of %d experience for level %d" % [who.experience, who.next_level(), who.level + 1] if who.level < Rules.HIGHEST_LEVEL else "Nothing left for the college to teach"
 	for slot: String in _slots:
 		_slots[slot].id = who.worn.get(slot, "")
-		_slots[slot].locked = not _can_change()
+		_slots[slot].locked = not _can_dress()
 		_slots[slot].queue_redraw()
 	_list_attributes()
 	_list_numbers()
@@ -178,10 +178,15 @@ func refresh() -> void:
 	_show_portrait()
 
 
-## The college looks after everyone's belongings between battles, even for those
+## Choices are made between battles, wherever the wizard is, and even by those
 ## who are laid up.
 func _can_change() -> bool:
 	return realm != null
+
+
+## Belongings are kept at the college, so they can only be changed there.
+func _can_dress() -> bool:
+	return realm != null and realm.is_at_college(who)
 
 
 func _list_attributes() -> void:
@@ -379,9 +384,10 @@ func _list_store() -> void:
 	_shop.visible = _can_change()
 	if not _can_change():
 		return
+	_buying = _buying and _can_dress()
 	_store_title.text = "For sale, with %d riches" % realm.riches if _buying else "In the college's stores"
 	_shop.text = "Back to the stores" if _buying else "Buy something"
-	_shop.disabled = not _buying and not realm.can_buy()
+	_shop.disabled = not _can_dress()
 	if _shop.disabled:
 		_shop.text = "Buy at the college"
 	if _buying:
@@ -396,6 +402,9 @@ func _list_store() -> void:
 		return
 	for id in realm.store:
 		var square := _square(id)
+		square.locked = not _can_dress()
+		if square.locked:
+			square.modulate.a = 0.45
 		square.pressed.connect(_put_on.bind(square, ""))
 		square.received.connect(func(from: ItemSlot) -> void: _take_off(from.slot))
 
@@ -409,7 +418,12 @@ func _square(id: String) -> ItemSlot:
 
 func _describe_item(id: String) -> void:
 	if id == "":
-		_item.text = "Point at something to read about it. Click it, or drag it, to put it on or take it off." if _can_change() else "Belongings can be changed from the county map, between battles."
+		if _can_dress():
+			_item.text = "Point at something to read about it. Click it, or drag it, to put it on or take it off."
+		elif realm:
+			_item.text = "%s is away. Belongings can only be changed at the college." % who.title
+		else:
+			_item.text = "Belongings can be changed between battles, at the college."
 		_item.modulate.a = 0.7
 		return
 	_item.modulate.a = 1.0
@@ -421,7 +435,7 @@ func _describe_item(id: String) -> void:
 
 ## Puts an item on, in the first free place it fits if none is named.
 func _put_on(from: ItemSlot, slot: String) -> void:
-	if realm == null or from.id == "":
+	if not _can_dress() or from.id == "":
 		return
 	var id := from.id
 	if slot == "":
@@ -435,7 +449,7 @@ func _put_on(from: ItemSlot, slot: String) -> void:
 
 
 func _take_off(slot: String) -> void:
-	if realm and slot:
+	if _can_dress() and slot:
 		realm.take_back(who, slot)
 		refresh()
 

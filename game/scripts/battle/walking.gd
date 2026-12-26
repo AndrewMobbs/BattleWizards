@@ -64,6 +64,8 @@ func along(unit: Unit, path: PackedVector3Array, sprinting := false) -> void:
 					return
 		if unit.team == Unit.Team.WIZARDS and not fresh.is_empty():
 			battle.hud.say("%s spotted" % fresh[0].title if fresh.size() == 1 else "%d enemies spotted" % fresh.size())
+			# They stand and look, rather than run on the spot.
+			unit.set_moving(false)
 			await glance(unit, fresh[0])
 			break
 	unit.set_moving(false)

@@ -10,7 +10,7 @@ extends Building
 ## the bottom and the top. `over` is how far the roof reaches beyond that line,
 ## `verge` how far beyond the end walls, and `thick` how thick the roof is.
 const MAKES := {
-	"turf": {"layer": Masonry.TURF, "foot": 1.10, "head": 0.80, "over": 0.34, "verge": 0.42, "thick": 0.30, "roof": Masonry.GRASS, "gable": Masonry.BOARDS, "hp": 80, "remains": "sods"},
+	"turf": {"layer": Masonry.TURF, "foot": 1.10, "head": 0.80, "over": 0.34, "verge": 0.42, "thick": 0.30, "roof": Masonry.GRASS, "gable": Masonry.BOARDS, "hp": 60, "remains": "sods"},
 	"stone": {"layer": Masonry.RUBBLE, "foot": 0.72, "head": 0.58, "over": 0.30, "verge": 0.50, "thick": 0.28, "roof": Masonry.THATCH, "gable": Masonry.RUBBLE, "hp": 60, "remains": "rubble"},
 	"limed": {"layer": Masonry.PLASTER, "foot": 0.46, "head": 0.38, "over": 0.60, "verge": 0.44, "thick": 0.26, "roof": Masonry.THATCH, "gable": Masonry.PLASTER, "hp": 60, "remains": "rubble"},
 	"plank": {"layer": Masonry.BOARDS, "foot": 0.05, "head": 0.05, "over": 0.45, "verge": 0.40, "thick": 0.16, "roof": Masonry.GRASS, "gable": Masonry.BOARDS, "hp": 25, "remains": "timbers"},

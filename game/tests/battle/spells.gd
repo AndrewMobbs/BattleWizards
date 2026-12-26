@@ -166,6 +166,35 @@ func test_blind_shots() -> void:
 	check(witch.hp < witch.max_hp and witch in battle.watch.known, "a hit hurts, and gives them away")
 
 
+func test_plain_view_before_fog() -> void:
+	var witch := wizard("sea_witch")
+	var druid := wizard("druid")
+	var foe := lone_foe("archer")
+	for other in battle.living(Unit.Team.WIZARDS):
+		if other not in [witch, druid]:
+			battle.units.erase(other)
+			other.queue_free()
+	var at := await bare_ground()
+	await place(foe, at)
+	await place(druid, at + Vector3.FORWARD * 8)
+	await place(witch, at + Vector3.RIGHT * 9)
+	foe.alert = true
+	battle.lingering.spread_fog(witch.global_position, {"radius": 3.0, "turns": 3})
+	battle.watch.look()
+	battle.watch.known[witch] = witch.global_position
+	check(battle.watch.targets() == ([druid] as Array[Unit]), "only one of them is in plain view")
+	check(FoeAi.shot(battle, foe, 0.0) == druid, "and is the one to shoot at")
+	# As if they had only just come into view, with no plan to shoot at anyone.
+	foe.mp = foe.max_mp
+	var health := witch.hp
+	var before := foe.mp
+	for i in 6:
+		foe.mp = foe.max_mp
+		foe.cooldowns.clear()
+		await battle.foe_turn.shoot_at_large(foe)
+	check(foe.mp < before and witch.hp == health, "so nobody shoots into the fog instead")
+
+
 func test_fog_puts_out_fire() -> void:
 	var at := await bare_ground()
 	fire_at(at)

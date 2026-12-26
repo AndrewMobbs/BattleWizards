@@ -213,7 +213,7 @@ These creatures are older than the Foe and owe it nothing. Some could become all
   - A ruled county pays 10 riches a week for each level of its people. Unwilling people pay half. Riches buy gifts, garrisons and new wizards.
   - Attacks by the Foe and the witchfinders are shown a week ahead, so the player chooses which to meet.
   - Hundreds with at least 60% consent join without a fight.
-  - Every castle the player holds is a hidden door to the college and to the others, one step apart. The lamp only shines through, so that bigger groups can go further, once the player rules the county. Groups are only made and changed at the college itself.
+  - Every castle the player holds is a hidden door to the college and to the others. Going through takes a group's whole week, so it must start the week at one of them. The lamp only shines through, so that bigger groups can go further, once the player rules the county. Groups are only made and changed at the college itself.
   - A group in a hundred that is attacked can defend it or retreat. Retreating takes the rest of its week, brings the comatose along, and leaves the garrison to its usual chance. A group with no friendly or neutral hundred to go to has to fight, and so does one at the college.
   - If the college is attacked while fit wizards are idle there, they must form a group to defend it.
   - Rebellion has three answers: independence, gifts, or force. Force adds 30 to corruption, and at 75 the county goes to the Foe.
@@ -486,7 +486,7 @@ The legend of the Cueva de Salamanca is that the devil taught black magic to sev
 - The five kinds of spell include the standard attack, and a wizard below level 5 has one for each level. So a beginner has no room for a spell, and studies from level 2.
 - Studying takes a wizard out of their group. Being called away interrupts it without losing the weeks already spent. The wounded can study while they heal. Those recovering from a coma can't until they are well.
 - The Foe's chosen know all the spells of their school.
-- Eight places for belongings: weapon, off hand, body, boots, neck, ring and two on the belt for draughts, which are drunk in battle. A weapon replaces the basic strike, and shows in the wizard's hand.
+- Eight places for belongings, which can only be changed or bought at the college: weapon, off hand, body, boots, neck, ring and two on the belt for draughts, which are drunk in battle. A weapon replaces the basic strike, and shows in the wizard's hand.
 - Ordinary goods are bought at the college or found after battles.
 - There are twelve artefacts, each the only one of its kind, and each with a price. The first lair of each kind of creature hides one of eight. The rest are in later lairs and the Foe's castles. An artefact lost with its owner turns up again.
 
@@ -656,7 +656,7 @@ The legend of the Cueva de Salamanca is that the devil taught black magic to sev
 - **Crows (Druid):** mob one person within 18 m for two of the bandits' turns. He keeps about a third of his aim, can't react or strike people who break away, and loses 5 health and 2 nerve each turn. They silence an archer rather than kill him, and there is a turn's gap before the Druid can send them again.
 - Fog, scrying, swamp and crows are quiet, and don't give away where the squad is. Fire does.
 - Gust takes every enemy in its way, throws them 5 m, and can blow them into a fire, off a wall or into a moat. Whoever is stopped short by a wall, a rock or another person takes 8 damage for each metre they had left to go.
-- **Break stone (Druid)** replaces Raise earth, which nobody had a reason to cast. It strikes stone and brick within 16 m: two castings breach a castle wall, and three bring down a tower or part of a gatehouse. It takes away the cover of walls and boulders, and the splinters do 25 damage to anyone beside them. It does nothing to timber, turf or people in the open. Damaged stone cracks where it was struck, more widely the nearer it is to breaking, and stays cracked between battles until it is mended. Each piece keeps its last two marks.
+- **Break stone (Druid)** replaces Raise earth, which nobody had a reason to cast. It strikes stone, brick and the walls of houses within 16 m: one casting knocks a hole in a house, two castings breach a castle wall, and three bring down a tower or part of a gatehouse. It takes away the cover of walls and boulders, and the splinters do 25 damage to anyone beside them. It does nothing to roofs, fences or people in the open. Damaged stone cracks where it was struck, more widely the nearer it is to breaking, and stays cracked between battles until it is mended. Each piece keeps its last two marks.
 - **Drain (Warlock)** gives back health as well as energy: 36 damage, for 24 health and 3 energy. It is how a warlock stays in a long fight.
 - Nobody can stand in deep water. Someone who falls in takes half the damage of the fall, climbs out on the nearest bank and moves half as far in their next turn.
 - Gust also tears a gap about 3 m wide through fog, up to 12 m from the Augur, that lasts as long as the fog.

@@ -150,6 +150,16 @@ func test_struck_stone_cracks() -> void:
 	check(strikes_shown(numbered.call(index))[0].w == 0.0, "until it's mended")
 
 
+func test_stone_breaks_houses() -> void:
+	var walls := battle.map.pieces.filter(func(piece: Piece) -> bool: return piece.outwards != Vector3.ZERO)
+	var strength: int = Rules.ABILITIES["break_stone"]["structure_damage"]
+	check(not walls.is_empty() and walls.all(func(wall: Piece) -> bool: return wall.hp <= strength), "one cast is enough for any house wall")
+	for make: String in Croft.MAKES:
+		check(Croft.MAKES[make]["hp"] <= strength, "and for a croft of %s" % make)
+	var framed: Piece = walls.filter(func(wall: Piece) -> bool: return not wall.is_stone())[0]
+	check(await casts_to_break(framed, framed.global_transform * Vector3(0, 1.2, 0)) == 1, "timber walls break too")
+
+
 func test_only_stone_breaks() -> void:
 	var druid := wizard("druid")
 	alone(druid)
