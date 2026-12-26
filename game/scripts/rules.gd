@@ -157,6 +157,12 @@ const FLAME_DREAD := 10.0
 ## Fog is a dome this high. Nobody can see through more than this much of it.
 const FOG_HEIGHT := 3.5
 const FOG_SIGHT := 2.0
+## Enemies who are wary of a bank of fog wait this far outside it, at the least
+## and most. Someone last seen in it is shot at with this much error.
+const FOG_WAIT := Vector2(1.5, 3.0)
+const BLIND_ERROR := 2.0
+## A shot loosed into fog hits whoever it passes this close to.
+const BLIND_WIDTH := 0.5
 ## How many times more movement it takes to wade through swamp, and the share
 ## of a turn's movement left to someone who was thrown into it.
 const MIRE_COST := 4.0
@@ -179,7 +185,7 @@ const ABILITIES := {
 	"staff_bolt": {"name": "Ranged attack", "kind": "attack", "mp": 4.0, "energy": 0.5, "cooldown": 0, "range": 14.0, "damage": 20},
 	"fireball": {"name": "Fireball", "kind": "blast", "mp": 6.0, "energy": 5.0, "cooldown": 3, "range": 20.0, "damage": 90, "radius": 3.0, "structure_damage": 40},
 	"wall_of_flame": {"name": "Wall of flame", "kind": "flame", "mp": 5.0, "energy": 4.0, "cooldown": 3, "range": 16.0, "damage": 40, "turns": 3},
-	"fog": {"name": "Fog", "kind": "fog", "mp": 5.0, "energy": 4.0, "cooldown": 3, "range": 18.0, "radius": 5.0, "turns": 3},
+	"fog": {"name": "Fog", "kind": "fog", "mp": 5.0, "energy": 4.0, "cooldown": 5, "range": 18.0, "radius": 5.0, "turns": 3},
 	"scry": {"name": "Scry", "kind": "scry", "mp": 4.0, "energy": 3.0, "cooldown": 2, "range": 30.0, "radius": 9.0, "turns": 2},
 	"break_stone": {"name": "Break stone", "kind": "break", "mp": 5.0, "energy": 3.0, "cooldown": 0, "range": 16.0, "radius": 1.6, "damage": 25, "structure_damage": 60},
 	"swamp": {"name": "Swamp", "kind": "swamp", "mp": 5.0, "energy": 4.0, "cooldown": 2, "range": 18.0, "radius": 4.0},

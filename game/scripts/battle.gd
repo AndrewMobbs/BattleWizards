@@ -747,7 +747,7 @@ func use_ability(unit: Unit, id: String, point: Vector3, target: Unit, line_end 
 		"flame":
 			await _light_flames(data, lingering.flame_line(point, line_end))
 		"fog":
-			lingering.spread_fog(point, data)
+			lingering.spread_fog(point, data, unit.team == Unit.Team.WIZARDS)
 			hud.say("Fog rolls in")
 			await get_tree().create_timer(0.6).timeout
 		"swamp":
@@ -1164,6 +1164,7 @@ func end_turn() -> void:
 	refresh()
 	for foe in living(Unit.Team.FOE):
 		foe.start_turn()
+	watch.beware_of_fog()
 	var order := living(Unit.Team.FOE)
 	var led := false
 	# The chief gives his orders before anyone else moves.
@@ -1297,6 +1298,53 @@ func _act(foe: Unit) -> void:
 	if plan.target and plan.target.alive and foe.why_not(plan.ability) == "":
 		await use_ability(foe, plan.ability, plan.target.global_position, plan.target)
 		await get_tree().create_timer(0.25).timeout
+	elif plan.target == null and not foe.is_shaken():
+		var aim := FoeAi.blind_aim(self, foe)
+		if aim != Vector3.INF:
+			await _shoot_blind(foe, foe.abilities[1 if foe.chosen else 0], aim)
+
+
+## Whether a shot from one point through another passes close to someone.
+func passes(from: Vector3, through: Vector3, unit: Unit, wide: float) -> bool:
+	var feet := unit.global_position
+	var beyond := through + from.direction_to(through) * 3.0
+	var nearest := Geometry3D.get_closest_points_between_segments(from, beyond, feet + Vector3.UP * 0.3, feet + Vector3.UP * 1.7 * unit.stature)
+	return nearest[0].distance_to(nearest[1]) < wide
+
+
+## Looses a shot into fog, at nobody in particular. A cry gives away whoever it
+## hits.
+func _shoot_blind(foe: Unit, id: String, aim: Vector3) -> void:
+	foe.pay(id)
+	foe.face(aim)
+	foe.spotted = true
+	await rig.frame(foe.global_position, aim + Vector3.DOWN * 1.1)
+	await foe.perform(id)
+	var struck: Unit = null
+	for wizard in living(Unit.Team.WIZARDS):
+		if passes(foe.eye(), aim, wizard, Rules.BLIND_WIDTH) and rng.randf() < exposure_of(foe.eye(), wizard, true) \
+				and (struck == null or foe.global_position.distance_to(wizard.global_position) < foe.global_position.distance_to(struck.global_position)):
+			struck = wizard
+	var data := foe.ability(id)
+	var end := struck.global_position + Vector3.UP * 1.1 if struck else aim
+	if "bolt" in data:
+		await fx.bolts.loose(data["bolt"], foe.palm(end), end, foe.global_position, struck != null)
+	else:
+		await fx.projectile(foe.eye(), end, data.get("shot", Color(1.0, 0.5, 0.2)), 0.16, 26.0, 1.5)
+	if struck:
+		data = Rules.faded(data, foe.global_position.distance_to(struck.global_position))
+		var damage := Rules.through_armour(data, data["damage"], struck.armour)
+		hud.say("%s shoots into the fog, and hits %s for %d" % [foe.title, struck.title, damage])
+		fx.burst(end, Color(0.7, 0.12, 0.08), 12, 2.5, 0.12, 0.5)
+		hurt(struck, damage)
+		if struck.alive:
+			watch.known[struck] = struck.global_position
+	else:
+		hud.say("%s shoots blindly into the fog" % foe.title)
+	await get_tree().create_timer(0.5).timeout
+	rig.unframe()
+	watch.look()
+	_check_over()
 
 
 ## An unaware bandit looks about, or wanders a few steps if it isn't upstairs.
@@ -1984,7 +2032,7 @@ func _describe_ability(data: Dictionary, target: Unit) -> String:
 			lines.append("May land up to %.1f m away" % data["scatter"])
 		return "\n".join(lines) if lines.size() else "Hits nobody"
 	if kind == "fog":
-		return "Fog that nobody can see through, for %d turns" % data["turns"]
+		return "Fog that nobody can see through, for %d turns\nEnemies who see it will be wary of it" % data["turns"]
 	if kind == "swamp":
 		return "Turn the ground to swamp, which takes %d times the movement to cross" % roundi(Rules.MIRE_COST)
 	if kind == "scry":

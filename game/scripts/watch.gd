@@ -32,14 +32,19 @@ func _found(foe: Unit, wizards: Array[Unit]) -> bool:
 
 
 func _sees_point(watcher: Unit, feet: Vector3, tall := 1.0, wide := Unit.RADIUS) -> bool:
+	return _could_see(watcher, feet, Rules.SIGHT if watcher.alert else Rules.UNAWARE_SIGHT) and battle.exposure(watcher.eye(), feet, false, tall, wide) > 0.0
+
+
+## Whether a place is near enough, and in front of someone who isn't on guard.
+func _could_see(watcher: Unit, feet: Vector3, reach: float) -> bool:
 	var gap := feet - watcher.global_position
-	if gap.length() > (Rules.SIGHT if watcher.alert else Rules.UNAWARE_SIGHT):
+	if gap.length() > reach:
 		return false
 	if not watcher.alert and gap.length() > Rules.ALWAYS_NOTICED:
 		gap.y = 0.0
 		if watcher.facing().angle_to(gap) > Rules.UNAWARE_ARC:
 			return false
-	return battle.exposure(watcher.eye(), feet, false, tall, wide) > 0.0
+	return true
 
 
 ## Works out everything afresh, without waking anyone who is unaware.
@@ -102,6 +107,26 @@ func alarm(foe: Unit, place: Vector3, shout := false) -> void:
 		battle.fx.floating_text(foe.eye(), "!", Color("ffd34d"))
 	if shout:
 		noise(foe.global_position, Rules.CHIEF_REACH if foe.is_chief else Rules.SHOUT, place)
+
+
+## Fog doesn't come from nowhere. Whoever sees a sudden bank of it calls out,
+## and looks to it unless they know of someone elsewhere.
+func beware_of_fog() -> void:
+	if battle.scripted:
+		return
+	for fog in battle.lingering.fogs:
+		if fog.suspect:
+			for foe in battle.living(Unit.Team.FOE):
+				if _sees_bank(foe, fog):
+					alarm(foe, fog.at, true)
+
+
+func _sees_bank(watcher: Unit, fog: Lingering.Fog) -> bool:
+	var across := (fog.at - watcher.global_position).cross(Vector3.UP).normalized() * fog.radius * 0.8
+	for place: Vector3 in [fog.at, fog.at + across, fog.at - across]:
+		if _could_see(watcher, place, Rules.SIGHT) and battle.exposure(watcher.eye(), place, true, Rules.FOG_HEIGHT / 2.0) > 0.0:
+			return true
+	return false
 
 
 ## Everyone close enough to hear goes to look at `place`.

@@ -35,6 +35,8 @@ class Fog:
 	var radius := 0.0
 	var turns := 0
 	var view: Node3D
+	## Whether the enemy would wonder what is in it.
+	var suspect := true
 	## Where gusts have blown through, as pairs of ends.
 	var gaps := PackedVector3Array()
 
@@ -210,16 +212,18 @@ func dread(unit: Unit) -> float:
 
 # --- Fog ---
 
-func spread_fog(at: Vector3, data: Dictionary) -> void:
+func spread_fog(at: Vector3, data: Dictionary, suspect := true) -> void:
 	var fog := Fog.new()
 	fog.at = at
 	fog.radius = data["radius"]
 	fog.turns = data["turns"]
+	fog.suspect = suspect
 	fog.view = battle.fx.fog(at, fog.radius)
 	add_child(fog.view)
 	fogs.append(fog)
 	_put_out(fog.covers)
 	drive_off_crows()
+	battle.watch.beware_of_fog()
 
 
 ## Puts out fire wherever `covers` says so.

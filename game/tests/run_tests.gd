@@ -9,7 +9,7 @@ const TESTS := [
 	"units_fall_when_floor_goes", "cooldown_and_energy", "gust_pushes", "foe_turn_finishes", "foes_come_downstairs", "battle_can_be_won", "mouse_and_keys", "freshest_wizard", "end_turn_lights_up", "hud_panels",
 	"hidden_until_seen", "guard_notices", "guard_can_be_passed", "shout_carries", "stops_when_spotting",
 	"shows_range", "shows_long_shots", "foe_reacts", "surprised_foe_cannot_react", "wizard_reacts", "parting_blow", "bandits_search",
-	"fright_and_shaking", "broken_foe_flees", "wizard_panics", "warlock_works_on_nerve", "cover_is_no_help_against_unsettle", "last_few_wake", "chief_steadies", "chief_shouts", "chief_describes", "chief_keeps_back", "chief_falls", "flames_burn", "flames_are_avoided", "gust_into_fire", "fog_blocks_sight", "fog_puts_out_fire", "scrying_finds", "scried_then_seen", "augur_guides_warlock", "gust_parts_fog", "swamp_slows", "swamp_and_paths", "fire_boils_swamp", "gust_into_swamp", "swamp_needs_soil", "crows_mob", "crows_driven_off", "augur_guides_crows", "spells_fade_away", "flame_takes_two_clicks", "dying_wizard_saved", "dying_wizard_dies", "dragged_off_the_map", "withdrawing", "winning_saves_the_fallen", "land_is_the_same", "damage_lasts", "repairs_go_upwards", "land_recovers", "mission", "wizards_differ", "enemies_vary", "creatures_move", "outland_villages", "lairs", "creatures_fight", "bogs_belong", "turf_wall_breached", "castle_ways_in", "palace_ways_in", "ways_are_clear", "palace_ravine", "bridges_hold", "out_of_the_water", "watchtower", "tower_opens", "tower_clicks", "reach_on_bridges", "gust_takes_several", "gust_dashes", "drain_gives", "castle_wall_breached", "castle_defended", "strongholds_hold", "pick_in_gateway", "boats_stay_dry", "hidden_enemies_leave_no_gap", "own_attacks", "chosen_cast", "chosen_help_their_side", "chosen_leave", "crows_on_a_wizard", "enemy_birds", "wither_heals", "school_of_the_foe", "real_battle_runs",
+	"fright_and_shaking", "broken_foe_flees", "wizard_panics", "warlock_works_on_nerve", "cover_is_no_help_against_unsettle", "last_few_wake", "chief_steadies", "chief_shouts", "chief_describes", "chief_keeps_back", "chief_falls", "flames_burn", "flames_are_avoided", "gust_into_fire", "fog_blocks_sight", "fog_puts_out_fire", "fog_is_suspicious", "blind_shots", "scrying_finds", "scried_then_seen", "augur_guides_warlock", "gust_parts_fog", "swamp_slows", "swamp_and_paths", "fire_boils_swamp", "gust_into_swamp", "swamp_needs_soil", "crows_mob", "crows_driven_off", "augur_guides_crows", "spells_fade_away", "flame_takes_two_clicks", "dying_wizard_saved", "dying_wizard_dies", "dragged_off_the_map", "withdrawing", "winning_saves_the_fallen", "land_is_the_same", "damage_lasts", "repairs_go_upwards", "land_recovers", "mission", "wizards_differ", "enemies_vary", "creatures_move", "outland_villages", "lairs", "creatures_fight", "bogs_belong", "turf_wall_breached", "castle_ways_in", "palace_ways_in", "ways_are_clear", "palace_ravine", "bridges_hold", "out_of_the_water", "watchtower", "tower_opens", "tower_clicks", "reach_on_bridges", "gust_takes_several", "gust_dashes", "drain_gives", "castle_wall_breached", "castle_defended", "strongholds_hold", "pick_in_gateway", "boats_stay_dry", "hidden_enemies_leave_no_gap", "own_attacks", "chosen_cast", "chosen_help_their_side", "chosen_leave", "crows_on_a_wizard", "enemy_birds", "wither_heals", "school_of_the_foe", "real_battle_runs",
 	"town_stairs", "town_doors", "town_view", "town_swamp", "town_horses",
 ]
 
@@ -73,8 +73,10 @@ func wizard(id: String) -> Unit:
 
 
 ## Moves every bandit out of the way, leaving one to use.
-func lone_foe() -> Unit:
+func lone_foe(kind := "") -> Unit:
 	var foes := battle.living(Unit.Team.FOE)
+	if kind:
+		foes.sort_custom(func(a: Unit, b: Unit) -> bool: return a.class_id == kind and b.class_id != kind)
 	for i in range(1, foes.size()):
 		foes[i].alive = false
 		foes[i].collision_layer = 0
@@ -1027,6 +1029,74 @@ func test_fog_blocks_sight() -> void:
 	check(battle.exposure(witch.eye(), foe.global_position) == 1.0, "people side by side in fog see each other")
 	await place(foe, at + Vector3.FORWARD * 4)
 	check(battle.exposure(witch.eye(), foe.global_position) == 0.0, "but not four metres apart")
+
+
+func test_fog_is_suspicious() -> void:
+	check(Rules.ABILITIES["fog"]["cooldown"] == 5, "fog takes five turns to come back")
+	var foe := lone_foe("brute")
+	var witch := wizard("sea_witch")
+	alone(witch)
+	var at := await bare_ground()
+	await place(witch, at + Vector3.FORWARD * 7)
+	await place(foe, at + Vector3.BACK * 9)
+	foe.alert = false
+	foe.suspicion = Vector3.INF
+	foe.face(at + Vector3.BACK * 20)
+	battle.lingering.spread_fog(at, {"radius": 5.0, "turns": 3}, false)
+	foe.face(at)
+	check(not foe.alert, "nobody minds fog from their own side")
+	battle.lingering.fogs[0].suspect = true
+	foe.face(at + Vector3.BACK * 20)
+	battle.watch.beware_of_fog()
+	check(not foe.alert, "or fog behind their back")
+	foe.face(at)
+	battle.watch.beware_of_fog()
+	check(foe.alert and foe.suspicion.distance_to(at) < 0.1, "but fog that they see rouses them")
+	check(battle.watch.targets().is_empty(), "though they can't see anyone")
+	foe.mp = foe.max_mp
+	for i in 2:
+		var path := await FoeAi._search(battle, foe)
+		if path.size() > 1:
+			await place(foe, path[path.size() - 1])
+	var far := foe.global_position.distance_to(at)
+	check(far > 6.0 and far < 8.6, "a bandit waits outside it, not %.1f m from the middle" % far)
+
+
+func test_blind_shots() -> void:
+	var foe := lone_foe("archer")
+	var witch := wizard("sea_witch")
+	alone(witch)
+	var at := await bare_ground()
+	await place(witch, at)
+	await place(foe, at + Vector3.FORWARD * 9)
+	foe.alert = true
+	battle.lingering.spread_fog(at, {"radius": 5.0, "turns": 3})
+	battle.watch.look()
+	battle.watch.known.clear()
+	check(battle.watch.targets().is_empty(), "the archer can't see the witch")
+	var id: String = foe.abilities[0]
+	var loosed := 0
+	var hits := 0
+	for i in 300:
+		foe.mp = foe.max_mp
+		foe.cooldowns.clear()
+		var aim := FoeAi.blind_aim(battle, foe)
+		if aim != Vector3.INF:
+			loosed += 1
+			hits += int(battle.passes(foe.eye(), aim, witch, Rules.BLIND_WIDTH))
+	print("    %d shots into fog, %d on target" % [loosed, hits])
+	check(loosed > 200 and hits > loosed * 0.05 and hits < loosed * 0.35, "shots into fog sometimes find someone")
+	battle.watch.known[witch] = at
+	var better := 0
+	for i in 300:
+		var aim := FoeAi.blind_aim(battle, foe)
+		better += int(aim != Vector3.INF and battle.passes(foe.eye(), aim, witch, Rules.BLIND_WIDTH))
+	check(better > hits, "and more often where someone was last seen")
+	battle.watch.known.clear()
+	foe.mp = foe.max_mp
+	witch.hp = witch.max_hp
+	await battle._shoot_blind(foe, id, witch.global_position + Vector3.UP * 1.1)
+	check(witch.hp < witch.max_hp and witch in battle.watch.known, "a hit hurts, and gives them away")
 
 
 func test_fog_puts_out_fire() -> void:
