@@ -20,6 +20,8 @@ var _tooltip := Label.new()
 var _banner := Label.new()
 var _report := Label.new()
 var _help := Label.new()
+## Whether the list of keys was put away, in battles outside a campaign.
+static var _keys_hidden := false
 var _end := Button.new()
 ## The gold around it, once nobody has much left to do.
 var _rim := ColorRect.new()
@@ -50,6 +52,7 @@ func _ready() -> void:
 	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	Trim.capitals(_turn, 25)
 	_help.text = HELP
+	_help.visible = not (Realm.current.keys_hidden if Realm.current else _keys_hidden)
 	_help.add_theme_font_size_override("font_size", 15)
 	_help.add_theme_color_override("font_color", Trim.DIM)
 	top.add_child(_turn)
@@ -215,8 +218,13 @@ func show_sheet(wizard: Wizard) -> void:
 	_sheet.open([wizard] as Array[Wizard], wizard)
 
 
+## Shows or hides the list of keys, and leaves it that way for later battles.
 func toggle_help() -> void:
 	_help.visible = not _help.visible
+	if Realm.current:
+		Realm.current.keys_hidden = not _help.visible
+	else:
+		_keys_hidden = not _help.visible
 	_top.reset_size()
 
 

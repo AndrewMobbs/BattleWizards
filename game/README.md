@@ -34,6 +34,7 @@ Controls are shown at the top of the screen. Shift+Tab goes to the wizard with t
 ## What to look at
 
 - **Performance:** frame rate and draw calls are at the top right. Press P to bring the map up to 30 animated figures, then throw a fireball.
+- **Keys:** the list of keys is at the top left. Press H to hide it or bring it back. Your choice is saved with the game.
 - **Clarity without a grid:** hover to see the path, its cost and how exposed you would be there.
 - **Floors:** floors above the selected wizard are hidden. Use [ and ] to choose for yourself. A house opens by itself around any enemy you can see in it, on whichever floor: the roof, the walls towards the camera and anything else in the way are left out. The watchtower opens towards the camera too, like a doll's house, while you are in it or can see someone on its stair. Every storey shows at once, and whatever hides a person is left out. Click on any step you can see, or on the wall behind it, to go there.
 - **Destruction:** a fireball breaks walls and trees. "Walkable area rebuilt" shows how long the game took to work out the new routes.

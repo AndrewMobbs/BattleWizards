@@ -6,7 +6,7 @@ const TESTS := [
 	"rules", "walks_exactly_where_told", "costs_are_as_shown", "cannot_exceed_movement", "leaving_ends_searches", "reach_is_round", "sprint_spends_energy",
 	"climbs_the_stairs", "units_block_doorways", "walls_give_cover", "fireball_opens_a_wall", "rubble_never_floats",
 	"upper_wall_falls", "fireball_hits_allies", "stone_breaks", "stone_breaks_castles", "struck_stone_cracks", "only_stone_breaks",
-	"units_fall_when_floor_goes", "cooldown_and_energy", "gust_pushes", "foe_turn_finishes", "foes_come_downstairs", "battle_can_be_won", "mouse_and_keys", "freshest_wizard", "end_turn_lights_up", "hud_panels",
+	"units_fall_when_floor_goes", "cooldown_and_energy", "gust_pushes", "foe_turn_finishes", "foes_come_downstairs", "battle_can_be_won", "mouse_and_keys", "freshest_wizard", "end_turn_lights_up", "hud_panels", "keys_stay_hidden",
 	"hidden_until_seen", "guard_notices", "guard_can_be_passed", "shout_carries", "stops_when_spotting",
 	"shows_range", "shows_long_shots", "foe_reacts", "surprised_foe_cannot_react", "wizard_reacts", "parting_blow", "bandits_search",
 	"fright_and_shaking", "broken_foe_flees", "wizard_panics", "warlock_works_on_nerve", "cover_is_no_help_against_unsettle", "last_few_wake", "chief_steadies", "chief_shouts", "chief_describes", "chief_keeps_back", "chief_falls", "flames_burn", "flames_are_avoided", "gust_into_fire", "fog_blocks_sight", "fog_puts_out_fire", "fog_is_suspicious", "blind_shots", "scrying_finds", "scried_then_seen", "augur_guides_warlock", "gust_parts_fog", "swamp_slows", "swamp_and_paths", "fire_boils_swamp", "gust_into_swamp", "swamp_needs_soil", "crows_mob", "crows_driven_off", "augur_guides_crows", "spells_fade_away", "flame_takes_two_clicks", "dying_wizard_saved", "dying_wizard_dies", "dragged_off_the_map", "withdrawing", "winning_saves_the_fallen", "land_is_the_same", "damage_lasts", "repairs_go_upwards", "land_recovers", "mission", "wizards_differ", "enemies_vary", "creatures_move", "outland_villages", "lairs", "creatures_fight", "bogs_belong", "turf_wall_breached", "castle_ways_in", "palace_ways_in", "ways_are_clear", "palace_ravine", "bridges_hold", "out_of_the_water", "watchtower", "gate_balcony", "tower_opens", "tower_clicks", "house_opens", "wall_walks_stay", "glance", "reach_on_bridges", "gust_takes_several", "gust_dashes", "drain_gives", "castle_wall_breached", "castle_defended", "strongholds_hold", "pick_in_gateway", "boats_stay_dry", "hidden_enemies_leave_no_gap", "own_attacks", "chosen_cast", "chosen_help_their_side", "chosen_leave", "crows_on_a_wizard", "enemy_birds", "wither_heals", "school_of_the_foe", "real_battle_runs",
@@ -572,6 +572,29 @@ func test_hud_panels() -> void:
 	hud.toggle_help()
 	check(hud._top.size.y < tall, "the panel shrinks when the help is hidden")
 	hud.toggle_help()
+
+
+func test_keys_stay_hidden() -> void:
+	const PATH := "user://test_keys.realm"
+	var shown := func() -> bool:
+		var hud := Hud.new()
+		root.add_child(hud)
+		var visible: bool = hud._help.visible
+		hud.queue_free()
+		return visible
+	Realm.current = Realm.create(5)
+	check(shown.call(), "a new game starts with the keys shown")
+	battle.hud.toggle_help()
+	check(not shown.call(), "once they are put away, the next battle starts without them")
+	Realm.current.save(PATH)
+	Realm.current = Realm.create(6)
+	check(shown.call(), "another game has its own choice")
+	Realm.current = Realm.load_from(PATH)
+	DirAccess.remove_absolute(PATH)
+	check(not shown.call(), "which is saved")
+	battle.hud.toggle_help()
+	check(shown.call(), "and bringing them back is remembered too")
+	Realm.current = null
 
 
 func test_end_turn_lights_up() -> void:

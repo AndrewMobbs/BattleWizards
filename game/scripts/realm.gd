@@ -154,6 +154,8 @@ var plots: Array[Dictionary] = []
 ## What the college has heard, by Reports, and how much of it is new.
 var events: Array[Dictionary] = []
 var unread := 0
+## Whether the player last put away the list of keys in a battle.
+var keys_hidden := false
 ## The five wizards that the Foe has chosen, dead or alive.
 var chosen: Array[Chosen] = []
 ## Whether the group has gone after one of them, and not after the hundred.
@@ -1390,7 +1392,7 @@ func save(path: String) -> bool:
 		return false
 	var data := {"version": 1, "rng": [rng.seed, rng.state], "band": bands.find(band),
 			"bands": bands.map(func(each: Band) -> Dictionary: return {"at": each.at, "steps": each.steps, "wizards": each.wizards.map(func(wizard: Wizard) -> int: return wizards.find(wizard))})}
-	for what: String in ["week", "riches", "threats", "questions", "news", "ending", "won", "recruited", "store", "found", "known", "plots", "events", "unread"]:
+	for what: String in ["week", "riches", "threats", "questions", "news", "ending", "won", "recruited", "store", "found", "known", "plots", "events", "unread", "keys_hidden"]:
 		data[what] = get(what)
 	for list: String in ["hundreds", "counties", "wizards", "chosen"]:
 		data[list] = get(list).map(_pack)
@@ -1415,6 +1417,7 @@ static func load_from(path: String) -> Realm:
 	realm.plots.assign(data.get("plots", []))
 	realm.events.assign(data.get("events", []))
 	realm.unread = data.get("unread", 0)
+	realm.keys_hidden = data.get("keys_hidden", false)
 	realm.store.assign(data.get("store", Items.STORES))
 	realm.found.assign(data.get("found", []))
 	realm.questions.assign(data["questions"])
