@@ -27,6 +27,8 @@ var _end := Button.new()
 var _rim: ColorRect
 var _sprint := Button.new()
 var _buttons := HBoxContainer.new()
+## How many of them have been filled in so far this time.
+var _used := 0
 var _top: PanelContainer
 var _bar: PanelContainer
 var _outcome: PanelContainer
@@ -206,12 +208,10 @@ func toggle_help() -> void:
 
 
 func show_unit(unit: Unit, active_ability: String, sprinting: bool, tasks: Array[Dictionary]) -> void:
-	for child in _buttons.get_children():
-		_buttons.remove_child(child)
-		child.queue_free()
 	_bar.visible = unit != null
 	if unit == null:
 		return
+	_used = 0
 	_unit.text = unit.title
 	if unit.wizard and Fallen.weeks_of_rest(unit) > 0:
 		_unit.text += ", needs %s of rest" % Words.count(Fallen.weeks_of_rest(unit), "week")
@@ -220,7 +220,7 @@ func show_unit(unit: Unit, active_ability: String, sprinting: bool, tasks: Array
 	_gauges["Energy"].show_amount(unit.energy, unit.max_energy, "%.1f" % unit.energy)
 	_gauges["Nerve"].show_amount(unit.nerve, unit.max_nerve, "%d/%d" % [roundi(unit.nerve), roundi(unit.max_nerve)])
 	_sprint = _button("", "Sprint", "on" if sprinting else "off", sprinting)
-	_sprint.pressed.connect(func() -> void: sprint_toggled.emit())
+	_on_press(_sprint, func() -> void: sprint_toggled.emit())
 	for i in unit.abilities.size():
 		var id: String = unit.abilities[i]
 		var ability := unit.ability(id)
@@ -229,19 +229,48 @@ func show_unit(unit: Unit, active_ability: String, sprinting: bool, tasks: Array
 		if ability["energy"] > 0:
 			cost += ", %s energy" % String.num(ability["energy"], 1).trim_suffix(".0")
 		var button := _button(str(i + 1), ability["name"], reason.trim_suffix(" points") if reason else cost, id == active_ability, reason != "")
-		button.pressed.connect(func() -> void: ability_pressed.emit(id))
+		_on_press(button, func() -> void: ability_pressed.emit(id))
 	for i in tasks.size():
 		var task := tasks[i]
 		var cost := "%d move" % task["cost"] if task["cost"] > 0 else ""
 		var button := _button(str(unit.abilities.size() + i + 1), task["name"], task["reason"] if task["reason"] else cost, false, task["reason"] != "", Color("5c6338"))
-		button.pressed.connect(func() -> void: task_pressed.emit(i))
+		_on_press(button, func() -> void: task_pressed.emit(i))
+	while _buttons.get_child_count() > _used:
+		_take_out(_buttons.get_child(_used))
 	_bar.reset_size()
 	_bar.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT, Control.PRESET_MODE_MINSIZE, int(SPACE))
 
 
+func _on_press(button: Button, act: Callable) -> void:
+	for link in button.pressed.get_connections():
+		button.pressed.disconnect(link["callable"])
+	button.pressed.connect(act)
+
+
+func _take_out(button: Node) -> void:
+	_buttons.remove_child(button)
+	button.queue_free()
+
+
+## The next button along. The one already there is kept if it looks right, as
+## most do when somebody moves or casts a spell.
+func _button(key: String, title: String, below: String, active: bool, disabled := false, dye := Color.TRANSPARENT) -> Button:
+	var look := [key, title, below, active, disabled, dye]
+	_used += 1
+	if _buttons.get_child_count() >= _used:
+		var there: Button = _buttons.get_child(_used - 1)
+		if there.get_meta("look") == look:
+			return there
+		_take_out(there)
+	var button := _make_button(key, title, below, active, disabled, dye)
+	button.set_meta("look", look)
+	_buttons.move_child(button, _used - 1)
+	return button
+
+
 ## Its key and its name, above what it costs or why it can't be used. The one
 ## in use is gold. Things to do nearby have a `dye` of their own.
-func _button(key: String, title: String, below: String, active: bool, disabled := false, dye := Color.TRANSPARENT) -> Button:
+func _make_button(key: String, title: String, below: String, active: bool, disabled: bool, dye: Color) -> Button:
 	var button := Button.new()
 	button.focus_mode = Control.FOCUS_NONE
 	button.disabled = disabled

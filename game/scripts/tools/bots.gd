@@ -275,31 +275,41 @@ func _spells() -> void:
 	for foe in foes:
 		foe.max_hp = 10000
 		foe.hp = 10000
-		foe.fearless = true
+		foe.max_nerve = 10000.0
+		foe.nerve = 10000.0
 	for i in 6:
 		battle.units[i].global_position = battle.nav.ground_below(house * Vector3(1 + i * 1.6, 0.1, 16), 3.0)
 	for i in 4:
 		foes[i].global_position = battle.nav.ground_below(house * Vector3(1 + i * 2.0, 0.1, 11), 3.0)
 	await battle.physics_settled()
 	battle.watch.look()
-	for unit in battle.living(Unit.Team.WIZARDS):
-		for id: String in Rules.CLASSES[unit.class_id]["abilities"]:
-			if unit != battle.units[Rules.SQUAD.find_custom(func(each: Dictionary) -> bool: return each["class"] == unit.class_id)] or id == "strike":
-				continue
-			unit.mp = 50.0
-			unit.max_energy = 50.0
-			unit.energy = 50.0
-			unit.hp = unit.max_hp - 40
-			battle.select(unit)
-			_look(house * Vector3(5, 1, 11), 0.4, 0.7, 20)
-			while battle.walks.at_work > 0:
-				await get_tree().process_frame
-			await _time("Choose a spell, until its range is drawn", battle.choose_ability.bind(id), func() -> bool: return battle.overlays.spell_range.mesh != null)
-			var data := unit.ability(id)
-			var target: Unit = null if Rules.is_at(data, Rules.At.GROUND) else battle.units[1 if unit == battle.units[0] else 0] if data["kind"] in ["heal", "hearten"] else foes[1]
-			var at: Vector3 = target.global_position if target else wall if data["kind"] in ["blast", "break"] else house * Vector3(6, 0.1, 11)
-			var end: Vector3 = house * Vector3(10, 0.1, 12) if Rules.is_kind(data, "line") else Vector3.INF
-			await _measure("spells: %s" % data["name"].to_lower(), _cast.bind(unit, id, at, target, end))
+	for unit in battle.units:
+		unit.max_nerve = 10000.0
+	var known := {}
+	# Nobody could see to cast anything else once there is fog.
+	for last: bool in [false, true]:
+		for unit in battle.living(Unit.Team.WIZARDS):
+			for id: String in unit.abilities:
+				if id != "strike" and (unit.ability(id)["kind"] == "fog") == last:
+					known[unit.ability(id)["name"]] = [unit, id]
+	for spell: String in known:
+		var unit: Unit = known[spell][0]
+		var id: String = known[spell][1]
+		unit.mp = unit.max_mp
+		unit.energy = unit.max_energy
+		unit.cooldowns.clear()
+		for other in battle.living(Unit.Team.WIZARDS):
+			other.hp = other.max_hp - 40
+		battle.select(unit)
+		_look(house * Vector3(5, 1, 11), 0.4, 0.7, 20)
+		while battle.walks.at_work > 0:
+			await get_tree().process_frame
+		await _time("Choose a spell, until its range is drawn", battle.choose_ability.bind(id), func() -> bool: return battle.overlays.spell_range.mesh != null)
+		var data := unit.ability(id)
+		var target: Unit = null if Rules.is_at(data, Rules.At.GROUND) else battle.units[1 if unit == battle.units[0] else 0] if data["kind"] in ["heal", "hearten"] else foes[1]
+		var at: Vector3 = target.global_position if target else house * Vector3(9, 0.8, 8.1) if data["kind"] == "break" else wall if data["kind"] == "blast" else house * Vector3(6, 0.1, 11)
+		var end: Vector3 = house * Vector3(10, 0.1, 12) if Rules.is_kind(data, "line") else Vector3.INF
+		await _measure("spells: %s" % data["name"].to_lower(), _cast.bind(unit, id, at, target, end))
 	await _measure("spells: all that last", _rest.bind(3.0))
 	await _end()
 

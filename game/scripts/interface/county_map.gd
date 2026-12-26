@@ -48,6 +48,9 @@ var _marks := Control.new()
 var _shader := ShaderMaterial.new()
 var _outlines: Array[PackedVector2Array] = []
 var _rivers: Array[PackedVector2Array] = []
+## Who held each hundred, and how corrupted each county was, when the washes and
+## names were last drawn.
+var _drawn := []
 
 
 func _ready() -> void:
@@ -79,9 +82,18 @@ func _fit() -> void:
 
 ## Called whenever something has happened in the realm.
 func _draw() -> void:
-	_washes.queue_redraw()
-	_names.queue_redraw()
 	_marks.queue_redraw()
+	if realm == null:
+		return
+	var state := []
+	for i in Atlas.cells.size():
+		state.append(realm.holder(i))
+	for county in realm.counties:
+		state.append(county.corruption)
+	if state != _drawn:
+		_drawn = state
+		_washes.queue_redraw()
+		_names.queue_redraw()
 
 
 func _gui_input(event: InputEvent) -> void:

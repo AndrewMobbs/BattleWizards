@@ -16,6 +16,8 @@ var _scene := ""
 ## Calls, own seconds and total seconds of each function, by scene.
 var _scenes := {}
 var _frames := {}
+## The frame of each scene in which scripts took the longest, as it was sent.
+var _worst := {}
 ## Frames counted, and seconds of the graphics card for each step of drawing one.
 var _drawn := {}
 var _steps := {}
@@ -58,11 +60,14 @@ func _hear(what: String, data: Array) -> void:
 			_scenes[_scene] = {}
 			_frames[_scene] = 0
 			_drawn[_scene] = 0
+			_worst[_scene] = [0, 0.0, 0.0, 0.0, 0.0, 0.0, 0, 0]
 			_steps[_scene] = {}
 		"servers:profile_frame":
 			if _scene:
 				_frames[_scene] += 1
-				_add(data)
+				_add(data, _scenes[_scene])
+				if data[5] > _worst[_scene][5]:
+					_worst[_scene] = data
 		"visual:profile_frame":
 			if _scene:
 				_drawn[_scene] += 1
@@ -73,7 +78,8 @@ func _hear(what: String, data: Array) -> void:
 
 ## A frame has six numbers, then the engine's own servers, then five numbers for
 ## each function: which it is, its calls, and its own, total and engine seconds.
-func _add(data: Array) -> void:
+## The sixth number is the seconds that scripts took.
+func _add(data: Array, functions: Dictionary) -> void:
 	var at := 6
 	var servers: int = data[at]
 	at += 1
@@ -81,7 +87,6 @@ func _add(data: Array) -> void:
 		at += 2 + int(data[at + 1])
 	var count: int = data[at] / 5
 	at += 1
-	var functions: Dictionary = _scenes[_scene]
 	for i in count:
 		var sum: Array = functions.get_or_add(data[at], [0, 0.0, 0.0])
 		sum[0] += data[at + 1]
@@ -100,17 +105,25 @@ func _add_steps(data: Array) -> void:
 			steps[data[i]] = steps.get(data[i], 0.0) + took
 
 
+## A row for each of the functions that took the most time of their own.
+func _list(lines: PackedStringArray, functions: Dictionary, frames: int, most: int) -> void:
+	var order := functions.keys()
+	order.sort_custom(func(a: int, b: int) -> bool: return functions[a][1] > functions[b][1])
+	for id: int in order.slice(0, most):
+		var sum: Array = functions[id]
+		lines.append("| %s | %.1f | %.3f | %.3f |" % [_names.get(id, id), float(sum[0]) / frames, sum[1] * 1000.0 / frames, sum[2] * 1000.0 / frames])
+
+
 func _report() -> void:
 	var lines := PackedStringArray(["# The slowest functions in each scene", "", "Milliseconds a frame. Own time leaves out the functions it calls."])
 	for scene: String in _scenes:
 		var frames: int = maxi(_frames[scene], 1)
 		lines.append_array(["", "## %s (%d frames)" % [scene, frames], "", "| Function | Calls a frame | Own ms | Total ms |", "|---|---|---|---|"])
-		var functions: Dictionary = _scenes[scene]
-		var order := functions.keys()
-		order.sort_custom(func(a: int, b: int) -> bool: return functions[a][1] > functions[b][1])
-		for id: int in order.slice(0, MOST):
-			var sum: Array = functions[id]
-			lines.append("| %s | %.1f | %.3f | %.3f |" % [_names.get(id, id), float(sum[0]) / frames, sum[1] * 1000.0 / frames, sum[2] * 1000.0 / frames])
+		_list(lines, _scenes[scene], frames, MOST)
+		var worst := {}
+		_add(_worst[scene], worst)
+		lines.append_array(["", "In the frame where scripts took longest, %.0f ms:" % (_worst[scene][5] * 1000.0), "", "| Function | Calls | Own ms | Total ms |", "|---|---|---|---|"])
+		_list(lines, worst, 1, 12)
 		var steps: Dictionary = _steps[scene]
 		var slowest := steps.keys()
 		slowest.sort_custom(func(a: String, b: String) -> bool: return steps[a] > steps[b])

@@ -8,6 +8,10 @@ const CELL := 0.5
 const CHUNK_CELLS := 32
 ## How near a tree or a well someone must be to be described by it.
 const LANDMARK_REACH := 2.5
+## Buildings are looked up by squares of the map this wide, in metres, which list
+## all those less than BESIDE away.
+const PLOT := 4.0
+const BESIDE := 6.0
 
 ## Chunks along each side of the map. Each is 16 m wide.
 var chunks := 3
@@ -21,6 +25,8 @@ var pieces: Array[Piece] = []
 var opened := {}
 var buildings: Array[Building] = []
 var horses: Array[Horse] = []
+## The buildings near each square of the map, row by row. See PLOT.
+var _plots: Array[Array] = []
 var _crowns: Array[MeshInstance3D] = []
 ## The place of the building that scripted demos and tests use, and which one it is.
 var house := Transform3D()
@@ -53,6 +59,7 @@ func build() -> void:
 	half_size = chunks * CHUNK_CELLS * CELL / 2.0
 	points = chunks * CHUNK_CELLS + 1
 	_plan_buildings()
+	_lay_out_plots()
 	_shape_ground()
 	# Materials outlive a map, so each sets these afresh.
 	Masonry.material("ground").set_shader_parameter("tide", tide)
@@ -227,7 +234,7 @@ func _shape_ground() -> void:
 
 ## Level ground for each building to stand on.
 func _levelled(p: Vector3, height: float) -> float:
-	for building in buildings:
+	for building in _buildings_near(p):
 		var blend := smoothstep(1.5, 6.0, building.distance_to(p))
 		height = lerpf(building.place.origin.y - 0.05, height, blend)
 	return height
@@ -353,8 +360,25 @@ func _wild_cover(_p: Vector3, _normal: Vector3) -> Color:
 
 # --- Buildings ---
 
+## Notes which buildings are near each part of the map. This is asked thousands
+## of times for every drawing of where someone can walk.
+func _lay_out_plots() -> void:
+	var across := ceili(half_size * 2.0 / PLOT)
+	for z in across:
+		for x in across:
+			var middle := Vector3((x + 0.5) * PLOT - half_size, 0, (z + 0.5) * PLOT - half_size)
+			_plots.append(buildings.filter(func(building: Building) -> bool: return building.distance_to(middle) < BESIDE + PLOT))
+
+
+## Every building less than BESIDE from a point, and perhaps others.
+func _buildings_near(p: Vector3) -> Array:
+	if absf(p.x) >= half_size or absf(p.z) >= half_size or _plots.is_empty():
+		return buildings
+	return _plots[int((p.z + half_size) / PLOT) * ceili(half_size * 2.0 / PLOT) + int((p.x + half_size) / PLOT)]
+
+
 func building_at(p: Vector3) -> Building:
-	for building in buildings:
+	for building in _buildings_near(p):
 		if building.level_at(p) != Piece.OUTSIDE:
 			return building
 	return null
