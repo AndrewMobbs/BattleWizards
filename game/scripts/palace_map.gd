@@ -18,6 +18,8 @@ const CORNERS := [[4.2, 7, 9.5], [2.6, 4, 7.5], [3.0, 3, 5.5], [3.4, 5, 8.0], [2
 ## Metres from the walls' inner edge to the lip of the rock, and to the far bank.
 const LIP := 6.6
 const FAR_BANK := 15.0
+## The rock left round the foot of a tower: enough to walk past it.
+const FOOTING := 2.1
 
 ## The height of the upper ward, and the edge of it that looks over the yard.
 const TERRACE := 3.0
@@ -68,7 +70,7 @@ func _plan_buildings() -> void:
 	masters.timber = BLACK_OAK
 	masters.wash = Color("8f8a94")
 	masters.ridge_chimney = 0
-	var hall := _house(Vector2(10.95, -12.6), Vector2(-0.966, 0.258), Vector2i(6, 3), 0.0)
+	var hall := _house(Vector2(11.7, -12.8), Vector2(-0.966, 0.258), Vector2i(6, 3), 0.0)
 	hall.called = "guard hall"
 	hall.ground = Building.Walls.RUBBLE
 	hall.doors = [Vector2i(Building.Side.FRONT, 1), Vector2i(Building.Side.FRONT, 4), Vector2i(Building.Side.RIGHT, 1)]
@@ -94,7 +96,7 @@ func _plan_buildings() -> void:
 		match i:
 			0: wall.postern = 3
 			1: wall.steps = 3.4
-			4: wall.steps = 4.6
+			4: wall.steps = 2.6
 			6: wall.steps = 2.0
 	for i in OUTLINE.size():
 		var before := OUTLINE[i] - OUTLINE[i - 1]
@@ -207,7 +209,7 @@ func _past_bank(p: Vector3) -> float:
 	var at := _flat(p)
 	var past := _outside(OUTLINE, at) - LIP
 	for tower in _footings:
-		past = minf(past, at.distance_to(_flat(tower)) - tower.y - 1.3)
+		past = minf(past, at.distance_to(_flat(tower)) - tower.y - FOOTING)
 	past = minf(past, at.distance_to(PINNACLE) - PINNACLE_TOP)
 	return past + sin(p.x * 0.9 + p.z * 0.4) * 0.18 + cos(p.z * 1.3 - p.x * 0.5) * 0.14
 
@@ -297,19 +299,19 @@ func _scatter_props() -> void:
 	_ramp_sides()
 	DarkSchool.new(self, _school).furnish()
 	# Two of its founders keep watch over the door, and others over the way in.
-	for each: Array in [[Vector2(-5.0, -8.6), PI / 2], [Vector2(-5.0, -12.4), PI / 2], [Vector2(22.9, 11.6), 2.5], [Vector2(28.6, 23.2), PI + 0.3]]:
+	for each: Array in [[Vector2(-5.0, -8.3), PI / 2], [Vector2(-5.0, -12.7), PI / 2], [Vector2(22.9, 11.6), 2.5], [Vector2(28.6, 23.2), PI + 0.3]]:
 		_founder(each[0], each[1])
-	for each: Array in [[Vector2(3.0, 4.2), 0.3], [Vector2(-1.4, 5.6), -0.5], [Vector2(9.8, 1.0), 0.9]]:
+	for each: Array in [[Vector2(3.0, 4.2), 0.3], [Vector2(-1.9, 3.6), 1.15], [Vector2(9.8, 1.0), 0.9]]:
 		_cage(each[0], each[1])
 	# The towers keep the sun out of the yard.
 	const EMBERS := Color(1.0, 0.56, 0.22)
-	for each: Array in [[Vector2(9.0, 1.9), EMBERS], [Vector2(0.4, 2.6), EMBERS], [Vector2(5.95, -11.6), EMBERS], [Vector2(-1.4, -9.0), DarkSchool.WITCHLIGHT], [Vector2(-5.2, 3.0), DarkSchool.WITCHLIGHT], [Vector2(-1.0, -17.6), DarkSchool.WITCHLIGHT]]:
+	for each: Array in [[Vector2(9.0, 1.9), EMBERS], [Vector2(0.4, 2.6), EMBERS], [Vector2(5.95, -11.6), EMBERS], [Vector2(-1.4, -9.0), DarkSchool.WITCHLIGHT], [Vector2(-5.2, 3.0), DarkSchool.WITCHLIGHT], [Vector2(0.6, -20.8), DarkSchool.WITCHLIGHT]]:
 		_brazier(each[0], each[1])
 	_well(Vector3(-2.6, TERRACE, -11.2))
 	_cart(Vector3(6.2, 0, 2.6), 0.5)
-	for at: Vector3 in [Vector3(5.9, 0, -8.4), Vector3(5.8, 0, -9.3), Vector3(8.6, 0, -5.8), Vector3(12.6, 0, -4.4), Vector3(-7.3, 0, 6.3), Vector3(-4.2, TERRACE, 0.2)]:
+	for at: Vector3 in [Vector3(5.9, 0, -8.4), Vector3(5.8, 0, -9.3), Vector3(-6.2, 0, 7.6), Vector3(-4.2, TERRACE, 0.2)]:
 		_barrel(at)
-	for at: Vector3 in [Vector3(0.3, 0, 0.4), Vector3(7.7, 0, -20.6), Vector3(-1.2, TERRACE, -6.4), Vector3(2.4, TERRACE, -17.5), Vector3(-13.4, TERRACE, -16.6), Vector3(-12.6, 0, 6.0)]:
+	for at: Vector3 in [Vector3(0.3, 0, 0.4), Vector3(6.1, 0, -22.2), Vector3(-1.2, TERRACE, -6.4), Vector3(2.4, TERRACE, -17.5), Vector3(-13.4, TERRACE, -16.6)]:
 		_crates(at, at.x * 1.7)
 	# Cover on the bank, and the ruins of a parapet round the outwork.
 	for at: Array in [[Vector2(11.0, 22.6), 0.1], [Vector2(15.5, 22.9), -0.15], [Vector2(21.6, 24.0), 0.4], [Vector2(3.0, 25.6), 0.3], [Vector2(-6.0, 27.0), -0.2]]:

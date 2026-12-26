@@ -67,7 +67,7 @@ func _plan_buildings() -> void:
 	lodging.timber = BLACK_OAK
 	lodging.wash = CREAM
 	lodging.ridge_chimney = 3
-	var stable := _building(Vector2(-10.4, -5.5), EAST, Vector2i(4, 2), false)
+	var stable := _building(Vector2(-9.1, -5.5), EAST, Vector2i(4, 2), false)
 	stable.called = "stable"
 	stable.storeys = 1
 	stable.floors = false
@@ -206,13 +206,13 @@ func _scatter_props() -> void:
 	_water()
 	_well(Vector3(1.5, 0, -3.5))
 	_footbridge()
-	_cart(Vector3(-5.6, 0, -4.2), 0.5)
-	_horse("draught", Vector3(-6.7, 0, -5.2), -PI / 2, "graze")
+	_cart(Vector3(-3.6, 0, -5.0), 0.5)
+	_horse("draught", Vector3(-4.7, 0, -6.0), -PI / 2, "graze")
 	_horse("riding", Vector3(4.6, 0, 3.6), 0.4, "idle")
 	_rail(Vector3(4.9, 0, 5.0))
-	_hay(Vector3(-7.4, 0, -1.2))
-	_trough(Vector3(-7.7, 0, -8.6), PI / 2)
-	for at: Vector3 in [Vector3(5.6, 0, -8.0), Vector3(5.8, 0, -10.4), Vector3(6.0, 0, -7.2), Vector3(-4.4, 0, 0.6), Vector3(9.8, 0, 7.0), Vector3(-9.6, 0, 7.2)]:
+	_hay(Vector3(-6.2, 0, 2.2))
+	_trough(Vector3(3.6, 0, -3.4), PI / 2)
+	for at: Vector3 in [Vector3(6.3, 0, -5.6), Vector3(5.8, 0, -10.4), Vector3(5.5, 0, -5.3), Vector3(-4.4, 0, 0.6), Vector3(9.8, 0, 7.0), Vector3(-9.6, 0, 7.2)]:
 		_barrel(at)
 	for at: Vector3 in [Vector3(3.9, 0, -9.8), Vector3(-6.0, 0, 6.4), Vector3(8.4, 0, -4.4), Vector3(6.6, 0, 6.9), Vector3(-3.4, 0, -9.6)]:
 		_crates(at, at.x * 1.7)
