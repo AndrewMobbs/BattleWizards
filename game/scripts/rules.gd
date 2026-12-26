@@ -114,6 +114,12 @@ const NERVE_PER_TURN := 0.5
 const WIZARD_NERVE := 14.0
 ## Bandits differ in how brave they are.
 const FOE_NERVE := Vector2(6.0, 12.0)
+## How much more nerve the enemy have when they hold a castle, or the Foe's
+## palace. If it still fails them they don't run away, but fall back to somewhere
+## out of sight, and get this share of it back in each turn there.
+const CASTLE_NERVE := 1.75
+const PALACE_NERVE := 2.5
+const REGROUPING := 0.25
 ## How many enemies there are in a single battle, with their chief.
 const USUAL_ENEMIES := 10
 const BREAKING_POINT := 1.0

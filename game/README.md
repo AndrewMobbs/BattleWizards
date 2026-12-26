@@ -36,7 +36,7 @@ Controls are shown at the top of the screen. Six wizards face ten bandits, two o
 - **Floors:** floors above the selected wizard are hidden. Use [ and ] to choose for yourself.
 - **Destruction:** a fireball breaks walls and trees. "Walkable area rebuilt" shows how long the game took to work out the new routes.
 
-- **Morale:** wounded and outnumbered bandits get shaken, then run for the edge of the map. Wizards can panic too. The Warlock can frighten enemies or steady allies.
+- **Morale:** wounded and outnumbered bandits get shaken, then run for the edge of the map. Those who hold a castle have far more nerve, and more still at the Foe's palace. If it goes, they fall back out of sight and return a few turns later. Wizards can panic too. The Warlock can frighten enemies or steady allies.
 - **The chief:** the one in red, with a helmet and a great blade. He calms and directs the others from behind. Bring him down and they lose heart.
 - **Range:** choose a spell or attack. The gold line is where it starts to weaken, and the glow shows it dying away. Each target shows the chance to hit and the damage.
 - **Basic attacks:** each class has its own. The Magus throws a tongue of flame, the Druid flints, the Sea Witch a lash of seawater, the Augur a falcon made of wind, and the Warlock a reaching shadow.

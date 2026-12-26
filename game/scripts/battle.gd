@@ -311,6 +311,7 @@ func _spawn(id: String, team: Unit.Team, at: Vector3, exact_height := false, loo
 			unit.max_nerve = rng.randf_range(Rules.FOE_NERVE.x, Rules.FOE_NERVE.y)
 		if unit.is_chief and unit.max_nerve < Rules.CHIEF_NERVE:
 			unit.max_nerve = Rules.CHIEF_NERVE
+		unit.max_nerve *= map.enemy_nerve()
 		unit.nerve = unit.max_nerve
 		unit.face(at + Vector3.FORWARD.rotated(Vector3.UP, rng.randf() * TAU))
 		unit.refresh_label()
@@ -1189,10 +1190,13 @@ func end_turn() -> void:
 				continue
 		if foe.broken:
 			morale.rest(foe)
-			if foe.broken:
+			if foe.broken and not morale.is_cornered(foe):
 				if foe.spotted:
 					rig.follow(foe)
-				await morale.flee(foe)
+				if map.enemy_nerve() > 1.0:
+					await morale.fall_back(foe)
+				else:
+					await morale.flee(foe)
 				_check_over()
 				continue
 		for i in foe.turns:

@@ -192,6 +192,10 @@ func lookouts() -> Array[Vector3]:
 	return _watch.lookouts(Vector3(BRIDGES[0].x, 0, BRIDGES[0].y))
 
 
+func enemy_nerve() -> float:
+	return 1.0 if defended else Rules.PALACE_NERVE
+
+
 func is_post(p: Vector3) -> bool:
 	if defended:
 		return _over_far_bank(p) > 0.0

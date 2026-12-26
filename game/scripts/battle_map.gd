@@ -185,6 +185,12 @@ func is_deep(p: Vector3) -> bool:
 	return surface_height(p) < deepest
 
 
+## How many times their usual nerve the enemy have here. More than 1 means that
+## it is their stronghold, and that they won't run from it.
+func enemy_nerve() -> float:
+	return 1.0
+
+
 func foes() -> Array[Dictionary]:
 	var posts: Array[Dictionary] = []
 	for at: Vector3 in [Vector3(-14, 0, -12), Vector3(14, 0, -9), Vector3(16, 0, 1), Vector3(-17, 0, 1)]:

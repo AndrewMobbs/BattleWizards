@@ -203,6 +203,44 @@ func flee(foe: Unit) -> void:
 			_chief_lost(foe)
 
 
+## Whether someone who would fall back has a wizard on top of them, and has to
+## fight instead.
+func is_cornered(foe: Unit) -> bool:
+	return battle.map.enemy_nerve() > 1.0 and battle.watch.targets().any(func(wizard: Unit) -> bool:
+		return wizard.global_position.distance_to(foe.global_position) < Rules.CHIEF_CORNERED)
+
+
+## Those who hold a stronghold have nowhere safer to run to. When their nerve
+## goes they make for a quiet corner of it, and pull themselves together there.
+func fall_back(foe: Unit) -> void:
+	const PLACES := 60
+	var reach: NavField.Reach = await battle.routes(foe, 60.0)
+	var wizards := battle.living(Unit.Team.WIZARDS)
+	var hidden := func(p: Vector3) -> bool:
+		return wizards.all(func(wizard: Unit) -> bool: return battle.exposure(wizard.eye(), p) <= 0.0)
+	if not (battle.map.is_post(foe.global_position) and hidden.call(foe.global_position)):
+		var within := reach.cost.keys().filter(func(id: int) -> bool: return battle.map.is_post(battle.nav.position_of(id)))
+		var goal := -1
+		var best := INF
+		for i in mini(PLACES, within.size()):
+			var id: int = within[battle.rng.randi() % within.size()]
+			var p := battle.nav.position_of(id)
+			var nearest := 25.0
+			for wizard in wizards:
+				nearest = minf(nearest, wizard.global_position.distance_to(p))
+			var score: float = reach.cost[id] - nearest + (0.0 if hidden.call(p) else 30.0)
+			if score < best:
+				best = score
+				goal = id
+		if goal >= 0:
+			battle.hud.say("%s falls back" % foe.title)
+			var path := FoeAi.shorten(battle.nav, battle.nav.path_to(reach, battle.nav.position_of(goal)), foe.mp)
+			if path.size() > 1:
+				await battle._walk(foe, path)
+	if foe.alive and hidden.call(foe.global_position):
+		steady(foe, foe.max_nerve * Rules.REGROUPING)
+
+
 ## A broken wizard bolts for the safest place in reach, loses the turn, and
 ## then comes to their senses.
 func panic(wizard: Unit) -> void:

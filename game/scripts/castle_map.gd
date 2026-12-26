@@ -143,6 +143,10 @@ func foes() -> Array[Dictionary]:
 	return posts
 
 
+func enemy_nerve() -> float:
+	return 1.0 if defended else Rules.CASTLE_NERVE
+
+
 ## The enemy hold the castle or lay siege to it, but don't do both at once.
 func is_post(p: Vector3) -> bool:
 	if defended:
