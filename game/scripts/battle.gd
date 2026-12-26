@@ -216,6 +216,9 @@ func _spawn_all() -> void:
 	if hundred and hundred.lair:
 		_spawn_creatures(places, hundred.lair, Rules.USUAL_ENEMIES)
 		return
+	if hundred and hundred.holder == Realm.Faction.FOE:
+		_spawn_followers(places, Rules.USUAL_ENEMIES, [Chosen.every()[rng.randi() % Chosen.FIVE.size()]], 1.0)
+		return
 	for foe in _enemies(places, Rules.USUAL_ENEMIES):
 		var unit := _spawn(foe["class"], Unit.Team.FOE, foe["at"], foe.get("exact", false))
 		if hundred and hundred.land:
@@ -230,11 +233,39 @@ func _spawn_for_mission(places: Array[Vector3]) -> void:
 	if mission["creature"]:
 		_spawn_creatures(places, mission["creature"], mission["count"])
 		return
+	if mission["strained"]:
+		# Too many for the light they carry. See Realm.light_at.
+		for wizard in units:
+			wizard.nerve = wizard.max_nerve * Realm.IN_THE_DARK
+			wizard.refresh_label()
+	if mission["enemy"] == Realm.Faction.FOE:
+		_spawn_followers(places, mission["count"], mission["chosen"], mission["initiates"])
+		return
 	# Their leader always comes, and then as many as there are.
 	for foe in _enemies(places, mission["count"]):
 		var unit := _spawn(foe["class"], Unit.Team.FOE, foe["at"], foe.get("exact", false), Rules.LIVERY.get(mission["enemy"], {}).get(foe["class"], ""))
 		unit.title = Rules.followers(mission["enemy"], hundred.land)[foe["class"]]
 		unit.refresh_label()
+
+
+## The Foe's people. Its chosen take the first posts, and `initiates` is the
+## share of the rest who are wizards and not bandits.
+func _spawn_followers(squad: Array[Vector3], count: int, chosen: Array, initiates: float) -> void:
+	var led := false
+	var posts := _enemies(squad, count)
+	for i in posts.size():
+		var post := posts[i]
+		if i < chosen.size():
+			_spawn(chosen[i].class_id, Unit.Team.FOE, post["at"], post.get("exact", false), chosen[i].look, chosen[i])
+			continue
+		var id: String = post["class"]
+		if rng.randf() < initiates:
+			id = Rules.INITIATES[id]
+			if not led and count >= 8:
+				# With so many, someone is there to look after them.
+				id = "adept"
+		led = led or id in ["chief", "adept"]
+		_spawn(id, Unit.Team.FOE, post["at"], post.get("exact", false))
 
 
 ## `men` is how many people would have been as hard to beat.
@@ -255,7 +286,10 @@ func _enemies(squad: Array[Vector3], count: int) -> Array[Dictionary]:
 	if (rehearsed or scripted) and hundred == null:
 		return map.foes()
 	var muster := _muster(squad)
-	var posts := muster.arrange(count, hundred.last_plan if hundred else last_plan)
+	var watching := map.lookouts().slice(0, count - 2)
+	var posts := muster.arrange(count - watching.size(), hundred.last_plan if hundred else last_plan)
+	for at in watching:
+		posts.append({"class": "archer", "at": at, "exact": true})
 	if hundred:
 		hundred.last_plan = muster.plan
 	else:
@@ -273,9 +307,11 @@ func _spawn(id: String, team: Unit.Team, at: Vector3, exact_height := false, loo
 	if team == Unit.Team.FOE and not scripted:
 		unit.alert = false
 		unit.spotted = false
-		unit.max_nerve = rng.randf_range(Rules.FOE_NERVE.x, Rules.FOE_NERVE.y)
-		if unit.is_chief:
+		if unit.chosen == null:
+			unit.max_nerve = rng.randf_range(Rules.FOE_NERVE.x, Rules.FOE_NERVE.y)
+		if unit.is_chief and unit.max_nerve < Rules.CHIEF_NERVE:
 			unit.max_nerve = Rules.CHIEF_NERVE
+		unit.max_nerve *= map.enemy_nerve()
 		unit.nerve = unit.max_nerve
 		unit.face(at + Vector3.FORWARD.rotated(Vector3.UP, rng.randf() * TAU))
 		unit.refresh_label()
@@ -375,7 +411,7 @@ func impact_point(from: Vector3, to: Vector3) -> Vector3:
 
 func select(unit: Unit) -> void:
 	if is_instance_valid(selected):
-		selected.named = selected.is_chief or selected.is_creature
+		selected.named = selected.is_chief or selected.is_creature or selected.chosen != null
 	selected = unit
 	if unit:
 		unit.named = true
@@ -684,20 +720,27 @@ func use_ability(unit: Unit, id: String, point: Vector3, target: Unit, line_end 
 	var aimed: bool = target != null and data["kind"] in ["attack", "drain", "push", "fright", "crows"]
 	if aimed:
 		await _show_attack(unit, target)
+	elif unit.team == Unit.Team.FOE and not scripted:
+		await rig.frame(unit.global_position, target.global_position if target else point)
 	await unit.perform(id)
 	if unit.team == Unit.Team.WIZARDS and not scripted and data["kind"] not in ["heal", "hearten", "fright", "fog", "scry", "swamp", "crows"]:
 		watch.noise(unit.global_position, Rules.FIGHT_NOISE, unit.global_position)
 	match data["kind"]:
 		"attack", "drain", "push", "fright":
 			if target:
-				await _attack(unit, data, target)
+				# The wind takes everyone in its way, the furthest first.
+				if data["kind"] == "push":
+					for other in in_the_wind(unit, target):
+						await _attack(unit, data, other)
+				if target.alive:
+					await _attack(unit, data, target)
 				await _attack_shown()
 			else:
 				await _blow_through_fog(unit, point)
 		"blast":
 			await _blast(unit, data, point)
-		"raise":
-			await _raise(data, point)
+		"break":
+			await _break_stone(unit, data, point)
 		"flame":
 			await _light_flames(data, lingering.flame_line(point, line_end))
 		"fog":
@@ -722,6 +765,9 @@ func use_ability(unit: Unit, id: String, point: Vector3, target: Unit, line_end 
 			fx.burst(target.global_position + Vector3.UP, Color(0.75, 0.55, 1.0), 25, 2.5, 0.2, 0.8)
 			morale.steady(target, data["heart"])
 			hud.say("%s is steadied" % target.title)
+	if not aimed and unit.team == Unit.Team.FOE and not scripted:
+		await get_tree().create_timer(0.5).timeout
+		rig.unframe()
 	watch.look()
 	busy = not player_turn
 	ability = ""
@@ -741,8 +787,8 @@ func _target_problem(unit: Unit, id: String, point: Vector3, target: Unit, line_
 	if kind in Rules.AT_GROUND:
 		if Rules.strength(data, _gap(unit, data, point, target, line_end)) <= 0.0:
 			return "Out of range"
-		if kind == "raise" and not map.can_raise(point, data["radius"]):
-			return "The ground can't be raised here"
+		if kind == "break" and map.stone_near(point, data["radius"]).is_empty():
+			return "There is no stone to break here"
 		if kind == "swamp" and not map.is_soft(point):
 			return "Only grass and soil turn to swamp"
 		if kind == "flame":
@@ -805,6 +851,18 @@ func _light_flames(data: Dictionary, points: PackedVector3Array) -> void:
 	await get_tree().create_timer(0.6).timeout
 
 
+## Other enemies that a gust aimed at someone would catch, the furthest first.
+func in_the_wind(unit: Unit, target: Unit) -> Array[Unit]:
+	var path := lingering.gust_path(unit.global_position, target.global_position)
+	var caught := _enemies_of(unit).filter(func(other: Unit) -> bool:
+		var at := other.global_position
+		var nearest := Geometry3D.get_closest_point_to_segment(at, path[0], path[1])
+		return other != target and (other.spotted or unit.team == Unit.Team.FOE) and absf(at.y - path[0].y) < 2.0 \
+				and Vector2(at.x - nearest.x, at.z - nearest.z).length() < Rules.GUST_WIDTH and exposure_of(unit.eye(), other) > 0.0)
+	caught.sort_custom(func(a: Unit, b: Unit) -> bool: return a.global_position.distance_to(path[0]) > b.global_position.distance_to(path[0]))
+	return caught
+
+
 func _blow_through_fog(unit: Unit, point: Vector3) -> void:
 	var path := lingering.gust_path(unit.global_position, point)
 	lingering.clear_fog(path)
@@ -824,6 +882,10 @@ func _scry(unit: Unit, point: Vector3, data: Dictionary) -> void:
 	var before := watch.spotted.size()
 	lingering.scry(unit, point, data)
 	watch.look()
+	if unit.team == Unit.Team.FOE:
+		hud.say("Birds gather overhead, and watch the squad")
+		await get_tree().create_timer(0.6).timeout
+		return
 	var found := watch.spotted.size() - before
 	hud.say("The birds see nobody new" if found == 0 else "The birds find %d %s" % [found, "enemy" if found == 1 else "enemies"])
 	await get_tree().create_timer(0.6).timeout
@@ -879,12 +941,17 @@ func _attack(unit: Unit, data: Dictionary, target: Unit, aim_factor := 1.0) -> v
 	fx.burst(chest, Color(0.7, 0.12, 0.08), 12, 2.5, 0.12, 0.5)
 	if data["kind"] == "drain":
 		unit.energy = minf(unit.max_energy, unit.energy + data["gain"])
+		if data.get("life", 0) > 0 and unit.hp < unit.max_hp:
+			fx.floating_text(unit.eye(), "+%d" % mini(data["life"], unit.max_hp - unit.hp), Color("9ff0c0"))
+			unit.change_hp(data["life"])
 	elif data["kind"] == "push" and target.alive and not target.heavy:
-		await _push(target, unit.global_position, data["distance"])
+		await _push(target, unit.global_position, data["distance"], data.get("dash", 0.0))
 
 
 ## Notes who beat an enemy, if this blow did.
 func _credit(unit: Unit, target: Unit) -> void:
+	if target.chosen and target.team != unit.team:
+		target.hurt_by = unit.title
 	if target.alive or target.team == unit.team:
 		return
 	unit.kills += 1
@@ -906,18 +973,22 @@ func hurt(target: Unit, damage: int) -> void:
 		morale.fallen(target)
 
 
-## Slides a unit away in a straight line. It can go over an edge.
-func _push(target: Unit, from: Vector3, distance: float) -> void:
+## Slides a unit away in a straight line. It can go over an edge. If something
+## stops it, it takes `dash` damage for every metre it had left to go.
+func _push(target: Unit, from: Vector3, distance: float, dash := 0.0) -> void:
 	var direction := target.global_position - from
 	direction.y = 0.0
 	direction = direction.normalized()
 	var blocked := nav.blocked_by(positions_except(target))
 	var end := target.global_position
+	var stopped := 0.0
 	for i in ceili(distance / 0.25):
 		var next := end + direction * 0.25
 		var landing := nav.ground_below(next, 0.6)
 		var id := nav.node_at(landing)
-		if landing.y - end.y > 0.35 or id < 0 or blocked.has(id):
+		var into_water := end.y - landing.y > 0.5 and map.is_deep(landing)
+		if landing.y - end.y > 0.35 or (id < 0 and not into_water) or blocked.has(id):
+			stopped = distance - i * 0.25
 			break
 		end = Vector3(next.x, maxf(landing.y, end.y - 0.2) if end.y - landing.y < 0.5 else end.y, next.z)
 		if end.y - landing.y > 0.5:
@@ -925,6 +996,10 @@ func _push(target: Unit, from: Vector3, distance: float) -> void:
 	var tween := create_tween()
 	tween.tween_property(target, "global_position", end, 0.25).set_ease(Tween.EASE_OUT)
 	await tween.finished
+	if stopped * dash >= 1.0:
+		# Thrown against a wall, a rock or somebody else.
+		fx.floating_text(target.eye() + Vector3.UP * 0.4, "Dashed against it", Color("ffd34d"))
+		hurt(target, roundi(stopped * dash))
 	await _settle_units()
 	lingering.burn(target)
 	if target.alive and nav.is_mired(target.global_position):
@@ -945,14 +1020,7 @@ func _blast(unit: Unit, data: Dictionary, point: Vector3) -> void:
 		_credit(unit, victim["unit"])
 	lingering.boil_swamps(PackedVector3Array([at]), data["radius"] * 0.5)
 	var destroyed := map.blast(at, data["radius"], data["structure_damage"])
-	var gone: Array[RID] = []
-	for piece in destroyed:
-		gone.append(piece.get_rid())
-	for piece in destroyed:
-		fx.debris(piece, gone)
-		piece.queue_free()
-	if not destroyed.is_empty():
-		await _world_changed(at, data["radius"] + 3.0)
+	await _bring_down(destroyed, at, data["radius"])
 	await get_tree().create_timer(0.5).timeout
 
 
@@ -969,11 +1037,53 @@ func blast_victims(at: Vector3, data: Dictionary) -> Array[Dictionary]:
 	return victims
 
 
-func _raise(data: Dictionary, point: Vector3) -> void:
-	await _drawings_finished()
-	var extent := map.raise_ground(point, data["radius"], data["height"])
-	fx.burst(point + Vector3.UP, Color("7a6449"), 40, 4.0, 0.3, 0.9)
-	await _world_changed(point, extent + 1.0)
+## Cracks open whatever stone is there. The splinters hurt anyone next to it,
+## and cover is no help, because the cover is what flies apart.
+func _break_stone(unit: Unit, data: Dictionary, point: Vector3) -> void:
+	const DUST := Color("8d8678")
+	fx.burst(point, DUST, 24, 3.0, 0.2, 0.7)
+	await get_tree().create_timer(0.25).timeout
+	fx.burst(point, DUST, 50, 5.0, 0.35, 1.0)
+	watch.noise(point, Rules.BLAST_NOISE, point)
+	map.startle(point, data["radius"] * 4.0)
+	for victim in _near_splinters(point, data):
+		hurt(victim, data["damage"])
+		_credit(unit, victim)
+	var destroyed := map.blast(point, data["radius"], data["structure_damage"], true)
+	hud.say("The stone cracks" if destroyed.is_empty() else "The stone breaks apart")
+	await _bring_down(destroyed, point, data["radius"])
+	await get_tree().create_timer(0.4).timeout
+
+
+func _near_splinters(point: Vector3, data: Dictionary) -> Array[Unit]:
+	return units.filter(func(unit: Unit) -> bool: return unit.alive and point.distance_to(unit.global_position + Vector3.UP * 0.9) < data["radius"] + 0.5)
+
+
+func _describe_breaking(data: Dictionary) -> String:
+	var lines := PackedStringArray()
+	var most := 0
+	for piece in map.stone_near(_area_view.global_position, data["radius"]):
+		most = maxi(most, ceili(float(piece.hp) / data["structure_damage"]))
+	lines.append("Breaks this stone now" if most <= 1 else "Breaks this stone in %d casts" % most)
+	for unit in _near_splinters(_area_view.global_position, data):
+		if unit.spotted:
+			lines.append("%s%s: %d damage" % ["ALLY " if unit.team == Unit.Team.WIZARDS else "", unit.title, data["damage"]])
+	return "\n".join(lines)
+
+
+## Clears away pieces that have been destroyed.
+func _bring_down(destroyed: Array[Piece], at: Vector3, radius: float) -> void:
+	if destroyed.is_empty():
+		return
+	var gone: Array[RID] = []
+	var extent := radius
+	for piece in destroyed:
+		gone.append(piece.get_rid())
+		extent = maxf(extent, Vector2(piece.global_position.x - at.x, piece.global_position.z - at.z).length() + piece.reach)
+	for piece in destroyed:
+		fx.debris(piece, gone)
+		piece.queue_free()
+	await _world_changed(at, minf(extent, radius + 12.0) + 3.0)
 
 
 ## Rebuilds walkable ground near a change and lets units find their footing.
@@ -1005,7 +1115,38 @@ func _settle_units() -> void:
 	if tween:
 		await tween.finished
 		for unit: Unit in falls:
-			hurt(unit, Rules.fall_damage(falls[unit]))
+			var wet := map.is_deep(unit.global_position)
+			# Water breaks a fall, though not kindly.
+			hurt(unit, Rules.fall_damage(falls[unit]) / (2 if wet else 1))
+			if wet and (unit.alive or unit.team == Unit.Team.WIZARDS):
+				await _climb_out(unit)
+
+
+## Nobody stays in deep water. They come out on the nearest bank that can be
+## walked to from where the squad began, and spend their next turn getting dry.
+func _climb_out(unit: Unit) -> void:
+	var here := unit.global_position
+	var land := nav.flood(map.squad_start()[0], 500.0, positions_except(unit))
+	var best := Vector3.INF
+	for id: int in land.cost:
+		var p := nav.position_of(id)
+		# A steep climb counts for more than a swim.
+		if not land.blocked.has(id) and _swim(here, p) < _swim(here, best):
+			best = p
+	if best == Vector3.INF:
+		return
+	fx.burst(Vector3(here.x, map.deepest + 0.4, here.z), Color("9fc4cf"), 30, 3.5, 0.2, 0.8)
+	var tween := create_tween()
+	tween.tween_property(unit, "global_position", nav.ground_below(best), 0.8).set_ease(Tween.EASE_IN_OUT)
+	await tween.finished
+	unit.stuck = true
+	if unit.alive:
+		fx.floating_text(unit.eye(), "Climbs out, soaked", Color("9fc4cf"))
+		hud.say("%s climbs out of the water" % unit.title)
+
+
+static func _swim(from: Vector3, to: Vector3) -> float:
+	return Vector2(to.x - from.x, to.z - from.z).length() + absf(to.y - from.y) * 0.5
 
 
 # --- Turns ---
@@ -1021,12 +1162,14 @@ func end_turn() -> void:
 	for foe in living(Unit.Team.FOE):
 		foe.start_turn()
 	var order := living(Unit.Team.FOE)
+	var led := false
 	# The chief gives his orders before anyone else moves.
 	for foe in living(Unit.Team.FOE):
 		if foe.is_chief:
 			order.erase(foe)
 			order.push_front(foe)
-			if foe.alert and not foe.broken and not scripted:
+			if foe.alert and not foe.broken and not foe.leaving and not scripted and not led:
+				led = true
 				await morale.lead(foe)
 	for foe in order:
 		if over or not foe.alive:
@@ -1039,12 +1182,21 @@ func end_turn() -> void:
 		if not foe.alert:
 			await _stand_guard(foe)
 			continue
+		if foe.chosen and not scripted:
+			await _speak(foe)
+			if _has_had_enough(foe):
+				await _withdraw(foe)
+				_check_over()
+				continue
 		if foe.broken:
 			morale.rest(foe)
-			if foe.broken:
+			if foe.broken and not morale.is_cornered(foe):
 				if foe.spotted:
 					rig.follow(foe)
-				await morale.flee(foe)
+				if map.enemy_nerve() > 1.0:
+					await morale.fall_back(foe)
+				else:
+					await morale.flee(foe)
 				_check_over()
 				continue
 		for i in foe.turns:
@@ -1055,6 +1207,7 @@ func end_turn() -> void:
 			break
 		wizard.start_turn()
 		lingering.burn(wizard)
+		lingering.peck(wizard)
 		_check_over()
 		if wizard.broken and wizard.alive:
 			await morale.panic(wizard)
@@ -1073,8 +1226,58 @@ func end_turn() -> void:
 		select(selected)
 
 
-## Moves an enemy and lets it attack, once.
+## One of the Foe's chosen says something on first seeing the squad.
+func _speak(foe: Unit) -> void:
+	if foe.has_spoken or not foe.spotted or watch.targets().is_empty():
+		return
+	foe.has_spoken = true
+	var words := foe.chosen.greeting(living(Unit.Team.WIZARDS).map(func(wizard: Unit) -> String: return wizard.title))
+	if words:
+		await _say(foe, words)
+
+
+func _say(foe: Unit, words: String) -> void:
+	hud.say("%s: \"%s\"" % [foe.title, words])
+	rig.follow(foe)
+	fx.floating_text(foe.eye() + Vector3.UP * 0.8, foe.title, Color("ffd34d"))
+	await get_tree().create_timer(2.6).timeout
+
+
+## The chosen don't die for the Foe if they can help it: they leave when they
+## are badly hurt or their people are gone, unless there is nowhere left to go.
+func _has_had_enough(foe: Unit) -> bool:
+	if mission.get("cornered", false):
+		return false
+	return foe.leaving or foe.hp < foe.max_hp * Chosen.LEAVES_AT or not living(Unit.Team.FOE).any(func(other: Unit) -> bool: return other.chosen == null)
+
+
+func _withdraw(foe: Unit) -> void:
+	if not foe.leaving:
+		foe.leaving = true
+		if foe.spotted:
+			await _say(foe, foe.chosen.parting_words())
+	await _cast(foe)
+	if foe.alive:
+		await morale.flee(foe)
+
+
+## Casts whatever spell is worth more than an attack, if there is one.
+func _cast(foe: Unit) -> void:
+	var spell := FoeAi.spell(self, foe)
+	if spell == null:
+		return
+	if foe.spotted:
+		rig.follow(foe)
+	await use_ability(foe, spell.ability, spell.point, spell.target, spell.line_end)
+	await get_tree().create_timer(0.25).timeout
+
+
+## Moves an enemy and lets it cast a spell and attack, once each.
 func _act(foe: Unit) -> void:
+	if foe.max_energy > 0.0 and not scripted:
+		await _cast(foe)
+		if over or not foe.alive:
+			return
 	var plan: FoeAi.Plan = await FoeAi.plan(self, foe)
 	if plan.path.is_empty() and plan.target == null:
 		return
@@ -1085,6 +1288,9 @@ func _act(foe: Unit) -> void:
 		_check_over()
 	if over or not foe.alive:
 		return
+	if plan.target == null and foe.is_chief:
+		plan.target = FoeAi.shot(self, foe)
+		plan.ability = foe.abilities[1 if foe.chosen else 0]
 	if plan.target and plan.target.alive and foe.why_not(plan.ability) == "":
 		await use_ability(foe, plan.ability, plan.target.global_position, plan.target)
 		await get_tree().create_timer(0.25).timeout
@@ -1198,8 +1404,14 @@ func _go_home() -> void:
 	var beaten := 0.0
 	for unit in units:
 		if unit.team == Unit.Team.FOE and not unit.alive:
-			beaten += Rules.worth(unit.class_id)
-	Realm.current.finish_battle(living(Unit.Team.FOE).is_empty(), fates, health, beaten, deeds)
+			beaten += Rules.worth(unit.class_id) if unit.chosen == null else Rules.WORTH_OF_CHOSEN * (0.4 if unit.fled else 1.0)
+	var servants := {}
+	for unit in units:
+		if unit.chosen:
+			servants[unit.chosen] = {"dead": not unit.alive and not unit.fled, "health": float(unit.hp) / unit.max_hp}
+			if unit.hurt_by:
+				unit.chosen.grudge = unit.hurt_by
+	Realm.current.finish_battle(living(Unit.Team.FOE).is_empty(), fates, health, beaten, deeds, servants)
 	mission = {}
 	hundred = null
 	get_tree().change_scene_to_file("res://scenes/realm.tscn")
@@ -1684,8 +1896,8 @@ func _describe_ability(data: Dictionary, target: Unit) -> String:
 		return "Turn the ground to swamp, which takes %d times the movement to cross" % roundi(Rules.MIRE_COST)
 	if kind == "scry":
 		return "See everyone in this area, even indoors, until the end of your next turn"
-	if kind == "raise":
-		return "Raise the ground %.1f m" % data["height"]
+	if kind == "break":
+		return _describe_breaking(data)
 	if kind == "heal":
 		return "Heal %s for %d" % [target.title, mini(data["damage"], target.max_hp - target.hp)]
 	if kind == "hearten":
@@ -1697,6 +1909,12 @@ func _describe_ability(data: Dictionary, target: Unit) -> String:
 		var fright := minf(target.nerve, morale.felt(target, data["fright"]))
 		return "%s: %d%% to take %d of their %d nerve%s" % [target.title, roundi(chance_to_hit(selected, ability, target) * 100), roundi(fright), roundi(target.nerve), ", enough to break them" if target.nerve - morale.felt(target, data["fright"]) <= Rules.BREAKING_POINT else ""] + guide
 	var through := Rules.through_armour(data, data["damage"], target.armour)
+	if kind == "push":
+		guide += "\nThrows them %d m, or against whatever is in the way" % roundi(data["distance"])
+		for other in in_the_wind(selected, target):
+			guide += "\n%s: %d%% to hit" % [other.title, roundi(chance_to_hit(selected, ability, other) * 100)]
+	elif kind == "drain":
+		guide += "\nGives you %d health and %d energy" % [mini(data.get("life", 0), selected.max_hp - selected.hp), roundi(minf(data["gain"], selected.max_energy - selected.energy))]
 	return "%s: %d%% to hit, %d damage%s" % [target.title, roundi(chance_to_hit(selected, ability, target) * 100), through, " through armour" if through < data["damage"] else ""] + guide
 
 
@@ -1733,7 +1951,7 @@ func _along_ground(ends: PackedVector3Array) -> PackedVector3Array:
 	var steps := ceili(ends[0].distance_to(ends[1]))
 	for i in steps + 1:
 		var p := ends[0].lerp(ends[1], float(i) / steps)
-		p.y = map.surface_height(p)
+		p.y = maxf(p.y, map.surface_height(p))
 		points.append(p)
 	return points
 

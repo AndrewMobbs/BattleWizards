@@ -92,7 +92,6 @@ func _build_dialog() -> void:
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 14)
 	_dialog.add_child(column)
-	_dialog_text.custom_minimum_size.x = 520
 	_dialog_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_dialog_text.add_theme_font_size_override("font_size", 18)
 	column.add_child(_dialog_text)
@@ -153,6 +152,23 @@ func show_sheet() -> void:
 	_sheet.open(list, first, realm)
 
 
+## What the college knows of the Foe's five wizards.
+func show_chosen() -> void:
+	if realm == null or _dialog.visible or _sheet.visible:
+		return
+	var lines := PackedStringArray()
+	for who in realm.chosen:
+		var state := "Nobody knows where they are"
+		if who.dead:
+			state = "Dead"
+		elif not who.is_fit():
+			state = "Hurt, and in hiding"
+		elif realm.is_seen(who):
+			state = "%s %s, %s" % [["Guarding", "Leading an attack on", "Corrupting the people of", ""][who.errand], Atlas.name_of(who.at), Atlas.COUNTIES[Atlas.county_of(who.at)]["name"]]
+		lines.append("%s.  %s.%s" % [who.describe(), state, "\n%s" % who.story if who.met else ""])
+	_ask("The Foe's chosen\n\n%s\n\nThe Foe acts through these five. An augur left at the college can see where they are." % "\n\n".join(lines), {"Close": refresh}, 760)
+
+
 ## Ends the week, or turns to whoever has to fight first.
 func end_week() -> void:
 	if realm == null or _dialog.visible or _sheet.visible:
@@ -205,7 +221,13 @@ func _describe(at: int) -> void:
 		lines.append("The %s has its lair here" % Rules.CREATURES[realm.creature_at(at)]["title"].to_lower())
 	for threat in realm.threats:
 		if threat["at"] == at:
-			lines.append("%s will attack this week: %d%% to fall" % [_holder(threat["by"]), roundi(realm.chance_to_fall(at, threat["by"]) * 100)])
+			var leader := realm.leader_against(at) if threat["by"] == Realm.Faction.FOE else null
+			lines.append("%s will attack this week%s: %d%% to fall" % [_holder(threat["by"]), ", led by %s" % leader.title if leader else "", roundi(realm.chance_to_fall(at, threat["by"]) * 100)])
+	for who in realm.living_chosen():
+		if who.at == at and who.errand != Chosen.Errand.LEAD and realm.is_seen(who):
+			lines.append("%s is %s" % [who.describe(), "here" if who.errand == Chosen.Errand.GUARD else "at work here, corrupting %s" % where["name"]])
+	var light := realm.light_at(at)
+	lines.append("%sThe lamp shelters %d here" % ["Hostile country: %d steps to enter. " % realm.toll(at) if realm.toll(at) > 1 else "", light])
 	lines.append("")
 	lines.append("%s: %s" % [where["name"], "ruled by %s" % _holder(state.ruler).to_lower() if state.ruler != Realm.Faction.NOBODY else "independent" if realm.held_by(Realm.Faction.NOBODY, county) == Atlas.HUNDREDS else "contested"])
 	lines.append("People %d of 5, worth %d riches a week" % [where["people"], where["people"] * Realm.TAX])
@@ -237,10 +259,25 @@ func _offer_orders(at: int) -> void:
 			_button(_actions, "March here with %s" % realm.band.title(), func() -> void:
 				realm.march(at)
 				refresh())
+		elif realm.is_too_dark(at):
+			_button(_actions, "Too dark for %d: the lamp shelters only %d there" % [realm.party.size(), realm.light_at(at)], Callable())
 		else:
 			_button(_actions, "Too far for this week", Callable())
 		return
 	var defending := realm.must_defend()
+	if realm.can_hunt():
+		realm.hunting = true
+		var hunt := realm.mission()
+		var chance := realm.odds()
+		realm.hunting = false
+		_button(_actions, "Hunt down %s: %d of your wizards against %d" % [realm.quarry().title, hunt["party"].size(), hunt["count"]], func() -> void:
+			realm.hunting = true
+			fight())
+		_button(_actions, "Settle the hunt without a battle (%d%% to win)" % roundi(chance * 100), func() -> void:
+			realm.hunting = true
+			realm.settle_battle()
+			realm.save(AUTOSAVE)
+			refresh())
 	if defending or realm.can_attack():
 		if realm.is_willing(at) and not defending:
 			_button(_actions, "Ask them to join the college", func() -> void:
@@ -292,6 +329,7 @@ func _list_squad() -> void:
 		_button(_squad, "Form a new group at the college", _form_group)
 	var learning := realm.wizards.filter(func(wizard: Wizard) -> bool: return wizard.has_choices()).size()
 	_button(_squad, "Character sheets (C)%s" % (": %d with something to learn" % learning if learning else ""), show_sheet)
+	_button(_squad, "The Foe's chosen (F): %d of %d left" % [realm.living_chosen().size(), realm.chosen.size()], show_chosen)
 	var changing := realm.can_change_party()
 	if realm.band:
 		_note(_squad, "%s, %d of %d%s" % [realm.band.title(), realm.party.size(), Realm.MOST_IN_PARTY, "" if changing else ". Change it at the college"])
@@ -357,6 +395,8 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	match event.keycode:
 		KEY_C:
 			show_sheet()
+		KEY_F:
+			show_chosen()
 		KEY_SPACE:
 			end_week()
 		KEY_F5:
@@ -370,7 +410,8 @@ func _unhandled_key_input(event: InputEvent) -> void:
 
 # --- Pieces of the screen ---
 
-func _ask(text: String, choices: Dictionary) -> void:
+func _ask(text: String, choices: Dictionary, wide := 520) -> void:
+	_dialog_text.custom_minimum_size.x = wide
 	_dialog_text.text = text
 	_clear(_dialog_buttons)
 	for choice: String in choices:

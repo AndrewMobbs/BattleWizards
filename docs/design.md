@@ -94,6 +94,32 @@ Each point is marked by how settled it is:
 - The Foe learns. It has watched the squad through its servants, so later enemies respond to the tactics the player relies on.
 - The demons that Warlocks summon come from the same darkness as the Foe, so using them has a story cost as well as an energy cost.
 
+### The Foe's wizards
+
+**Decided**
+
+- Some of the Foe's wizards are named characters. The game plays them on the county map as well as in battle, and they last from one battle to the next.
+- The rest are ordinary wizards who take the place of bandits and archers.
+
+**Proposed.** Built in the prototype, as a starting point to tune.
+
+There are five named servants, called the Foe's chosen: one for each school of magic. Each lost something real to the enlightenment and joined willingly, so they can carry the truth about the Foe's reason.
+
+| Name | School | What the enlightenment took |
+|---|---|---|
+| Lady Rohese | Magus | Her family judged the guilty by fire, until the town bought a fire engine |
+| Brother Fenn | Druid | The abbey garden he kept, sold for the lead on the roof |
+| The Widow Carrow | Sea Witch | The ships she sang ashore, once somebody built a lighthouse |
+| Piers Gaunt | Augur | His place as a king's astrologer, once a telescope found mountains on the moon |
+| Master Crake | Warlock | His place at the college, when it began to say that some things are better not known |
+
+- **On the map**, each of them guards the Foe's land, leads an attack, corrupts a county from inside, or hides. When a group nears Blackwold, up to three hurry home to meet it.
+- One who is left to work in a county adds to its corruption every week, and in the end raises a hundred there for the Foe. A group can hunt them down.
+- The player knows where one is if they lead an attack, if a group is close, if they are in a county where the college holds land, or if an augur is resting at the college.
+- **In battle**, they use the same spells as the player's wizards, act twice a turn, and leave when badly hurt. They come back after some weeks. They remember who hurt them, call that wizard by name, and go for them first.
+- They can only be killed by being brought down before they get away. Each that dies leaves an artefact. If the hundred they are in is the last the Foe has, they fight to the death.
+- **The ordinary ones** are sworn blades, who fight hand to hand and can drain life, acolytes, who throw a cold green light, and adepts, who lead them. Everyone at the Black Palace is one of these. Elsewhere, the more corrupt the county, the more of them there are among the bandits.
+
 ### Creatures of the wild lands
 
 **Decided**
@@ -148,6 +174,7 @@ These creatures are older than the Foe and owe it nothing. Some could become all
 - Injured wizards need time to recover after a mission, so the player rotates squads and needs depth on the bench.
 - Wizards travel in groups of up to eight, and everyone in a group joins its battles. Several groups can be out at once. They go back to the college to regroup and reorganise.
 - Two groups never fight in the same battle.
+- Hostile country slows a group down, and fighting in Blackwold is hard. Marching straight there, taking the Black Palace and tidying up afterwards shouldn't be an easy win.
 - The game starts with six trained battle wizards, and the college builds up from there. A test game has a larger roster.
 - If the college falls, the game is lost.
 - The game is won by taking or freeing every county, including the Foe's base. That lies in a dark forest beside tall mountains, at the edge of civilization.
@@ -164,16 +191,18 @@ These creatures are older than the Foe and owe it nothing. Some could become all
 - The world map is turn-based. The Foe's forces move and spread while the groups travel.
 - The roster grows to about 12 to 16 wizards, so that injuries and study force real choices about who goes.
 - The first strategy version is playable. Its rules are below as a starting point to tune:
-  - A turn is a week. Each group crosses up to three hundreds, and takes at most one action. Two groups can't stop in the same hundred, except at the college.
+  - A turn is a week. Each group has three steps, and takes at most one action. A hundred takes one step to enter, or two if the Foe or the witchfinders hold it or if its people have less than 40% consent to magic. Two groups can't stop in the same hundred, except at the college.
   - A ruled county pays 10 riches a week for each level of its people. Unwilling people pay half. Riches buy gifts, garrisons and new wizards.
   - Attacks by the Foe and the witchfinders are shown a week ahead, so the player chooses which to meet.
   - Hundreds with at least 60% consent join without a fight.
   - The castles of ruled counties are hidden doors to the college and to each other, one step apart. Groups are only made and changed at the college itself.
   - If the college is attacked while fit wizards are idle there, they must form a group to defend it.
   - Rebellion has three answers: independence, gifts, or force. Force adds 30 to corruption, and at 75 the county goes to the Foe.
-- In simulated campaigns, doing nothing loses in about 70 weeks. Ruling only the counties that accept magic and freeing the rest won most often. Ruling everything by force hardly ever won, because it feeds the Foe. A win took about 90 weeks and 60 battles.
+- In simulated campaigns, doing nothing loses in about 70 weeks. Ruling only the counties that accept magic and freeing the rest won most often. Ruling everything by force hardly ever won, because it feeds the Foe. A win took about 90 weeks and 60 battles. These figures are from before the Foe had wizards, and the long game is harder now.
+- To win, the player must also kill all five of the Foe's chosen. If the Foe loses all its land they hide, heal, and come back somewhere together. Once all five are dead and the Foe rules no county, the hundreds it still holds go free.
+- A simulated good player who marched straight on Blackwold won 16 games in 16 before the Foe's wizards and the lamp, usually by week 12. Now they win 5 in 16, none before week 25.
 - Castles are fought over on a map of their own: a moat, a causeway and gatehouse, a footbridge to a back gate, and walls that can be walked along or breached. The stone, roofs and banners change with the county and its holder.
-- Still to come: varied towns, study, and enemies other than bandits.
+- Still to come: varied towns and study.
 
 ### Counties and hundreds
 
@@ -201,7 +230,7 @@ These creatures are older than the Foe and owe it nothing. Some could become all
 - The castle can be attacked at any time, but each hundred taken weakens its garrison.
 - The castle shows who rules: a plain keep at first, and a magical palace once the Foe has held it for long. The Foe's palace has a map of its own, after Corvin Castle: uneven towers with steep roofs, on a rock with a ravine round it.
   - Its seven walls are all different lengths and none of its corners match, so that it doesn't play like a plain castle with another skin.
-  - The bridge goes to an outwork on a pinnacle and bends there before the gate, in view of the walls all the way. The other way in is a goat path through the ravine to the postern.
+  - The bridge goes to an outwork on a pinnacle and bends there before the gate, in view of the walls all the way. A watchtower stands over the bend, with a winding stair inside and two of the enemy on top, so the outwork has to be fought for first. The other way in is a goat path through the ravine to the postern.
   - The gate opens on a low yard, with a tower standing in the way. A ramp leads up to the upper ward, whose terrace overlooks the yard.
   - The upper ward holds the school of dark magic: benches and a slate, chained books, specimens, a dissecting table and a summoning circle. It is the Foe's answer to the college.
 - Repairs go from the ground up, faster in a town than on a farm, and not at all in the wild or in an enslaved county. Raised earth wears away in about five months and swamp dries in two. Trees take two years to grow back.
@@ -283,10 +312,15 @@ The legend of the Cueva de Salamanca is that the devil taught black magic to sev
 
 - The college is hidden, old and underground. It is a place of bargains and secrets, not a cheerful school.
 - Power has a price. Wizards can take a dangerous shortcut to a spell and be marked by it, for example by losing their shadow.
+- **The lamp.** The college has a lamp whose light keeps the Foe out of people's minds. Each group carries one candle lit from it, and the candle weakens with distance. This is why groups are small, and why they are smaller near Blackwold.
+  - It shelters eight wizards up to three hundreds from the college, then one fewer for every two hundreds beyond that, down to four.
+  - A castle the player rules has a door to the college, so distance is counted from there too. Winning castles on the way is what makes a full group possible in Blackwold.
+  - A group can't march to a place where the light is too weak for all of them. If it weakens behind them, because a castle is lost, they fight with less nerve until they come back into the light.
 
 **Open**
 
-- Why no more than eight wizards travel together, and why two groups can't meet. Suggestions: a cord of eight knots that hides them and tangles with any other cord, a debt that claims one wherever nine gather, or a world that wears thin around too much magic.
+- Why two groups can't meet away from the college. One idea is that two candles from the same lamp draw on the same light, so side by side each shelters half as many.
+- What the lamp is, who lit it, and what it burns.
 - The college's backstory, deliberately left for later. One idea is that it was founded on a bargain with the Foe, and the debt is now due.
 
 
@@ -393,6 +427,7 @@ The legend of the Cueva de Salamanca is that the devil taught black magic to sev
 | Warlock | A gentlewoman nobody has seen unmasked | Pale, mouthless travelling mask of old kid leather, deep black hood, ruff, violet and black gown | A black mirror |
 
 - The witchfinders have a look of their own. **Proposed**: a leader in a tall hat and falling collar with a pricking staff, gunners in morions with arquebuses, and shaven zealots in buff coats with hammers. They carry only a little iron each: a horseshoe, or a nail on a cord. For now they fight by the bandits' rules.
+- **The Foe's wizards** share black cloth and a cold green mark, and otherwise look like people with a former life. **Proposed**: hooded acolytes with veiled mouths, sworn blades in blackened armour, and a shaven adept with a silver circlet. Lady Rohese wears red velvet with a burning hem, Brother Fenn a habit grown over with moss and ivy, the Widow Carrow a widow's barbe and a wrecker's lantern, Piers Gaunt a star-strewn blue mantle, and Master Crake the fur-trimmed gown and spectacles of a scholar.
 - Both warlocks cast no shadow, after the legend of the Marquis of Villena. The game never explains it, and leaves the player to notice.
 
 ### Character sheets
@@ -449,6 +484,7 @@ The legend of the Cueva de Salamanca is that the devil taught black magic to sev
 - Everyone has nerve. Wounds, seeing a comrade fall and enemy explosions wear it down, and it recovers slowly. Everyone left is shaken when half their side is lost.
 - Below half their nerve people are shaken: they aim worse and don't react.
 - A bandit whose nerve is gone runs for the edge of the map and is out of the battle, unless they recover first. Bandits differ in how brave they are, so a battle can be won without killing everyone.
+- **Decided:** those who hold a castle have much more nerve, and most of all at the Black Palace, and they don't flee their own stronghold. Bandits and the Foe's people have 1.75 times as much nerve in a castle, and 2.5 times in the palace. If it still goes, they fall back out of sight within the walls and are ready to fight again after two or three turns, or fight at once if a wizard corners them. Those who besiege a castle run as usual.
 - A wizard whose nerve is gone panics: they bolt for safety, lose that turn and then recover.
 - The Warlock works on nerve directly, with Unsettle against enemies and Steady for allies. Unsettle is quiet, so it doesn't give the squad away. Cover is no help against it: if any of someone shows, it works as well as in the open. That makes it the answer to enemies behind walls and at windows, where bolts mostly miss.
 - The possessed will feel no fear, which takes this tool away from the player and marks them as something new.
@@ -564,7 +600,7 @@ The legend of the Cueva de Salamanca is that the devil taught black magic to sev
 
 | School | Class | Minor spells | Standard spells | Major spells | Weakness |
 |---|---|---|---|---|---|
-| Earth | Druid | Entangling roots, calm animal | Raise a wall or ramp, grow a thicket, command a beast | Earthquake, open a chasm | Slow; less to work with indoors |
+| Earth | Druid | Entangling roots, calm animal | Break stone, grow a thicket, command a beast | Earthquake, open a chasm | Slow; less to work with indoors |
 | Fire | Magus | Firebolt, light or douse flames | Fireball, wall of flame, ward against missiles | Firestorm | Endangers allies and buildings |
 | Air | Augur (leaning) | Gust that pushes, feather fall | Fly, scry, illusory double | Storm that grounds flyers and blocks missiles, squad-wide illusion | Little direct damage |
 | Water | Sea Witch | Mend a wound, douse | Healing mist, ice patch, fog bank | Flood, bring back a fallen ally | Weak attack |
@@ -587,7 +623,10 @@ The legend of the Cueva de Salamanca is that the devil taught black magic to sev
 - **Swamp (Druid):** grass or soil within 4 m of a spot turns to bog and stays that way. It takes four times the movement to cross, and people in it can be seen and shot as usual. Bandits go round if that is quicker. It can't be made on paving or floors, so the Druid is strongest in open country.
 - **Crows (Druid):** mob one person within 18 m for two of the bandits' turns. He keeps about a third of his aim, can't react or strike people who break away, and loses 5 health and 2 nerve each turn. They silence an archer rather than kill him, and there is a turn's gap before the Druid can send them again.
 - Fog, scrying, swamp and crows are quiet, and don't give the squad away. Fire does.
-- Gust can blow an enemy into a fire.
+- Gust takes every enemy in its way, throws them 5 m, and can blow them into a fire, off a wall or into a moat. Whoever is stopped short by a wall, a rock or another person takes 8 damage for each metre they had left to go.
+- **Break stone (Druid)** replaces Raise earth, which nobody had a reason to cast. It strikes stone and brick within 16 m: two castings breach a castle wall, and three bring down a tower or part of a gatehouse. It takes away the cover of walls and boulders, and the splinters do 25 damage to anyone beside them. It does nothing to timber, turf or people in the open.
+- **Drain (Warlock)** gives back health as well as energy: 36 damage, for 24 health and 3 energy. It is how a warlock stays in a long fight.
+- Nobody can stand in deep water. Someone who falls in takes half the damage of the fall, climbs out on the nearest bank and moves half as far in their next turn.
 - Gust also tears a gap about 3 m wide through fog, up to 12 m from the Augur, that lasts as long as the fog.
 - Cast from beyond their range, fog and scrying cover a smaller area and fire burns less.
 
@@ -611,7 +650,6 @@ The legend of the Cueva de Salamanca is that the devil taught black magic to sev
 **Ideas for later**
 
 - Someone who loses their nerve while stuck in a swamp surrenders instead of running.
-- Raised earth gives archers and wizards on top of it a longer range, or shelters people from fire.
 - Wind spreads a wall of flame.
 - The Druid panics horses into a charge.
 
@@ -685,7 +723,7 @@ Performance is acceptable, and walkable areas rebuild in about 9 ms after a wall
 
 ## Open questions
 
-1. **How destructible and changeable is the world?** Earth magic now requires terrain that can be raised and levelled during a level. Mostly static, X-Com style (walls and floors break piece by piece), or fully carvable. Proposed: X-Com style, with intact, damaged and destroyed versions of each piece.
+1. **How destructible and changeable is the world?** Mostly static, X-Com style (walls and floors break piece by piece), or fully carvable. Proposed: X-Com style, with intact, damaged and destroyed versions of each piece.
 2. **Which rendering style?** The setting decides what things look like, but not how they are drawn. Proposed: realistic proportions with painterly surfaces.
 3. **How much camera tilt?** Free, limited or fixed.
 4. **How do turns and combat work in detail?** Turn order, reactions, hit chances, damage and injury.

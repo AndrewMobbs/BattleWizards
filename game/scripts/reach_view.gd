@@ -115,5 +115,6 @@ func _value(id: int) -> float:
 
 func _on_ground(p: Vector3) -> Vector3:
 	if _map.level_at(p) == Piece.OUTSIDE:
-		p.y = _map.surface_height(p)
+		# On a bridge it stays up on the deck, and doesn't fall to the water.
+		p.y = maxf(p.y, _map.surface_height(p))
 	return p + Vector3.UP * LIFT

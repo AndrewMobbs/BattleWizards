@@ -56,6 +56,16 @@ func add_drum(radius: float, tall: float, at: Vector3) -> void:
 	reach = maxf(reach, at.length() + Vector2(radius, tall / 2.0).length())
 
 
+## Whether it is made of stone or brick, for the most part.
+func is_stone() -> bool:
+	if hp > 10000:
+		# The ground floor of a house.
+		return false
+	if building:
+		return building.is_stone(level)
+	return remains == "stones" or called in ["pier", "statue", "well"]
+
+
 ## What the piece looks like. Meshes come from Masonry and are shared.
 func add_look(mesh: Mesh, material: Material) -> MeshInstance3D:
 	var node := MeshInstance3D.new()

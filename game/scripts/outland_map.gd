@@ -242,10 +242,6 @@ func is_soft(p: Vector3) -> bool:
 	return _inland(p) > BEACH * 0.5 and super(p)
 
 
-func can_raise(centre: Vector3, radius: float) -> bool:
-	return _inland(centre) > 0.0 and super(centre, radius)
-
-
 ## The land here is too wild for a real road: only a village has a path.
 func _ground_cover(p: Vector3, normal: Vector3) -> Color:
 	var cover := super(p, normal)

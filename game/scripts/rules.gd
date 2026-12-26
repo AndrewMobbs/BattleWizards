@@ -54,7 +54,8 @@ const LEAST_THROUGH_ARMOUR := 0.35
 const EXPERIENCE_PER_LEVEL := 60
 const HIGHEST_LEVEL := 10
 ## Experience shared out for each enemy beaten, for a squad of the usual size.
-const WORTH := {"brute": 4.0, "archer": 4.0, "chief": 10.0}
+const WORTH := {"brute": 4.0, "archer": 4.0, "chief": 10.0, "sworn": 5.0, "acolyte": 5.0, "adept": 12.0}
+const WORTH_OF_CHOSEN := 24.0
 const WORTH_OF_WINNING := 10
 ## Experience for a wizard's own deeds, and the most there can be in a battle.
 const DEED_KILL := 3.0
@@ -113,6 +114,12 @@ const NERVE_PER_TURN := 0.5
 const WIZARD_NERVE := 14.0
 ## Bandits differ in how brave they are.
 const FOE_NERVE := Vector2(6.0, 12.0)
+## How much more nerve the enemy have when they hold a castle, or the Foe's
+## palace. If it still fails them they don't run away, but fall back to somewhere
+## out of sight, and get this share of it back in each turn there.
+const CASTLE_NERVE := 1.75
+const PALACE_NERVE := 2.5
+const REGROUPING := 0.25
 ## How many enemies there are in a single battle, with their chief.
 const USUAL_ENEMIES := 10
 const BREAKING_POINT := 1.0
@@ -170,12 +177,12 @@ const ABILITIES := {
 	"wall_of_flame": {"name": "Wall of flame", "kind": "flame", "mp": 5.0, "energy": 4.0, "cooldown": 3, "range": 16.0, "damage": 40, "turns": 3},
 	"fog": {"name": "Fog", "kind": "fog", "mp": 5.0, "energy": 4.0, "cooldown": 3, "range": 18.0, "radius": 5.0, "turns": 3},
 	"scry": {"name": "Scry", "kind": "scry", "mp": 4.0, "energy": 3.0, "cooldown": 2, "range": 30.0, "radius": 9.0, "turns": 2},
-	"raise_earth": {"name": "Raise earth", "kind": "raise", "mp": 5.0, "energy": 4.0, "cooldown": 2, "range": 14.0, "radius": 1.5, "height": 2.0},
+	"break_stone": {"name": "Break stone", "kind": "break", "mp": 5.0, "energy": 3.0, "cooldown": 0, "range": 16.0, "radius": 1.6, "damage": 25, "structure_damage": 60},
 	"swamp": {"name": "Swamp", "kind": "swamp", "mp": 5.0, "energy": 4.0, "cooldown": 2, "range": 18.0, "radius": 4.0},
 	"crows": {"name": "Crows", "kind": "crows", "mp": 4.0, "energy": 3.0, "cooldown": 3, "range": 18.0, "damage": 5, "fright": 2.0, "turns": 2, "guided": true},
 	"mend": {"name": "Mend", "kind": "heal", "mp": 4.0, "energy": 3.0, "cooldown": 0, "range": 8.0, "damage": 50},
-	"gust": {"name": "Gust", "kind": "push", "mp": 4.0, "energy": 2.0, "cooldown": 1, "range": 12.0, "damage": 10, "distance": 4.0},
-	"drain": {"name": "Drain", "kind": "drain", "mp": 5.0, "energy": 0.0, "cooldown": 2, "range": 10.0, "damage": 30, "gain": 3.0, "guided": true},
+	"gust": {"name": "Gust", "kind": "push", "mp": 4.0, "energy": 2.0, "cooldown": 1, "range": 12.0, "damage": 10, "distance": 5.0, "dash": 8.0},
+	"drain": {"name": "Drain", "kind": "drain", "mp": 4.0, "energy": 0.0, "cooldown": 1, "range": 12.0, "damage": 36, "gain": 3.0, "life": 24, "guided": true},
 	"unsettle": {"name": "Unsettle", "kind": "fright", "mp": 4.0, "energy": 2.0, "cooldown": 0, "range": 16.0, "damage": 0, "fright": 5.0, "guided": true, "past_cover": true},
 	"hearten": {"name": "Steady", "kind": "hearten", "mp": 4.0, "energy": 2.0, "cooldown": 0, "range": 12.0, "damage": 0, "heart": 6.0},
 	"sword": {"name": "Strike", "kind": "attack", "melee": true, "mp": 4.0, "energy": 0.0, "cooldown": 0, "range": 1.7, "damage": 40},
@@ -192,11 +199,15 @@ const ABILITIES := {
 	"hurl": {"name": "Hurled rock", "kind": "attack", "mp": 7.0, "energy": 0.0, "cooldown": 1, "range": 14.0, "damage": 38, "thrown": true, "shot": Color(0.42, 0.40, 0.37)},
 	"pike": {"name": "Pike", "kind": "attack", "melee": true, "mp": 4.0, "energy": 0.0, "cooldown": 0, "range": 2.3, "damage": 36},
 	"barrow_blade": {"name": "Barrow sword", "kind": "attack", "melee": true, "mp": 5.0, "energy": 0.0, "cooldown": 0, "range": 1.9, "damage": 46},
+	"black_blade": {"name": "Black blade", "kind": "attack", "melee": true, "mp": 4.0, "energy": 0.0, "cooldown": 0, "range": 1.8, "damage": 42},
+	"wither": {"name": "Wither", "kind": "drain", "mp": 4.0, "energy": 2.0, "cooldown": 2, "range": 7.0, "damage": 18, "gain": 0.0, "life": 18},
+	"grave_light": {"name": "Grave light", "kind": "attack", "mp": 5.0, "energy": 0.5, "cooldown": 0, "range": 18.0, "damage": 27, "bolt": "witch"},
+	"whisper": {"name": "Whisper", "kind": "fright", "mp": 5.0, "energy": 2.0, "cooldown": 2, "range": 14.0, "damage": 0, "fright": 3.5, "past_cover": true},
 	"bow": {"name": "Bow", "kind": "attack", "mp": 6.0, "energy": 0.0, "cooldown": 0, "range": 20.0, "damage": 30, "thrown": true, "shot": Color("d8d2c0")},
 }
 
 ## These are aimed at a place, not a person.
-const AT_GROUND := ["blast", "raise", "flame", "fog", "scry", "swamp"]
+const AT_GROUND := ["blast", "break", "flame", "fog", "scry", "swamp"]
 
 ## What each class calls its own ranged attack, and which of Bolts.KINDS it is.
 const BOLTS := {
@@ -208,14 +219,26 @@ const BOLTS := {
 
 const CLASSES := {
 	"magus": {"title": "Magus", "look": "mercenary", "weapon": "staff", "hp": 120, "colour": Color("b5402e"), "abilities": ["strike", "firebolt", "fireball", "wall_of_flame"]},
-	"druid": {"title": "Druid", "look": "herdsman", "weapon": "staff", "hp": 140, "colour": Color("5c7a3a"), "abilities": ["strike", "staff_bolt", "raise_earth", "swamp", "crows"]},
+	"druid": {"title": "Druid", "look": "herdsman", "weapon": "staff", "hp": 140, "colour": Color("5c7a3a"), "abilities": ["strike", "staff_bolt", "break_stone", "swamp", "crows"]},
 	"sea_witch": {"title": "Sea Witch", "look": "fishwife", "weapon": "staff", "hp": 120, "colour": Color("2f6f82"), "abilities": ["strike", "staff_bolt", "mend", "fog"]},
 	"augur": {"title": "Augur", "look": "falconer", "weapon": "staff", "hp": 100, "colour": Color("b9b48f"), "abilities": ["strike", "staff_bolt", "gust", "scry"]},
 	"warlock": {"title": "Warlock", "look": "scholar", "weapon": "staff", "hp": 120, "colour": Color("5b3a73"), "abilities": ["strike", "staff_bolt", "drain", "unsettle", "hearten"]},
 	"brute": {"title": "Bandit", "weapon": "sword", "hp": 90, "colour": Color("5a4636"), "abilities": ["sword"]},
 	"chief": {"title": "Bandit chief", "weapon": "headsman", "hp": 140, "skill": 7, "armour": 4, "colour": Color("6d1f1c"), "abilities": ["great_axe"], "chief": true},
 	"archer": {"title": "Archer", "weapon": "bow", "hp": 70, "skill": 3, "colour": Color("6e6248"), "abilities": ["bow"]},
+	"sworn": {"title": "Sworn blade", "look": "sworn", "weapon": "longsword", "hp": 95, "skill": 6, "armour": 5, "colour": Color("2a2830"), "abilities": ["black_blade", "wither"]},
+	"acolyte": {"title": "Acolyte", "look": "acolyte", "weapon": "", "hp": 75, "skill": 3, "colour": Color("3a3640"), "abilities": ["grave_light", "whisper"]},
+	"adept": {"title": "Adept", "look": "adept", "weapon": "staff", "hp": 130, "colour": Color("46324f"), "abilities": ["grave_light", "crows", "mend"], "chief": true},
 }
+
+## Who takes the place of each kind of bandit once the Foe sends wizards.
+const INITIATES := {"brute": "sworn", "archer": "acolyte", "chief": "adept"}
+## How much an enemy wizard prefers someone it has a grudge against.
+const GRUDGE := 1.3
+## The least a spell must be worth, in health, for an enemy to cast it rather
+## than attack, and how many times worse it is to hit their own side.
+const WORTH_A_SPELL := 34.0
+const OWN_SIDE := 1.5
 
 ## Creatures of the old stories. `model` is one of Beast.KINDS or Figure.LOOKS.
 ## `mp` is how far they go in a turn, and `turns` how many times they act in one.

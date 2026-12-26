@@ -385,6 +385,11 @@ func _draw_marks() -> void:
 			_draw_reached(_marks, Atlas.middles[i] + (Vector2(27, 4) if Atlas.is_castle(i) else Vector2(21, 0)))
 	for threat in realm.threats:
 		_draw_threat(Atlas.middles[threat["at"]] + Vector2(26, -20), SIDES[threat["by"]])
+	var seen := {}
+	for who in realm.living_chosen():
+		if realm.is_seen(who):
+			_draw_chosen(Atlas.middles[who.at] + Vector2(2 + 13 * seen.get(who.at, 0), -36))
+			seen[who.at] = seen.get(who.at, 0) + 1
 	# The group with the player's attention is drawn last, over any others at the college.
 	for band in realm.bands:
 		if band != realm.band and (realm.band == null or band.at != realm.band.at):
@@ -416,6 +421,18 @@ func _draw_threat(at: Vector2, colour: Color) -> void:
 	for side: float in [-1.0, 1.0]:
 		_marks.draw_line(at + Vector2(-7 * side, 7), at + Vector2(7 * side, -7), INK, 2.2, true)
 		_marks.draw_line(at + Vector2(-6.5 * side, 2), at + Vector2(-2 * side, 6.5), INK, 2.2, true)
+
+
+## One of the Foe's chosen: a green light behind a black seal.
+func _draw_chosen(at: Vector2) -> void:
+	_marks.draw_circle(at, 9.5, NIGHT)
+	_marks.draw_arc(at, 9.5, 0, TAU, 20, PALE, 1.4, true)
+	var eye := PackedVector2Array()
+	for k in 12:
+		var turn := k * TAU / 12
+		eye.append(at + Vector2(cos(turn) * 6.5, sin(turn) * 3.4 * (1.0 - 0.35 * absf(cos(turn)))))
+	_marks.draw_colored_polygon(eye, Color(0.62, 0.86, 0.38))
+	_marks.draw_circle(at, 2.0, NIGHT)
 
 
 func _draw_squad(at: Vector2, colour: Color) -> void:

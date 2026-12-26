@@ -63,6 +63,12 @@ func size() -> Vector2:
 	return Vector2(bays) * 2.0
 
 
+## Whether the walls of a storey are stone or brick. The roof counts as the
+## storey above the last.
+func is_stone(level: int) -> bool:
+	return level < storeys and (ground if level == 0 else upper) != Walls.FRAMED
+
+
 ## The level that shows the whole building.
 func top() -> int:
 	return storeys

@@ -22,6 +22,7 @@ from skimage.measure import marching_cubes
 from body import (ANKLE, ARM, BALL, ELBOW, FINGERTIPS, HIP, KNEE, KNUCKLES, REGIONS, SHOULDER, TOE, WRIST,
                   blend, body, ellipsoid, limb, skirt)
 from paint import paint
+from darkfolk import DARKFOLK
 from newcomers import NEWCOMERS
 from otherfolk import OTHERFOLK
 from squad import SQUAD
@@ -30,7 +31,7 @@ from witchfinders import WITCHFINDERS
 OUT = Path(__file__).resolve().parents[2] / "game" / "models" / "human"
 DETAIL = {"1k": 1000, "3k": 3000, "8k": 8000, "20k": 20000, "50k": 50000}
 SQUAD_DETAIL = "20k"
-SQUAD.update(NEWCOMERS, **WITCHFINDERS, **OTHERFOLK)
+SQUAD.update(NEWCOMERS, **WITCHFINDERS, **OTHERFOLK, **DARKFOLK)
 OUTFITS = ("wizard", "bandit", *SQUAD)
 VOXEL = 0.006
 FPS = 30

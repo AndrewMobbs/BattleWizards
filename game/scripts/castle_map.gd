@@ -36,6 +36,8 @@ var moat := Vector2(21.0, 26.3)
 var bed := -1.9
 var water := -0.75
 var causeway := true
+## How much of the water people can stand in.
+const WADING := 0.4
 
 var style := "lowland"
 var holder := Realm.Faction.NOBODY
@@ -141,6 +143,10 @@ func foes() -> Array[Dictionary]:
 	return posts
 
 
+func enemy_nerve() -> float:
+	return 1.0 if defended else Rules.CASTLE_NERVE
+
+
 ## The enemy hold the castle or lay siege to it, but don't do both at once.
 func is_post(p: Vector3) -> bool:
 	if defended:
@@ -238,6 +244,7 @@ func _hang_banners() -> void:
 
 
 func _water() -> void:
+	deepest = water - WADING
 	var surface := MeshInstance3D.new()
 	var plane := PlaneMesh.new()
 	plane.size = Vector2(2.0 * minf(moat.y + 0.8, half_size), minf(moat.y + 0.8, half_size + MIDDLE.z) + moat.y + 0.8)

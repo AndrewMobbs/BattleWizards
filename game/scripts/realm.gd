@@ -15,8 +15,20 @@ const MOST_IN_PARTY := 8
 ## everyone there is, and riches to match.
 const FIRST_WIZARDS := [["magus", 0], ["druid", 0], ["sea_witch", 0], ["augur", 0], ["warlock", 0], ["magus", 1]]
 const TEST_RICHES := 1000
-## Hundreds a group can cross in a week.
+## Hundreds a group can cross in a week, through friendly country. Where the
+## people would sooner see them hanged, or serve the Foe, each takes two steps.
 const STEPS := 3
+const HOSTILE_STEPS := 2
+## Consent below which an independent hundred is hostile.
+const UNFRIENDLY := 40.0
+## Each group carries a candle lit from the college's lamp, which keeps the Foe
+## out of their minds. It shelters eight this many hundreds from the college or
+## one of its doors, one fewer for every two hundreds after that, and never
+## fewer than four.
+const LAMP_REACH := 3
+const LEAST_LIGHT := 4
+## The share of their nerve that a group has if it is too big for its light.
+const IN_THE_DARK := 0.6
 ## What each level of a county's people pays its ruler each week, what the
 ## college itself brings in, and what each wizard costs to keep.
 const TAX := 10
@@ -25,6 +37,9 @@ const KEEP := 3
 const RECRUIT_COST := 150
 ## Hundreds a side needs in a county, with its castle, to rule it.
 const ENOUGH := 3
+## Corruption at which a county of the Foe's is its seat of power, and better
+## defended.
+const SEAT_OF_POWER := 90.0
 ## Consent at which a hundred will declare for the college without a fight.
 const WILLING := 60.0
 ## Corruption at which a county ruled by force goes over to the Foe.
@@ -40,6 +55,27 @@ const CHANCE_OF_SPOILS := 0.5
 const WORTH_OF_LEVEL := 0.05
 ## The witchfinders leave the college alone for this many weeks.
 const GRACE := 8
+
+## The most of the Foe's chosen who can stand each other's company.
+const TOGETHER := 3
+## How much likelier an attack is to succeed with one of them to lead it.
+const LEADERSHIP := 0.15
+## How near a group must come to the Foe's land to bring them home, and how near
+## they must be to be seen.
+const ALARM := 2
+## The week that the first of them goes out to work in the counties, the most
+## who do so at once, the corruption they add each week, and what it takes to
+## raise a hundred.
+const FIRST_WORK := 3
+const WORKERS := 2
+const CORRUPTING := 4.5
+const RIPE := 35.0
+## Enemies with one of them when they are found at it.
+const ESCORT := 5
+## Chance that one of them learns something from taking a hundred.
+const CHANCE_TO_RISE := 0.25
+## Days they need to get over losing all their health.
+const CHOSEN_REST := 35.0
 
 static var current: Realm
 
@@ -94,6 +130,10 @@ var steps: int:
 			band.steps = value
 ## Attacks that will come at the end of the week: by whom, and where.
 var threats: Array[Dictionary] = []
+## The five wizards that the Foe has chosen, dead or alive.
+var chosen: Array[Chosen] = []
+## Whether the group has gone after one of them, and not after the hundred.
+var hunting := false
 ## What the player must decide before the week can end: what, and which county.
 var questions: Array[Dictionary] = []
 var news := PackedStringArray()
@@ -129,6 +169,9 @@ static func create(from_seed: int, everyone := false) -> Realm:
 	realm._give(1, Faction.PLAYER)
 	realm._give(8, Faction.FOE)
 	realm.counties[8].corruption = 100.0
+	realm.chosen = Chosen.every()
+	for who in realm.chosen:
+		who.at = Atlas.castle_of(8)
 	realm._give(10, Faction.WITCHFINDERS)
 	realm._give(11, Faction.WITCHFINDERS)
 	for who: Array in FIRST_WIZARDS:
@@ -197,7 +240,7 @@ func drift(county: int) -> float:
 
 
 static func stage(corruption: float) -> String:
-	return "Untouched" if corruption < 10.0 else "Tainted" if corruption < 35.0 else "Taken" if corruption < 60.0 else "Enslaved" if corruption < 90.0 else "Seat of power"
+	return "Untouched" if corruption < 10.0 else "Tainted" if corruption < 35.0 else "Taken" if corruption < 60.0 else "Enslaved" if corruption < SEAT_OF_POWER else "Seat of power"
 
 
 ## How many the squad would face in a hundred. Each hundred taken from a county
@@ -207,9 +250,46 @@ func garrison(hundred: int) -> int:
 	var count := 3 + people(county)
 	if holder(hundred) == Faction.FOE:
 		count += roundi(counties[county].corruption / 25.0)
+		if counties[county].corruption >= SEAT_OF_POWER:
+			count += 2
 	if Atlas.is_castle(hundred):
 		count += 3 - held_by(Faction.PLAYER, county)
 	return clampi(count, 4, 10)
+
+
+# --- The lamp ---
+
+## Steps to every hundred from the nearest of these, whatever the country.
+func _far_from(places: Array) -> Dictionary:
+	var far := {}
+	var queue: Array[int] = []
+	for at: int in places:
+		far[at] = 0
+		queue.append(at)
+	while not queue.is_empty():
+		var at: int = queue.pop_front()
+		for near in Atlas.borders[at]:
+			if near not in far:
+				far[near] = far[at] + 1
+				queue.append(near)
+	return far
+
+
+## How many wizards the candle shelters at each distance from the lamp.
+static func light_after(steps_away: int) -> int:
+	return clampi(MOST_IN_PARTY - ceili((steps_away - LAMP_REACH) / 2.0), LEAST_LIGHT, MOST_IN_PARTY)
+
+
+func light_at(hundred: int) -> int:
+	return light_after(_far_from(_doors())[hundred])
+
+
+## Steps it takes to enter a hundred.
+func toll(hundred: int) -> int:
+	match holder(hundred):
+		Faction.PLAYER: return 1
+		Faction.NOBODY: return HOSTILE_STEPS if counties[Atlas.county_of(hundred)].consent < UNFRIENDLY else 1
+	return HOSTILE_STEPS
 
 
 func is_threatened(hundred: int) -> bool:
@@ -223,28 +303,46 @@ func fit(from: Array[Wizard]) -> Array[Wizard]:
 # --- Groups ---
 
 ## Hundreds the group can still get to this week, and how many steps to each. It
-## can enter a hostile hundred, but not pass through one, and can't stop where
-## another group is, except at the college.
+## can enter a hundred that the Foe or the witchfinders hold, but not pass
+## through one, and can't stop where another group is, except at the college. It
+## doesn't go where its light would shelter fewer of them than there are, unless
+## that is still better than where it is.
 func in_range() -> Dictionary:
 	if band == null:
 		return {}
+	var found := _marches()
+	var far := _far_from(_doors())
+	for at: int in found.keys():
+		var light := light_after(far[at])
+		if at != squad_at and party.size() > light and light <= light_after(far[squad_at]):
+			found.erase(at)
+	for other in bands:
+		if other != band and other.at != home:
+			found.erase(other.at)
+	return found
+
+
+func _marches() -> Dictionary:
 	var found := {squad_at: 0}
 	var queue: Array[int] = [squad_at]
 	while not queue.is_empty():
 		var at: int = queue.pop_front()
-		if found[at] >= steps or (at != squad_at and is_hostile(at)):
+		if at != squad_at and is_hostile(at):
 			continue
 		var next := Array(Atlas.borders[at])
 		if is_door(at):
 			next.append_array(_doors())
 		for near: int in next:
-			if near not in found:
-				found[near] = found[at] + 1
+			var cost: int = found[at] + toll(near)
+			if cost <= steps and cost < found.get(near, 99):
+				found[near] = cost
 				queue.append(near)
-	for other in bands:
-		if other != band and other.at != home:
-			found.erase(other.at)
 	return found
+
+
+## Whether the group is only kept out of a hundred by its light.
+func is_too_dark(hundred: int) -> bool:
+	return band != null and hundred not in in_range() and hundred in _marches() and party.size() > light_at(hundred)
 
 
 func is_hostile(hundred: int) -> bool:
@@ -412,6 +510,7 @@ func take(hundred: int, side: Faction) -> void:
 		else:
 			_give(county, Faction.FOE)
 			tell("%s has fallen to the Foe" % Atlas.COUNTIES[county]["name"])
+	_scatter_chosen()
 	_check_ending()
 
 
@@ -425,6 +524,7 @@ func _give(county: int, side: Faction) -> void:
 	for i: int in Atlas.hundreds_of(county):
 		hundreds[i].holder = side
 	counties[county].guard = 0
+	_scatter_chosen()
 	threats = threats.filter(func(threat: Dictionary) -> bool: return Atlas.county_of(threat["at"]) != county or not _is_magical(side) and threat["by"] == Faction.WITCHFINDERS)
 	threats = threats.filter(func(threat: Dictionary) -> bool: return holder(threat["at"]) != threat["by"])
 
@@ -522,24 +622,46 @@ func creature_at(hundred: int) -> String:
 
 
 ## Everything a battle needs to know. If the squad's hundred is under attack it
-## defends, and otherwise it attacks.
+## defends, and otherwise it attacks, or goes after one of the Foe's chosen.
 func mission() -> Dictionary:
-	var defending := holder(squad_at) == Faction.PLAYER
-	var enemy := holder(squad_at)
+	var after := quarry() if hunting else null
+	var defending := after == null and holder(squad_at) == Faction.PLAYER
+	var enemy := Faction.FOE if after else holder(squad_at)
 	var count := garrison(squad_at)
+	var leaders: Array[Chosen] = []
+	if after:
+		count = ESCORT
+		leaders = [after]
+	elif holder(squad_at) == Faction.FOE:
+		leaders = chosen_at(squad_at)
 	if defending:
 		for threat in threats:
 			if threat["at"] == squad_at:
 				enemy = threat["by"]
 		count = clampi(5 + week / 20, 5, 9)
-	return {"hundred": hundreds[squad_at], "party": fit(party), "count": count, "enemy": enemy, "defending": defending, "creature": "" if defending else creature_at(squad_at)}
+		if enemy == Faction.FOE and leader_against(squad_at):
+			leaders = [leader_against(squad_at)]
+	return {"hundred": hundreds[squad_at], "party": fit(party), "count": count + leaders.size(), "enemy": enemy, "defending": defending, "creature": "" if defending or after else creature_at(squad_at),
+			"hunting": after != null, "chosen": leaders, "initiates": 1.0 if after else initiates(squad_at) if enemy == Faction.FOE else 0.0,
+			"cornered": not range(hundreds.size()).any(func(i: int) -> bool: return i != squad_at and holder(i) == Faction.FOE), "strained": party.size() > light_at(squad_at)}
+
+
+## The share of the Foe's people who are wizards. Bandits do its work at first,
+## and always where it has only just arrived.
+func initiates(hundred: int) -> float:
+	if holder(hundred) == Faction.FOE:
+		return clampf(counties[Atlas.county_of(hundred)].corruption / 80.0, 0.25, 1.0)
+	return clampf(0.2 + week / 50.0, 0.0, 1.0)
 
 
 ## Applies what became of each wizard. `fates` gives each a name for how they
 ## ended the battle, and `health` the share of health they had left. `beaten` is
 ## what the enemies they beat were worth, and `deeds` what each wizard adds.
-func finish_battle(victory: bool, fates: Dictionary, health: Dictionary, beaten := 0.0, deeds := {}) -> void:
+## `servants` says how each of the Foe's chosen came out of it.
+func finish_battle(victory: bool, fates: Dictionary, health: Dictionary, beaten := 0.0, deeds := {}, servants := {}) -> void:
 	var about := mission()
+	hunting = false
+	_judge_chosen(about["chosen"], victory, servants)
 	_teach(victory, fates, beaten, deeds)
 	steps = 0
 	for wizard: Wizard in fates:
@@ -566,6 +688,13 @@ func finish_battle(victory: bool, fates: Dictionary, health: Dictionary, beaten 
 		else:
 			tell("%s is lost" % where)
 			take(squad_at, Faction.FOE if about["enemy"] == Faction.FOE else Faction.NOBODY)
+	elif about["hunting"]:
+		if victory:
+			county.consent = minf(100.0, county.consent + 10.0)
+			county.corruption = maxf(0.0, county.corruption - 15.0)
+			tell("%s is rid of the Foe's servants" % where)
+		else:
+			tell("The squad is driven off, and the Foe's work in %s goes on" % where)
 	elif victory:
 		_plunder(about)
 		# Nobody mourns a monster.
@@ -577,6 +706,7 @@ func finish_battle(victory: bool, fates: Dictionary, health: Dictionary, beaten 
 	if not victory and band:
 		_fall_back()
 	_drop_empty()
+	_check_ending()
 
 
 ## Everyone who comes home has learned something. A small squad learns more.
@@ -613,8 +743,7 @@ func _plunder(about: Dictionary) -> void:
 		treasure = Items.HOARDS[about["creature"]]
 	if about["creature"] or about["enemy"] == Faction.FOE and Atlas.is_castle(squad_at):
 		if treasure == "" or treasure in found:
-			var left := Items.artefacts().filter(func(id: String) -> bool: return id not in found and id not in Items.HOARDS.values())
-			treasure = left[rng.randi() % left.size()] if not left.is_empty() else ""
+			treasure = _unfound()
 	if treasure:
 		found.append(treasure)
 		store.append(treasure)
@@ -624,6 +753,12 @@ func _plunder(about: Dictionary) -> void:
 		var spoil := goods[rng.randi() % goods.size()]
 		store.append(spoil)
 		tell("The squad finds a %s" % Items.of(spoil)["name"].to_lower())
+
+
+## An artefact that nobody has come across yet, or nothing.
+func _unfound() -> String:
+	var left := Items.artefacts().filter(func(id: String) -> bool: return id not in found and id not in Items.HOARDS.values())
+	return left[rng.randi() % left.size()] if not left.is_empty() else ""
 
 
 ## Puts something from the store on a wizard, and whatever was there back.
@@ -677,7 +812,10 @@ func odds() -> float:
 	for wizard: Wizard in about["party"]:
 		strength += prowess * (1.0 + (wizard.level - 1) * WORTH_OF_LEVEL)
 	var ours := pow(strength, 2.0)
-	return ours / (ours + pow(about["count"], 2.0))
+	var theirs: float = (about["count"] - about["chosen"].size()) * (1.0 + 0.2 * about["initiates"])
+	for who: Chosen in about["chosen"]:
+		theirs += who.might()
+	return ours / (ours + pow(theirs, 2.0))
 
 
 func settle_battle() -> void:
@@ -696,7 +834,10 @@ func settle_battle() -> void:
 			health[wizard] = 1.0
 			fates[wizard] = Fallen.UNHURT
 	var each: float = Rules.WORTH["brute"] * about["count"] + (0.0 if about["creature"] else Rules.WORTH["chief"] - Rules.WORTH["brute"])
-	finish_battle(victory, fates, health, each * (1.0 if victory else 0.4))
+	var servants := {}
+	for who: Chosen in about["chosen"]:
+		servants[who] = {"dead": victory and (about["cornered"] or rng.randf() < 0.3), "health": rng.randf_range(0.2, 0.5) if victory else rng.randf_range(0.6, 1.0)}
+	finish_battle(victory, fates, health, each * (1.0 if victory else 0.4), {}, servants)
 
 
 # --- The end of the week ---
@@ -740,6 +881,7 @@ func end_week() -> bool:
 	_resolve_attacks()
 	for i in counties.size():
 		_change_county(i)
+	_chosen_at_work()
 	_plan_attacks()
 	_check_ending()
 	return true
@@ -769,6 +911,9 @@ func _resolve_attacks() -> void:
 			continue
 		if holder(at) == Faction.PLAYER:
 			tell("%s falls to %s" % [Atlas.name_of(at), SIDE_NAMES[threat["by"]].to_lower()])
+		var leader := leader_against(at)
+		if leader and threat["by"] == Faction.FOE and rng.randf() < CHANCE_TO_RISE:
+			leader.rise()
 		take(at, Faction.FOE if threat["by"] == Faction.FOE else Faction.NOBODY)
 	threats.clear()
 
@@ -783,6 +928,8 @@ func chance_to_fall(at: int, to: Faction) -> float:
 		if holder(at) == Faction.PLAYER:
 			# Magical rule is a door that the Foe knows how to open.
 			chance += 0.12
+		if leader_against(at):
+			chance += LEADERSHIP
 	elif holder(at) == Faction.FOE:
 		chance = 0.40 + 0.04 * people(Atlas.county_of(at)) - county.corruption * 0.003
 	else:
@@ -795,6 +942,7 @@ func chance_to_fall(at: int, to: Faction) -> float:
 ## Each side picks its targets for the coming week, and word gets out.
 func _plan_attacks() -> void:
 	_plan(Faction.FOE, 1 + ruled_by(Faction.FOE).size() / 4)
+	_send_chosen()
 	if week >= GRACE:
 		_plan(Faction.WITCHFINDERS, 1 + (ruled_by(Faction.NOBODY).size() + ruled_by(Faction.WITCHFINDERS).size()) / 6)
 
@@ -832,9 +980,227 @@ func _check_ending() -> void:
 		return
 	if holder(home) != Faction.PLAYER:
 		ending = "The college has fallen. The dark, or the pyre, takes everything."
-	elif not hundreds.any(func(hundred: Hundred) -> bool: return hundred.holder == Faction.FOE):
+		return
+	if ruled_by(Faction.FOE).is_empty() and living_chosen().is_empty():
+		# With nobody to serve it, what it still holds falls away by itself.
+		for hundred in hundreds:
+			if hundred.holder == Faction.FOE:
+				hundred.holder = Faction.NOBODY
+	if living_chosen().is_empty() and not hundreds.any(func(hundred: Hundred) -> bool: return hundred.holder == Faction.FOE):
 		won = true
 		ending = "The Foe is driven from the land. " + _truce()
+
+
+# --- The Foe's chosen ---
+
+func living_chosen() -> Array[Chosen]:
+	return chosen.filter(func(who: Chosen) -> bool: return not who.dead)
+
+
+## Those on their feet in one of the Foe's hundreds.
+func chosen_at(hundred: int) -> Array[Chosen]:
+	return living_chosen().filter(func(who: Chosen) -> bool: return who.at == hundred and who.errand == Chosen.Errand.GUARD)
+
+
+## Who leads the Foe's attack on a hundred, or null.
+func leader_against(hundred: int) -> Chosen:
+	for who in living_chosen():
+		if who.at == hundred and who.errand == Chosen.Errand.LEAD:
+			return who
+	return null
+
+
+## Whether the college knows where one of them is: at the head of an attack, near
+## a group or where it rules, or anywhere at all if an augur is at the college to
+## look for them.
+func is_seen(who: Chosen) -> bool:
+	if who.dead or who.at < 0:
+		return false
+	if who.errand == Chosen.Errand.LEAD or held_by(Faction.PLAYER, Atlas.county_of(who.at)) > 0:
+		return true
+	if fit(at_college()).any(func(wizard: Wizard) -> bool: return wizard.class_id == "augur"):
+		return true
+	return not bands.is_empty() and _far_from(bands.map(func(each: Band) -> int: return each.at))[who.at] <= ALARM
+
+
+## One of them at work in the hundred where the group is, or null.
+func quarry() -> Chosen:
+	for who in living_chosen():
+		if band and who.at == squad_at and who.errand == Chosen.Errand.WORK:
+			return who
+	return null
+
+
+func can_hunt() -> bool:
+	return quarry() != null and steps > 0 and not fit(party).is_empty() and not must_defend() and questions.is_empty() and not ending
+
+
+## What becomes of those who were in a battle.
+func _judge_chosen(who_came: Array, victory: bool, servants: Dictionary) -> void:
+	for who: Chosen in who_came:
+		var after: Dictionary = servants.get(who, {"dead": false, "health": 0.5})
+		who.met = true
+		if after["dead"]:
+			who.dead = true
+			who.at = -1
+			tell("%s is dead" % who.title)
+			var treasure := _unfound() if victory else ""
+			if treasure:
+				found.append(treasure)
+				store.append(treasure)
+				tell("They were carrying an artefact: %s" % Items.of(treasure)["name"])
+		elif victory:
+			who.recovery = CHOSEN_REST * (1.0 - after["health"])
+			_hide(who)
+			tell("%s has got away" % who.title)
+		else:
+			who.recovery = CHOSEN_REST * maxf(0.0, 0.7 - after["health"])
+			who.rise()
+			tell("%s will remember this" % who.title)
+
+
+func _hide(who: Chosen) -> void:
+	who.at = -1
+	who.errand = Chosen.Errand.HIDE
+
+
+## Those who were in a hundred that the Foe has lost slip away.
+func _scatter_chosen() -> void:
+	for who in living_chosen():
+		if who.at >= 0 and (who.errand == Chosen.Errand.GUARD and holder(who.at) != Faction.FOE or who.errand == Chosen.Errand.WORK and holder(who.at) == Faction.FOE):
+			_hide(who)
+
+
+## Each week they heal, and those at work in a county turn it a little further.
+## Once it is ripe, they raise a hundred of it for the Foe.
+func _chosen_at_work() -> void:
+	for who in living_chosen():
+		who.recovery = maxf(0.0, who.recovery - 7.0)
+		if who.errand != Chosen.Errand.WORK:
+			who.at = -1
+			continue
+		var county := counties[Atlas.county_of(who.at)]
+		county.corruption = minf(100.0, county.corruption + CORRUPTING)
+
+
+## Decides what each of them does in the coming week.
+func _send_chosen() -> void:
+	var land := range(hundreds.size()).filter(func(i: int) -> bool: return holder(i) == Faction.FOE)
+	var ready := living_chosen().filter(func(who: Chosen) -> bool: return who.is_fit())
+	for who in living_chosen():
+		if not who.is_fit():
+			_hide(who)
+	if land.is_empty():
+		_come_back()
+		return
+	var post := _post_to_guard(land)
+	var in_danger := post[1] as bool
+	ready.sort_custom(func(a: Chosen, b: Chosen) -> bool: return a.level > b.level)
+	if in_danger:
+		# Whoever is nearest to hand comes home first.
+		ready.sort_custom(func(a: Chosen, b: Chosen) -> bool: return int(a.errand == Chosen.Errand.WORK) < int(b.errand == Chosen.Errand.WORK))
+	var guards := 0
+	for who: Chosen in ready:
+		if guards < (TOGETHER if in_danger else 0):
+			_send(who, Chosen.Errand.GUARD, post[0])
+			guards += 1
+			continue
+		if who.errand == Chosen.Errand.WORK and who.at >= 0 and not is_threatened(who.at):
+			if counties[Atlas.county_of(who.at)].corruption >= RIPE and held_by(Faction.FOE, Atlas.county_of(who.at)) == 0:
+				threats.append({"by": Faction.FOE, "at": who.at})
+				tell("%s has turned part of %s, and will raise it for the Foe" % [who.title, Atlas.COUNTIES[Atlas.county_of(who.at)]["name"]])
+				_send(who, Chosen.Errand.LEAD, who.at)
+			continue
+		var fights := threats.filter(func(threat: Dictionary) -> bool: return threat["by"] == Faction.FOE and leader_against(threat["at"]) == null)
+		var place := _place_to_work() if week >= FIRST_WORK else -1
+		if not fights.is_empty():
+			_send(who, Chosen.Errand.LEAD, fights[0]["at"])
+		elif guards > 0 and place >= 0 and ready.filter(func(other: Chosen) -> bool: return other.errand == Chosen.Errand.WORK and other.at >= 0).size() < WORKERS:
+			_send(who, Chosen.Errand.WORK, place)
+		elif guards == 0:
+			_send(who, Chosen.Errand.GUARD, post[0])
+			guards += 1
+		else:
+			_send(who, Chosen.Errand.GUARD, land[rng.randi() % land.size()])
+
+
+func _send(who: Chosen, errand: Chosen.Errand, at: int) -> void:
+	who.errand = errand
+	who.at = at
+
+
+## Which of the Foe's hundreds most needs guarding, and whether a group is near.
+func _post_to_guard(land: Array) -> Array:
+	var castles := land.filter(func(i: int) -> bool: return Atlas.is_castle(i))
+	if not bands.is_empty():
+		var far := _far_from(bands.map(func(each: Band) -> int: return each.at))
+		var near := land.filter(func(i: int) -> bool: return far[i] <= ALARM)
+		near.sort_custom(func(a: int, b: int) -> bool: return far[a] < far[b])
+		if not near.is_empty():
+			var castle := Atlas.castle_of(Atlas.county_of(near[0]))
+			return [castle if holder(castle) == Faction.FOE else near[0], true]
+	castles.sort_custom(func(a: int, b: int) -> bool: return counties[Atlas.county_of(a)].corruption > counties[Atlas.county_of(b)].corruption)
+	return [castles[0] if not castles.is_empty() else land[0], false]
+
+
+## Somewhere to corrupt that nobody is watching, in a county that none of the
+## others is working on, or -1.
+func _place_to_work() -> int:
+	var far := _far_from(bands.map(func(each: Band) -> int: return each.at) + [home])
+	var weights := {}
+	var total := 0.0
+	for i in hundreds.size():
+		var county := Atlas.county_of(i)
+		if holder(i) == Faction.FOE or held_by(Faction.FOE, county) > 0 or hundreds[i].lair or Atlas.is_castle(i) or is_threatened(i) or far[i] <= ALARM \
+				or chosen.any(func(who: Chosen) -> bool: return who.errand == Chosen.Errand.WORK and Atlas.county_of(who.at) == county):
+			continue
+		weights[i] = 1.0 + people(county) * 0.3 + (100.0 - counties[county].consent) * 0.02 + counties[county].corruption * 0.04
+		total += weights[i]
+	var pick := rng.randf() * total
+	for i: int in weights:
+		pick -= weights[i]
+		if pick <= 0.0:
+			return i
+	return -1
+
+
+## With no land left, those who live wait until all are well again. Then they
+## come out into the open, in one or two places, with nowhere else to run.
+func _come_back() -> void:
+	var left := living_chosen()
+	for who in left:
+		_hide(who)
+	if left.is_empty() or left.any(func(who: Chosen) -> bool: return not who.is_fit()):
+		return
+	var from := -1
+	for i in left.size():
+		if i % TOGETHER == 0:
+			from = _place_to_rise()
+			if from < 0:
+				return
+			var county := counties[Atlas.county_of(from)]
+			county.corruption = maxf(county.corruption, 60.0)
+			hundreds[from].holder = Faction.FOE
+			threats = threats.filter(func(threat: Dictionary) -> bool: return threat["at"] != from)
+			tell("The last of the Foe's chosen have come out into the open, and hold %s" % Atlas.name_of(from))
+		_send(left[i], Chosen.Errand.GUARD, from)
+
+
+func _place_to_rise() -> int:
+	var best := -1
+	var most := -INF
+	for i in hundreds.size():
+		if holder(i) == Faction.FOE or i == home or hundreds[i].lair or band_at(i):
+			continue
+		var county := counties[Atlas.county_of(i)]
+		var worth := county.corruption - county.consent * 0.5 + rng.randf() * 20.0
+		if holder(i) != Faction.NOBODY:
+			# Only if there is nowhere else.
+			worth -= 1000.0
+		if worth > most:
+			most = worth
+			best = i
+	return best
 
 
 ## The land's future depends on how it is divided.
@@ -861,7 +1227,7 @@ func save(path: String) -> bool:
 			"bands": bands.map(func(each: Band) -> Dictionary: return {"at": each.at, "steps": each.steps, "wizards": each.wizards.map(func(wizard: Wizard) -> int: return wizards.find(wizard))})}
 	for what: String in ["week", "riches", "threats", "questions", "news", "ending", "won", "recruited", "store", "found", "known"]:
 		data[what] = get(what)
-	for list: String in ["hundreds", "counties", "wizards"]:
+	for list: String in ["hundreds", "counties", "wizards", "chosen"]:
 		data[list] = get(list).map(_pack)
 	file.store_var(data)
 	return true
@@ -894,6 +1260,12 @@ static func load_from(path: String) -> Realm:
 			# From before wizards had attributes.
 			wizard.become_someone()
 		realm.wizards.append(wizard)
+	for packed: Dictionary in data.get("chosen", []):
+		realm.chosen.append(_unpack(Chosen.new(), packed))
+	if "chosen" not in data:
+		# From before the Foe had any.
+		realm.chosen = Chosen.every()
+		realm._send_chosen()
 	realm.known.assign(data.get("known", realm.wizards.map(func(wizard: Wizard) -> String: return wizard.title)))
 	# There used to be only one group.
 	for saved: Dictionary in data.get("bands", [{"at": data.get("squad_at"), "steps": data.get("steps"), "wizards": data.get("party")}]):

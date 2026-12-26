@@ -2,7 +2,7 @@ extends SceneTree
 ## Checks the rules of the strategic game, without a window. Run with:
 ##   godot --headless --path game --script res://tests/run_realm_tests.gd
 
-const TESTS := ["the_land", "marching", "groups", "the_college_attacked", "groups_saved", "recruits", "taking_a_county", "willing_hundreds", "losing_the_castle", "rebels", "wounds", "wizards_are_individuals", "belongings", "learning", "old_games", "attacks", "endings", "saving", "weeks_go_by"]
+const TESTS := ["the_land", "marching", "groups", "the_college_attacked", "groups_saved", "recruits", "taking_a_county", "willing_hundreds", "losing_the_castle", "rebels", "wounds", "wizards_are_individuals", "belongings", "learning", "old_games", "attacks", "endings", "the_lamp", "hostile_country", "the_chosen", "hunting", "last_stand", "saving", "weeks_go_by"]
 const YOU := Realm.Faction.PLAYER
 const FOE := Realm.Faction.FOE
 const HUNTERS := Realm.Faction.WITCHFINDERS
@@ -67,7 +67,7 @@ func test_marching() -> void:
 	# A wall of enemies stops it.
 	for near in Atlas.borders[realm.squad_at]:
 		realm.hundreds[near].holder = FOE
-	check(realm.in_range().values().max() == 1, "enemies can be entered but not passed")
+	check(realm.in_range().size() > 1 and realm.in_range().keys().all(func(i: int) -> bool: return i == realm.squad_at or i in Atlas.borders[realm.squad_at]), "enemies can be entered but not passed")
 
 
 func test_groups() -> void:
@@ -318,6 +318,7 @@ func test_old_games() -> void:
 	var data: Dictionary = file.get_var()
 	data.erase("store")
 	data.erase("found")
+	data.erase("chosen")
 	for packed: Dictionary in data["wizards"]:
 		for what: String in ["made", "story", "level", "experience", "points", "picks", "talents", "worn", "battles", "kills"]:
 			packed.erase(what)
@@ -327,6 +328,7 @@ func test_old_games() -> void:
 	again = Realm.load_from(PATH)
 	DirAccess.remove_absolute(PATH)
 	check(again.wizards.all(func(wizard: Wizard) -> bool: return wizard.made.size() == Rules.ATTRIBUTES.size()) and not again.store.is_empty(), "and wizards in older games come into their own")
+	check(again.living_chosen().size() == 5, "as do the Foe's")
 
 
 func test_attacks() -> void:
@@ -339,7 +341,7 @@ func test_attacks() -> void:
 	for week in 30:
 		for threat in realm.threats:
 			check(realm.holder(threat["at"]) != threat["by"], "nobody attacks their own")
-			check(realm._wants(threat["by"], threat["at"]), "and only from next door")
+			check(realm._wants(threat["by"], threat["at"]) or realm.leader_against(threat["at"]) != null, "and only from next door, unless one of the chosen has raised the place")
 		realm.threats = realm.threats.filter(func(threat: Dictionary) -> bool: return threat["at"] != realm.squad_at)
 		realm.end_week()
 
@@ -350,7 +352,139 @@ func test_endings() -> void:
 	realm = Realm.create(1)
 	realm._give(8, NOBODY)
 	realm._check_ending()
-	check(realm.won, "and won when the Foe has nothing left")
+	check(not realm.ending, "losing Blackwold doesn't finish the Foe")
+	for who in realm.chosen:
+		who.dead = true
+	realm.hundreds[60].holder = FOE
+	realm._check_ending()
+	check(realm.won and realm.holder(60) == NOBODY, "but losing its five wizards does, and what it still holds falls away")
+
+
+func test_the_lamp() -> void:
+	check([0, 3, 4, 5, 6, 8, 10, 40].map(Realm.light_after) == [8, 8, 7, 7, 6, 5, 4, 4], "the light is weaker further from the lamp")
+	var palace := Atlas.castle_of(8)
+	check(realm.light_at(realm.home) == 8 and realm.light_at(palace) == 5, "eight near home, and five at the Black Palace")
+	realm._give(5, YOU)
+	check(realm.light_at(palace) > 4, "but more with a door close by")
+	realm = Realm.create(1)
+	for county in realm.counties:
+		county.consent = 100.0
+	for i in 72:
+		realm.hundreds[i].holder = NOBODY
+	realm.squad_at = range(72).filter(func(i: int) -> bool: return realm.light_at(i) == 6)[0]
+	var next: Array = Array(Atlas.borders[realm.squad_at]).filter(func(i: int) -> bool: return realm.light_at(i) == 5)
+	while next.is_empty():
+		realm.squad_at += 1
+		next = Array(Atlas.borders[realm.squad_at]).filter(func(i: int) -> bool: return realm.light_at(i) == 5 and realm.light_at(realm.squad_at) == 6)
+	check(realm.party.size() == 6 and not realm.mission()["strained"], "six can go as far as it shelters six")
+	check(realm.is_too_dark(next[0]) and not realm.march(next[0]), "and no further")
+	realm.party.pop_back()
+	check(next[0] in realm.in_range(), "where five can")
+	# If a door is lost behind them they can still turn back.
+	realm.band.wizards.assign(realm.wizards)
+	realm.squad_at = next[0]
+	check(realm.mission()["strained"] and not realm.in_range().keys().filter(func(i: int) -> bool: return realm.light_at(i) == 6).is_empty(), "too many for the light can still go back to where it is stronger")
+
+
+func test_hostile_country() -> void:
+	var near := Array(Atlas.borders[realm.home]).filter(func(i: int) -> bool: return realm.holder(i) == YOU)[0] as int
+	check(realm.toll(near) == 1, "friends let you through")
+	realm.hundreds[near].holder = NOBODY
+	realm.counties[Atlas.county_of(near)].consent = 60.0
+	check(realm.toll(near) == 1, "so do those who don't mind magic")
+	realm.counties[Atlas.county_of(near)].consent = 20.0
+	check(realm.toll(near) == 2 and realm.in_range()[near] == 2, "but others slow you down")
+	realm.hundreds[near].holder = FOE
+	check(realm.toll(near) == 2 and realm.march(near) and realm.steps == 1 and realm.can_attack(), "as the Foe does, though not too much to attack at once")
+
+
+func test_the_chosen() -> void:
+	check(realm.chosen.size() == 5 and realm.living_chosen().size() == 5, "the Foe has five of them")
+	check(realm.chosen.map(func(who: Chosen) -> String: return who.class_id).all(func(id: String) -> bool: return id in Wizard.NAMES), "one for each school")
+	check(realm.threats.any(func(threat: Dictionary) -> bool: return realm.leader_against(threat["at"]) != null), "one leads its first attack")
+	var led: Dictionary = realm.threats.filter(func(threat: Dictionary) -> bool: return realm.leader_against(threat["at"]) != null)[0]
+	var chance := realm.chance_to_fall(led["at"], FOE)
+	var leader := realm.leader_against(led["at"])
+	check(realm.is_seen(leader), "which everyone hears of")
+	leader.errand = Chosen.Errand.HIDE
+	check(chance > realm.chance_to_fall(led["at"], FOE), "and is worth something")
+	# A group near Blackwold brings them home.
+	realm.squad_at = Atlas.castle_of(8) + 2
+	for i in 72:
+		realm.hundreds[i].holder = FOE if Atlas.county_of(i) == 8 and i != realm.squad_at else NOBODY
+	realm.hundreds[realm.home].holder = YOU
+	realm._send_chosen()
+	check(realm.chosen_at(Atlas.castle_of(8)).size() == Realm.TOGETHER, "three hurry home to guard the palace")
+	realm.squad_at = Atlas.castle_of(8)
+	var about := realm.mission()
+	check(about["chosen"].size() == 3 and about["count"] == realm.garrison(realm.squad_at) + 3 and about["initiates"] == 1.0, "and are there to meet you")
+	var with := realm.odds()
+	for who in realm.chosen:
+		realm._hide(who)
+	check(realm.odds() > with, "which makes it harder")
+	# Left alone, some of them go to work elsewhere.
+	realm = Realm.create(3)
+	var worked := false
+	var raised := false
+	for week in 30:
+		realm.threats = realm.threats.filter(func(threat: Dictionary) -> bool: return threat["at"] != realm.squad_at)
+		realm.questions.clear()
+		var working := realm.chosen.filter(func(who: Chosen) -> bool: return who.errand == Chosen.Errand.WORK)
+		worked = worked or not working.is_empty()
+		check(working.size() <= Realm.WORKERS, "never too many at once")
+		raised = raised or realm.threats.any(func(threat: Dictionary) -> bool:
+			return threat["by"] == FOE and not Array(Atlas.borders[threat["at"]]).any(func(near: int) -> bool: return realm.holder(near) == FOE))
+		realm.end_week()
+	check(worked and raised, "and raise hundreds far from the Foe's land")
+	# An augur at home sees them.
+	realm = Realm.create(1, true)
+	var hidden := realm.chosen[2]
+	realm._send(hidden, Chosen.Errand.WORK, 60)
+	check(realm.is_seen(hidden), "an augur at the college sees where they are")
+	for wizard in realm.wizards:
+		if wizard.class_id == "augur":
+			wizard.recovery = 10.0
+	check(not realm.is_seen(hidden), "but not from a sickbed")
+
+
+func test_hunting() -> void:
+	var who := realm.chosen[1]
+	realm.squad_at = 13
+	realm.counties[2].corruption = 30.0
+	realm._send(who, Chosen.Errand.WORK, 13)
+	check(realm.can_hunt() and realm.quarry() == who, "one who is found can be hunted")
+	realm.hunting = true
+	var about := realm.mission()
+	check(about["chosen"] == [who] and about["count"] == Realm.ESCORT + 1 and about["enemy"] == FOE and about["creature"] == "", "with a few of the Foe's people round them")
+	var before := realm.holder(13)
+	realm.finish_battle(true, {}, {}, 0.0, {}, {who: {"dead": false, "health": 0.2}})
+	check(realm.holder(13) == before and not realm.hunting, "the hundred doesn't change hands")
+	check(realm.counties[2].corruption < 30.0 and who.at == -1 and not who.is_fit(), "but it is cleaner, and they are gone to lick their wounds")
+	realm._send(who, Chosen.Errand.WORK, 13)
+	realm.squad_at = 13
+	realm.hunting = true
+	var level := who.level
+	realm.finish_battle(false, {}, {}, 0.0, {}, {who: {"dead": false, "health": 1.0}})
+	check(who.level == level + 1 and who.errand == Chosen.Errand.WORK, "if they win they learn from it, and go on")
+
+
+func test_last_stand() -> void:
+	realm._give(8, NOBODY)
+	realm.chosen[0].recovery = 10.0
+	realm._send_chosen()
+	check(realm.living_chosen().all(func(who: Chosen) -> bool: return who.at == -1), "without land they hide")
+	realm.chosen[0].recovery = 0.0
+	realm._send_chosen()
+	var held := range(72).filter(func(i: int) -> bool: return realm.holder(i) == FOE)
+	check(held.size() == 2 and realm.chosen_at(held[0]).size() + realm.chosen_at(held[1]).size() == 5, "until all are well, and make a stand")
+	realm.squad_at = held[0]
+	check(not realm.mission()["cornered"], "while they have another place they can run to it")
+	realm.hundreds[held[1]].holder = NOBODY
+	check(realm.mission()["cornered"], "and then they can't")
+	for hundred in realm.hundreds:
+		hundred.holder = YOU
+	realm._send_chosen()
+	check(realm.hundreds[realm.home].holder == YOU and realm.hundreds.any(func(hundred: RefCounted) -> bool: return hundred.holder == FOE), "they rise against the college if it rules everywhere, so the game can still be won")
 
 
 func test_saving() -> void:
@@ -372,6 +506,7 @@ func test_saving() -> void:
 	var old := Realm._pack(palace)
 	old.erase("layout")
 	check(Realm._unpack_hundred(old).ruined.is_empty(), "but damage to its old plan is forgotten")
+	check(again.chosen.size() == 5 and again.chosen[3].title == realm.chosen[3].title and again.chosen[3].at == realm.chosen[3].at and again.chosen[3].errand == realm.chosen[3].errand and again.chosen[3].made == realm.chosen[3].made, "and of the Foe's chosen")
 	check(again.party.size() == realm.party.size() and again.party[0] in again.wizards, "and the squad")
 	# From there both must go the same way.
 	for each: Realm in [realm, again]:

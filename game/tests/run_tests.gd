@@ -5,11 +5,11 @@ extends SceneTree
 const TESTS := [
 	"rules", "walks_exactly_where_told", "costs_are_as_shown", "cannot_exceed_movement", "leaving_ends_searches", "reach_is_round", "sprint_spends_energy",
 	"climbs_the_stairs", "units_block_doorways", "walls_give_cover", "fireball_opens_a_wall", "rubble_never_floats",
-	"upper_wall_falls", "fireball_hits_allies", "raised_earth_blocks_sight", "raised_earth_lifts_unit",
+	"upper_wall_falls", "fireball_hits_allies", "stone_breaks", "stone_breaks_castles", "only_stone_breaks",
 	"units_fall_when_floor_goes", "cooldown_and_energy", "gust_pushes", "foe_turn_finishes", "foes_come_downstairs", "battle_can_be_won", "mouse_and_keys",
 	"hidden_until_seen", "guard_notices", "guard_can_be_passed", "shout_carries", "stops_when_spotting",
 	"shows_range", "shows_long_shots", "foe_reacts", "surprised_foe_cannot_react", "wizard_reacts", "parting_blow", "bandits_search",
-	"fright_and_shaking", "broken_foe_flees", "wizard_panics", "warlock_works_on_nerve", "cover_is_no_help_against_unsettle", "last_few_wake", "chief_steadies", "chief_shouts", "chief_describes", "chief_keeps_back", "chief_falls", "flames_burn", "flames_are_avoided", "gust_into_fire", "fog_blocks_sight", "fog_puts_out_fire", "scrying_finds", "scried_then_seen", "augur_guides_warlock", "gust_parts_fog", "swamp_slows", "swamp_and_paths", "fire_boils_swamp", "gust_into_swamp", "swamp_needs_soil", "crows_mob", "crows_driven_off", "augur_guides_crows", "spells_fade_away", "flame_takes_two_clicks", "dying_wizard_saved", "dying_wizard_dies", "dragged_off_the_map", "withdrawing", "winning_saves_the_fallen", "land_is_the_same", "damage_lasts", "repairs_go_upwards", "land_recovers", "mission", "wizards_differ", "enemies_vary", "creatures_move", "outland_villages", "lairs", "creatures_fight", "bogs_belong", "turf_wall_breached", "castle_ways_in", "palace_ways_in", "ways_are_clear", "palace_ravine", "castle_wall_breached", "castle_defended", "pick_in_gateway", "boats_stay_dry", "hidden_enemies_leave_no_gap", "own_attacks", "real_battle_runs",
+	"fright_and_shaking", "broken_foe_flees", "wizard_panics", "warlock_works_on_nerve", "cover_is_no_help_against_unsettle", "last_few_wake", "chief_steadies", "chief_shouts", "chief_describes", "chief_keeps_back", "chief_falls", "flames_burn", "flames_are_avoided", "gust_into_fire", "fog_blocks_sight", "fog_puts_out_fire", "scrying_finds", "scried_then_seen", "augur_guides_warlock", "gust_parts_fog", "swamp_slows", "swamp_and_paths", "fire_boils_swamp", "gust_into_swamp", "swamp_needs_soil", "crows_mob", "crows_driven_off", "augur_guides_crows", "spells_fade_away", "flame_takes_two_clicks", "dying_wizard_saved", "dying_wizard_dies", "dragged_off_the_map", "withdrawing", "winning_saves_the_fallen", "land_is_the_same", "damage_lasts", "repairs_go_upwards", "land_recovers", "mission", "wizards_differ", "enemies_vary", "creatures_move", "outland_villages", "lairs", "creatures_fight", "bogs_belong", "turf_wall_breached", "castle_ways_in", "palace_ways_in", "ways_are_clear", "palace_ravine", "bridges_hold", "out_of_the_water", "watchtower", "reach_on_bridges", "gust_takes_several", "gust_dashes", "drain_gives", "castle_wall_breached", "castle_defended", "strongholds_hold", "pick_in_gateway", "boats_stay_dry", "hidden_enemies_leave_no_gap", "own_attacks", "chosen_cast", "chosen_help_their_side", "chosen_leave", "crows_on_a_wizard", "enemy_birds", "wither_heals", "school_of_the_foe", "real_battle_runs",
 	"town_stairs", "town_doors", "town_view", "town_swamp", "town_horses",
 ]
 
@@ -122,7 +122,7 @@ func test_rules() -> void:
 	check(at.call(30.0) == 0.0, "and ends at nothing")
 	check(Rules.faded(bow, 20.0)["damage"] == bow["damage"] and Rules.faded(bow, 25.0)["damage"] == 8, "so does damage")
 	check(Rules.strength(Rules.ABILITIES["sword"], 1.8) == 0.0, "melee has no such fade")
-	check(Rules.faded(Rules.ABILITIES["raise_earth"], 17.5)["height"] == 0.5, "and other effects weaken too")
+	check(Rules.faded(Rules.ABILITIES["break_stone"], 20.0)["structure_damage"] < 60, "and other effects weaken too")
 	check(Rules.blast_damage(9, 0, 3, 1) == 9, "full damage at the centre")
 	check(Rules.blast_damage(9, 3, 3, 1) == 0, "no damage at the edge")
 	check(Rules.fall_damage(0.9) == 0 and Rules.fall_damage(3.0) == 30, "falls hurt beyond a safe drop")
@@ -337,29 +337,53 @@ func test_fireball_hits_allies() -> void:
 	check(magus.hp == magus.max_hp, "the caster is outside the blast")
 
 
-func test_raised_earth_blocks_sight() -> void:
+func test_stone_breaks() -> void:
 	var druid := wizard("druid")
+	alone(druid)
 	var foe := lone_foe()
-	var centre := clearing(4.0)
-	await place(druid, centre + Vector3(0, 0, 3.6))
-	await place(foe, centre + Vector3(0, 0, -3.6))
-	check(battle.exposure(druid.eye(), foe.global_position) > 0.8, "sees the bandit at first")
-	check(await battle.use_ability(druid, "raise_earth", centre, null), "raises the earth")
-	check(battle.exposure(druid.eye(), foe.global_position) == 0.0, "the mound hides the bandit")
-	print("      rebuild after raising earth: %.1f ms" % battle.nav.last_rebuild_ms)
+	var at := await bare_ground()
+	battle.map._low_wall(at, 0.0)
+	battle.map.pieces.back().index = -1
+	await battle._world_changed(at, 3.0)
+	await place(druid, at + Vector3(0, 0, 7))
+	await place(foe, at + Vector3(0, 0, -0.9))
+	var before := battle.exposure(druid.eye(), foe.global_position)
+	check(before < 0.8, "a wall is cover")
+	check(await battle.use_ability(druid, "break_stone", at + Vector3.UP * 0.4, null), "which a druid can break")
+	check(battle.exposure(druid.eye(), foe.global_position) > before, "and then it isn't")
+	check(foe.hp < foe.max_hp, "and the splinters hurt whoever was behind it")
 
 
-func test_raised_earth_lifts_unit() -> void:
+## How many casts it takes until a piece is gone.
+func casts_to_break(piece: Piece, at: Vector3) -> int:
 	var druid := wizard("druid")
-	var ally := battle.units[0]
-	lone_foe()
-	var centre := clearing(4.0)
-	await place(ally, centre)
-	await place(druid, centre + Vector3(0, 0, 3.6))
-	var before := ally.global_position.y
-	await battle.use_ability(druid, "raise_earth", centre, null)
-	check(ally.global_position.y > before + 1.5, "an ally on the spot rises with it")
-	check(ally.hp == ally.max_hp, "and is not hurt")
+	for i in 6:
+		await battle._break_stone(druid, Rules.ABILITIES["break_stone"], at)
+		if not is_instance_valid(piece) or piece.is_queued_for_deletion():
+			return i + 1
+	return 99
+
+
+func test_stone_breaks_castles() -> void:
+	await go_to(Hundred.create("Castle", Hundred.Kind.CASTLE))
+	var map := battle.map
+	var wall: Piece = map.pieces.filter(func(piece: Piece) -> bool: return piece.building is Rampart and piece.level == 0 and piece.called == "")[4]
+	var above: Piece = map.pieces.filter(func(piece: Piece) -> bool: return piece.support == wall)[0]
+	check(await casts_to_break(wall, wall.global_transform * Vector3(0, 1.2, Rampart.THICK / 2)) == 2, "two casts breach a castle wall")
+	check(not is_instance_valid(above) or above.is_queued_for_deletion(), "and what stood on it comes down")
+	var tower: Piece = map.pieces.filter(func(piece: Piece) -> bool: return piece.building is RoundTower and piece.level == 0)[0]
+	var top: Piece = map.pieces.filter(func(piece: Piece) -> bool: return piece.building == tower.building and piece.level == tower.building.storeys)[0]
+	check(await casts_to_break(tower, tower.global_position + Vector3(tower.building.size().x / 2, 1.2, 0)) == 3, "and three a tower")
+	check(not is_instance_valid(top) or top.is_queued_for_deletion(), "from top to bottom")
+
+
+func test_only_stone_breaks() -> void:
+	var druid := wizard("druid")
+	alone(druid)
+	var at := await bare_ground()
+	battle.map._barrel(at)
+	await place(druid, at + Vector3(0, 0, 6))
+	check(battle._target_problem(druid, "break_stone", at, null) != "", "a barrel isn't stone")
 
 
 func test_units_fall_when_floor_goes() -> void:
@@ -1806,6 +1830,128 @@ func test_palace_ravine() -> void:
 	check(palace.pieces.any(func(piece: Piece) -> bool: return piece.called == "bridge"), "one fireball doesn't bring down the bridge")
 
 
+func test_bridges_hold() -> void:
+	await go_to_palace()
+	for i in range(0, PalaceMap.BRIDGES.size(), 2):
+		var from := PalaceMap.BRIDGES[i]
+		var to := PalaceMap.BRIDGES[i + 1]
+		var along := (to - from).normalized()
+		var lowest := INF
+		for step in range(-8, int(from.distance_to(to) * 10) + 9):
+			for side: float in [-1.3, -0.7, 0.0, 0.7, 1.3]:
+				var p := from + along * step * 0.1 + along.orthogonal() * side
+				lowest = minf(lowest, battle.nav.ground_below(Vector3(p.x, 0.1, p.y)).y)
+		check(lowest > -0.35, "there is no gap to fall through on bridge %d, but it is %.2f m deep" % [i / 2 + 1, -lowest])
+
+
+func test_out_of_the_water() -> void:
+	var palace: PalaceMap = await go_to_palace()
+	var fallen := battle.units[0]
+	alone(fallen)
+	var over := Vector3(25.4, 0.1, 17.0)
+	check(palace.is_deep(Vector3(25.4, 0, 17)) and not palace.is_deep(palace.squad_start()[0]), "the ravine is full of water")
+	for x in range(-30, 31, 3):
+		for z in range(-30, 31, 3):
+			var p := Vector3(x, 0, z)
+			p.y = palace.surface_height(p)
+			check(not palace.is_deep(p) or battle.nav.node_at(p) < 0, "nobody stands in it")
+	for piece: Piece in palace.pieces.duplicate():
+		if piece.called == "bridge" and piece.global_position.distance_to(over) < 5.0:
+			palace.pieces.erase(piece)
+			piece.queue_free()
+	fallen.global_position = over
+	await battle._world_changed(over, 6.0)
+	check(fallen.hp < fallen.max_hp and fallen.alive, "falling in hurts, but not to death")
+	check(not palace.is_deep(fallen.global_position) and reaches(palace.squad_start()[3], fallen.global_position, 90.0), "and they climb out where they can walk on")
+	fallen.start_turn()
+	check(fallen.mp < fallen.max_mp, "but slowly")
+
+
+func test_watchtower() -> void:
+	var palace: PalaceMap = await go_to_palace()
+	var tower := palace._watch
+	var outwork := Vector3(24.5, 0, 9.5)
+	var top := palace.lookouts()
+	for at in top:
+		check(battle.nav.node_at(at) >= 0, "there is room to stand on top")
+		check(reaches(outwork, at, 40.0), "and a stair to it")
+	check(battle.map.level_at(top[0]) == 2 and battle.map.whereabouts(top[1]) == "upstairs in the watchtower", "people can say where that is")
+	var up := battle.living(Unit.Team.FOE).filter(func(foe: Unit) -> bool: return tower.level_at(foe.global_position) == 2)
+	check(up.size() == 2, "two of the enemy keep watch there, not %d" % up.size())
+	var bank := battle.nav.ground_below(Vector3(25.4, 3, 23))
+	check(up.any(func(foe: Unit) -> bool: return battle.exposure(foe.eye(), bank) > 0.3), "over the head of the bridge")
+	var foot: Piece = palace.pieces.filter(func(piece: Piece) -> bool: return piece.building == tower and piece.level == 0)[0]
+	check(await casts_to_break(foot, tower.place * Vector3(0, 1.2, -tower.radius)) == 3, "three casts bring it down")
+	check(up.all(func(foe: Unit) -> bool: return foe.hp < foe.max_hp and foe.global_position.y < 3.0), "and them with it")
+
+
+func test_reach_on_bridges() -> void:
+	await go_to_palace()
+	var reach := battle.nav.flood(Vector3(25.4, 0, 22.5), 14.0, [] as Array[Vector3])
+	reach.limit = 14.0
+	var view := ReachView.new(battle.map, battle.nav, reach, 99, null, [] as Array[Building])
+	view.build()
+	var on_deck := 0
+	for p in view.inside:
+		if Vector2(p.x - 25.4, p.z - 17.0).abs() < Vector2(1.8, 3.0) and absf(p.x - 25.4) < 1.8 and absf(p.z - 17.0) < 3.0:
+			on_deck += 1
+			check(p.y > 0.0, "the bridge is marked, and not the ground under it")
+	check(on_deck > 20, "all along it")
+
+
+func test_gust_takes_several() -> void:
+	var at := await huddle(1)
+	var augur := wizard("augur")
+	for unit in battle.units:
+		unit.alive = false
+	augur.alive = true
+	augur.collision_layer = 2
+	await place(augur, at + Vector3(0, 0, 6))
+	var foes: Array[Unit] = battle.units.filter(func(unit: Unit) -> bool: return unit.class_id in ["brute", "archer"]).slice(0, 3)
+	for i in 3:
+		foes[i].alive = true
+		foes[i].spotted = true
+		await place(foes[i], at + Vector3([0.0, 0.8, 7.0][i], 0, [2.0, 0.0, 1.0][i]))
+	check(battle.in_the_wind(augur, foes[0]) == [foes[1]], "a gust takes everyone in its way, and nobody else")
+	battle.watch.look()
+	for i in 8:
+		augur.start_turn()
+		augur.cooldowns.clear()
+		augur.energy = augur.max_energy
+		if foes[0].hp == foes[0].max_hp or foes[1].hp == foes[1].max_hp:
+			check(await battle.use_ability(augur, "gust", foes[0].global_position, foes[0]), "it can be cast")
+	check(foes[0].hp < foes[0].max_hp and foes[1].hp < foes[1].max_hp and foes[2].hp == foes[2].max_hp, "and it strikes them all")
+
+
+func test_gust_dashes() -> void:
+	var foe := lone_foe()
+	var at := await bare_ground()
+	battle.map._boulder(at + Vector3(0, 0, -2.2), 0.0)
+	battle.map.pieces.back().index = -1
+	await battle._world_changed(at, 4.0)
+	await place(foe, at)
+	await battle._push(foe, at + Vector3(0, 0, 4), 5.0, 8.0)
+	check(foe.max_hp - foe.hp >= 16, "being thrown against a rock hurts")
+
+
+func test_drain_gives() -> void:
+	var at := await huddle(1)
+	var warlock := wizard("warlock")
+	warlock.alive = true
+	await place(warlock, at + Vector3(0, 0, 3))
+	var foe := lone_foe()
+	await place(foe, at + Vector3(0, 0, -3))
+	battle.watch.look()
+	warlock.change_hp(-60)
+	warlock.energy = 2.0
+	var before := warlock.hp
+	for i in 12:
+		await battle._attack(warlock, warlock.ability("drain"), foe)
+		if foe.hp < foe.max_hp:
+			break
+	check(warlock.hp == before + 24 and warlock.energy == 5.0, "a warlock takes health and energy")
+
+
 func test_castle_wall_breached() -> void:
 	await go_to(Hundred.create("Castle", Hundred.Kind.CASTLE))
 	var out := Vector3(17.5, 0, -10)
@@ -1866,6 +2012,189 @@ func test_own_attacks() -> void:
 			await battle.fx.bolts.loose(kind, from + Vector3.UP * 1.4, from + Vector3(5, 1, 3), from, hit)
 	await create_timer(1.6).timeout
 	check(battle.fx.bolts.get_child_count() == before, "and nothing is left of any in the air")
+
+
+## One of the Foe's chosen, awake, in the battle.
+func bring(name: String, at: Vector3) -> Unit:
+	var who: Chosen = Chosen.every().filter(func(each: Chosen) -> bool: return each.title == name)[0]
+	var unit := battle._spawn(who.class_id, Unit.Team.FOE, at, true, who.look, who)
+	unit.alert = true
+	unit.spotted = true
+	await place(unit, Vector3(at.x, battle.map.ground_height(at) + 0.1, at.z))
+	unit.start_turn()
+	return unit
+
+
+## Puts some of the squad close together, and takes the rest and all but one
+## bandit out of it. Returns the middle of the ground they are on.
+func huddle(count: int) -> Vector3:
+	lone_foe()
+	for i in range(count, 6):
+		battle.units[i].alive = false
+		battle.units[i].collision_layer = 0
+	var at := await bare_ground()
+	for i in count:
+		await place(battle.units[i], at + Vector3((i - 1) * 1.1, 0, 3))
+	return at
+
+
+func test_chosen_cast() -> void:
+	var at := await huddle(3)
+	await place(lone_foe(), at + Vector3(9, 0, -9))
+	for each: Array in [["Lady Rohese", ["fireball", "wall_of_flame"]], ["Brother Fenn", ["swamp", "crows"]], ["The Widow Carrow", ["fog"]]]:
+		var who := await bring(each[0], at + Vector3(0, 0, -6))
+		battle.watch.look()
+		check(who.turns == 2 and who.max_hp > Rules.CLASSES[who.class_id]["hp"], "%s is a hard one to beat" % who.title)
+		var spell := FoeAi.spell(battle, who)
+		check(spell != null and spell.ability in each[1], "%s casts what they are known for" % who.title)
+		if spell:
+			battle.player_turn = false
+			check(await battle.use_ability(who, spell.ability, spell.point, spell.target, spell.line_end), "and it can be cast")
+			battle.player_turn = true
+			check(who.energy < who.max_energy, "at a cost")
+		who.alive = false
+		who.collision_layer = 0
+		for spells: Array in [battle.lingering.fogs, battle.lingering.swamps, battle.lingering.flames]:
+			spells.clear()
+		for i in 3:
+			battle.units[i].alive = true
+			battle.units[i].hp = battle.units[i].max_hp
+	# They don't burn their own people to get at the squad.
+	var lady := await bring("Lady Rohese", at + Vector3(0, 0, -6))
+	var men: Array[Unit] = battle.units.filter(func(unit: Unit) -> bool: return unit.class_id in ["brute", "archer"]).slice(0, 4)
+	for i in 4:
+		men[i].alive = true
+		men[i].hp = men[i].max_hp
+		await place(men[i], at + Vector3((i - 1.5) * 1.1, 0, 2.0))
+	battle.watch.look()
+	var spell := FoeAi.spell(battle, lady)
+	check(spell == null or spell.ability != "fireball", "nobody throws fire among their own")
+
+
+func test_chosen_help_their_side() -> void:
+	var at := await huddle(1)
+	var man := lone_foe()
+	man.alert = true
+	await place(man, at + Vector3(2, 0, -8))
+	man.hp = 10
+	var widow := await bring("The Widow Carrow", at + Vector3(0, 0, -8))
+	battle.watch.look()
+	var spell := FoeAi.spell(battle, widow)
+	check(spell != null and spell.ability == "mend" and spell.target == man, "the hurt are mended")
+	widow.alive = false
+	man.hp = man.max_hp
+	man.nerve = 0.0
+	man.broken = true
+	var master := await bring("Master Crake", at + Vector3(0, 0, -8))
+	battle.watch.look()
+	spell = FoeAi.spell(battle, master)
+	check(spell != null and spell.ability == "hearten" and spell.target == man, "and the frightened steadied")
+	check(not FoeAi._score(battle, master, master.global_position, 0.0, battle.watch.targets(), FoeAi.Plan.new()) == INF, "and they can weigh a place to stand")
+
+
+func test_chosen_leave() -> void:
+	var at := await huddle(2)
+	lone_foe().alive = true
+	var who := await bring("Piers Gaunt", at + Vector3(0, 0, -7))
+	battle.watch.look()
+	check(not battle._has_had_enough(who), "one who is unhurt fights on")
+	who.hp = 20
+	check(battle._has_had_enough(who), "but not once badly hurt")
+	Battle.mission = {"cornered": true}
+	check(not battle._has_had_enough(who), "unless there is nowhere to go")
+	Battle.mission = {}
+	for i in 2:
+		battle.units[i].abilities = []
+	for turn in 8:
+		if who.alive:
+			await battle.end_turn()
+	check(who.fled and who.leaving, "and so they get away")
+
+
+func test_crows_on_a_wizard() -> void:
+	var at := await huddle(1)
+	var who := await bring("Brother Fenn", at + Vector3(0, 0, -8))
+	battle.watch.look()
+	var target := battle.units[0]
+	battle.player_turn = false
+	check(await battle.use_ability(who, "crows", target.global_position, target), "the enemy can send crows")
+	battle.player_turn = true
+	check(target.mobbed and battle.watch.reaction(target, who) == "", "whoever they mob can't react")
+	var before := target.hp
+	battle.lingering.peck(target)
+	check(target.hp < before, "and is pecked")
+
+
+func test_enemy_birds() -> void:
+	await huddle(1)
+	var target := battle.units[0]
+	await place(target, in_house(1, 0, 6))
+	var who := await bring("Piers Gaunt", in_house(1, 0, 16))
+	battle.watch.look()
+	check(battle.watch.targets().is_empty(), "a wizard indoors can't be seen from outside")
+	battle.lingering.scry(who, target.global_position, who.ability("scry"))
+	battle.watch.look()
+	check(target in battle.watch.targets(), "until the enemy's birds are over the roof")
+	check(not battle.lingering.scried(target.global_position), "which show the squad nothing")
+
+
+func test_wither_heals() -> void:
+	var at := await huddle(1)
+	var blade := battle._spawn("sworn", Unit.Team.FOE, at, true)
+	blade.alert = true
+	await place(blade, at + Vector3(0, 0, -1))
+	blade.start_turn()
+	blade.change_hp(-50)
+	var before := blade.hp
+	var target := battle.units[0]
+	battle.watch.look()
+	for i in 12:
+		await battle._attack(blade, blade.ability("wither"), target)
+		if target.hp < target.max_hp:
+			break
+	check(target.hp < target.max_hp and blade.hp == before + Rules.ABILITIES["wither"]["life"], "what it takes from one it gives to the other")
+
+
+func test_school_of_the_foe() -> void:
+	Realm.current = Realm.create(5)
+	var realm := Realm.current
+	var palace := Atlas.castle_of(8)
+	realm.squad_at = palace
+	for i in 5:
+		realm._send(realm.chosen[i], Chosen.Errand.GUARD if i < 2 else Chosen.Errand.HIDE, palace)
+	var about := realm.mission()
+	battle.queue_free()
+	await process_frame
+	Battle.mission = about
+	Battle.hundred = about["hundred"]
+	battle = load("res://scenes/main.tscn").instantiate()
+	root.add_child(battle)
+	while battle.busy:
+		await process_frame
+	var foes := battle.living(Unit.Team.FOE)
+	check(foes.size() == about["count"], "everyone has a place")
+	check(foes.filter(func(foe: Unit) -> bool: return foe.chosen != null).size() == 2, "with the chosen who are there")
+	check(foes.all(func(foe: Unit) -> bool: return foe.chosen or foe.class_id in ["sworn", "acolyte", "adept"]), "and nobody at the palace is a mere bandit")
+	check(foes.any(func(foe: Unit) -> bool: return foe.class_id == "adept"), "someone teaches them")
+	check(battle.units[0].is_shaken() == (Realm.IN_THE_DARK < Rules.SHAKEN) and battle.units[0].nerve < battle.units[0].max_nerve, "six are too many for the light this far away")
+	var first := foes[0].chosen
+	var second := foes[1].chosen
+	battle.hurt(foes[0], 999)
+	battle.hurt(foes[1], 30)
+	battle._credit(battle.units[0], foes[1])
+	foes[1].leave()
+	for foe in foes.slice(2):
+		battle.hurt(foe, 999)
+	battle._check_over()
+	battle._go_home()
+	check(first.dead and realm.living_chosen().size() == 4, "one who falls is dead for good")
+	check(not second.dead and second.at == -1 and not second.is_fit(), "one who gets away is hurt, and hides")
+	check(second.grudge == realm.wizards[0].title and second.met and second.greeting([second.grudge]).contains(second.grudge), "and remembers who did it")
+	await process_frame
+	await process_frame
+	if current_scene:
+		current_scene.queue_free()
+	Realm.current = null
 
 
 func test_boats_stay_dry() -> void:
@@ -1935,6 +2264,38 @@ func test_castle_defended() -> void:
 	await go_to(castle)
 	check(battle.living(Unit.Team.WIZARDS).all(func(u: Unit) -> bool: return absf(u.global_position.x) < CastleMap.COURT and u.global_position.z < 8.5), "the squad waits inside its own castle")
 	check(battle.living(Unit.Team.FOE).all(func(u: Unit) -> bool: return not battle.map.building_at(u.global_position) and maxf(absf(u.global_position.x), absf(u.global_position.z + 4.5)) > 21.0), "and the enemy outside it")
+
+
+func test_strongholds_hold() -> void:
+	var bandits := func() -> Array: return battle.living(Unit.Team.FOE).filter(func(foe: Unit) -> bool: return not foe.is_chief)
+	await go_to(Hundred.create("Castle", Hundred.Kind.CASTLE))
+	check(bandits.call().all(func(foe: Unit) -> bool: return foe.max_nerve >= Rules.FOE_NERVE.x * Rules.CASTLE_NERVE), "those who hold a castle are braver")
+	var palace: PalaceMap = await go_to_palace()
+	check(bandits.call().all(func(foe: Unit) -> bool: return foe.max_nerve >= Rules.FOE_NERVE.x * Rules.PALACE_NERVE), "and in the palace braver still")
+	for unit in battle.units:
+		if unit != battle.units[0] and unit != bandits.call()[0]:
+			unit.alive = false
+			unit.collision_layer = 0
+	var foe: Unit = bandits.call()[0]
+	foe.alert = true
+	foe.spotted = true
+	await place(battle.units[0], Vector3(9.5, 0, -1.5))
+	await place(foe, Vector3(3, 0, 1))
+	battle.watch.look()
+	foe.nerve = 0.0
+	foe.broken = true
+	check(not battle.morale.is_cornered(foe), "someone whose nerve has gone")
+	var turns := 0
+	while foe.broken and turns < 8:
+		foe.start_turn()
+		await battle.morale.fall_back(foe)
+		turns += 1
+	check(not foe.fled and foe.alive and palace.is_post(foe.global_position), "stays within the walls")
+	check(not foe.broken and turns >= 2, "and is ready to fight again after %d turns" % turns)
+	foe.broken = true
+	await place(battle.units[0], foe.global_position + Vector3(1.5, 0, 0))
+	battle.watch.look()
+	check(battle.morale.is_cornered(foe) or battle.watch.targets().is_empty(), "or at once if cornered")
 
 
 func test_town_swamp() -> void:

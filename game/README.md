@@ -14,7 +14,10 @@ The game opens on the county map. Click a hundred to see who holds it, then marc
 
 On the map:
 
-- **Your aim** is to drive the Foe out of every hundred. If the hundred with the star falls, the college is lost.
+- **Your aim** is to drive the Foe out of every hundred and kill its five named wizards. If the hundred with the star falls, the college is lost.
+- **The Foe's chosen** are those five. Press F to see what is known of them. They guard Blackwold, lead attacks and corrupt counties, and a black seal marks any you can see. Leave an augur at the college to see them all. When a group stands where one is hiding, it can hunt them down.
+- **The lamp** at the college shelters a group from the Foe. It shelters eight near the college and fewer further away, down to four, unless you rule a castle nearby. The panel shows how many it shelters in each hundred.
+- **Hostile country** takes two steps to enter instead of one: land held by the Foe or the witchfinders, or where people have less than 40% consent.
 - **Taking a county** needs its castle and two more of its six hundreds. Then you choose to rule it, for riches, or set it free, for its people's trust.
 - **Consent** falls in counties that dislike magic. At nothing they rebel, and crushing them brings them closer to the Foe.
 - **Crossed swords** mark where an attack will fall this week. Put a group there to meet it.
@@ -33,7 +36,7 @@ Controls are shown at the top of the screen. Six wizards face ten bandits, two o
 - **Floors:** floors above the selected wizard are hidden. Use [ and ] to choose for yourself.
 - **Destruction:** a fireball breaks walls and trees. "Walkable area rebuilt" shows how long the game took to work out the new routes.
 
-- **Morale:** wounded and outnumbered bandits get shaken, then run for the edge of the map. Wizards can panic too. The Warlock can frighten enemies or steady allies.
+- **Morale:** wounded and outnumbered bandits get shaken, then run for the edge of the map. Those who hold a castle have far more nerve, and more still at the Foe's palace. If it goes, they fall back out of sight and return a few turns later. Wizards can panic too. The Warlock can frighten enemies or steady allies.
 - **The chief:** the one in red, with a helmet and a great blade. He calms and directs the others from behind. Bring him down and they lose heart.
 - **Range:** choose a spell or attack. The gold line is where it starts to weaken, and the glow shows it dying away. Each target shows the chance to hit and the damage.
 - **Basic attacks:** each class has its own. The Magus throws a tongue of flame, the Druid flints, the Sea Witch a lash of seawater, the Augur a falcon made of wind, and the Warlock a reaching shadow.
@@ -43,11 +46,15 @@ Controls are shown at the top of the screen. Six wizards face ten bandits, two o
 - **Swamp (Druid):** grass and soil turn to bog, which takes four times the movement to cross but doesn't block sight. Fire boils it away in a cloud of steam.
 - **Hundreds:** press M to go on to the next of twenty places: a farmhouse, a market town, two farms, two wild places, a castle, the Foe's palace, four villages of the north and west, and eight lairs. Each looks the same whenever you return, but the enemy are placed differently every time. When a battle is over, R brings you back to the same place four weeks later, with the damage still there and some of it repaired. R during a battle starts it again. In a game on the county map, damage is saved with the game.
 - **Villages of the north and west:** turf longhouses in the snow, and thatched cottages by the sea and on the moor. Their people fight as bandits do. Walls of turf can be broken.
-- **The Foe's palace:** cross the bridge and turn at the outwork to reach the gate, or take the goat path through the ravine to the back gate. A ramp leads from the yard up to the school of dark magic. It is the eighth place in turn when you press M, and stands in Blackwold on the county map.
+- **The Foe's wizards:** sworn blades fight hand to hand and drain life, acolytes throw a cold green light, and an adept leads them. Meet them at the Foe's palace, with one of the five named ones, who act twice a turn, cast your own spells at you, and leave when badly hurt.
+- **The Foe's palace:** cross the bridge and turn at the outwork to reach the gate, or take the goat path through the ravine to the back gate. The watchtower at the outwork is held by two of them. Climb the winding stair inside it, or bring it down. Anyone who falls in the water climbs out on the nearest bank, and moves half as far next turn. A ramp leads from the yard up to the school of dark magic. It is the eighth place in turn when you press M, and stands in Blackwold on the county map.
 - **Monsters:** each of the eight lairs has one kind. Big ones act twice a turn and can't be pushed. Only vargs can be frightened.
 - **Character sheets:** press C on the county map to see each wizard's attributes, spells, talents and belongings, and to change them. Click or drag things to put them on. Someone with a level to spend is marked in red. C in a battle shows the sheet, but nothing can be changed there. Draughts on the belt appear beside the spells.
-- **Castles:** get in by the gate, by the footbridge and back gate on the west side, or through the wall: two fireballs on one spot bring it down. Steps on the east and west sides lead up to the wall walk. If you hold the castle, you start inside it.
+- **Castles:** get in by the gate, by the footbridge and back gate on the west side, or through the wall: two fireballs or two castings of Break stone on one spot bring it down. Steps on the east and west sides lead up to the wall walk. If you hold the castle, you start inside it.
 - **Fallen wizards:** a wizard with no health left is dying, and you have three turns to bring another next to them. Click the fallen wizard, or use the button that appears, to put them into a coma with the sleep-thorn. Click again to drag them. Anyone at the edge of the map can leave, with whoever they are dragging. Winning saves everyone who isn't dead yet.
+- **Break stone (Druid):** cracks open walls, towers, boulders and anything else of stone. Two castings breach a castle wall and three bring down a tower, with whoever is on it. Splinters hurt anyone next to it, whatever cover they are in.
+- **Gust (Augur):** throws every enemy in its way back 5 m. Being thrown against something hurts, and so does going over an edge.
+- **Drain (Warlock):** takes health from an enemy, and gives you 24 health and 3 energy.
 - **Crows (Druid):** mob one bandit for two turns. He keeps about a third of his aim, can't react to anyone moving past, and loses a little health and nerve each turn. Fog and fire drive them off. Beside an Augur who has scried him, the Druid can send them indoors.
 - **Unsettle (Warlock):** takes 5 nerve, as much as two or three bolts, and cover is no help against it as long as you can see some of the target. A bandit with no nerve left runs. Those near their chief lose only half as much.
 - **Working together:** once the Augur has scried a bandit, a Warlock within 5 m of the Augur can Unsettle or Drain him through any wall. The Augur's Gust, aimed at fog, blows a gap that you can see through.
@@ -92,13 +99,15 @@ Add `-- test_name` to run only some of them, using the names at the top of `test
 | `outland_map.gd` | The north and west: villages, shores, moors, mountains and lairs |
 | `croft.gd`, `tackle.gd` | Turf, stone and plank houses, and the boats, racks, stones and pines around them |
 | `horse.gd` | A rigged horse, built by [art/horse](../art/horse/README.md) |
+| `rampart.gd`, `round_tower.gd`, `watch_tower.gd`, `gatehouse.gd` | The walls and towers of castles |
 | `masonry.gd` | Turns boxes, beams and leaves into the visible shape of scenery |
 | `nav_field.gd` | Hidden fine grid for finding paths |
 | `watch.gd` | Who has seen whom, alarms and who can react |
 | `morale.gd` | Nerve, fleeing and panic |
-| `foe_ai.gd` | Bandit decisions |
+| `foe_ai.gd` | What enemies do, and which spells the Foe's wizards cast |
 | `demo.gd` | The scripted performance demo |
 | `wizard.gd`, `items.gd`, `talents.gd` | Who each wizard is, everything they can carry, and what they can learn |
+| `chosen.gd` | The Foe's five named wizards |
 | `character_sheet.gd`, `item_slot.gd` | The page about each wizard, and the squares that hold belongings |
 | `figure.gd` | The animated people, and how detailed they are |
 | `beast.gd` | The animated creatures |
