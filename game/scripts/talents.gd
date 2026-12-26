@@ -13,7 +13,7 @@ const ALL := {
 	"white_heat": {"name": "White heat", "school": "magus", "about": "Fire that melts lead", "boons": {"spells": {"fireball": {"damage": 18}, "wall_of_flame": {"damage": 12}}}},
 	"quick_match": {"name": "Quick match", "school": "magus", "about": "Fire comes when it's called", "boons": {"spells": {"fireball": {"cooldown": -1}, "wall_of_flame": {"cooldown": -1}}}},
 	"murder": {"name": "A murder of crows", "school": "druid", "about": "The crows bring friends", "boons": {"spells": {"crows": {"turns": 1, "damage": 3}}}},
-	"deep_bog": {"name": "Deep bog", "school": "druid", "about": "The land opens wider", "boons": {"spells": {"swamp": {"radius": 1.5}, "raise_earth": {"cooldown": -1}}}},
+	"deep_bog": {"name": "Deep bog", "school": "druid", "about": "The land opens wider", "boons": {"spells": {"swamp": {"radius": 1.5}, "break_stone": {"radius": 0.4}}}},
 	"healing_hands": {"name": "Healing hands", "school": "sea_witch", "about": "The tide brings back what it took", "boons": {"spells": {"mend": {"damage": 20}}}},
 	"haar": {"name": "The haar", "school": "sea_witch", "about": "Cold fog off the northern sea", "boons": {"spells": {"fog": {"radius": 1.5, "turns": 1}}}},
 	"far_sight": {"name": "Far sight", "school": "augur", "about": "The birds go further", "boons": {"spells": {"scry": {"radius": 3.0, "energy": -1.0}}}},

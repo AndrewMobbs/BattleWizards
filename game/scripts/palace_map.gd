@@ -33,7 +33,7 @@ const RAMP_HALF := 1.75
 const PINNACLE := Vector2(25.4, 8.7)
 const PINNACLE_TOP := 4.7
 ## Where the bridges start and end.
-const BRIDGES: Array[Vector2] = [Vector2(25.4, 21.4), Vector2(25.4, 12.9), Vector2(21.7, 6.0), Vector2(17.2, 2.6)]
+const BRIDGES: Array[Vector2] = [Vector2(25.4, 21.4), Vector2(25.4, 12.4), Vector2(22.5, 6.6), Vector2(17.2, 2.6)]
 const DECK := 1.9
 
 ## The goat path, with its height at each bend, and half its width.
@@ -43,6 +43,7 @@ const PATH_WIDE := 1.75
 ## The middle and radius of whatever stands out from the walls and needs rock under it.
 var _footings: Array[Vector3] = []
 var _school: Building
+var _watch: WatchTower
 
 
 func _init(held_by := Realm.Faction.FOE) -> void:
@@ -112,7 +113,13 @@ func _plan_buildings() -> void:
 	# where those who displease its masters are left to starve.
 	_raise_tower(Vector2(-10.3, 2.3), 2.1, 5, 8.5, TERRACE)
 	_raise_tower(Vector2(6.7, -2.9), 1.6, 3, 5.0).called = "hunger tower"
-	_raise_tower(PINNACLE + Vector2(2.6, -1.9), 1.7, 2, 5.0)
+	_watch = WatchTower.new()
+	_watch.radius = 2.85
+	var stands := PINNACLE + Vector2(2.2, -3.2)
+	# The door looks back at the middle of the outwork.
+	_watch.settle_at(Transform3D(Basis(Vector3.UP, atan2(-2.2, 3.2) - WatchTower.DOOR), Vector3(stands.x, 0, stands.y)))
+	buildings.append(_watch)
+	_footings.append(Vector3(stands.x, _watch.radius - 0.6, stands.y))
 	_dress(Color("a9c955"))
 
 
@@ -177,6 +184,12 @@ func foes() -> Array[Dictionary]:
 	for each: Array in [[0, 3.0, 6.0], [1, 11.5, 6.0], [6, 19.0, 9.0]]:
 		posts.append({"class": "archer", "at": _along(OUTLINE[each[0]], OUTLINE[(each[0] + 1) % OUTLINE.size()], each[1], 1.2, each[2]).origin, "exact": true})
 	return posts
+
+
+func lookouts() -> Array[Vector3]:
+	if defended:
+		return []
+	return _watch.lookouts(Vector3(BRIDGES[0].x, 0, BRIDGES[0].y))
 
 
 func is_post(p: Vector3) -> bool:
@@ -316,7 +329,7 @@ func _scatter_props() -> void:
 	# Cover on the bank, and the ruins of a parapet round the outwork.
 	for at: Array in [[Vector2(11.0, 22.6), 0.1], [Vector2(15.5, 22.9), -0.15], [Vector2(21.6, 24.0), 0.4], [Vector2(3.0, 25.6), 0.3], [Vector2(-6.0, 27.0), -0.2]]:
 		_field_wall(at[0], at[1])
-	for turn: float in [-0.15, 0.62, 2.45, -2.05]:
+	for turn: float in [0.25, 0.75, 2.45, -1.75]:
 		_field_wall(PINNACLE + Vector2.from_angle(turn) * 3.9, PI / 2 - turn)
 	_bridges()
 	_hang_banners()
@@ -328,6 +341,7 @@ func _scatter_props() -> void:
 
 
 func _water() -> void:
+	deepest = water - WADING
 	var surface := MeshInstance3D.new()
 	var plane := PlaneMesh.new()
 	# Not under the southern bank, where it would show below the edge of the map.

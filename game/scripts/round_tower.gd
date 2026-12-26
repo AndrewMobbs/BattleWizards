@@ -18,6 +18,10 @@ func _init() -> void:
 	storeys = 3
 
 
+func is_stone(_level: int) -> bool:
+	return true
+
+
 func size() -> Vector2:
 	return Vector2.ONE * radius * 2.0
 

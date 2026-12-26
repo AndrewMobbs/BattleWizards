@@ -286,7 +286,10 @@ func _enemies(squad: Array[Vector3], count: int) -> Array[Dictionary]:
 	if (rehearsed or scripted) and hundred == null:
 		return map.foes()
 	var muster := _muster(squad)
-	var posts := muster.arrange(count, hundred.last_plan if hundred else last_plan)
+	var watching := map.lookouts().slice(0, count - 2)
+	var posts := muster.arrange(count - watching.size(), hundred.last_plan if hundred else last_plan)
+	for at in watching:
+		posts.append({"class": "archer", "at": at, "exact": true})
 	if hundred:
 		hundred.last_plan = muster.plan
 	else:
@@ -724,14 +727,19 @@ func use_ability(unit: Unit, id: String, point: Vector3, target: Unit, line_end 
 	match data["kind"]:
 		"attack", "drain", "push", "fright":
 			if target:
-				await _attack(unit, data, target)
+				# The wind takes everyone in its way, the furthest first.
+				if data["kind"] == "push":
+					for other in in_the_wind(unit, target):
+						await _attack(unit, data, other)
+				if target.alive:
+					await _attack(unit, data, target)
 				await _attack_shown()
 			else:
 				await _blow_through_fog(unit, point)
 		"blast":
 			await _blast(unit, data, point)
-		"raise":
-			await _raise(data, point)
+		"break":
+			await _break_stone(unit, data, point)
 		"flame":
 			await _light_flames(data, lingering.flame_line(point, line_end))
 		"fog":
@@ -778,8 +786,8 @@ func _target_problem(unit: Unit, id: String, point: Vector3, target: Unit, line_
 	if kind in Rules.AT_GROUND:
 		if Rules.strength(data, _gap(unit, data, point, target, line_end)) <= 0.0:
 			return "Out of range"
-		if kind == "raise" and not map.can_raise(point, data["radius"]):
-			return "The ground can't be raised here"
+		if kind == "break" and map.stone_near(point, data["radius"]).is_empty():
+			return "There is no stone to break here"
 		if kind == "swamp" and not map.is_soft(point):
 			return "Only grass and soil turn to swamp"
 		if kind == "flame":
@@ -840,6 +848,18 @@ func _light_flames(data: Dictionary, points: PackedVector3Array) -> void:
 	if lingering.boil_swamps(points, Rules.FLAME_WIDTH):
 		hud.say("The swamp boils away in steam")
 	await get_tree().create_timer(0.6).timeout
+
+
+## Other enemies that a gust aimed at someone would catch, the furthest first.
+func in_the_wind(unit: Unit, target: Unit) -> Array[Unit]:
+	var path := lingering.gust_path(unit.global_position, target.global_position)
+	var caught := _enemies_of(unit).filter(func(other: Unit) -> bool:
+		var at := other.global_position
+		var nearest := Geometry3D.get_closest_point_to_segment(at, path[0], path[1])
+		return other != target and (other.spotted or unit.team == Unit.Team.FOE) and absf(at.y - path[0].y) < 2.0 \
+				and Vector2(at.x - nearest.x, at.z - nearest.z).length() < Rules.GUST_WIDTH and exposure_of(unit.eye(), other) > 0.0)
+	caught.sort_custom(func(a: Unit, b: Unit) -> bool: return a.global_position.distance_to(path[0]) > b.global_position.distance_to(path[0]))
+	return caught
 
 
 func _blow_through_fog(unit: Unit, point: Vector3) -> void:
@@ -924,7 +944,7 @@ func _attack(unit: Unit, data: Dictionary, target: Unit, aim_factor := 1.0) -> v
 			fx.floating_text(unit.eye(), "+%d" % mini(data["life"], unit.max_hp - unit.hp), Color("9ff0c0"))
 			unit.change_hp(data["life"])
 	elif data["kind"] == "push" and target.alive and not target.heavy:
-		await _push(target, unit.global_position, data["distance"])
+		await _push(target, unit.global_position, data["distance"], data.get("dash", 0.0))
 
 
 ## Notes who beat an enemy, if this blow did.
@@ -952,18 +972,22 @@ func hurt(target: Unit, damage: int) -> void:
 		morale.fallen(target)
 
 
-## Slides a unit away in a straight line. It can go over an edge.
-func _push(target: Unit, from: Vector3, distance: float) -> void:
+## Slides a unit away in a straight line. It can go over an edge. If something
+## stops it, it takes `dash` damage for every metre it had left to go.
+func _push(target: Unit, from: Vector3, distance: float, dash := 0.0) -> void:
 	var direction := target.global_position - from
 	direction.y = 0.0
 	direction = direction.normalized()
 	var blocked := nav.blocked_by(positions_except(target))
 	var end := target.global_position
+	var stopped := 0.0
 	for i in ceili(distance / 0.25):
 		var next := end + direction * 0.25
 		var landing := nav.ground_below(next, 0.6)
 		var id := nav.node_at(landing)
-		if landing.y - end.y > 0.35 or id < 0 or blocked.has(id):
+		var into_water := end.y - landing.y > 0.5 and map.is_deep(landing)
+		if landing.y - end.y > 0.35 or (id < 0 and not into_water) or blocked.has(id):
+			stopped = distance - i * 0.25
 			break
 		end = Vector3(next.x, maxf(landing.y, end.y - 0.2) if end.y - landing.y < 0.5 else end.y, next.z)
 		if end.y - landing.y > 0.5:
@@ -971,6 +995,10 @@ func _push(target: Unit, from: Vector3, distance: float) -> void:
 	var tween := create_tween()
 	tween.tween_property(target, "global_position", end, 0.25).set_ease(Tween.EASE_OUT)
 	await tween.finished
+	if stopped * dash >= 1.0:
+		# Thrown against a wall, a rock or somebody else.
+		fx.floating_text(target.eye() + Vector3.UP * 0.4, "Dashed against it", Color("ffd34d"))
+		hurt(target, roundi(stopped * dash))
 	await _settle_units()
 	lingering.burn(target)
 	if target.alive and nav.is_mired(target.global_position):
@@ -991,14 +1019,7 @@ func _blast(unit: Unit, data: Dictionary, point: Vector3) -> void:
 		_credit(unit, victim["unit"])
 	lingering.boil_swamps(PackedVector3Array([at]), data["radius"] * 0.5)
 	var destroyed := map.blast(at, data["radius"], data["structure_damage"])
-	var gone: Array[RID] = []
-	for piece in destroyed:
-		gone.append(piece.get_rid())
-	for piece in destroyed:
-		fx.debris(piece, gone)
-		piece.queue_free()
-	if not destroyed.is_empty():
-		await _world_changed(at, data["radius"] + 3.0)
+	await _bring_down(destroyed, at, data["radius"])
 	await get_tree().create_timer(0.5).timeout
 
 
@@ -1015,11 +1036,53 @@ func blast_victims(at: Vector3, data: Dictionary) -> Array[Dictionary]:
 	return victims
 
 
-func _raise(data: Dictionary, point: Vector3) -> void:
-	await _drawings_finished()
-	var extent := map.raise_ground(point, data["radius"], data["height"])
-	fx.burst(point + Vector3.UP, Color("7a6449"), 40, 4.0, 0.3, 0.9)
-	await _world_changed(point, extent + 1.0)
+## Cracks open whatever stone is there. The splinters hurt anyone next to it,
+## and cover is no help, because the cover is what flies apart.
+func _break_stone(unit: Unit, data: Dictionary, point: Vector3) -> void:
+	const DUST := Color("8d8678")
+	fx.burst(point, DUST, 24, 3.0, 0.2, 0.7)
+	await get_tree().create_timer(0.25).timeout
+	fx.burst(point, DUST, 50, 5.0, 0.35, 1.0)
+	watch.noise(point, Rules.BLAST_NOISE, point)
+	map.startle(point, data["radius"] * 4.0)
+	for victim in _near_splinters(point, data):
+		hurt(victim, data["damage"])
+		_credit(unit, victim)
+	var destroyed := map.blast(point, data["radius"], data["structure_damage"], true)
+	hud.say("The stone cracks" if destroyed.is_empty() else "The stone breaks apart")
+	await _bring_down(destroyed, point, data["radius"])
+	await get_tree().create_timer(0.4).timeout
+
+
+func _near_splinters(point: Vector3, data: Dictionary) -> Array[Unit]:
+	return units.filter(func(unit: Unit) -> bool: return unit.alive and point.distance_to(unit.global_position + Vector3.UP * 0.9) < data["radius"] + 0.5)
+
+
+func _describe_breaking(data: Dictionary) -> String:
+	var lines := PackedStringArray()
+	var most := 0
+	for piece in map.stone_near(_area_view.global_position, data["radius"]):
+		most = maxi(most, ceili(float(piece.hp) / data["structure_damage"]))
+	lines.append("Breaks this stone now" if most <= 1 else "Breaks this stone in %d casts" % most)
+	for unit in _near_splinters(_area_view.global_position, data):
+		if unit.spotted:
+			lines.append("%s%s: %d damage" % ["ALLY " if unit.team == Unit.Team.WIZARDS else "", unit.title, data["damage"]])
+	return "\n".join(lines)
+
+
+## Clears away pieces that have been destroyed.
+func _bring_down(destroyed: Array[Piece], at: Vector3, radius: float) -> void:
+	if destroyed.is_empty():
+		return
+	var gone: Array[RID] = []
+	var extent := radius
+	for piece in destroyed:
+		gone.append(piece.get_rid())
+		extent = maxf(extent, Vector2(piece.global_position.x - at.x, piece.global_position.z - at.z).length() + piece.reach)
+	for piece in destroyed:
+		fx.debris(piece, gone)
+		piece.queue_free()
+	await _world_changed(at, minf(extent, radius + 12.0) + 3.0)
 
 
 ## Rebuilds walkable ground near a change and lets units find their footing.
@@ -1051,7 +1114,38 @@ func _settle_units() -> void:
 	if tween:
 		await tween.finished
 		for unit: Unit in falls:
-			hurt(unit, Rules.fall_damage(falls[unit]))
+			var wet := map.is_deep(unit.global_position)
+			# Water breaks a fall, though not kindly.
+			hurt(unit, Rules.fall_damage(falls[unit]) / (2 if wet else 1))
+			if wet and (unit.alive or unit.team == Unit.Team.WIZARDS):
+				await _climb_out(unit)
+
+
+## Nobody stays in deep water. They come out on the nearest bank that can be
+## walked to from where the squad began, and spend their next turn getting dry.
+func _climb_out(unit: Unit) -> void:
+	var here := unit.global_position
+	var land := nav.flood(map.squad_start()[0], 500.0, positions_except(unit))
+	var best := Vector3.INF
+	for id: int in land.cost:
+		var p := nav.position_of(id)
+		# A steep climb counts for more than a swim.
+		if not land.blocked.has(id) and _swim(here, p) < _swim(here, best):
+			best = p
+	if best == Vector3.INF:
+		return
+	fx.burst(Vector3(here.x, map.deepest + 0.4, here.z), Color("9fc4cf"), 30, 3.5, 0.2, 0.8)
+	var tween := create_tween()
+	tween.tween_property(unit, "global_position", nav.ground_below(best), 0.8).set_ease(Tween.EASE_IN_OUT)
+	await tween.finished
+	unit.stuck = true
+	if unit.alive:
+		fx.floating_text(unit.eye(), "Climbs out, soaked", Color("9fc4cf"))
+		hud.say("%s climbs out of the water" % unit.title)
+
+
+static func _swim(from: Vector3, to: Vector3) -> float:
+	return Vector2(to.x - from.x, to.z - from.z).length() + absf(to.y - from.y) * 0.5
 
 
 # --- Turns ---
@@ -1798,8 +1892,8 @@ func _describe_ability(data: Dictionary, target: Unit) -> String:
 		return "Turn the ground to swamp, which takes %d times the movement to cross" % roundi(Rules.MIRE_COST)
 	if kind == "scry":
 		return "See everyone in this area, even indoors, until the end of your next turn"
-	if kind == "raise":
-		return "Raise the ground %.1f m" % data["height"]
+	if kind == "break":
+		return _describe_breaking(data)
 	if kind == "heal":
 		return "Heal %s for %d" % [target.title, mini(data["damage"], target.max_hp - target.hp)]
 	if kind == "hearten":
@@ -1811,6 +1905,12 @@ func _describe_ability(data: Dictionary, target: Unit) -> String:
 		var fright := minf(target.nerve, morale.felt(target, data["fright"]))
 		return "%s: %d%% to take %d of their %d nerve%s" % [target.title, roundi(chance_to_hit(selected, ability, target) * 100), roundi(fright), roundi(target.nerve), ", enough to break them" if target.nerve - morale.felt(target, data["fright"]) <= Rules.BREAKING_POINT else ""] + guide
 	var through := Rules.through_armour(data, data["damage"], target.armour)
+	if kind == "push":
+		guide += "\nThrows them %d m, or against whatever is in the way" % roundi(data["distance"])
+		for other in in_the_wind(selected, target):
+			guide += "\n%s: %d%% to hit" % [other.title, roundi(chance_to_hit(selected, ability, other) * 100)]
+	elif kind == "drain":
+		guide += "\nGives you %d health and %d energy" % [mini(data.get("life", 0), selected.max_hp - selected.hp), roundi(minf(data["gain"], selected.max_energy - selected.energy))]
 	return "%s: %d%% to hit, %d damage%s" % [target.title, roundi(chance_to_hit(selected, ability, target) * 100), through, " through armour" if through < data["damage"] else ""] + guide
 
 
@@ -1847,7 +1947,7 @@ func _along_ground(ends: PackedVector3Array) -> PackedVector3Array:
 	var steps := ceili(ends[0].distance_to(ends[1]))
 	for i in steps + 1:
 		var p := ends[0].lerp(ends[1], float(i) / steps)
-		p.y = map.surface_height(p)
+		p.y = maxf(p.y, map.surface_height(p))
 		points.append(p)
 	return points
 

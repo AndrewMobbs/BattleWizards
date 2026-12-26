@@ -175,6 +175,16 @@ func is_post(_p: Vector3) -> bool:
 	return true
 
 
+## Where two of the enemy always keep watch, if there is such a place.
+func lookouts() -> Array[Vector3]:
+	return []
+
+
+## Whether the water here is too deep to stand in.
+func is_deep(p: Vector3) -> bool:
+	return surface_height(p) < deepest
+
+
 func foes() -> Array[Dictionary]:
 	var posts: Array[Dictionary] = []
 	for at: Vector3 in [Vector3(-14, 0, -12), Vector3(14, 0, -9), Vector3(16, 0, 1), Vector3(-17, 0, 1)]:
@@ -244,10 +254,6 @@ func surface_height(p: Vector3) -> float:
 ## Whether the ground is grass or bare soil, out of doors.
 func is_soft(p: Vector3) -> bool:
 	return maxf(absf(p.x), absf(p.z)) < half_size - 0.5 and _distance_to_house(p) > 0.4 and _ground_cover(p, Vector3.UP).b < 0.4
-
-
-func can_raise(centre: Vector3, radius: float) -> bool:
-	return _distance_to_house(centre) > radius + 1.0 and maxf(absf(centre.x), absf(centre.z)) < half_size - radius - 1.0
 
 
 ## Pushes up a steep mound. Returns the half width of the area that changed.
@@ -563,11 +569,14 @@ func _barrel(at: Vector3) -> void:
 # --- Damage ---
 
 ## Damages scenery near a blast and returns the pieces that were destroyed,
-## including anything left standing on nothing.
-func blast(centre: Vector3, radius: float, damage: int) -> Array[Piece]:
+## including anything left standing on nothing. It can be made to spare whatever
+## isn't stone.
+func blast(centre: Vector3, radius: float, damage: int, only_stone := false) -> Array[Piece]:
 	var destroyed: Array[Piece] = []
 	for piece in pieces:
 		if piece.global_position.distance_to(centre) > piece.reach + radius:
+			continue
+		if only_stone and not piece.is_stone():
 			continue
 		if _gap_to(piece, centre) < radius * 0.75:
 			piece.hp -= damage
@@ -589,6 +598,12 @@ func _topple(destroyed: Array[Piece]) -> void:
 	for piece in destroyed:
 		pieces.erase(piece)
 		lost.append(piece.index)
+
+
+## The stonework that a spell aimed here would strike.
+func stone_near(centre: Vector3, radius: float) -> Array[Piece]:
+	return pieces.filter(func(piece: Piece) -> bool:
+		return piece.is_stone() and piece.global_position.distance_to(centre) <= piece.reach + radius and _gap_to(piece, centre) < radius * 0.75)
 
 
 ## Horses near a blast rear in fright.

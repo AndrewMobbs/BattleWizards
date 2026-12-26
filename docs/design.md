@@ -230,7 +230,7 @@ These creatures are older than the Foe and owe it nothing. Some could become all
 - The castle can be attacked at any time, but each hundred taken weakens its garrison.
 - The castle shows who rules: a plain keep at first, and a magical palace once the Foe has held it for long. The Foe's palace has a map of its own, after Corvin Castle: uneven towers with steep roofs, on a rock with a ravine round it.
   - Its seven walls are all different lengths and none of its corners match, so that it doesn't play like a plain castle with another skin.
-  - The bridge goes to an outwork on a pinnacle and bends there before the gate, in view of the walls all the way. The other way in is a goat path through the ravine to the postern.
+  - The bridge goes to an outwork on a pinnacle and bends there before the gate, in view of the walls all the way. A watchtower stands over the bend, with a winding stair inside and two of the enemy on top, so the outwork has to be fought for first. The other way in is a goat path through the ravine to the postern.
   - The gate opens on a low yard, with a tower standing in the way. A ramp leads up to the upper ward, whose terrace overlooks the yard.
   - The upper ward holds the school of dark magic: benches and a slate, chained books, specimens, a dissecting table and a summoning circle. It is the Foe's answer to the college.
 - Repairs go from the ground up, faster in a town than on a farm, and not at all in the wild or in an enslaved county. Raised earth wears away in about five months and swamp dries in two. Trees take two years to grow back.
@@ -599,7 +599,7 @@ The legend of the Cueva de Salamanca is that the devil taught black magic to sev
 
 | School | Class | Minor spells | Standard spells | Major spells | Weakness |
 |---|---|---|---|---|---|
-| Earth | Druid | Entangling roots, calm animal | Raise a wall or ramp, grow a thicket, command a beast | Earthquake, open a chasm | Slow; less to work with indoors |
+| Earth | Druid | Entangling roots, calm animal | Break stone, grow a thicket, command a beast | Earthquake, open a chasm | Slow; less to work with indoors |
 | Fire | Magus | Firebolt, light or douse flames | Fireball, wall of flame, ward against missiles | Firestorm | Endangers allies and buildings |
 | Air | Augur (leaning) | Gust that pushes, feather fall | Fly, scry, illusory double | Storm that grounds flyers and blocks missiles, squad-wide illusion | Little direct damage |
 | Water | Sea Witch | Mend a wound, douse | Healing mist, ice patch, fog bank | Flood, bring back a fallen ally | Weak attack |
@@ -622,7 +622,10 @@ The legend of the Cueva de Salamanca is that the devil taught black magic to sev
 - **Swamp (Druid):** grass or soil within 4 m of a spot turns to bog and stays that way. It takes four times the movement to cross, and people in it can be seen and shot as usual. Bandits go round if that is quicker. It can't be made on paving or floors, so the Druid is strongest in open country.
 - **Crows (Druid):** mob one person within 18 m for two of the bandits' turns. He keeps about a third of his aim, can't react or strike people who break away, and loses 5 health and 2 nerve each turn. They silence an archer rather than kill him, and there is a turn's gap before the Druid can send them again.
 - Fog, scrying, swamp and crows are quiet, and don't give the squad away. Fire does.
-- Gust can blow an enemy into a fire.
+- Gust takes every enemy in its way, throws them 5 m, and can blow them into a fire, off a wall or into a moat. Whoever is stopped short by a wall, a rock or another person takes 8 damage for each metre they had left to go.
+- **Break stone (Druid)** replaces Raise earth, which nobody had a reason to cast. It strikes stone and brick within 16 m: two castings breach a castle wall, and three bring down a tower or part of a gatehouse. It takes away the cover of walls and boulders, and the splinters do 25 damage to anyone beside them. It does nothing to timber, turf or people in the open.
+- **Drain (Warlock)** gives back health as well as energy: 36 damage, for 24 health and 3 energy. It is how a warlock stays in a long fight.
+- Nobody can stand in deep water. Someone who falls in takes half the damage of the fall, climbs out on the nearest bank and moves half as far in their next turn.
 - Gust also tears a gap about 3 m wide through fog, up to 12 m from the Augur, that lasts as long as the fog.
 - Cast from beyond their range, fog and scrying cover a smaller area and fire burns less.
 
@@ -646,7 +649,6 @@ The legend of the Cueva de Salamanca is that the devil taught black magic to sev
 **Ideas for later**
 
 - Someone who loses their nerve while stuck in a swamp surrenders instead of running.
-- Raised earth gives archers and wizards on top of it a longer range, or shelters people from fire.
 - Wind spreads a wall of flame.
 - The Druid panics horses into a charge.
 
@@ -720,7 +722,7 @@ Performance is acceptable, and walkable areas rebuild in about 9 ms after a wall
 
 ## Open questions
 
-1. **How destructible and changeable is the world?** Earth magic now requires terrain that can be raised and levelled during a level. Mostly static, X-Com style (walls and floors break piece by piece), or fully carvable. Proposed: X-Com style, with intact, damaged and destroyed versions of each piece.
+1. **How destructible and changeable is the world?** Mostly static, X-Com style (walls and floors break piece by piece), or fully carvable. Proposed: X-Com style, with intact, damaged and destroyed versions of each piece.
 2. **Which rendering style?** The setting decides what things look like, but not how they are drawn. Proposed: realistic proportions with painterly surfaces.
 3. **How much camera tilt?** Free, limited or fixed.
 4. **How do turns and combat work in detail?** Turn order, reactions, hit chances, damage and injury.

@@ -109,10 +109,9 @@ func _play() -> void:
 	await _measure("Four explosions at once, close up", _barrage.bind(house * Vector3(5, 0.5, 11)), "barrage")
 
 	await _put(druid, house * Vector3(9, 0.1, 15))
-	var mound := battle.nav.ground_below(house * Vector3(9, 0.1, 19), 3.0)
-	_view(mound, 0.6, 0.6, 18)
-	await _measure("Raising the ground", battle.use_ability.bind(druid, "raise_earth", mound, null))
-	logic["Rebuild walkable ground after raising earth"] = battle.nav.last_rebuild_ms
+	var wall: Vector3 = house * Vector3(9, 0.8, 8.1)
+	_view(wall, 0.6, 0.6, 18)
+	await _measure("Breaking stone", battle.use_ability.bind(druid, "break_stone", wall, null))
 
 	var slowest := 0.0
 	for foe in battle.living(Unit.Team.FOE):

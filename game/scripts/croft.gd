@@ -78,6 +78,10 @@ func build(map: BattleMap) -> void:
 		_stack()
 
 
+func is_stone(level: int) -> bool:
+	return level == 0 and make in ["stone", "limed"]
+
+
 func _wall(side: int, i: int, _level: int, kind: String) -> Piece:
 	var made: Dictionary = MAKES[make]
 	var wall := _piece(0)
