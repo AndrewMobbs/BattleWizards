@@ -214,6 +214,7 @@ These creatures are older than the Foe and owe it nothing. Some could become all
   - Attacks by the Foe and the witchfinders are shown a week ahead, so the player chooses which to meet.
   - Hundreds with at least 60% consent join without a fight.
   - The castles of ruled counties are hidden doors to the college and to each other, one step apart. Groups are only made and changed at the college itself.
+  - A group in a hundred that is attacked can defend it or retreat. Retreating takes the rest of its week, brings the comatose along, and leaves the garrison to its usual chance. A group with no friendly or neutral hundred to go to has to fight, and so does one at the college.
   - If the college is attacked while fit wizards are idle there, they must form a group to defend it.
   - Rebellion has three answers: independence, gifts, or force. Force adds 30 to corruption, and at 75 the county goes to the Foe.
 - In simulated campaigns, doing nothing loses in about 70 weeks. Ruling only the counties that accept magic and freeing the rest won most often. Ruling everything by force hardly ever won, because it feeds the Foe. A win took about 90 weeks and 60 battles. These figures are from before the Foe had wizards, and the long game is harder now.

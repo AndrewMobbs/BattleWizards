@@ -2,7 +2,7 @@ extends SceneTree
 ## Checks the rules of the strategic game, without a window. Run with:
 ##   godot --headless --path game --script res://tests/run_realm_tests.gd
 
-const TESTS := ["the_land", "marching", "groups", "the_college_attacked", "groups_saved", "recruits", "taking_a_county", "willing_hundreds", "losing_the_castle", "rebels", "wounds", "carried_home", "nobody_to_carry", "wizards_are_individuals", "belongings", "learning", "news_of_learning", "studying", "studying_in_bed", "old_games", "attacks", "endings", "the_lamp", "hostile_country", "hostile_numbers", "the_chosen", "hunting", "reports", "last_stand", "saving", "weeks_go_by"]
+const TESTS := ["the_land", "marching", "groups", "the_college_attacked", "groups_saved", "recruits", "taking_a_county", "willing_hundreds", "losing_the_castle", "rebels", "wounds", "carried_home", "nobody_to_carry", "wizards_are_individuals", "belongings", "learning", "news_of_learning", "studying", "studying_in_bed", "old_games", "attacks", "retreating", "endings", "the_lamp", "hostile_country", "hostile_numbers", "the_chosen", "hunting", "reports", "last_stand", "saving", "weeks_go_by"]
 const YOU := Realm.Faction.PLAYER
 const FOE := Realm.Faction.FOE
 const HUNTERS := Realm.Faction.WITCHFINDERS
@@ -487,6 +487,36 @@ func test_old_games() -> void:
 	DirAccess.remove_absolute(PATH)
 	check(again.wizards.all(func(wizard: Wizard) -> bool: return wizard.made.size() == Rules.ATTRIBUTES.size()) and not again.store.is_empty(), "and wizards in older games come into their own")
 	check(again.living_chosen().size() == 5, "as do the Foe's")
+
+
+func test_retreating() -> void:
+	realm.threats = [{"by": FOE, "at": realm.home}] as Array[Dictionary]
+	check(realm.must_defend() and realm.refuge() == -1 and not realm.retreat(), "nobody abandons the college")
+	var at: int = Array(Atlas.borders[realm.home]).filter(func(near: int) -> bool: return realm.holder(near) == YOU)[0]
+	realm.squad_at = at
+	realm.steps = 0
+	realm.party[1].recovery = 30.0
+	realm.party[1].note = Wizard.COMA
+	var hurt := realm.party[1]
+	realm.threats = [{"by": FOE, "at": at}] as Array[Dictionary]
+	check(realm.must_defend() and not realm.end_week(), "a group that is caught has to choose")
+	var to := realm.refuge()
+	check(to in Atlas.borders[at] and realm.holder(to) == YOU, "there is friendly land beside it")
+	check(realm.retreat() and realm.squad_at == to and realm.steps == 0, "it can get away, even at the end of its week")
+	check(realm.is_threatened(at) and not realm.must_defend(), "and the attack goes on without it")
+	check(hurt in realm.wizards and (to == realm.home or hurt in realm.party), "nobody is left behind")
+	check(not realm.retreat() and realm.end_week(), "and then the week can end")
+	realm.squad_at = at
+	realm.threats = [{"by": FOE, "at": at}] as Array[Dictionary]
+	for near in Atlas.borders[at]:
+		if near != realm.home:
+			realm.threats.append({"by": FOE, "at": near})
+	check(realm.refuge() == (realm.home if realm.home in Atlas.borders[at] else -1), "nobody runs from one attack into another, except to the college")
+	var far: int = range(72).filter(func(i: int) -> bool: return i != realm.home and realm.home not in Atlas.borders[i] and not realm.is_door(i))[0]
+	realm.squad_at = far
+	for near in Atlas.borders[far]:
+		realm.hundreds[near].holder = FOE
+	check(realm.refuge() == -1, "a group that is surrounded has to fight")
 
 
 func test_attacks() -> void:

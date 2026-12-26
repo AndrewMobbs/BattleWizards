@@ -954,6 +954,40 @@ func _is_attacked(who: Band) -> bool:
 	return who != null and is_threatened(who.at) and holder(who.at) == Faction.PLAYER and not fit(who.wizards).is_empty()
 
 
+## Where the group can get away to from an attack: the nearest friendly hundred,
+## or else a neutral one, that isn't about to be attacked too. -1 if there is
+## none. Those with someone to carry home go to the college if it is as near.
+## Nobody abandons the college.
+func refuge() -> int:
+	if band == null or squad_at == home:
+		return -1
+	var near: Array = Array(Atlas.borders[squad_at])
+	if is_door(squad_at):
+		near.append_array(_doors())
+	near = near.filter(func(at: int) -> bool:
+		return at == home or at != squad_at and band_at(at) == null and not is_hostile(at) and not is_threatened(at) and party.size() <= maxi(light_at(at), light_at(squad_at)))
+	if home in near and not band.carried().is_empty():
+		return home
+	for wanted: Callable in [func(at: int) -> bool: return holder(at) == Faction.PLAYER, func(_at: int) -> bool: return true]:
+		var found := near.filter(wanted)
+		if not found.is_empty():
+			return found[0]
+	return -1
+
+
+## Gets away from an attack on the group, with those it carries, and leaves the
+## garrison to meet it alone. It takes the rest of the week.
+func retreat() -> bool:
+	var to := refuge()
+	if not must_defend() or to < 0 or not questions.is_empty() or ending:
+		return false
+	tell("%s leaves %s to its garrison, and falls back to %s" % [band.title(), Atlas.name_of(squad_at), Atlas.name_of(to)])
+	squad_at = to
+	steps = 0
+	_put_to_bed()
+	return true
+
+
 ## A group that must fight before the week can end, or null.
 func attacked_band() -> Band:
 	for each in bands:

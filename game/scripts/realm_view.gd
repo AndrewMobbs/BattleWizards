@@ -256,6 +256,17 @@ func _holder(side: Realm.Faction) -> String:
 	return Realm.SIDE_NAMES[side]
 
 
+func _offer_retreat(at: int) -> void:
+	var to := realm.refuge()
+	if to >= 0:
+		var threat: Dictionary = realm.threats.filter(func(each: Dictionary) -> bool: return each["at"] == at)[0]
+		_button(_actions, "Retreat to %s (%d%% that %s falls)" % [Atlas.name_of(to), roundi(realm.chance_to_fall(at, threat["by"]) * 100), Atlas.name_of(at)], func() -> void:
+			realm.retreat()
+			select(to))
+	else:
+		_button(_actions, "The college can't be abandoned" if at == realm.home else "Nowhere to retreat to", Callable())
+
+
 ## What the squad can do with a hundred.
 func _offer_orders(at: int) -> void:
 	if realm.band == null:
@@ -296,6 +307,8 @@ func _offer_orders(at: int) -> void:
 			realm.settle_battle()
 			realm.save(AUTOSAVE)
 			refresh())
+		if defending:
+			_offer_retreat(at)
 
 
 func _offer_government(county: int) -> void:
