@@ -171,6 +171,27 @@ func test_glance() -> void:
 		await tree.process_frame
 
 
+func test_stands_to_look() -> void:
+	var pair := await duel(12.0)
+	var druid := pair[0]
+	battle.watch.spotted.clear()
+	pair[1].spotted = false
+	battle.rig.look_at_point(druid.global_position + Vector3(40, 0, 0))
+	await tree.process_frame
+	await tree.process_frame
+	var here := druid.global_position
+	var path := PackedVector3Array([here, here.lerp(pair[1].global_position, 0.3)])
+	battle.walking.along(druid, path)
+	check(druid.moving, "sets off")
+	for i in 600:
+		if not battle.rig.framed.is_empty():
+			break
+		await tree.process_frame
+	check(not battle.rig.framed.is_empty() and not druid.moving, "stands still while the enemy is shown")
+	while not battle.rig.framed.is_empty():
+		await tree.process_frame
+
+
 func test_real_battle_runs() -> void:
 	# Both sides, by the real rules, with wizards that walk forward and attack.
 	for i in 6:

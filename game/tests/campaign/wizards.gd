@@ -91,6 +91,11 @@ func test_belongings() -> void:
 	check(not realm.give(who, "riding_boots", "boots"), "nothing can be worn twice")
 	realm.take_back(who, "body")
 	check(who.armour() == 0 and Array(realm.store) == ["mail_shirt"], "and what is taken off goes back")
+	realm.squad_at = Atlas.borders[realm.home][0]
+	check(not realm.give(who, "mail_shirt", "body") and "mail_shirt" in realm.store, "nothing in the stores reaches those who are away")
+	realm.take_back(who, "boots")
+	check("boots" in who.worn, "and they can't hand anything in")
+	realm.squad_at = realm.home
 	realm.riches = 60
 	check(realm.buy("buff_coat") and realm.riches == 10 and "buff_coat" in realm.store, "goods cost riches")
 	check(not realm.buy("mail_shirt") and not realm.buy("tyrfing"), "which run out, and artefacts aren't for sale")

@@ -610,13 +610,13 @@ func _barrel(at: Vector3) -> void:
 
 ## Damages scenery near a blast and returns the pieces that were destroyed,
 ## including anything left standing on nothing. It can be made to spare whatever
-## isn't stone.
-func blast(centre: Vector3, radius: float, damage: int, only_stone := false) -> Array[Piece]:
+## Break stone can't harm.
+func blast(centre: Vector3, radius: float, damage: int, only_cracking := false) -> Array[Piece]:
 	var destroyed: Array[Piece] = []
 	for piece in pieces:
 		if piece.global_position.distance_to(centre) > piece.reach + radius:
 			continue
-		if only_stone and not piece.is_stone():
+		if only_cracking and not piece.can_crack():
 			continue
 		if gap_to(piece, centre) < radius * 0.75:
 			piece.hp -= damage
@@ -642,10 +642,10 @@ func _topple(destroyed: Array[Piece]) -> void:
 		lost.append(piece.index)
 
 
-## The stonework that a spell aimed here would strike.
-func stone_near(centre: Vector3, radius: float) -> Array[Piece]:
+## The stonework and house walls that Break stone would strike if aimed here.
+func crackable_near(centre: Vector3, radius: float) -> Array[Piece]:
 	return pieces.filter(func(piece: Piece) -> bool:
-		return piece.is_stone() and piece.global_position.distance_to(centre) <= piece.reach + radius and gap_to(piece, centre) < radius * 0.75)
+		return piece.can_crack() and piece.global_position.distance_to(centre) <= piece.reach + radius and gap_to(piece, centre) < radius * 0.75)
 
 
 ## Horses near a blast rear in fright.

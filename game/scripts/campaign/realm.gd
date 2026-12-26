@@ -15,6 +15,8 @@ const TEST_RICHES := 1000
 ## people would sooner see them hanged, or serve the Foe, each takes two steps.
 const STEPS := 3
 const HOSTILE_STEPS := 2
+## Going through a hidden door takes a group's whole week.
+const DOOR_STEPS := STEPS
 ## How many times more of them take up arms there, and the most there can be.
 const HOSTILE_NUMBERS := 1.5
 const LARGEST_FORCE := 16
@@ -312,11 +314,14 @@ func _marches() -> Dictionary:
 		var at: int = queue.pop_front()
 		if at != squad_at and is_hostile(at):
 			continue
-		var next := Array(Atlas.borders[at])
+		var ways := {}
 		if is_door(at):
-			next.append_array(_doors())
-		for near: int in next:
-			var cost: int = reach[at] + toll(near)
+			for door: int in _doors():
+				ways[door] = DOOR_STEPS
+		for near in Atlas.borders[at]:
+			ways[near] = toll(near)
+		for near: int in ways:
+			var cost: int = reach[at] + ways[near]
 			if cost <= steps and cost < reach.get(near, 99):
 				reach[near] = cost
 				queue.append(near)
@@ -332,7 +337,8 @@ func is_hostile(hundred: int) -> bool:
 	return holder(hundred) in [Faction.FOE, Faction.WITCHFINDERS]
 
 
-## Every castle that the college holds has a hidden door to it, a step away.
+## Every castle that the college holds has a hidden door to it, and so to the
+## others.
 func is_door(hundred: int) -> bool:
 	return hundred == home or Atlas.is_castle(hundred) and holder(hundred) == Faction.PLAYER
 
@@ -835,9 +841,16 @@ func unfound() -> String:
 	return left[rng.randi() % left.size()] if not left.is_empty() else ""
 
 
+## Whether a wizard is at the college, in a group or not, and so can use its
+## stores.
+func is_at_college(wizard: Wizard) -> bool:
+	var with := band_of(wizard)
+	return with == null or with.at == home
+
+
 ## Puts something from the store on a wizard, and whatever was there back.
 func give(wizard: Wizard, id: String, slot: String) -> bool:
-	if id not in store or not Items.fits(id, slot):
+	if not is_at_college(wizard) or id not in store or not Items.fits(id, slot):
 		return false
 	store.erase(id)
 	take_back(wizard, slot)
@@ -846,15 +859,14 @@ func give(wizard: Wizard, id: String, slot: String) -> bool:
 
 
 func take_back(wizard: Wizard, slot: String) -> void:
-	if slot in wizard.worn:
+	if is_at_college(wizard) and slot in wizard.worn:
 		store.append(wizard.worn[slot])
 		wizard.worn.erase(slot)
 
 
-## The college's suppliers deliver to castles in counties it rules, or to whoever is
-## at home.
+## Merchants only come to the college, so somebody has to be there.
 func can_buy() -> bool:
-	return has_lamp(squad_at) or not at_college().is_empty()
+	return wizards.any(is_at_college)
 
 
 func buy(id: String) -> bool:
@@ -934,7 +946,7 @@ func refuge() -> int:
 	if band == null or squad_at == home:
 		return -1
 	var near: Array = Array(Atlas.borders[squad_at])
-	if is_door(squad_at):
+	if is_door(squad_at) and steps >= DOOR_STEPS:
 		near.append_array(_doors())
 	near = near.filter(func(at: int) -> bool:
 		return at == home or at != squad_at and band_at(at) == null and not is_hostile(at) and not is_threatened(at) and party.size() <= maxi(light_at(at), light_at(squad_at)))

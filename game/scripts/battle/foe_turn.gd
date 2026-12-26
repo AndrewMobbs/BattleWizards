@@ -129,9 +129,22 @@ func act(foe: Unit) -> void:
 		await battle.use_ability(foe, plan.ability, plan.target.global_position, plan.target)
 		await battle.get_tree().create_timer(0.25).timeout
 	elif plan.target == null and not foe.is_shaken():
-		var spot := FoeAi.blind_aim(battle, foe)
-		if spot != Vector3.INF:
-			await shoot_blind(foe, foe.usual_attack(), spot)
+		await shoot_at_large(foe)
+
+
+## Someone with no better plan shoots into any fog that wizards may be in. But
+## anyone in plain view is a better mark than that, however poor the shot. They
+## may only have come into view as the shooter moved.
+func shoot_at_large(foe: Unit) -> void:
+	var spot := FoeAi.blind_aim(battle, foe)
+	if spot == Vector3.INF:
+		return
+	var seen := FoeAi.shot(battle, foe, 0.0)
+	if seen:
+		await battle.use_ability(foe, foe.usual_attack(), seen.global_position, seen)
+		await battle.get_tree().create_timer(0.25).timeout
+	else:
+		await shoot_blind(foe, foe.usual_attack(), spot)
 
 
 ## Looses a shot into fog, at nobody in particular. A cry gives away whoever it

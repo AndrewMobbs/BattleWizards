@@ -1,13 +1,13 @@
 class_name BreakSpell
 extends GroundSpell
-## Cracks open whatever stone is there. The splinters hurt anyone next to it,
+## Cracks open whatever stone or house wall is there. The splinters hurt anyone next to it,
 ## and cover is no help, because the cover is what flies apart.
 
 const DUST := Color("8d8678")
 
 
 func unfit(cast: Cast) -> String:
-	return "There is no stone to break here" if cast.battle.map.stone_near(cast.point, cast.data["radius"]).is_empty() else ""
+	return "There is no stone or wall to break here" if cast.battle.map.crackable_near(cast.point, cast.data["radius"]).is_empty() else ""
 
 
 func happen(cast: Cast) -> void:
@@ -22,19 +22,19 @@ func happen(cast: Cast) -> void:
 	for victim in _near_splinters(cast):
 		battle.harm.strike(cast.unit, victim, cast.data["damage"])
 	var destroyed := battle.map.blast(at, radius, cast.data["structure_damage"], true)
-	var standing := battle.map.stone_near(at, radius)
+	var standing := battle.map.crackable_near(at, radius)
 	if not standing.is_empty():
 		battle.fx.chips(standing[0], at, cast.unit.global_position)
-	battle.hud.say("The stone cracks" if destroyed.is_empty() else "The stone breaks apart")
+	battle.hud.say("It cracks" if destroyed.is_empty() else "It breaks apart")
 	await battle.harm.bring_down(destroyed, at, radius)
 	await battle.get_tree().create_timer(0.4).timeout
 
 
 func describe(cast: Cast) -> String:
 	var most := 0
-	for piece in cast.battle.map.stone_near(cast.point, cast.data["radius"]):
+	for piece in cast.battle.map.crackable_near(cast.point, cast.data["radius"]):
 		most = maxi(most, ceili(float(piece.hp) / cast.data["structure_damage"]))
-	var lines := PackedStringArray(["Breaks this stone now" if most <= 1 else "Breaks this stone in %d casts" % most])
+	var lines := PackedStringArray(["Breaks through now" if most <= 1 else "Breaks through in %d casts" % most])
 	for unit in _near_splinters(cast):
 		if unit.spotted:
 			lines.append(toll(unit, cast.data["damage"]))

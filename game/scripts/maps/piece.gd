@@ -74,6 +74,12 @@ func is_stone() -> bool:
 	return building.is_stone(level) if building else stone or remains == "stones"
 
 
+## Whether Break stone can bring it down: anything of stone, and the walls of a
+## house whatever they are made of.
+func can_crack() -> bool:
+	return is_stone() or not unbreakable and outwards != Vector3.ZERO
+
+
 ## For what no spell can harm, such as the ground floor of a house.
 func make_unbreakable() -> void:
 	unbreakable = true

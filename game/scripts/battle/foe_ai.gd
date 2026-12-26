@@ -62,13 +62,14 @@ static func plan(battle: Battle, unit: Unit) -> Plan:
 	return best
 
 
-## Who a leader with a ranged attack could hit from where they stand, or null.
-static func shot(battle: Battle, unit: Unit) -> Unit:
+## Whoever someone with a ranged attack is most likely to hit from where they
+## stand, or null if nobody is a better chance than `least`.
+static func shot(battle: Battle, unit: Unit, least := Rules.WORTH_A_SHOT) -> Unit:
 	var id := unit.usual_attack()
 	if unit.ability(id).get("melee", false) or unit.why_not(id):
 		return null
 	var best: Unit
-	var most := Rules.WORTH_A_SHOT
+	var most := least
 	for wizard in battle.watch.targets():
 		var chance := battle.aim.chance(unit, id, wizard)
 		if chance > most:
