@@ -1,0 +1,417 @@
+extends Node
+## Bots that play short scenes the way a player would, with the mouse and the
+## keys, and measure each: how long the frames take, what is being drawn, and how
+## long the game takes to answer. It writes a report and quits.
+##   godot --path game res://scenes/bots.tscn -- --out=C:/some/folder
+## --scenes=castle,spells plays only those: field, town, castle, palace,
+## mountain, wild, spells, enemy and county.
+## --size=3840x2160 sets the size of the window, which is 1920x1080 without it.
+## --look=no_shadows,no_msaa changes what is drawn, to see what each part costs.
+## See LOOKS. --pictures saves one of each scene.
+## With Listener at the other end it also shows which functions are slow.
+
+const LATE := 1000.0 / 60.0
+## The scenes that are a walk round one place, and which of Hundred.examples()
+## it is.
+const PLACES := {"field": 0, "town": 1, "wild": 3, "castle": 6, "palace": 7, "mountain": 10}
+const SEED := 11
+
+var LOOKS := {
+	"no_shadows": func() -> void: _sun().shadow_enabled = false,
+	"two_splits": func() -> void: _sun().directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS,
+	"no_msaa": func() -> void: get_viewport().msaa_3d = Viewport.MSAA_DISABLED,
+	"no_glow": func() -> void: _air().glow_enabled = false,
+	"no_reflections": func() -> void: _air().reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED,
+	"no_foliage": func() -> void: _hide(func(look: GeometryInstance3D) -> bool: return look.material_override == Masonry.material("foliage")),
+	"no_figures": func() -> void:
+		for unit in battle.units:
+			unit.figure.visible = false,
+	"no_overlays": func() -> void: battle.overlays.visible = false,
+	"no_hud": func() -> void: battle.hud.visible = false,
+	"plain_ground": func() -> void:
+		for chunk in battle.map._chunk_meshes:
+			chunk.material_override = StandardMaterial3D.new(),
+	"plain_walls": func() -> void: _plaster(Masonry.material("scenery")),
+	"scale_77": func() -> void: _scale(0.77),
+	"scale_67": func() -> void: _scale(0.67),
+	"scale_50": func() -> void: _scale(0.5),
+}
+
+var battle: Battle
+var out := "user://bots"
+var wanted := PackedStringArray()
+var looks := PackedStringArray()
+var size := Vector2i(1920, 1080)
+var pictures := false
+var results: Array[Dictionary] = []
+## How long the game took to answer each thing that a bot did, in milliseconds.
+var answers := {}
+
+var _view: RID
+var _recording := false
+var _last := 0
+var _frames := PackedFloat32Array()
+var _gpu := PackedFloat32Array()
+var _cpu := PackedFloat32Array()
+var _most := {}
+var _turning := 0.0
+
+
+func _ready() -> void:
+	for argument in OS.get_cmdline_user_args():
+		if argument.begins_with("--out="):
+			out = argument.trim_prefix("--out=")
+		elif argument.begins_with("--scenes="):
+			wanted = argument.trim_prefix("--scenes=").split(",")
+		elif argument.begins_with("--look="):
+			looks = argument.trim_prefix("--look=").split(",")
+		elif argument.begins_with("--size="):
+			var sides := argument.trim_prefix("--size=").split("x")
+			size = Vector2i(int(sides[0]), int(sides[1]))
+		elif argument == "--pictures":
+			pictures = true
+	DirAccess.make_dir_recursive_absolute(out)
+	# Uncapped, so that the numbers show the real headroom.
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+	DisplayServer.window_set_size(size)
+	_view = get_viewport().get_viewport_rid()
+	RenderingServer.viewport_set_measure_render_time(_view, true)
+	Battle.rehearsed = true
+	for place: String in PLACES:
+		if _wants(place):
+			await _walk_round(place)
+	if _wants("spells"):
+		await _spells()
+	if _wants("enemy"):
+		await _enemy()
+	if _wants("county"):
+		await _county()
+	_report()
+	get_tree().quit()
+
+
+func _wants(scene: String) -> bool:
+	return wanted.is_empty() or scene in wanted
+
+
+func _process(delta: float) -> void:
+	if is_instance_valid(battle) and _turning != 0.0:
+		battle.rig.yaw += _turning * delta
+	var now := Time.get_ticks_usec()
+	if _recording:
+		_frames.append((now - _last) / 1000.0)
+		_gpu.append(RenderingServer.viewport_get_measured_render_time_gpu(_view))
+		_cpu.append(RenderingServer.viewport_get_measured_render_time_cpu(_view) + RenderingServer.get_frame_setup_time_cpu())
+		for what: String in {"draws": RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME, "objects": RenderingServer.RENDERING_INFO_TOTAL_OBJECTS_IN_FRAME, "triangles": RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME}:
+			var kind: RenderingServer.RenderingInfo = {"draws": RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME, "objects": RenderingServer.RENDERING_INFO_TOTAL_OBJECTS_IN_FRAME, "triangles": RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME}[what]
+			_most[what] = maxi(_most.get(what, 0), RenderingServer.get_rendering_info(kind))
+	_last = now
+
+
+# --- Setting out ---
+
+func _begin(place: int) -> void:
+	seed(SEED)
+	Battle.mission = null
+	Battle.hundred = Hundred.examples()[place]
+	var began := Time.get_ticks_usec()
+	battle = load("res://scenes/main.tscn").instantiate()
+	add_child(battle)
+	while battle.busy:
+		await get_tree().process_frame
+	_answered("Load %s" % Battle.hundred.title, began)
+	for look in looks:
+		LOOKS[look].call()
+	await _rest(1.0)
+
+
+func _end() -> void:
+	battle.queue_free()
+	await battle.tree_exited
+	battle = null
+	await get_tree().process_frame
+
+
+func _sun() -> DirectionalLight3D:
+	return battle.find_children("*", "DirectionalLight3D", true, false)[0]
+
+
+func _air() -> Environment:
+	return battle.find_children("*", "WorldEnvironment", true, false)[0].environment
+
+
+func _hide(which: Callable) -> void:
+	for look: GeometryInstance3D in battle.find_children("*", "GeometryInstance3D", true, false):
+		if which.call(look):
+			look.visible = false
+
+
+func _plaster(instead_of: Material) -> void:
+	var plain := StandardMaterial3D.new()
+	for look: GeometryInstance3D in battle.find_children("*", "GeometryInstance3D", true, false):
+		if look.material_override == instead_of:
+			look.material_override = plain
+
+
+func _scale(share: float) -> void:
+	get_viewport().scaling_3d_scale = share
+
+
+func _look(at: Vector3, yaw: float, tilt: float, distance: float) -> void:
+	battle.rig.look_at_point(at)
+	battle.rig.yaw = yaw
+	battle.rig.tilt = tilt
+	battle.rig.distance = distance
+
+
+# --- What a player does ---
+
+func _rest(seconds: float) -> void:
+	await get_tree().create_timer(seconds).timeout
+
+
+func _press(key: Key) -> void:
+	for down: bool in [true, false]:
+		var event := InputEventKey.new()
+		event.keycode = key
+		event.physical_keycode = key
+		event.pressed = down
+		Input.parse_input_event(event)
+
+
+func _point_at(screen: Vector2) -> void:
+	var event := InputEventMouseMotion.new()
+	event.position = get_viewport().get_final_transform() * screen
+	event.global_position = event.position
+	Input.parse_input_event(event)
+
+
+func _click(screen: Vector2) -> void:
+	_point_at(screen)
+	for down: bool in [true, false]:
+		var event := InputEventMouseButton.new()
+		event.button_index = MOUSE_BUTTON_LEFT
+		event.position = get_viewport().get_final_transform() * screen
+		event.global_position = event.position
+		event.pressed = down
+		Input.parse_input_event(event)
+
+
+func _on_screen(p: Vector3) -> Vector2:
+	return battle.rig.camera.unproject_position(p)
+
+
+func _answered(what: String, since: int) -> void:
+	var took := (Time.get_ticks_usec() - since) / 1000.0
+	if what not in answers:
+		answers[what] = []
+	answers[what].append(took)
+
+
+## Does something, and measures how long it is until `done` says that the player
+## can see the result.
+func _time(what: String, act: Callable, done: Callable) -> void:
+	var began := Time.get_ticks_usec()
+	act.call()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	while not done.call() and Time.get_ticks_usec() - began < 20000000:
+		await get_tree().process_frame
+	_answered(what, began)
+
+
+# --- Scenes ---
+
+## Looks at one place from afar and close to, then plays a few moves there.
+func _walk_round(place: String) -> void:
+	await _begin(PLACES[place])
+	var heart := battle.map.heart()
+	if not battle.map.buildings.is_empty():
+		heart = battle.map.buildings[battle.map.main_building].place * Vector3(4, 0, 4)
+	_look(heart, 0.4, 0.8, 40)
+	await _measure("%s: from afar" % place, _rest.bind(2.0))
+	_turning = 0.7
+	_look(heart, 0.4, 0.6, 24)
+	await _measure("%s: turning" % place, _rest.bind(4.0))
+	_look(heart, 0.4, 0.32, 9)
+	await _measure("%s: low and close" % place, _rest.bind(3.0))
+	_turning = 0.0
+	battle.select(battle.units[0])
+	battle.rig.tilt = 0.8
+	battle.rig.distance = 22
+	await _rest(1.0)
+	await _measure("%s: choosing a move" % place, _choose_moves)
+	await _measure("%s: walking" % place, _walk)
+	await _end()
+
+
+func _choose_moves() -> void:
+	for i in 3:
+		await _time("Next wizard, until their reach is drawn", _press.bind(KEY_TAB), func() -> bool: return battle.walks.at_work == 0)
+		await _rest(0.5)
+		var middle := _on_screen(battle.selected.global_position)
+		for step in 40:
+			_point_at(middle + Vector2(60 + step * 5, 0).rotated(step * 0.16))
+			await get_tree().process_frame
+
+
+func _walk() -> void:
+	var far := battle.selected.global_position
+	for id: int in battle.walks.reach.cost:
+		var p := battle.nav.position_of(id)
+		if p.distance_to(battle.selected.global_position) > far.distance_to(battle.selected.global_position) and battle.rig.shows(p) and not battle.nav.path_to(battle.walks.reach, p).is_empty():
+			far = p
+	await _time("Click to walk, until they set off", _click.bind(_on_screen(far)), func() -> bool: return battle.selected.moving or not battle.busy)
+	while battle.busy:
+		await get_tree().process_frame
+
+
+## Every spell in turn, at a farmhouse, and then all that last at once.
+func _spells() -> void:
+	await _begin(PLACES["field"])
+	var house := battle.map.house
+	var wall: Vector3 = house * Vector3(5, 0.8, 8.1)
+	var foes := battle.living(Unit.Team.FOE)
+	for foe in foes:
+		foe.max_hp = 10000
+		foe.hp = 10000
+		foe.fearless = true
+	for i in 6:
+		battle.units[i].global_position = battle.nav.ground_below(house * Vector3(1 + i * 1.6, 0.1, 16), 3.0)
+	for i in 4:
+		foes[i].global_position = battle.nav.ground_below(house * Vector3(1 + i * 2.0, 0.1, 11), 3.0)
+	await battle.physics_settled()
+	battle.watch.look()
+	for unit in battle.living(Unit.Team.WIZARDS):
+		for id: String in Rules.CLASSES[unit.class_id]["abilities"]:
+			if unit != battle.units[Rules.SQUAD.find_custom(func(each: Dictionary) -> bool: return each["class"] == unit.class_id)] or id == "strike":
+				continue
+			unit.mp = 50.0
+			unit.max_energy = 50.0
+			unit.energy = 50.0
+			unit.hp = unit.max_hp - 40
+			battle.select(unit)
+			_look(house * Vector3(5, 1, 11), 0.4, 0.7, 20)
+			while battle.walks.at_work > 0:
+				await get_tree().process_frame
+			await _time("Choose a spell, until its range is drawn", battle.choose_ability.bind(id), func() -> bool: return battle.overlays.spell_range.mesh != null)
+			var data := unit.ability(id)
+			var target: Unit = null if Rules.is_at(data, Rules.At.GROUND) else battle.units[1 if unit == battle.units[0] else 0] if data["kind"] in ["heal", "hearten"] else foes[1]
+			var at: Vector3 = target.global_position if target else wall if data["kind"] in ["blast", "break"] else house * Vector3(6, 0.1, 11)
+			var end: Vector3 = house * Vector3(10, 0.1, 12) if Rules.is_kind(data, "line") else Vector3.INF
+			await _measure("spells: %s" % data["name"].to_lower(), _cast.bind(unit, id, at, target, end))
+	await _measure("spells: all that last", _rest.bind(3.0))
+	await _end()
+
+
+func _cast(unit: Unit, id: String, at: Vector3, target: Unit, end: Vector3) -> void:
+	if not await battle.use_ability(unit, id, at, target, end):
+		print("  %s didn't cast %s: %s" % [unit.title, id, battle.hud._message.text])
+	await _rest(1.0)
+
+
+## The enemy's turns, once they know that the squad is there.
+func _enemy() -> void:
+	for place: String in ["town", "palace"]:
+		await _begin(PLACES[place])
+		for foe in battle.living(Unit.Team.FOE):
+			foe.alert = true
+			battle.watch.known[battle.units[0]] = battle.units[0].global_position
+		battle.watch.look()
+		for turn in 2:
+			await _measure("enemy: %s, turn %d" % [place, turn + 1], _pass_turn)
+		await _end()
+
+
+func _pass_turn() -> void:
+	_press(KEY_SPACE)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	while battle.busy and not battle.over:
+		await get_tree().process_frame
+
+
+## The county map: pointing, choosing, reading and ending weeks.
+func _county() -> void:
+	seed(SEED)
+	var realm := Realm.create(SEED)
+	Realm.current = realm
+	var began := Time.get_ticks_usec()
+	var view: RealmView = load("res://scenes/realm.tscn").instantiate()
+	add_child(view)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	_answered("Open the county map", began)
+	await _rest(0.5)
+	await _measure("county: at rest", _rest.bind(1.5))
+	await _measure("county: pointing", func() -> void:
+		for i in 90:
+			_point_at(Vector2(200 + i * 9, 450 + sin(i * 0.2) * 250))
+			await get_tree().process_frame)
+	await _measure("county: choosing hundreds", func() -> void:
+		for i in 12:
+			await _time("Choose a hundred", view.select.bind(i * 6), func() -> bool: return true))
+	await _measure("county: a character sheet", func() -> void:
+		await _time("Open a character sheet", view.show_sheet, func() -> bool: return true)
+		await _rest(1.5))
+	view._sheet._close()
+	await _measure("county: ending weeks", func() -> void:
+		for i in 6:
+			realm.threats.clear()
+			await _time("End the week", view.end_week, func() -> bool: return true)
+			realm.questions.clear())
+	view.queue_free()
+	await view.tree_exited
+	Realm.current = null
+
+
+# --- Measuring ---
+
+func _measure(title: String, action: Callable) -> void:
+	for i in 5:
+		await get_tree().process_frame
+	_frames.clear()
+	_gpu.clear()
+	_cpu.clear()
+	_most.clear()
+	if EngineDebugger.is_active():
+		EngineDebugger.send_message("bots:scene", [title])
+	_last = Time.get_ticks_usec()
+	_recording = true
+	await action.call()
+	_recording = false
+	if EngineDebugger.is_active():
+		EngineDebugger.send_message("bots:scene", ["", _frames.size()])
+	if pictures:
+		await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_png(out.path_join(title.replace(": ", "_").replace(" ", "_") + ".png"))
+	var frames := _frames.duplicate()
+	frames.sort()
+	var count := frames.size()
+	results.append({"scene": title, "frames": count, "fps": 1000.0 / maxf(_mean(frames), 0.001), "typical": frames[count / 2], "slow": frames[int((count - 1) * 0.99)], "worst": frames[count - 1],
+			"late": Array(frames).filter(func(ms: float) -> bool: return ms > LATE).size(), "gpu": _mean(_gpu), "cpu": _mean(_cpu)})
+	results[-1].merge(_most)
+	print("%s: %.0f fps, worst %.0f ms" % [title, results[-1]["fps"], results[-1]["worst"]])
+
+
+func _mean(of: PackedFloat32Array) -> float:
+	var total := 0.0
+	for each in of:
+		total += each
+	return total / maxi(of.size(), 1)
+
+
+func _report() -> void:
+	var lines := PackedStringArray(["# What the bots measured", "",
+			"%s, %s, %d x %d%s" % [RenderingServer.get_video_adapter_name(), OS.get_processor_name(), get_window().size.x, get_window().size.y, ", " + ", ".join(looks) if looks else ""], "",
+			"| Scene | Frames a second | Typical ms | Slowest 1% ms | Worst ms | Late frames | Graphics card ms | Processor drawing ms | Draw calls | Objects | Triangles |", "|---|---|---|---|---|---|---|---|---|---|---|"])
+	for r in results:
+		lines.append("| %s | %.0f | %.1f | %.1f | %.1f | %d of %d | %.1f | %.1f | %d | %d | %d |" % [r["scene"], r["fps"], r["typical"], r["slow"], r["worst"], r["late"], r["frames"], r["gpu"], r["cpu"], r["draws"], r["objects"], r["triangles"]])
+	lines.append_array(["", "| Answer | Times | Average ms | Longest ms |", "|---|---|---|---|"])
+	for what: String in answers:
+		var took := PackedFloat32Array(answers[what])
+		lines.append("| %s | %d | %.0f | %.0f |" % [what, took.size(), _mean(took), Array(took).max()])
+	var file := FileAccess.open(out.path_join("bots.md"), FileAccess.WRITE)
+	file.store_string("\n".join(lines) + "\n")
+	print("\n".join(lines))
+	print("Saved to " + ProjectSettings.globalize_path(out))
