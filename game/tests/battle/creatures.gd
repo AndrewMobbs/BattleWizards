@@ -28,7 +28,7 @@ func test_lairs() -> void:
 	for i in Atlas.cells.size():
 		names.append(Atlas.name_of(i))
 	check(Atlas.LAIRS.keys().all(func(place: String) -> bool: return place in names), "every lair is on the map")
-	check(Rules.CREATURES.keys().all(func(kind: String) -> bool: return kind in OutlandMap.LAIRS and kind in Rules.PACK), "every creature has a lair")
+	check(Rules.CREATURES.keys().all(func(kind: String) -> bool: return kind in OutlandMap.LAIRS), "every creature has a lair")
 	for kind: String in Rules.CREATURES:
 		var where: String = Atlas.LAIRS.find_key(kind)
 		for seed in 2:

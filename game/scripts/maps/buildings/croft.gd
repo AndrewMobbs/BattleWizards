@@ -340,7 +340,7 @@ func _stack() -> void:
 ## Trodden earth, where a better house has flagstones.
 func _slab_ground() -> void:
 	var slab := new_piece(0)
-	slab.hp = 100000
+	slab.make_unbreakable()
 	var wide := Vector3(size().x, SLAB, size().y)
 	var at := Vector3(size().x / 2, -SLAB / 2, size().y / 2)
 	slab.add_block(wide, at)

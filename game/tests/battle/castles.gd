@@ -179,7 +179,7 @@ func test_watchtower() -> void:
 func test_gate_balcony() -> void:
 	var palace: PalaceMap = await go_to_palace()
 	var gate: Gatehouse = palace.buildings.filter(func(building: Building) -> bool: return building is Gatehouse)[0]
-	var guards := battle.living(Unit.Team.FOE).filter(func(foe: Unit) -> bool: return gate.lookouts().any(func(at: Vector3) -> bool: return at.distance_to(foe.global_position) < 0.6))
+	var guards := battle.living(Unit.Team.FOE).filter(func(foe: Unit) -> bool: return gate.lookouts(Vector3.ZERO).any(func(at: Vector3) -> bool: return at.distance_to(foe.global_position) < 0.6))
 	check(guards.size() == 2, "two of the enemy stand over the gate, not %d" % guards.size())
 	var bank := palace.squad_start()[4]
 	for foe: Unit in guards:

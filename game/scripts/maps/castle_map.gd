@@ -102,12 +102,7 @@ func _plan_buildings() -> void:
 ## colours, and lights of one colour in the windows, or none if it's black.
 func _dress(glow: Color) -> void:
 	for building in buildings:
-		building.stone = STYLES[style]["stone"]
-		building.roof_tint = STYLES[style]["roof"]
-		if building is Gatehouse:
-			building.colours.assign(BANNERS[holder])
-		if building is Gatehouse or building is RoundTower:
-			building.glow = glow
+		building.dress(STYLES[style]["stone"], STYLES[style]["roof"], BANNERS[holder], glow)
 
 
 ## `from` is the start of its inner edge, seen from the courtyard's middle.

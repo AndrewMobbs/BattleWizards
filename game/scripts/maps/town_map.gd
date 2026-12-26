@@ -302,6 +302,7 @@ func _market_cross(at: Vector3) -> void:
 func _well(at: Vector3) -> void:
 	var well := _prop(at, 0.4, 40)
 	well.called = "well"
+	well.stone = true
 	well.add_block(Vector3(1.5, 0.95, 1.5), Vector3(0, 0.45, 0))
 	var draw := func(m: Masonry) -> void:
 		for i in 10:

@@ -55,16 +55,13 @@ const LEAST_THROUGH_ARMOUR := 0.35
 ## battle or so, and each after that takes longer.
 const EXPERIENCE := [60, 180, 300, 420, 560, 700, 850, 1000, 1200]
 const HIGHEST_LEVEL := 10
-## The first of a class's abilities are its weapon and its own ranged attack,
-## which everyone knows. The rest are spells to be learned.
-const STANDARD_ATTACKS := 2
 ## The most kinds of spell anyone can have ready for a battle, counting their
 ## ranged attack. Below this level it's one for each level.
 const MOST_SPELLS := 5
 ## Weeks at the college that it takes to learn a spell.
 const STUDY_WEEKS := 3
-## Experience shared out for each enemy beaten, for a squad of the usual size.
-const WORTH := {"brute": 4.0, "archer": 4.0, "chief": 10.0, "sworn": 5.0, "acolyte": 5.0, "adept": 12.0}
+## Experience for beating one of the Foe's chosen, and for winning. What other
+## enemies are worth is beside each of them.
 const WORTH_OF_CHOSEN := 24.0
 const WORTH_OF_WINNING := 10
 ## Experience for a wizard's own deeds, and the most there can be in a battle.
@@ -189,6 +186,7 @@ const GUIDE_REACH := 5.0
 ## scry, swamp or crows. Those with `turns` stay that many turns of the bandits.
 ## Those that are `guided` can reach past any wall with an Augur's help. Cover is
 ## no help against those that reach `past_cover`, if any of the target shows.
+## `action` is the movement that goes with it, if not a blow or a spell.
 const ABILITIES := {
 	"strike": {"name": "Strike", "kind": "attack", "melee": true, "mp": 4.0, "energy": 0.5, "cooldown": 0, "range": 1.7, "damage": 40},
 	"firebolt": {"name": "Firebolt", "kind": "attack", "mp": 4.0, "energy": 1.0, "cooldown": 0, "range": 18.0, "damage": 40, "bolt": "fire"},
@@ -223,36 +221,36 @@ const ABILITIES := {
 	"wither": {"name": "Wither", "kind": "drain", "mp": 4.0, "energy": 2.0, "cooldown": 2, "range": 7.0, "damage": 18, "gain": 0.0, "life": 18},
 	"grave_light": {"name": "Grave light", "kind": "attack", "mp": 5.0, "energy": 0.5, "cooldown": 0, "range": 18.0, "damage": 27, "bolt": "witch"},
 	"whisper": {"name": "Whisper", "kind": "fright", "mp": 5.0, "energy": 2.0, "cooldown": 2, "range": 14.0, "damage": 0, "fright": 3.5, "past_cover": true},
-	"bow": {"name": "Bow", "kind": "attack", "mp": 6.0, "energy": 0.0, "cooldown": 0, "range": 20.0, "damage": 30, "thrown": true, "shot": Color("d8d2c0")},
+	"bow": {"name": "Bow", "kind": "attack", "mp": 6.0, "energy": 0.0, "cooldown": 0, "range": 20.0, "damage": 30, "thrown": true, "shot": Color("d8d2c0"), "action": "shoot"},
 }
 
 ## These are aimed at a place, not a person.
 const AT_GROUND := ["blast", "break", "flame", "fog", "scry", "swamp"]
 
-## What each class calls its own ranged attack, and which of Bolts.KINDS it is.
-const BOLTS := {
-	"druid": {"name": "Elf-shot", "bolt": "flint"},
-	"sea_witch": {"name": "Brine lash", "bolt": "water"},
-	"augur": {"name": "Stoop", "bolt": "falcon"},
-	"warlock": {"name": "Long shadow", "bolt": "shadow"},
-}
-
+## The classes of wizard. `melee` and `ranged` are the abilities that everyone in
+## a class knows, and the rest are spells to be learned. `ranged_as` is what is
+## different about theirs, with one of Bolts.KINDS. Keys 1 to 9 follow the order
+## of `abilities`.
 const CLASSES := {
-	"magus": {"title": "Magus", "look": "mercenary", "weapon": "staff", "hp": 120, "colour": Color("b5402e"), "abilities": ["strike", "firebolt", "fireball", "wall_of_flame"]},
-	"druid": {"title": "Druid", "look": "herdsman", "weapon": "staff", "hp": 140, "colour": Color("5c7a3a"), "abilities": ["strike", "staff_bolt", "break_stone", "swamp", "crows"]},
-	"sea_witch": {"title": "Sea Witch", "look": "fishwife", "weapon": "staff", "hp": 120, "colour": Color("2f6f82"), "abilities": ["strike", "staff_bolt", "mend", "fog"]},
-	"augur": {"title": "Augur", "look": "falconer", "weapon": "staff", "hp": 100, "colour": Color("b9b48f"), "abilities": ["strike", "staff_bolt", "gust", "scry"]},
-	"warlock": {"title": "Warlock", "look": "scholar", "weapon": "staff", "hp": 120, "colour": Color("5b3a73"), "abilities": ["strike", "staff_bolt", "drain", "unsettle", "hearten"]},
-	"brute": {"title": "Bandit", "weapon": "sword", "hp": 90, "colour": Color("5a4636"), "abilities": ["sword"]},
-	"chief": {"title": "Bandit chief", "weapon": "headsman", "hp": 140, "skill": 7, "armour": 4, "colour": Color("6d1f1c"), "abilities": ["great_axe"], "chief": true},
-	"archer": {"title": "Archer", "weapon": "bow", "hp": 70, "skill": 3, "colour": Color("6e6248"), "abilities": ["bow"]},
-	"sworn": {"title": "Sworn blade", "look": "sworn", "weapon": "longsword", "hp": 95, "skill": 6, "armour": 5, "colour": Color("2a2830"), "abilities": ["black_blade", "wither"]},
-	"acolyte": {"title": "Acolyte", "look": "acolyte", "weapon": "", "hp": 75, "skill": 3, "colour": Color("3a3640"), "abilities": ["grave_light", "whisper"]},
-	"adept": {"title": "Adept", "look": "adept", "weapon": "staff", "hp": 130, "colour": Color("46324f"), "abilities": ["grave_light", "crows", "mend"], "chief": true},
+	"magus": {"title": "Magus", "look": "mercenary", "weapon": "staff", "hp": 120, "colour": Color("b5402e"), "melee": "strike", "ranged": "firebolt", "abilities": ["strike", "firebolt", "fireball", "wall_of_flame"]},
+	"druid": {"title": "Druid", "look": "herdsman", "weapon": "staff", "hp": 140, "colour": Color("5c7a3a"), "melee": "strike", "ranged": "staff_bolt", "ranged_as": {"name": "Elf-shot", "bolt": "flint"}, "abilities": ["strike", "staff_bolt", "break_stone", "swamp", "crows"]},
+	"sea_witch": {"title": "Sea Witch", "look": "fishwife", "weapon": "staff", "hp": 120, "colour": Color("2f6f82"), "melee": "strike", "ranged": "staff_bolt", "ranged_as": {"name": "Brine lash", "bolt": "water"}, "abilities": ["strike", "staff_bolt", "mend", "fog"]},
+	"augur": {"title": "Augur", "look": "falconer", "weapon": "staff", "hp": 100, "colour": Color("b9b48f"), "melee": "strike", "ranged": "staff_bolt", "ranged_as": {"name": "Stoop", "bolt": "falcon"}, "abilities": ["strike", "staff_bolt", "gust", "scry"]},
+	"warlock": {"title": "Warlock", "look": "scholar", "weapon": "staff", "hp": 120, "colour": Color("5b3a73"), "melee": "strike", "ranged": "staff_bolt", "ranged_as": {"name": "Long shadow", "bolt": "shadow"}, "abilities": ["strike", "staff_bolt", "drain", "unsettle", "hearten"]},
 }
 
-## Who takes the place of each kind of bandit once the Foe sends wizards.
-const INITIATES := {"brute": "sworn", "archer": "acolyte", "chief": "adept"}
+## Everyone else who fights on foot. `worth` is the experience shared out for
+## beating one, for a squad of the usual size, and `initiate` who takes the place
+## of each kind of bandit once the Foe sends wizards.
+const FOLK := {
+	"brute": {"title": "Bandit", "weapon": "sword", "hp": 90, "colour": Color("5a4636"), "abilities": ["sword"], "worth": 4.0, "initiate": "sworn"},
+	"chief": {"title": "Bandit chief", "weapon": "headsman", "hp": 140, "skill": 7, "armour": 4, "colour": Color("6d1f1c"), "abilities": ["great_axe"], "chief": true, "worth": 10.0, "initiate": "adept"},
+	"archer": {"title": "Archer", "weapon": "bow", "hp": 70, "skill": 3, "colour": Color("6e6248"), "abilities": ["bow"], "worth": 4.0, "initiate": "acolyte"},
+	"sworn": {"title": "Sworn blade", "look": "sworn", "weapon": "longsword", "hp": 95, "skill": 6, "armour": 5, "colour": Color("2a2830"), "abilities": ["black_blade", "wither"], "worth": 5.0},
+	"acolyte": {"title": "Acolyte", "look": "acolyte", "weapon": "", "hp": 75, "skill": 3, "colour": Color("3a3640"), "abilities": ["grave_light", "whisper"], "worth": 5.0},
+	"adept": {"title": "Adept", "look": "adept", "weapon": "staff", "hp": 130, "colour": Color("46324f"), "abilities": ["grave_light", "crows", "mend"], "chief": true, "worth": 12.0},
+}
+
 ## How much an enemy wizard prefers someone it has a grudge against.
 const GRUDGE := 1.3
 ## The least a spell must be worth, in health, for an enemy to cast it rather
@@ -263,21 +261,20 @@ const OWN_SIDE := 1.5
 ## Creatures of the old stories. `model` is one of Beast.KINDS or Figure.LOOKS.
 ## `mp` is how far they go in a turn, and `turns` how many times they act in one.
 ## `girth` is half their width, and `stature` their height as a share of a
-## person's. Those that are `fearless` have no nerve to lose, and those that are
+## person's, and `pack` how many there are for each man who would have held the
+## place. Those that are `fearless` have no nerve to lose, and those that are
 ## `heavy` can't be blown about. `skill` is as in ATTRIBUTES, and `armour` is
 ## taken off every blow and arrow. People can have those too.
 const CREATURES := {
-	"varg": {"title": "Varg", "model": "varg", "weapon": "", "hp": 75, "skill": 6, "mp": 18.0, "colour": Color("7b7f86"), "abilities": ["bite"], "girth": 0.45, "stature": 0.65},
-	"cu_sith": {"title": "Cù-sìth", "model": "cu_sith", "weapon": "", "hp": 210, "skill": 7, "mp": 18.0, "turns": 2, "colour": Color("3f5a3c"), "abilities": ["worry", "dread_howl"], "girth": 0.6, "stature": 0.85, "fearless": true},
-	"kelpie": {"title": "Kelpie", "model": "kelpie", "weapon": "", "hp": 230, "mp": 20.0, "turns": 2, "colour": Color("2f3a38"), "abilities": ["kick"], "girth": 0.65, "stature": 1.05, "fearless": true, "heavy": true},
-	"nuckelavee": {"title": "Nuckelavee", "model": "nuckelavee", "weapon": "", "hp": 560, "mp": 15.0, "turns": 2, "colour": Color("7a2f28"), "abilities": ["long_arm", "foul_breath"], "girth": 0.8, "stature": 1.4, "fearless": true, "heavy": true},
-	"lindworm": {"title": "Lindworm", "model": "lindworm", "weapon": "", "hp": 480, "armour": 10, "mp": 13.0, "turns": 2, "colour": Color("5c6a45"), "abilities": ["fangs", "venom"], "girth": 0.8, "stature": 1.0, "fearless": true, "heavy": true},
-	"troll": {"title": "Troll", "model": "troll", "weapon": "", "hp": 430, "skill": 3, "armour": 8, "mp": 11.0, "turns": 2, "colour": Color("6d6a5f"), "abilities": ["club", "hurl"], "girth": 0.8, "stature": 1.7, "fearless": true, "heavy": true},
-	"redcap": {"title": "Redcap", "model": "redcap", "weapon": "", "hp": 100, "skill": 7, "mp": 15.0, "colour": Color("7d1f1a"), "abilities": ["pike"], "girth": 0.3, "stature": 0.7, "fearless": true},
-	"draugr": {"title": "Draugr", "model": "draugr", "weapon": "", "hp": 130, "skill": 4, "armour": 8, "mp": 9.0, "colour": Color("4c5a66"), "abilities": ["barrow_blade"], "stature": 1.1, "fearless": true, "heavy": true},
+	"varg": {"title": "Varg", "model": "varg", "weapon": "", "hp": 75, "skill": 6, "mp": 18.0, "colour": Color("7b7f86"), "abilities": ["bite"], "girth": 0.45, "stature": 0.65, "pack": 1.0},
+	"cu_sith": {"title": "Cù-sìth", "model": "cu_sith", "weapon": "", "hp": 210, "skill": 7, "mp": 18.0, "turns": 2, "colour": Color("3f5a3c"), "abilities": ["worry", "dread_howl"], "girth": 0.6, "stature": 0.85, "fearless": true, "pack": 0.34},
+	"kelpie": {"title": "Kelpie", "model": "kelpie", "weapon": "", "hp": 230, "mp": 20.0, "turns": 2, "colour": Color("2f3a38"), "abilities": ["kick"], "girth": 0.65, "stature": 1.05, "fearless": true, "heavy": true, "pack": 0.34},
+	"nuckelavee": {"title": "Nuckelavee", "model": "nuckelavee", "weapon": "", "hp": 560, "mp": 15.0, "turns": 2, "colour": Color("7a2f28"), "abilities": ["long_arm", "foul_breath"], "girth": 0.8, "stature": 1.4, "fearless": true, "heavy": true, "pack": 0.17},
+	"lindworm": {"title": "Lindworm", "model": "lindworm", "weapon": "", "hp": 480, "armour": 10, "mp": 13.0, "turns": 2, "colour": Color("5c6a45"), "abilities": ["fangs", "venom"], "girth": 0.8, "stature": 1.0, "fearless": true, "heavy": true, "pack": 0.18},
+	"troll": {"title": "Troll", "model": "troll", "weapon": "", "hp": 430, "skill": 3, "armour": 8, "mp": 11.0, "turns": 2, "colour": Color("6d6a5f"), "abilities": ["club", "hurl"], "girth": 0.8, "stature": 1.7, "fearless": true, "heavy": true, "pack": 0.22},
+	"redcap": {"title": "Redcap", "model": "redcap", "weapon": "", "hp": 100, "skill": 7, "mp": 15.0, "colour": Color("7d1f1a"), "abilities": ["pike"], "girth": 0.3, "stature": 0.7, "fearless": true, "pack": 0.8},
+	"draugr": {"title": "Draugr", "model": "draugr", "weapon": "", "hp": 130, "skill": 4, "armour": 8, "mp": 9.0, "colour": Color("4c5a66"), "abilities": ["barrow_blade"], "stature": 1.1, "fearless": true, "heavy": true, "pack": 0.65},
 }
-## How many of a creature there are for each man who would have held the place.
-const PACK := {"varg": 1.0, "cu_sith": 0.34, "kelpie": 0.34, "nuckelavee": 0.17, "lindworm": 0.18, "troll": 0.22, "redcap": 0.8, "draugr": 0.65}
 ## How much a bandit or a creature would give to take a point of someone's nerve,
 ## compared with a point of their health.
 const WORTH_OF_FRIGHT := 5.0
@@ -359,7 +356,7 @@ static func through_armour(ability: Dictionary, damage: int, armour: int) -> int
 
 ## Experience for beating one of these.
 static func worth(id: String) -> float:
-	return WORTH["brute"] / PACK[id] if id in PACK else WORTH[id]
+	return FOLK["brute"]["worth"] / CREATURES[id]["pack"] if id in CREATURES else FOLK[id]["worth"]
 
 
 ## What a set of boons does, a line for each.
@@ -422,19 +419,20 @@ static func max_distance(mp: float, energy: float, sprint: bool) -> float:
 ## An ability as someone of this class has it, to be changed freely.
 static func ability_of(id: String, class_id: String) -> Dictionary:
 	var data: Dictionary = ABILITIES[id].duplicate()
-	if id == "staff_bolt":
-		data.merge(BOLTS.get(class_id, {}), true)
+	if id == being(class_id).get("ranged", ""):
+		data.merge(being(class_id).get("ranged_as", {}), true)
 	return data
 
 
 ## The spells that a class can learn, in order.
 static func spells_of(class_id: String) -> Array:
-	return CLASSES[class_id]["abilities"].slice(STANDARD_ATTACKS)
+	var about: Dictionary = CLASSES[class_id]
+	return about["abilities"].filter(func(id: String) -> bool: return id not in [about["melee"], about["ranged"]])
 
 
 ## A class of person or a kind of creature.
 static func being(id: String) -> Dictionary:
-	return CREATURES[id] if id in CREATURES else CLASSES[id]
+	return CREATURES[id] if id in CREATURES else FOLK[id] if id in FOLK else CLASSES[id]
 
 
 static func followers(side: Faction.Side, land: String) -> Dictionary:
@@ -442,4 +440,4 @@ static func followers(side: Faction.Side, land: String) -> Dictionary:
 
 
 static func pack_size(creature: String, men: int) -> int:
-	return maxi(1, roundi(men * PACK[creature]))
+	return maxi(1, roundi(men * CREATURES[creature]["pack"]))

@@ -37,6 +37,12 @@ func _init() -> void:
 	storeys = 3
 
 
+func dress(walls: Color, roofs: Color, banners: Array, light: Color) -> void:
+	super(walls, roofs, banners, light)
+	colours.assign(banners)
+	glow = light
+
+
 func is_stone(_level: int) -> bool:
 	return true
 
@@ -58,7 +64,7 @@ func level_at(p: Vector3) -> int:
 
 
 ## Where two people stand on the balcony to cover the way in.
-func lookouts() -> Array[Vector3]:
+func lookouts(_towards: Vector3) -> Array[Vector3]:
 	var places: Array[Vector3] = []
 	for x: float in [-0.87, 0.87]:
 		places.append(place * Vector3(WIDE / 2 + x, BALCONY * STOREY, DEEP + BEYOND - 0.85))

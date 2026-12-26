@@ -19,14 +19,14 @@ const LANDS := {
 ## What each creature's home ground has: water ("sea", "lake" or "ice"), and a
 ## landmark at its heart.
 const LAIRS := {
-	"nuckelavee": {"water": "sea", "mark": "wreck"},
-	"lindworm": {"water": "sea", "mark": "bones"},
-	"kelpie": {"water": "lake", "mark": "ford"},
+	"nuckelavee": {"water": "sea", "mark": "wreck", "house": "empty"},
+	"lindworm": {"water": "sea", "mark": "bones", "stony": true},
+	"kelpie": {"water": "lake", "mark": "ford", "driftwood": true},
 	"cu_sith": {"water": "", "mark": "circle"},
-	"redcap": {"water": "", "mark": "tower"},
-	"varg": {"water": "ice", "mark": "den"},
-	"draugr": {"water": "", "mark": "barrow"},
-	"troll": {"water": "", "mark": "stairs"},
+	"redcap": {"water": "", "mark": "tower", "house": "tower"},
+	"varg": {"water": "ice", "mark": "den", "boulders": 5},
+	"draugr": {"water": "", "mark": "barrow", "ground": "mound"},
+	"troll": {"water": "", "mark": "stairs", "ground": "stairs", "boulders": 6},
 }
 ## Metres of beach between the water and the grass.
 const BEACH := 7.0
@@ -37,6 +37,8 @@ const RISE := 1.7
 var land := "waste"
 ## Which creature lives here, or nothing if people do.
 var lair := ""
+## Its entry in LAIRS, or empty in a village.
+var home := {}
 var water := ""
 ## Which side the sea is on, -1 for the west.
 var coast := -1.0
@@ -51,6 +53,7 @@ func _init(from_seed: int, of_land: String, of_lair := "") -> void:
 	craggy = true
 	land = of_land
 	lair = of_lair
+	home = LAIRS.get(lair, {})
 
 
 func heart() -> Vector3:
@@ -75,7 +78,7 @@ func _plan_buildings() -> void:
 	sky = look["sky"]
 	snowfall = clampf(look["snow"] * 1.15, 0.0, 0.95)
 	if lair:
-		water = LAIRS[lair]["water"]
+		water = home["water"]
 	elif look["sea"]:
 		water = "sea"
 	coast = -1.0 if _rng.randf() < 0.5 else 1.0
@@ -94,7 +97,7 @@ func _plan_buildings() -> void:
 		deepest = -0.55
 	if lair == "":
 		_village()
-	elif lair == "redcap":
+	elif home.get("house") == "tower":
 		var tower := Building.new()
 		tower.bays = Vector2i(4, 3)
 		tower.called = "tower"
@@ -104,7 +107,7 @@ func _plan_buildings() -> void:
 		tower.stairs = Vector2(2, 4)
 		tower.storeys = 3
 		_put(tower, _heart, _rng.randf_range(-0.6, 0.6))
-	elif lair == "nuckelavee" and _rng.randf() < 0.6:
+	elif home.get("house") == "empty" and _rng.randf() < 0.6:
 		# Whoever lived this near the shore has gone.
 		var house := Croft.new("stone")
 		house.bays = Vector2i(4, 2)
@@ -190,12 +193,12 @@ func _inland(p: Vector3) -> float:
 
 func _natural_height(p: Vector3) -> float:
 	var height := super(p)
-	match lair:
-		"draugr":
+	match home.get("ground", ""):
+		"mound":
 			# A long dead king's mound, with a flat top.
 			var d := Vector2(p.x - _heart.x, p.z - _heart.z).length()
 			height = lerpf(height, 0.3, 1.0 - smoothstep(8.0, 13.0, d)) + 2.7 * (1.0 - smoothstep(2.2, 8.2, d))
-		"troll":
+		"stairs":
 			height += _stairs(p)
 	var inland := _inland(p)
 	if inland == INF:
@@ -273,7 +276,7 @@ func _wild_cover(p: Vector3, normal: Vector3) -> Color:
 		return Color(snow, 0.0, shore if water == "lake" else 0.0, heath)
 	# Sand in the west. In the north, and along the top of any beach, stones.
 	var ridge := smoothstep(BEACH - 4.0, BEACH - 2.6, inland) * (1.0 - smoothstep(BEACH - 1.0, BEACH + 0.8, inland + patches))
-	if snowfall > 0.0 or lair == "lindworm":
+	if snowfall > 0.0 or home.get("stony", false):
 		return Color(snow, 0.0, (1.0 - ashore) * 0.95, heath)
 	return Color(snow, 1.0 - smoothstep(BEACH - 1.0, BEACH + 2.0, inland + patches * 1.5), ridge * 0.72, heath)
 
@@ -463,7 +466,7 @@ func _jetty(placed: Array[Vector3]) -> void:
 
 ## What marks the heart of each creature's ground.
 func _landmark(placed: Array[Vector3]) -> void:
-	match LAIRS[lair]["mark"]:
+	match home["mark"]:
 		"circle":
 			_stone_circle(placed)
 		"tower":
@@ -473,7 +476,7 @@ func _landmark(placed: Array[Vector3]) -> void:
 		"barrow":
 			_barrow(placed)
 		"stairs", "den":
-			_boulder_pile(placed, _heart, 6 if lair == "troll" else 5)
+			_boulder_pile(placed, _heart, home["boulders"])
 			for i in 3:
 				_bones(_spot(placed, _heart, 11.0, 4.5))
 		"bones":
@@ -492,7 +495,7 @@ func _landmark(placed: Array[Vector3]) -> void:
 	if water == "sea":
 		for i in 4:
 			_thing(_on_beach(placed, _rng.randf_range(2.5, 6.0), 4.0), _rng.randf() * TAU, "driftwood", "driftwood", 30, Vector3(3.2, 0.75, 0.6), Tackle.driftwood)
-	elif lair == "kelpie":
+	elif home.get("driftwood", false):
 		for i in 2:
 			_thing(_spot(placed, _pool, _pool_size + 8.0, 4.0), _rng.randf() * TAU, "driftwood", "fallen tree", 30, Vector3(3.2, 0.75, 0.6), Tackle.driftwood)
 

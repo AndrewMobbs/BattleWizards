@@ -205,7 +205,7 @@ func test_studying() -> void:
 	check(who.memorised.size() == 2, "or they reach the next level")
 	who.learn(100000)
 	check(who.room() == Rules.MOST_SPELLS - 1, "nobody holds more than five, with their standard attack")
-	check(realm.chosen.all(func(foe: Chosen) -> bool: return foe.abilities().size() > Rules.STANDARD_ATTACKS), "the Foe's chosen know all of theirs")
+	check(realm.chosen.all(func(foe: Chosen) -> bool: return foe.abilities().size() > 2), "the Foe's chosen know all of theirs")
 	const PATH := "user://test_study.realm"
 	realm.wizards[1].learn(60)
 	realm.study(realm.wizards[1], "swamp")

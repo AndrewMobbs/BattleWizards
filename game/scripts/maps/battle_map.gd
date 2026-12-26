@@ -498,7 +498,8 @@ func _draw_crown(m: Masonry) -> void:
 
 ## A horse blocks the way and can be sheltered behind, but no spell harms it.
 func _horse(kind: String, at: Vector3, angle: float, resting: String) -> void:
-	var stand := _prop(at, angle, 1000000)
+	var stand := _prop(at, angle, 0)
+	stand.make_unbreakable()
 	stand.called = "horse"
 	stand.add_block(Vector3(0.6, 0.75, 1.7), Vector3(0, 1.1, 0))
 	stand.add_block(Vector3(0.4, 0.75, 1.3), Vector3(0, 0.37, 0))

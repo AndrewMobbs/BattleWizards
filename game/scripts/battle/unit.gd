@@ -111,7 +111,7 @@ var named := false:
 		refresh_label()
 
 ## A Figure, or a Beast for creatures that aren't shaped like people.
-var figure: Node3D
+var figure: AnimatedModel
 var _look := ""
 var _label := Label3D.new()
 var _shape := CollisionShape3D.new()
@@ -158,17 +158,19 @@ func setup(id: String, unit_team: Team, unit_title := "", look := "", variety :=
 	add_child(_shape)
 	_look = look if look else data.get("model", data.get("look", "bandit"))
 	if _look in Beast.KINDS:
-		figure = Beast.new()
-		add_child(figure)
-		figure.setup(_look, fposmod(variety * 0.37, 1.0))
+		var beast := Beast.new()
+		figure = beast
+		add_child(beast)
+		beast.setup(_look, fposmod(variety * 0.37, 1.0))
 	else:
-		figure = Figure.new()
-		add_child(figure)
-		figure.setup(_look, data["colour"], data["weapon"], -1 if is_chief else variety, wizard.held() if wizard else null)
+		var person := Figure.new()
+		figure = person
+		add_child(person)
+		person.setup(_look, data["colour"], data["weapon"], -1 if is_chief else variety, wizard.held() if wizard else null)
 		if wizard and "offhand" in wizard.worn and "wear" in Items.of(wizard.worn["offhand"]):
-			figure.wear(Items.of(wizard.worn["offhand"])["wear"])
-	if is_chief and _look == "bandit":
-		figure.wear_as_chief()
+			person.wear(Items.of(wizard.worn["offhand"])["wear"])
+		if is_chief and _look == "bandit":
+			person.wear_as_chief()
 	if chosen:
 		# They lead whoever they are with, but aren't bandit chiefs.
 		is_chief = true
@@ -210,6 +212,12 @@ func ability(id: String) -> Dictionary:
 		if _own[id].get("melee", false):
 			_own[id]["aim"] = (skill - Rules.AVERAGE) * Rules.AIM_PER_SKILL
 	return _own[id]
+
+
+## The attack that decides how it fights, and what it reacts with. The Foe's
+## chosen only strike those who come to them.
+func usual_attack() -> String:
+	return Rules.being(class_id)["ranged"] if chosen else abilities[0]
 
 
 ## Whether its wizard has something with a yes or no effect, like light feet.
@@ -257,7 +265,7 @@ func time_to(point: Vector3, slower := 1.0, wading := false) -> float:
 func step_to(point: Vector3, slower := 1.0, wading := false) -> void:
 	face(point)
 	if moving:
-		figure.rest("run" if not wading else Wading.NAME if figure is Figure else "walk")
+		figure.travel(wading)
 	var tween := create_tween()
 	tween.tween_property(self, "global_position", point, time_to(point, slower, wading))
 	await tween.finished
@@ -307,23 +315,14 @@ func melee() -> String:
 
 ## Where a spell leaves it from: whichever hand is held out furthest to a point.
 func palm(towards: Vector3) -> Vector3:
-	return figure.palm(towards) if figure is Figure else eye()
+	return figure.palm(towards, eye())
 
 
 ## Plays an attack or spell, returning at the moment it takes effect.
 func perform(id: String) -> void:
 	var data := ability(id)
-	var action := "strike" if data.get("melee", false) else ("fire" if figure.has_gun else "shoot") if id == "bow" else "cast"
-	if figure is Beast:
-		# Whatever it does at a distance comes out of its mouth.
-		action = "strike" if action == "strike" else "call"
-		if not figure.can(action):
-			action = "strike"
-		figure.act(action)
-		await get_tree().create_timer(Beast.IMPACT[action]).timeout
-		return
-	figure.act(action)
-	await get_tree().create_timer(Figure.IMPACT[action]).timeout
+	var seconds := figure.attack(data.get("action", "strike" if data.get("melee", false) else "cast"))
+	await get_tree().create_timer(seconds).timeout
 
 
 func start_turn() -> void:

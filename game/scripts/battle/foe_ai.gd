@@ -33,7 +33,7 @@ class Plan:
 
 static func plan(battle: Battle, unit: Unit) -> Plan:
 	var best := Plan.new()
-	var ability: Dictionary = unit.ability(_usual(unit))
+	var ability: Dictionary = unit.ability(unit.usual_attack())
 	var melee: bool = ability.get("melee", false)
 	if unit.is_chief and unit.chosen == null and not battle.scripted and not battle.morale.must_fight(unit):
 		best.path = await _command(battle, unit)
@@ -77,15 +77,9 @@ static func plan(battle: Battle, unit: Unit) -> Plan:
 	return best
 
 
-## The attack that decides how someone fights. The Foe's chosen only strike
-## those who come to them.
-static func _usual(unit: Unit) -> String:
-	return unit.abilities[1 if unit.chosen else 0]
-
-
 ## Who a leader with a ranged attack could hit from where they stand, or null.
 static func shot(battle: Battle, unit: Unit) -> Unit:
-	var id := _usual(unit)
+	var id := unit.usual_attack()
 	if unit.ability(id).get("melee", false) or unit.why_not(id):
 		return null
 	var best: Unit
@@ -233,7 +227,7 @@ static func _search(battle: Battle, unit: Unit) -> PackedVector3Array:
 	var places := battle.watch.leads(unit)
 	# Archers keep enough back for a shot at whoever they flush out.
 	var budget := unit.mp
-	var ability: Dictionary = unit.ability(_usual(unit))
+	var ability: Dictionary = unit.ability(unit.usual_attack())
 	if not ability.get("melee", false) and not battle.scripted:
 		budget -= ability["mp"]
 	if not places.is_empty():
@@ -268,7 +262,7 @@ static func _bank_to_watch(battle: Battle, unit: Unit) -> Lingering.Fog:
 ## Where to loose a shot into fog, or INF. It's near where someone was last
 ## seen, or else anywhere in a suspicious bank. Nobody knows who is really there.
 static func blind_aim(battle: Battle, unit: Unit) -> Vector3:
-	var id := _usual(unit)
+	var id := unit.usual_attack()
 	var data := unit.ability(id)
 	if battle.scripted or data["kind"] != "attack" or data.get("melee", false) or unit.why_not(id):
 		return Vector3.INF
@@ -332,7 +326,7 @@ static func shorten(nav: NavField, path: PackedVector3Array, budget: float) -> P
 
 
 static func _score(battle: Battle, unit: Unit, at: Vector3, cost: float, wizards: Array[Unit], out: Plan) -> float:
-	var melee: bool = unit.ability(_usual(unit)).get("melee", false)
+	var melee: bool = unit.ability(unit.usual_attack()).get("melee", false)
 	var ready := unit.abilities.filter(func(id: String) -> bool:
 		var data := unit.ability(id)
 		return data["kind"] in ["attack", "drain", "fright"] and unit.cooldowns.get(id, 0) == 0 and unit.mp - cost >= data["mp"] and unit.energy >= data["energy"])

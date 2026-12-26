@@ -49,7 +49,7 @@ func _init(map: BattleMap, nav: NavField, squad: Array[Vector3], rng: RandomNumb
 			_inside.append(p)
 		elif building.level_at(p) < building.storeys and building.depth_inside(p) < 1.6:
 			_upstairs.append(p)
-			if building is Rampart:
+			if building.is_wall_walk():
 				_walls.append(p)
 
 

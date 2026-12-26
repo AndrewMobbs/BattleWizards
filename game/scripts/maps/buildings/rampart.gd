@@ -45,6 +45,10 @@ func has_rooms() -> bool:
 	return false
 
 
+func is_wall_walk() -> bool:
+	return true
+
+
 func build(map: BattleMap) -> void:
 	_map = map
 	for i in bays.x:

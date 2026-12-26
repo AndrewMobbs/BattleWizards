@@ -300,4 +300,4 @@ func test_maps_on_record() -> void:
 
 func _signature(piece: Piece) -> Array:
 	var at := piece.global_position * 100.0
-	return [piece.index, piece.called, piece.remains, piece.level, piece.whole, piece.is_stone(), roundi(at.x), roundi(at.y), roundi(at.z), piece.support.index if piece.support else -1]
+	return [piece.index, piece.called, piece.remains, piece.level, 0 if piece.unbreakable else piece.whole, piece.is_stone(), roundi(at.x), roundi(at.y), roundi(at.z), piece.support.index if piece.support else -1]

@@ -24,9 +24,6 @@ const BATTLEMENT := 0.36
 ## As many people as the shader makes room for.
 const MOST_SHOWN := 12
 
-## Whether the side towards the camera is left out, to show the stair and
-## whoever is on it, on every storey at once.
-var opened := false
 var _eye := Vector3.BACK
 var _people: Array[Vector3] = []
 var _all_of_top := false
@@ -62,13 +59,17 @@ func _material() -> ShaderMaterial:
 	return Masonry.material("tower")
 
 
+func opens() -> bool:
+	return true
+
+
 ## Whether someone is on the stair, below the open floor at the top.
 func has_within(p: Vector3) -> bool:
 	return level_at(p) != Piece.OUTSIDE and p.y < place.origin.y + storeys * STOREY - 0.6
 
 
-## Opens the tower towards `eye`, with a clear view of everyone in `people`. The
-## first of them is the one being watched, who may need all of the floor above.
+## Leaves out the side towards `eye`, to show the stair on every storey at once,
+## with a clear view of everyone in `people`. The first of them is the one being watched, who may need all of the floor above.
 func open(eye: Vector3, people: Array[Vector3]) -> void:
 	opened = true
 	for torch in _torches:

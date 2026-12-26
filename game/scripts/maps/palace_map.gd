@@ -190,10 +190,11 @@ func foes() -> Array[Dictionary]:
 func lookouts() -> Array[Vector3]:
 	if defended:
 		return []
-	var places := _watch.lookouts(Vector3(BRIDGES[0].x, 0, BRIDGES[0].y))
+	var way_in := Vector3(BRIDGES[0].x, 0, BRIDGES[0].y)
+	var places := _watch.lookouts(way_in)
 	for building in buildings:
-		if building is Gatehouse:
-			places.append_array(building.lookouts())
+		if building != _watch:
+			places.append_array(building.lookouts(way_in))
 	return places
 
 
@@ -553,6 +554,7 @@ func _bridge(from: Vector2, to: Vector2, spans: int) -> void:
 		var at := from + step * i
 		var pier := _prop(Vector3(at.x, 0, at.y), turn, 300)
 		pier.called = "pier"
+		pier.stone = true
 		pier.add_block(Vector3(3.2, -bed + 0.4, 1.1), Vector3(0, bed / 2 - 0.35, 0))
 		give_look(pier, "palace pier", _draw_pier)
 

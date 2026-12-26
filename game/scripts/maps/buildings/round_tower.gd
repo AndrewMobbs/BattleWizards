@@ -18,6 +18,11 @@ func _init() -> void:
 	storeys = 3
 
 
+func dress(walls: Color, roofs: Color, banners: Array, light: Color) -> void:
+	super(walls, roofs, banners, light)
+	glow = light
+
+
 func is_stone(_level: int) -> bool:
 	return true
 

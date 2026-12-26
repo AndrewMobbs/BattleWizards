@@ -12,7 +12,7 @@ func test_abilities_are_whole() -> void:
 
 
 func test_everyone_has_abilities() -> void:
-	for beings: Dictionary in [Rules.CLASSES, Rules.CREATURES]:
+	for beings: Dictionary in [Rules.CLASSES, Rules.FOLK, Rules.CREATURES]:
 		for id: String in beings:
 			check(beings[id]["abilities"].size() > 0 and beings[id]["abilities"].all(func(ability: String) -> bool: return ability in Rules.ABILITIES), "%s can use what it has" % id)
 			check("title" in beings[id] and "hp" in beings[id] and "colour" in beings[id], "%s has a name, health and a colour" % id)
@@ -27,11 +27,18 @@ func test_classes_are_everywhere() -> void:
 			check(name in Wizard.PEOPLE, "%s is somebody" % name)
 		for look: String in Wizard.LOOKS[id]:
 			check(look in Figure.LOOKS, "%s can be drawn as %s" % [id, look])
-		check(id == "magus" or id in Rules.BOLTS, "%s has a ranged attack of its own" % id)
+		check(Rules.CLASSES[id]["melee"] in Rules.CLASSES[id]["abilities"] and Rules.ability_of(Rules.CLASSES[id]["ranged"], id)["bolt"] in Bolts.KINDS, "%s has a ranged attack of its own" % id)
 	for title: String in Chosen.FIVE:
 		check(Chosen.FIVE[title]["class"] in Reports.SIGNS and Chosen.FIVE[title]["look"] in Figure.LOOKS, "%s leaves signs, and can be drawn" % title)
-	for id: String in Rules.CLASSES:
-		check(id in Wizard.LOOKS or Rules.worth(id) > 0.0, "%s is worth something to beat" % id)
+
+
+func test_folk_are_whole() -> void:
+	for id: String in Rules.FOLK:
+		check(Rules.worth(id) > 0.0, "%s is worth something to beat" % id)
+	for role: String in ["brute", "archer", "chief"]:
+		check(Rules.FOLK[role]["initiate"] in Rules.FOLK, "a wizard can take the place of a %s" % role)
+		for names: Dictionary in Rules.FOLLOWERS.values() + Rules.FREE_FOLK.values():
+			check(role in names, "everyone has a name for a %s" % role)
 
 
 func test_creatures_are_everywhere() -> void:
@@ -52,3 +59,12 @@ func test_items_and_talents_change_real_things() -> void:
 				check(spell in Rules.ABILITIES or spell == "ranged", "%s changes %s, which exists" % [id, spell])
 				for what: String in tables[id]["boons"]["spells"][spell]:
 					check(spell == "ranged" or what in Rules.ABILITIES[spell], "%s changes the %s of %s, which it has" % [id, what, spell])
+
+
+func test_weapons_can_be_held() -> void:
+	for id: String in Items.KINDS:
+		var model: String = Items.KINDS[id].get("model", "")
+		check(model == "" or model in Figure.WEAPONS, "%s can be held" % id)
+	for beings: Dictionary in [Figure.LOOKS, Rules.CLASSES, Rules.FOLK, Rules.CREATURES]:
+		for id: String in beings:
+			check(beings[id]["weapon"] in ["", "arquebus"] or beings[id]["weapon"] in Figure.WEAPONS, "%s can hold their weapon" % id)

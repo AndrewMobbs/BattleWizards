@@ -1,10 +1,9 @@
 class_name Figure
-extends Node3D
+extends AnimatedModel
 ## An animated person. All figures share one skeleton and set of animations, and
 ## one material tinted for each figure. The models come from art/human.
 
 const DETAILS := ["1k", "3k", "8k", "20k", "50k"]
-const BLEND := 0.12
 ## Seconds from the start of each action to the moment it takes effect.
 const IMPACT := {"cast": 0.47, "strike": 0.40, "shoot": 0.66, "fire": 0.68}
 
@@ -53,18 +52,37 @@ const BANDIT_GEAR := [["buckler"], ["kettle_hat"], [], ["kettle_hat", "pack"], [
 ## the reference machine 20k costs almost the same as 8k at normal zoom.
 static var detail := "20k"
 static var _material: ShaderMaterial
-static var _painted := {}
 static var _gear_material: ShaderMaterial
 static var _gear := {}
 
-var body: MeshInstance3D
-## A gun is levelled and fired, where a bow is drawn.
-var has_gun := false
+## What people hold: the function that builds it, the way it points while they
+## stand still (while they shoot, for a bow), and how far along it they hold it.
+## The arquebus is in _carry_gun().
+static var WEAPONS := {
+	"staff": [_rod.bind(0.018, 1.75, Color("5b4330")), Vector3(0.05, 1, 0.08), 0.12],
+	"sword": [_blade, Vector3(0, 0.45, 1), 0.38],
+	"longsword": [_sword.bind(1.02, 0.046, 0.27, 0.24), Vector3(0, 0.40, 1), 0.10],
+	"tyrfing": [_sword.bind(1.0, 0.056, 0.24, 0.20, false, Color("565f78")), Vector3(0, 0.40, 1), 0.10],
+	"dyrnwyn": [_sword.bind(1.04, 0.050, 0.26, 0.22, false, Color("ffe3ae")), Vector3(0, 0.40, 1), 0.10],
+	"rapier": [_sword.bind(1.05, 0.020, 0.15, 0.13, true), Vector3(0, 0.25, 1), 0.05],
+	"dagger": [_sword.bind(0.34, 0.030, 0.12, 0.11), Vector3(0, 0.45, 1), 0.04],
+	"axe": [_axe, Vector3(0, 0.6, 1), 0.18],
+	"bill": [_bill, Vector3(-0.08, 1, 0.10), 0.12],
+	"headsman": [_headsman, Vector3(-0.1, -0.55, 1), 0.06],
+	"shillelagh": [_shillelagh, Vector3(-0.12, 0.75, 1), 0.10],
+	"boathook": [_boathook, Vector3(-0.06, 1, 0.10), 0.12],
+	"rowan": [_rowan, Vector3(-0.05, 1, 0.10), 0.12],
+	"seeing_staff": [_seeing_staff, Vector3(-0.04, 1, 0.08), 0.12],
+	"mirror": [_mirror, Vector3(-0.15, 0.85, 0.45), 0.02],
+	"pricker": [_pricker, Vector3(-0.06, 1, 0.08), 0.12],
+	"war_hammer": [_war_hammer, Vector3(-0.10, 0.55, 1), 0.16],
+	"barrow_sword": [_sword.bind(0.86, 0.056, 0.13, 0.12, false, Color("6b4f3c")), Vector3(-0.05, -0.35, 1), 0.05],
+	"frost_staff": [_frost_staff, Vector3(-0.05, 1, 0.10), 0.12],
+	"bow": [_bow, Vector3.UP, 0.0],
+}
 
-static var _ghost: StandardMaterial3D
-var _player: AnimationPlayer
+var has_gun := false
 var _skeleton: Skeleton3D
-var _resting := "idle"
 
 
 ## `swapped` is a weapon to hold in place of the one a character usually has.
@@ -72,25 +90,18 @@ var _resting := "idle"
 func setup(outfit: String, colour: Color, weapon: String, variety := -1, swapped: Variant = null) -> void:
 	var look: Dictionary = LOOKS.get(outfit, {})
 	var count := SQUAD_DETAIL if look else detail
-	var model: Node3D = load("res://models/human/%s_%s.glb" % [outfit, count]).instantiate()
-	model.scale = Vector3.ONE * look.get("height", 1.0)
-	# The model faces +Z, and the game treats -Z as forward.
-	model.rotation.y = PI
-	add_child(model)
-	_player = model.find_children("*", "AnimationPlayer", true, false)[0]
+	blend = 0.12
+	var model := _load_model("res://models/human/%s_%s.glb" % [outfit, count], look.get("height", 1.0))
 	_skeleton = model.find_children("*", "Skeleton3D", true, false)[0]
-	body = model.find_children("*", "MeshInstance3D", true, false)[0]
 	if look:
-		body.material_override = _paint(outfit)
+		body.material_override = _paint("human/" + outfit)
 	else:
 		if _material == null:
 			_material = ShaderMaterial.new()
 			_material.shader = load("res://shaders/figure.gdshader")
 		body.material_override = _material
 		body.set_instance_shader_parameter("cloth", colour)
-	_player.animation_finished.connect(func(action: String) -> void:
-		if action != "fall":
-			rest(_resting))
+	_rest_after_actions()
 	if outfit == "bandit" and variety >= 0:
 		body.set_instance_shader_parameter("cloth", BANDIT_DYES[variety % BANDIT_DYES.size()])
 		var gear: Array = BANDIT_GEAR[variety % BANDIT_GEAR.size()].duplicate()
@@ -106,28 +117,11 @@ func setup(outfit: String, colour: Color, weapon: String, variety := -1, swapped
 		for item: String in gear:
 			wear(item)
 	var held: String = look.get("weapon", weapon) if swapped == null else swapped
-	match held:
-		"staff": _hold("hand_r", _joined("staff", _rod.bind(0.018, 1.75, Color("5b4330"))), "idle", 0.0, Vector3(0.05, 1, 0.08), 0.12)
-		"sword": _hold("hand_r", _joined("sword", _blade), "idle", 0.0, Vector3(0, 0.45, 1), 0.38)
-		"longsword": _hold("hand_r", _joined("longsword", _sword.bind(1.02, 0.046, 0.27, 0.24)), "idle", 0.0, Vector3(0, 0.40, 1), 0.10)
-		"tyrfing": _hold("hand_r", _joined("tyrfing", _sword.bind(1.0, 0.056, 0.24, 0.20, false, Color("565f78"))), "idle", 0.0, Vector3(0, 0.40, 1), 0.10)
-		"dyrnwyn": _hold("hand_r", _joined("dyrnwyn", _sword.bind(1.04, 0.050, 0.26, 0.22, false, Color("ffe3ae"))), "idle", 0.0, Vector3(0, 0.40, 1), 0.10)
-		"rapier": _hold("hand_r", _joined("rapier", _sword.bind(1.05, 0.020, 0.15, 0.13, true)), "idle", 0.0, Vector3(0, 0.25, 1), 0.05)
-		"dagger": _hold("hand_r", _joined("dagger", _sword.bind(0.34, 0.030, 0.12, 0.11)), "idle", 0.0, Vector3(0, 0.45, 1), 0.04)
-		"axe": _hold("hand_r", _joined("axe", _axe), "idle", 0.0, Vector3(0, 0.6, 1), 0.18)
-		"bill": _hold("hand_r", _joined("bill", _bill), "idle", 0.0, Vector3(-0.08, 1, 0.10), 0.12)
-		"headsman": _hold("hand_r", _joined("headsman", _headsman), "idle", 0.0, Vector3(-0.1, -0.55, 1), 0.06)
-		"shillelagh": _hold("hand_r", _joined("shillelagh", _shillelagh), "idle", 0.0, Vector3(-0.12, 0.75, 1), 0.10)
-		"boathook": _hold("hand_r", _joined("boathook", _boathook), "idle", 0.0, Vector3(-0.06, 1, 0.10), 0.12)
-		"rowan": _hold("hand_r", _joined("rowan", _rowan), "idle", 0.0, Vector3(-0.05, 1, 0.10), 0.12)
-		"seeing_staff": _hold("hand_r", _joined("seeing_staff", _seeing_staff), "idle", 0.0, Vector3(-0.04, 1, 0.08), 0.12)
-		"mirror": _hold("hand_r", _joined("mirror", _mirror), "idle", 0.0, Vector3(-0.15, 0.85, 0.45), 0.02)
-		"pricker": _hold("hand_r", _joined("pricker", _pricker), "idle", 0.0, Vector3(-0.06, 1, 0.08), 0.12)
-		"war_hammer": _hold("hand_r", _joined("war_hammer", _war_hammer), "idle", 0.0, Vector3(-0.10, 0.55, 1), 0.16)
-		"barrow_sword": _hold("hand_r", _joined("barrow_sword", _sword.bind(0.86, 0.056, 0.13, 0.12, false, Color("6b4f3c"))), "idle", 0.0, Vector3(-0.05, -0.35, 1), 0.05)
-		"frost_staff": _hold("hand_r", _joined("frost_staff", _frost_staff), "idle", 0.0, Vector3(-0.05, 1, 0.10), 0.12)
-		"arquebus": _carry_gun()
-		"bow": _hold("hand_l", _joined("bow", _bow), "shoot", 0.5, Vector3.UP, 0.0)
+	if held == "arquebus":
+		_carry_gun()
+	elif held in WEAPONS:
+		var how: Array = WEAPONS[held]
+		_hold("hand_l" if held == "bow" else "hand_r", _joined(held, how[0]), "shoot" if held == "bow" else "idle", 0.5 if held == "bow" else 0.0, how[1], how[2])
 	if look and held == "":
 		_open_hand()
 	if not look.get("shadow", true):
@@ -159,26 +153,24 @@ func wear_as_chief() -> void:
 	wear("buckler")
 
 
-## One material for each of the squad, made the first time it is needed.
-static func _paint(outfit: String) -> ShaderMaterial:
-	if outfit not in _painted:
-		var material := ShaderMaterial.new()
-		material.shader = load("res://shaders/figure_painted.gdshader")
-		material.set_shader_parameter("colour_map", load("res://models/human/%s_colour.webp" % outfit))
-		material.set_shader_parameter("surface_map", load("res://models/human/%s_surface.webp" % outfit))
-		_painted[outfit] = material
-	return _painted[outfit]
+## A gun is levelled and fired, where a bow is drawn.
+func attack(action: String) -> float:
+	if action == "shoot" and has_gun:
+		action = "fire"
+	act(action)
+	return IMPACT[action]
 
 
-## Loops an animation until told otherwise: idle, walk, run or wade.
-func rest(action: String) -> void:
-	_resting = action
-	if _player.current_animation != action:
-		_player.play(action, BLEND)
+func travel(wading: bool) -> void:
+	rest(Wading.NAME if wading else "run")
+
+
+func depth_in_mire() -> float:
+	return 0.38
 
 
 ## The hand that is held out furthest towards a point.
-func palm(towards: Vector3) -> Vector3:
+func palm(towards: Vector3, _eye: Vector3) -> Vector3:
 	var best := global_position + Vector3.UP * 1.4
 	var gap := INF
 	for bone: String in ["hand_l", "hand_r"]:
@@ -187,11 +179,6 @@ func palm(towards: Vector3) -> Vector3:
 			gap = at.distance_to(towards)
 			best = at
 	return best
-
-
-## Plays an action once, then goes back to the resting animation.
-func act(action: String) -> void:
-	_player.play(action, BLEND)
 
 
 ## The animations curl the right hand round a weapon. Without one, it relaxes.
@@ -692,20 +679,3 @@ static func _span(parent: Node3D, from: Vector3, to: Vector3, radius: float, col
 	rod.position = (from + to) / 2.0
 	rod.basis = Basis(Quaternion(Vector3.UP, (to - from).normalized()))
 	parent.add_child(rod)
-
-
-## A pale shape that shows through walls and roofs.
-static func ghost() -> StandardMaterial3D:
-	if _ghost == null:
-		_ghost = StandardMaterial3D.new()
-		_ghost.albedo_color = Color(0.7, 0.85, 1.0, 0.45)
-		_ghost.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		_ghost.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		_ghost.no_depth_test = true
-	return _ghost
-
-
-## Draws that shape over the figure, or stops.
-func show_through(on: bool) -> void:
-	for part: MeshInstance3D in find_children("*", "MeshInstance3D", true, false):
-		part.material_overlay = ghost() if on else null

@@ -14,6 +14,9 @@ var hp := 30
 var whole := 30
 ## Where it has been struck, if it still stands.
 var blows: Array[Vector3] = []
+## Whether it is of stone, for those that aren't part of a building.
+var stone := false
+var unbreakable := false
 ## Its number on the map, which is the same whenever the map is built.
 var index := -1
 ## What is left where it stood: rubble, stones, a stump, or nothing.
@@ -64,14 +67,17 @@ func add_drum(radius: float, tall: float, at: Vector3) -> void:
 	reach = maxf(reach, at.length() + Vector2(radius, tall / 2.0).length())
 
 
-## Whether it is made of stone or brick, for the most part.
+## Whether it is made of stone or brick, for the most part, and can be broken.
 func is_stone() -> bool:
-	if hp > 10000:
-		# The ground floor of a house.
+	if unbreakable:
 		return false
-	if building:
-		return building.is_stone(level)
-	return remains == "stones" or called in ["pier", "statue", "well"]
+	return building.is_stone(level) if building else stone or remains == "stones"
+
+
+## For what no spell can harm, such as the ground floor of a house.
+func make_unbreakable() -> void:
+	unbreakable = true
+	hp = 100000
 
 
 ## What the piece looks like. Meshes come from Masonry and are shared.

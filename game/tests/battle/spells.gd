@@ -375,7 +375,7 @@ func test_crows_mob() -> void:
 	await place(druid, at + Vector3.BACK * 5)
 	await place(foe, at + Vector3.FORWARD * 5)
 	foe.alert = true
-	foe.abilities = Rules.CLASSES["archer"]["abilities"]
+	foe.abilities = Rules.FOLK["archer"]["abilities"]
 	battle.watch.look()
 	var aim := battle.chance_to_hit(foe, "bow", druid)
 	check(battle.watch.reaction(foe, druid) == "bow", "an archer would react")

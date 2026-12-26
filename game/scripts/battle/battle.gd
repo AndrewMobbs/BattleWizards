@@ -281,7 +281,7 @@ func _spawn_followers(squad: Array[Vector3], count: int, chosen: Array, initiate
 			continue
 		var id: String = post["class"]
 		if rng.randf() < initiates:
-			id = Rules.INITIATES[id]
+			id = Rules.FOLK[id]["initiate"]
 			if not led and count >= 8:
 				# With so many, someone is there to look after them.
 				id = "adept"
@@ -1335,14 +1335,14 @@ func _act(foe: Unit) -> void:
 		return
 	if plan.target == null and foe.is_chief:
 		plan.target = FoeAi.shot(self, foe)
-		plan.ability = foe.abilities[1 if foe.chosen else 0]
+		plan.ability = foe.usual_attack()
 	if plan.target and plan.target.alive and foe.why_not(plan.ability) == "":
 		await use_ability(foe, plan.ability, plan.target.global_position, plan.target)
 		await get_tree().create_timer(0.25).timeout
 	elif plan.target == null and not foe.is_shaken():
 		var aim := FoeAi.blind_aim(self, foe)
 		if aim != Vector3.INF:
-			await _shoot_blind(foe, foe.abilities[1 if foe.chosen else 0], aim)
+			await _shoot_blind(foe, foe.usual_attack(), aim)
 
 
 ## Whether a shot from one point through another passes close to someone.
@@ -1634,9 +1634,8 @@ func _where_drawn(hit: Dictionary, from: Vector3, to: Vector3) -> Vector3:
 		return hit.position
 	var nearest := Vector3.INF
 	var looks := false
-	var tower: WatchTower = hit.collider.building as WatchTower
-	if tower and tower.opened:
-		return _where_open(tower, hit.collider, from, to)
+	if hit.collider.building and hit.collider.building.opened:
+		return _where_open(hit.collider, from, to)
 	for look in hit.collider.get_children():
 		if look is MeshInstance3D and look.mesh is ArrayMesh:
 			looks = true
@@ -1652,9 +1651,9 @@ func _where_drawn(hit: Dictionary, from: Vector3, to: Vector3) -> Vector3:
 	return nearest
 
 
-## The same for a tower that is open to view: the first thing in the way that
+## The same for a building that is open to view: the first thing in the way that
 ## hasn't been left out, and the step that it belongs to.
-func _where_open(tower: WatchTower, piece: Piece, from: Vector3, to: Vector3) -> Vector3:
+func _where_open(piece: Piece, from: Vector3, to: Vector3) -> Vector3:
 	var way := from.direction_to(to)
 	for look in piece.get_children():
 		if not (look is MeshInstance3D and look.mesh is ArrayMesh):
@@ -1667,7 +1666,7 @@ func _where_open(tower: WatchTower, piece: Piece, from: Vector3, to: Vector3) ->
 			if met.is_empty():
 				break
 			var at: Vector3 = look.global_transform * met.position
-			if not tower.is_cut(at):
+			if not piece.building.is_cut(at):
 				return at
 			start = at + way * 0.02
 	return Vector3.INF
@@ -1701,7 +1700,7 @@ func _update_view_level() -> void:
 
 
 func _is_open(building: Building) -> bool:
-	return building in map.opened or building is WatchTower and building.opened
+	return building in map.opened or building.opened
 
 
 ## Opens every house where an enemy can be seen, towards the camera, so that
@@ -1730,29 +1729,28 @@ func _open_houses() -> bool:
 	return map.open_view(views)
 
 
-## Opens a tower to view while the selected wizard is in it or beside it, or
+## Opens a tower, or anything else that opens, to view while the selected wizard is in it or beside it, or
 ## there is anyone to be seen on its stair. Returns whether that has changed.
 func _open_towers() -> bool:
 	var changed := false
 	for building in map.buildings:
-		var tower := building as WatchTower
-		if tower == null:
+		if not building.opens():
 			continue
 		var people: Array[Vector3] = []
 		var wanted := false
 		var subject := _subject if is_instance_valid(_subject) else selected
 		if is_instance_valid(subject) and subject.alive:
 			people.append(subject.global_position)
-			wanted = tower.distance_to(subject.global_position) < 2.0
+			wanted = building.distance_to(subject.global_position) < 2.0
 		for unit in units:
-			if unit.spotted and (unit.alive or unit.is_down()) and unit != subject and tower.level_at(unit.global_position) != Piece.OUTSIDE:
+			if unit.spotted and (unit.alive or unit.is_down()) and unit != subject and building.level_at(unit.global_position) != Piece.OUTSIDE:
 				people.append(unit.global_position)
-				wanted = wanted or tower.has_within(unit.global_position)
-		changed = changed or wanted != tower.opened
+				wanted = wanted or building.has_within(unit.global_position)
+		changed = changed or wanted != building.opened
 		if wanted:
-			tower.open(rig.camera.global_position, people)
-		elif tower.opened:
-			tower.close()
+			building.open(rig.camera.global_position, people)
+		elif building.opened:
+			building.close()
 	return changed
 
 
@@ -2241,7 +2239,7 @@ func toggle_crowd() -> void:
 			unit.queue_free()
 		crowd.clear()
 		return
-	var ids := Rules.CLASSES.keys()
+	var ids := Rules.CLASSES.keys() + Rules.FOLK.keys()
 	while units.size() + crowd.size() < 30:
 		var unit := Unit.new()
 		unit.setup(ids[crowd.size() % ids.size()], Unit.Team.WIZARDS if crowd.size() % 2 else Unit.Team.FOE, "Bystander", "", crowd.size())

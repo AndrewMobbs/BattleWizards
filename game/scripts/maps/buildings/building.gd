@@ -56,6 +56,8 @@ var wash := Color.WHITE
 var timber := Color.WHITE
 var roof_tint := Color.WHITE
 var stone := Color.WHITE
+## Whether it is open to view now. See opens().
+var opened := false
 
 var _map: BattleMap
 var _inverse := Transform3D()
@@ -172,6 +174,43 @@ func new_piece(level: int) -> Piece:
 
 func _material() -> ShaderMaterial:
 	return Masonry.material("scenery")
+
+
+## Gives it the stone and roofs of the land it stands in. A castle's buildings
+## also have the colours of whoever holds it, and lights in the windows, or none
+## if they are black.
+func dress(walls: Color, roofs: Color, _banners: Array, _light: Color) -> void:
+	stone = walls
+	roof_tint = roofs
+
+
+## Places on it to keep watch from over whoever comes this way.
+func lookouts(_towards: Vector3) -> Array[Vector3]:
+	return []
+
+
+## Whether it is a wall that archers walk along the top of.
+func is_wall_walk() -> bool:
+	return false
+
+
+## Whether it opens to view in a way of its own while someone is in it, instead
+## of being cut down floor by floor. If so, it has the three methods below.
+func opens() -> bool:
+	return false
+
+
+## Whether someone here can only be seen while it is open.
+func has_within(_p: Vector3) -> bool:
+	return false
+
+
+func open(_eye: Vector3, _people: Array[Vector3]) -> void:
+	pass
+
+
+func close() -> void:
+	pass
 
 
 ## Whether people can be inside it, under a floor or a roof.
@@ -617,7 +656,7 @@ func _ridge_chimney() -> void:
 
 func _slab_ground() -> void:
 	var slab := new_piece(0)
-	slab.hp = 100000
+	slab.make_unbreakable()
 	var wide := Vector3(size().x, SLAB, size().y)
 	var at := Vector3(size().x / 2, -SLAB / 2, size().y / 2)
 	slab.add_block(wide, at)
