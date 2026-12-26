@@ -167,6 +167,18 @@ func rest(action: String) -> void:
 
 
 ## Plays an action once, then goes back to the resting animation.
+## The hand that is held out furthest towards a point.
+func palm(towards: Vector3) -> Vector3:
+	var best := global_position + Vector3.UP * 1.4
+	var gap := INF
+	for bone: String in ["hand_l", "hand_r"]:
+		var at := _skeleton.global_transform * _skeleton.get_bone_global_pose(_skeleton.find_bone(bone)).origin
+		if at.distance_to(towards) < gap:
+			gap = at.distance_to(towards)
+			best = at
+	return best
+
+
 func act(action: String) -> void:
 	_player.play(action, BLEND)
 

@@ -184,7 +184,7 @@ func parry() -> float:
 
 ## One of Rules.ABILITIES as this wizard does it.
 func ability(id: String) -> Dictionary:
-	var data: Dictionary = Rules.ABILITIES[id].duplicate()
+	var data: Dictionary = Rules.ability_of(id, class_id)
 	var all := boons()
 	if id == "strike":
 		var weapon: Dictionary = Items.of(worn["weapon"]) if "weapon" in worn else {}

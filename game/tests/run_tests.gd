@@ -9,7 +9,7 @@ const TESTS := [
 	"units_fall_when_floor_goes", "cooldown_and_energy", "gust_pushes", "foe_turn_finishes", "foes_come_downstairs", "battle_can_be_won", "mouse_and_keys",
 	"hidden_until_seen", "guard_notices", "guard_can_be_passed", "shout_carries", "stops_when_spotting",
 	"shows_range", "shows_long_shots", "foe_reacts", "surprised_foe_cannot_react", "wizard_reacts", "parting_blow", "bandits_search",
-	"fright_and_shaking", "broken_foe_flees", "wizard_panics", "warlock_works_on_nerve", "cover_is_no_help_against_unsettle", "last_few_wake", "chief_steadies", "chief_shouts", "chief_describes", "chief_keeps_back", "chief_falls", "flames_burn", "flames_are_avoided", "gust_into_fire", "fog_blocks_sight", "fog_puts_out_fire", "scrying_finds", "scried_then_seen", "augur_guides_warlock", "gust_parts_fog", "swamp_slows", "swamp_and_paths", "fire_boils_swamp", "gust_into_swamp", "swamp_needs_soil", "crows_mob", "crows_driven_off", "augur_guides_crows", "spells_fade_away", "flame_takes_two_clicks", "dying_wizard_saved", "dying_wizard_dies", "dragged_off_the_map", "withdrawing", "winning_saves_the_fallen", "land_is_the_same", "damage_lasts", "repairs_go_upwards", "land_recovers", "mission", "wizards_differ", "enemies_vary", "creatures_move", "outland_villages", "lairs", "creatures_fight", "bogs_belong", "turf_wall_breached", "castle_ways_in", "palace_ravine", "castle_wall_breached", "castle_defended", "pick_in_gateway", "boats_stay_dry", "real_battle_runs",
+	"fright_and_shaking", "broken_foe_flees", "wizard_panics", "warlock_works_on_nerve", "cover_is_no_help_against_unsettle", "last_few_wake", "chief_steadies", "chief_shouts", "chief_describes", "chief_keeps_back", "chief_falls", "flames_burn", "flames_are_avoided", "gust_into_fire", "fog_blocks_sight", "fog_puts_out_fire", "scrying_finds", "scried_then_seen", "augur_guides_warlock", "gust_parts_fog", "swamp_slows", "swamp_and_paths", "fire_boils_swamp", "gust_into_swamp", "swamp_needs_soil", "crows_mob", "crows_driven_off", "augur_guides_crows", "spells_fade_away", "flame_takes_two_clicks", "dying_wizard_saved", "dying_wizard_dies", "dragged_off_the_map", "withdrawing", "winning_saves_the_fallen", "land_is_the_same", "damage_lasts", "repairs_go_upwards", "land_recovers", "mission", "wizards_differ", "enemies_vary", "creatures_move", "outland_villages", "lairs", "creatures_fight", "bogs_belong", "turf_wall_breached", "castle_ways_in", "palace_ravine", "castle_wall_breached", "castle_defended", "pick_in_gateway", "boats_stay_dry", "hidden_enemies_leave_no_gap", "own_attacks", "real_battle_runs",
 	"town_stairs", "town_doors", "town_view", "town_swamp", "town_horses",
 ]
 
@@ -1740,6 +1740,51 @@ func test_castle_wall_breached() -> void:
 		await battle._blast(battle.units[0], Rules.ABILITIES["fireball"], Vector3(16.4, 1.5, -17.0))
 	check(not battle.map.pieces.any(func(piece: Piece) -> bool: return piece.building is RoundTower and piece.position.x > 0.0 and piece.position.z < 0.0), "a corner tower comes down whole")
 	check(not battle.map.pieces.any(func(piece: Piece) -> bool: return piece.support != null and not is_instance_valid(piece.support)), "nothing is left in mid air")
+
+
+func test_hidden_enemies_leave_no_gap() -> void:
+	var foe := lone_foe()
+	var witch := wizard("sea_witch")
+	alone(witch)
+	foe.alert = false
+	var at := clearing(4.0)
+	await place(witch, at + Vector3(0, 0, 3.8))
+	await place(foe, at + Vector3(0, 0, -1.0))
+	battle.lingering.spread_fog(at + Vector3(0, 0, -1.0), {"radius": 3.5, "turns": 3})
+	battle.watch.look()
+	battle.select(witch)
+	witch.mp = 12.0
+	battle.refresh()
+	check(not foe.spotted, "fog hides a bandit")
+	var spot := battle.nav.node_at(foe.global_position)
+	check(battle._reach.cost.has(spot) and not battle._reach.blocked.has(spot), "and nothing in the movement area shows where he is")
+	while battle._drawings_at_work > 0:
+		await process_frame
+	check(battle._reach.cost.has(spot) and not battle._reach.blocked.has(spot), "even once it is drawn exactly")
+	await battle.order_move(foe.global_position)
+	check(flat_gap(witch.global_position, foe.global_position) > 0.7, "she stops short of him, at %.2f m" % flat_gap(witch.global_position, foe.global_position))
+	check(foe.spotted, "having found him")
+	battle.refresh()
+	check(battle._reach.blocked.has(spot), "and then he is in the way")
+
+
+func test_own_attacks() -> void:
+	var names := {}
+	for id: String in ["magus", "druid", "sea_witch", "augur", "warlock"]:
+		var who := wizard(id)
+		var attack := who.ability("firebolt" if id == "magus" else "staff_bolt")
+		check(attack["bolt"] in Bolts.KINDS and attack["name"] not in names, "%s has an attack of their own" % id)
+		names[attack["name"]] = true
+		if id != "magus":
+			for what: String in ["mp", "energy", "range", "damage", "cooldown"]:
+				check(attack[what] == Rules.ABILITIES["staff_bolt"][what], "which works as before")
+	var before := battle.fx.bolts.get_child_count()
+	for kind: String in Bolts.KINDS:
+		for hit: bool in [true, false]:
+			var from := battle.selected.global_position
+			await battle.fx.bolts.loose(kind, from + Vector3.UP * 1.4, from + Vector3(5, 1, 3), from, hit)
+	await create_timer(1.6).timeout
+	check(battle.fx.bolts.get_child_count() == before, "and nothing is left of any in the air")
 
 
 func test_boats_stay_dry() -> void:

@@ -566,6 +566,12 @@ The legend of the Cueva de Salamanca is that the devil taught black magic to sev
 | Water | Sea Witch | Mend a wound, douse | Healing mist, ice patch, fog bank | Flood, bring back a fallen ally | Weak attack |
 | Spirit | Warlock (leaning) | Summon an imp to spy, unsettle | Give or drain energy, dispel, summon a lesser demon | Summon a greater demon, possess an enemy | Demons drain energy and can break free |
 
+- Each class has its own basic ranged attack. They look nothing alike, but the numbers are the same for all but the Magus, whose attack hits harder and costs more:
+  - **Firebolt (Magus):** a ragged tongue of flame that clings for a moment to whoever it hits. It doesn't burst, so it can't be mistaken for a fireball.
+  - **Elf-shot (Druid):** old flints get up off the ground and fly. In Scotland and Ireland, prehistoric arrowheads found in the fields were said to have been shot by elves.
+  - **Brine lash (Sea Witch):** a rope of seawater, which soaks the ground where it lands.
+  - **Stoop (Augur):** a falcon made of wind climbs, folds its wings and drops on its mark.
+  - **Long shadow (Warlock):** a shadow reaches out over the ground as an arm, and the hand closes on its victim.
 - Schools interact through the world. Fire burns thickets, wind spreads fire, water on fire makes steam that blocks sight, and cold freezes standing water.
 - Similar effects have different jobs. An earth wall is solid and lasts, a fire barrier harms whoever crosses it and fades, and fog only blocks sight.
 

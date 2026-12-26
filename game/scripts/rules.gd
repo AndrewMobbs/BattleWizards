@@ -164,8 +164,8 @@ const GUIDE_REACH := 5.0
 ## no help against those that reach `past_cover`, if any of the target shows.
 const ABILITIES := {
 	"strike": {"name": "Strike", "kind": "attack", "melee": true, "mp": 4.0, "energy": 0.5, "cooldown": 0, "range": 1.7, "damage": 40},
-	"firebolt": {"name": "Firebolt", "kind": "attack", "mp": 4.0, "energy": 1.0, "cooldown": 0, "range": 18.0, "damage": 40},
-	"staff_bolt": {"name": "Bolt", "kind": "attack", "mp": 4.0, "energy": 0.5, "cooldown": 0, "range": 14.0, "damage": 20},
+	"firebolt": {"name": "Firebolt", "kind": "attack", "mp": 4.0, "energy": 1.0, "cooldown": 0, "range": 18.0, "damage": 40, "bolt": "fire"},
+	"staff_bolt": {"name": "Ranged attack", "kind": "attack", "mp": 4.0, "energy": 0.5, "cooldown": 0, "range": 14.0, "damage": 20},
 	"fireball": {"name": "Fireball", "kind": "blast", "mp": 6.0, "energy": 5.0, "cooldown": 3, "range": 20.0, "damage": 90, "radius": 3.0, "structure_damage": 40},
 	"wall_of_flame": {"name": "Wall of flame", "kind": "flame", "mp": 5.0, "energy": 4.0, "cooldown": 3, "range": 16.0, "damage": 40, "turns": 3},
 	"fog": {"name": "Fog", "kind": "fog", "mp": 5.0, "energy": 4.0, "cooldown": 3, "range": 18.0, "radius": 5.0, "turns": 3},
@@ -197,6 +197,14 @@ const ABILITIES := {
 
 ## These are aimed at a place, not a person.
 const AT_GROUND := ["blast", "raise", "flame", "fog", "scry", "swamp"]
+
+## What each class calls its own ranged attack, and which of Bolts.KINDS it is.
+const BOLTS := {
+	"druid": {"name": "Elf-shot", "bolt": "flint"},
+	"sea_witch": {"name": "Brine lash", "bolt": "water"},
+	"augur": {"name": "Stoop", "bolt": "falcon"},
+	"warlock": {"name": "Long shadow", "bolt": "shadow"},
+}
 
 const CLASSES := {
 	"magus": {"title": "Magus", "look": "mercenary", "weapon": "staff", "hp": 120, "colour": Color("b5402e"), "abilities": ["strike", "firebolt", "fireball", "wall_of_flame"]},
@@ -366,6 +374,14 @@ static func max_distance(mp: float, energy: float, sprint: bool) -> float:
 	if sprint:
 		return minf(mp / SPRINT_MOVE_FACTOR, energy / SPRINT_ENERGY_PER_METRE)
 	return mp
+
+
+## An ability as someone of this class has it, to be changed freely.
+static func ability_of(id: String, class_id: String) -> Dictionary:
+	var data: Dictionary = ABILITIES[id].duplicate()
+	if id == "staff_bolt":
+		data.merge(BOLTS.get(class_id, {}), true)
+	return data
 
 
 ## A class of person or a kind of creature.

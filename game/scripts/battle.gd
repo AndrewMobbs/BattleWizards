@@ -303,10 +303,12 @@ func living(team: Unit.Team) -> Array[Unit]:
 	return units.filter(func(u: Unit) -> bool: return u.alive and u.team == team)
 
 
-func positions_except(unit: Unit) -> Array[Vector3]:
+## Where everyone else stands. With `known`, only those the player can see, so
+## that nothing on the screen gives away the rest.
+func positions_except(unit: Unit, known := false) -> Array[Vector3]:
 	var positions: Array[Vector3] = []
 	for other in units:
-		if other != unit and other.alive and other.is_inside_tree():
+		if other != unit and other.alive and other.is_inside_tree() and (other.spotted or not known):
 			positions.append(other.global_position)
 			# Something broad takes up the room of several people.
 			for i in 6 if other.girth > Unit.RADIUS + 0.05 else 0:
@@ -493,9 +495,9 @@ func refresh() -> void:
 	_ring.global_position = active.global_position + Vector3.UP * 0.05
 	if not busy and ability == "":
 		var distance := Rules.max_distance(active.mp, active.energy, _is_sprinting(active)) / _pace(active)
-		_reach = nav.flood(active.global_position, distance, positions_except(active))
+		_reach = nav.flood(active.global_position, distance, positions_except(active, true))
 		if not lingering.hot.is_empty():
-			_safe_reach = nav.flood(active.global_position, distance, positions_except(active), lingering.hot)
+			_safe_reach = nav.flood(active.global_position, distance, positions_except(active, true), lingering.hot)
 		_draw_reach(active, distance)
 	elif not busy:
 		_draw_range(active)
@@ -513,7 +515,7 @@ func _route(destination: Vector3) -> PackedVector3Array:
 ## Everywhere someone not under orders might walk. They keep out of fire unless
 ## it would take them too far round.
 func routes(unit: Unit, distance: float) -> NavField.Reach:
-	return await nav.flood_in_background(get_tree(), unit.global_position, distance, positions_except(unit), lingering.hot, lingering.dread(unit))
+	return await nav.flood_in_background(get_tree(), unit.global_position, distance, positions_except(unit, unit.team == Unit.Team.WIZARDS), lingering.hot, lingering.dread(unit))
 
 
 func order_move(destination: Vector3) -> bool:
@@ -554,6 +556,9 @@ func _walk(unit: Unit, path: PackedVector3Array, sprinting := false) -> void:
 				await _react(enemy, unit, enemy.melee(), true)
 				if not unit.alive:
 					return
+		if unit.team == Unit.Team.WIZARDS and _hidden_at(point):
+			# There is somebody there after all.
+			break
 		walked += Rules.move_cost(nav.effort(unit.global_position, point) * _pace(unit), sprinting)
 		var due := Vector2(Rules.tenths(walked.x), Rules.tenths(walked.y))
 		unit.mp = maxf(0.0, unit.mp - (due.x - paid.x))
@@ -588,6 +593,15 @@ func _walk(unit: Unit, path: PackedVector3Array, sprinting := false) -> void:
 			hud.say("%s spotted" % fresh[0].title if fresh.size() == 1 else "%d enemies spotted" % fresh.size())
 			break
 	unit.set_moving(false)
+
+
+## An enemy that the player doesn't know of, in the way of someone stepping here.
+func _hidden_at(point: Vector3) -> Unit:
+	for foe in living(Unit.Team.FOE):
+		var gap := foe.global_position - point
+		if not foe.spotted and absf(gap.y) < 1.2 and Vector2(gap.x, gap.z).length() < NavField.UNIT_SPACING + foe.girth - Unit.RADIUS:
+			return foe
+	return null
 
 
 ## The path in short steps, so that it can be interrupted.
@@ -840,9 +854,11 @@ func _attack(unit: Unit, data: Dictionary, target: Unit, aim_factor := 1.0) -> v
 			fx.burst(unit.eye(), colour, 16, 2.0, 0.15, 0.6)
 			await get_tree().create_timer(0.4).timeout
 			fx.burst(aim, colour, 16, 2.0, 0.15, 0.6)
+		elif "bolt" in data:
+			await fx.bolts.loose(data["bolt"], unit.palm(aim), aim, unit.global_position, hit)
 		else:
 			await fx.projectile(unit.eye(), aim, colour, 0.16, 26.0, 1.5)
-	var shot := "%s attacks %s: " % [unit.title, target.title]
+	var shot := "%s attacks %s%s: " % [unit.title, target.title, " with %s" % data["name"].to_lower() if "bolt" in data else ""]
 	if not hit:
 		hud.say(shot + "missed")
 		fx.floating_text(target.eye(), "Miss", Color("dddddd"))
@@ -1372,7 +1388,7 @@ func _draw_reach(unit: Unit, distance: float) -> void:
 	_drawings_at_work += 1
 	# A truer measure than the quick one that orders use until this is ready. It
 	# goes a little further than they can walk, to know how the edge runs.
-	var others := positions_except(unit)
+	var others := positions_except(unit, true)
 	var exact := await nav.flood_in_background(get_tree(), unit.global_position, distance + 1.0, others, {}, INF, true)
 	exact.limit = distance
 	var safe: NavField.Reach = null
