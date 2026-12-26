@@ -40,6 +40,10 @@ func encloses(p: Vector3) -> bool:
 	return distance_to(p) < 0.4 and p.y > place.origin.y and p.y < place.origin.y + storeys * STOREY + (1.5 + spire * 0.8 if capped else 1.8)
 
 
+func has_rooms() -> bool:
+	return false
+
+
 func build(map: BattleMap) -> void:
 	_map = map
 	var below: Piece = null

@@ -642,8 +642,18 @@ func _walk(unit: Unit, path: PackedVector3Array, sprinting := false) -> void:
 					return
 		if unit.team == Unit.Team.WIZARDS and not fresh.is_empty():
 			hud.say("%s spotted" % fresh[0].title if fresh.size() == 1 else "%d enemies spotted" % fresh.size())
+			await _glance(unit, fresh[0])
 			break
 	unit.set_moving(false)
+
+
+## Shows someone who has just been spotted, if they are off the screen.
+func _glance(unit: Unit, foe: Unit) -> void:
+	if rig.shows(foe.global_position):
+		return
+	await rig.frame(unit.global_position, foe.global_position)
+	await get_tree().create_timer(0.7).timeout
+	rig.unframe()
 
 
 ## An enemy that the player doesn't know of, in the way of someone stepping here.
@@ -1657,6 +1667,7 @@ func _step_view(change: int) -> void:
 ## With no manual choice, hides the floors above the selected unit, in its building.
 func _update_view_level() -> void:
 	_open_towers()
+	_open_houses()
 	if auto_view:
 		view_level = map.highest_level
 		_viewed = null
@@ -1672,7 +1683,33 @@ func _update_view_level() -> void:
 
 
 func _is_open(building: Building) -> bool:
-	return building is WatchTower and building.opened
+	return building in map.opened or building is WatchTower and building.opened
+
+
+## Opens every house where an enemy can be seen, towards the camera, so that
+## nobody has to look for them floor by floor. Returns whether that has changed.
+func _open_houses() -> bool:
+	var views := {}
+	if auto_view:
+		var inside := {}
+		for unit in units:
+			if unit.spotted and (unit.alive or unit.is_down()):
+				var building := map.building_at(unit.global_position)
+				if building and building.has_rooms():
+					inside.get_or_add(building, []).append(unit)
+		for building: Building in inside:
+			var foes: Array = inside[building].filter(func(unit: Unit) -> bool: return unit.team == Unit.Team.FOE and unit.alive and not unit.scried)
+			if foes.is_empty():
+				continue
+			var people: Array[Vector3] = []
+			var highest := 0
+			for unit: Unit in inside[building]:
+				people.append(unit.global_position)
+				highest = maxi(highest, building.level_at(unit.global_position))
+			var storeys: Array[int] = []
+			storeys.assign(foes.map(func(unit: Unit) -> int: return building.level_at(unit.global_position)))
+			views[building] = {"level": highest, "cut": building.in_the_way(rig.camera.global_position, people, storeys)}
+	return map.open_view(views)
 
 
 ## Opens a tower to view while the selected wizard is in it or beside it, or
@@ -1900,6 +1937,7 @@ func _look_past_buildings(delta: float) -> void:
 	for feet in rig.framed:
 		points.append(feet + Vector3.UP)
 	map.clear_leaves(eye, points)
+	var opening := _open_houses()
 	var blocking: Array[Building] = []
 	if auto_view:
 		for point in points:
@@ -1909,7 +1947,7 @@ func _look_past_buildings(delta: float) -> void:
 		for point in points:
 			blocking.erase(map.building_at(point + Vector3.DOWN * 0.7))
 		blocking.assign(blocking.filter(func(building: Building) -> bool: return not _is_open(building)))
-	if blocking != _blocking:
+	if opening or blocking != _blocking:
 		_blocking = blocking
 		map.set_view_level(view_level, _viewed, _blocking)
 		_show_units_by_level()

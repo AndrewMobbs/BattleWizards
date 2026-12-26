@@ -115,10 +115,27 @@ There are five named servants, called the Foe's chosen: one for each school of m
 
 - **On the map**, each of them guards the Foe's land, leads an attack, corrupts a county from inside, or hides. When a group nears Blackwold, up to three hurry home to meet it.
 - One who is left to work in a county adds to its corruption every week, and in the end raises a hundred there for the Foe. A group can hunt them down.
-- The player knows where one is if they lead an attack, if a group is close, if they are in a county where the college holds land, or if an augur is resting at the college.
+- The player knows where one is if they lead an attack, if a group is close, if they are in a county where the college holds land, or if a report has placed them.
 - **In battle**, they use the same spells as the player's wizards, act twice a turn, and leave when badly hurt. They come back after some weeks. They remember who hurt them, call that wizard by name, and go for them first.
 - They can only be killed by being brought down before they get away. Each that dies leaves an artefact. If the hundred they are in is the last the Foe has, they fight to the death.
 - **The ordinary ones** are sworn blades, who fight hand to hand and can drain life, acolytes, who throw a cold green light, and adepts, who lead them. Everyone at the Black Palace is one of these. Elsewhere, the more corrupt the county, the more of them there are among the bandits.
+
+### Reports
+
+**Decided**
+
+- The player isn't told what the Foe's wizards are up to. Instead, reports come in from augurs, spies and gossip: the Foe's movements, the witchfinders' plots, monsters and so on. There are only a few each week.
+
+**Proposed**
+
+- One or two reports a week. Each is about something real, but most of what goes on is never heard of.
+- Each side plots one attack a week ahead of the attacks that are marked on the map, and goes through with it three times in four if it still can.
+- An augur at the college or a spy names the hundred. Gossip only knows the county. One of the Foe's wizards who is placed by a report is marked on the map until they move.
+- Nobody knows the names of the Foe's wizards until they have met them in battle.
+
+**Open**
+
+- What a particular augur can do at the college to hear more.
 
 ### Creatures of the wild lands
 
@@ -363,6 +380,7 @@ The legend of the Cueva de Salamanca is that the devil taught black magic to sev
 - Buildings and landscape share one sheet of 24 painted materials, such as lime plaster, oak, brick, rubble stone, clay tile, cobbles, grass, turf, thatch and snow. New building types should reuse it, and add a material only when a county needs one.
 - One building kit makes shops, inns, market halls, town houses, barns and churches from 2 m pieces. It varies their size, storeys, wall and roof materials, colours, doors, shop fronts and chimneys. The map generator can use the same kit.
 - Buildings and leaves between the camera and what it looks at are cut away, but keep their shadows.
+- A building opens like a doll's house around any enemy who can be seen inside it, so the player never has to look for them floor by floor. The roof and the walls towards the camera are left out, with whatever else is in the way. Choosing a floor by hand overrides this.
 - Horses are part of everyday life, for riding, carting and farm work. There are riding, draught and halter-led models. They rear when an explosion goes off nearby.
 - Low, warm sunlight against a cool, clouded sky, so shapes stand out and metal and silk catch the light.
 - Colour and light follow the setting: warm and solid in the towns, colder, mistier and stranger towards the edges.

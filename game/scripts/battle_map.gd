@@ -16,6 +16,9 @@ var points := 97
 
 var heights := PackedFloat32Array()
 var pieces: Array[Piece] = []
+## Buildings that are open like a doll's house to show who is inside. Each has the
+## highest `level` shown, and the pieces that are `cut` out below that.
+var opened := {}
 var buildings: Array[Building] = []
 var horses: Array[Horse] = []
 var _crowns: Array[MeshInstance3D] = []
@@ -358,11 +361,23 @@ func level_at(p: Vector3) -> int:
 	return building.level_at(p) if building else Piece.OUTSIDE
 
 
+## Opens a building to view, up to a storey, less some pieces that are in the way.
+func open_view(views: Dictionary) -> bool:
+	var changed := views != opened
+	opened = views
+	return changed
+
+
 ## Hides everything above a level, in one building or, with none given, in all.
 ## Buildings in `blocking` are also cut down to their ground floor.
+## Those in `opened` go by that instead.
 func set_view_level(level: int, only: Building = null, blocking: Array[Building] = []) -> void:
 	for piece in pieces:
-		if piece.level > level and (only == null or piece.building == only):
+		if piece.building in opened:
+			var view: Dictionary = opened[piece.building]
+			var wall: bool = piece in view["cut"]
+			piece.set_cutaway(wall or piece.level > view["level"], wall and piece.outwards != Vector3.ZERO)
+		elif piece.level > level and (only == null or piece.building == only):
 			piece.set_cutaway(true)
 		else:
 			piece.set_cutaway(piece.level > 0 and piece.building in blocking, true)
@@ -373,6 +388,8 @@ func in_view(p: Vector3, level: int, only: Building = null, blocking: Array[Buil
 	var building := building_at(p)
 	if building == null:
 		return true
+	if building in opened:
+		return building.level_at(p) <= opened[building]["level"]
 	if building in blocking and building != only:
 		return building.level_at(p) == 0
 	return building.level_at(p) <= level or (only != null and building != only)
@@ -584,7 +601,7 @@ func blast(centre: Vector3, radius: float, damage: int, only_stone := false) -> 
 			continue
 		if only_stone and not piece.is_stone():
 			continue
-		if _gap_to(piece, centre) < radius * 0.75:
+		if gap_to(piece, centre) < radius * 0.75:
 			piece.hp -= damage
 			if piece.hp <= 0:
 				destroyed.append(piece)
@@ -611,7 +628,7 @@ func _topple(destroyed: Array[Piece]) -> void:
 ## The stonework that a spell aimed here would strike.
 func stone_near(centre: Vector3, radius: float) -> Array[Piece]:
 	return pieces.filter(func(piece: Piece) -> bool:
-		return piece.is_stone() and piece.global_position.distance_to(centre) <= piece.reach + radius and _gap_to(piece, centre) < radius * 0.75)
+		return piece.is_stone() and piece.global_position.distance_to(centre) <= piece.reach + radius and gap_to(piece, centre) < radius * 0.75)
 
 
 ## Horses near a blast rear in fright.
@@ -621,7 +638,7 @@ func startle(centre: Vector3, reach: float) -> void:
 			horse.take_fright()
 
 
-func _gap_to(piece: Piece, p: Vector3) -> float:
+func gap_to(piece: Piece, p: Vector3) -> float:
 	var local := piece.global_transform.affine_inverse() * p
 	var nearest := INF
 	for child in piece.get_children():
@@ -651,7 +668,7 @@ func whereabouts(p: Vector3) -> String:
 		if not piece.called or piece.position.distance_to(p) > LANDMARK_REACH + piece.reach:
 			continue
 		trees += int(piece.called == "tree")
-		var to_piece := _gap_to(piece, p)
+		var to_piece := gap_to(piece, p)
 		if to_piece < gap:
 			gap = to_piece
 			nearest = piece

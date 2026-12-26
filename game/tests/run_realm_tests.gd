@@ -2,7 +2,7 @@ extends SceneTree
 ## Checks the rules of the strategic game, without a window. Run with:
 ##   godot --headless --path game --script res://tests/run_realm_tests.gd
 
-const TESTS := ["the_land", "marching", "groups", "the_college_attacked", "groups_saved", "recruits", "taking_a_county", "willing_hundreds", "losing_the_castle", "rebels", "wounds", "carried_home", "nobody_to_carry", "wizards_are_individuals", "belongings", "learning", "studying", "old_games", "attacks", "endings", "the_lamp", "hostile_country", "hostile_numbers", "the_chosen", "hunting", "last_stand", "saving", "weeks_go_by"]
+const TESTS := ["the_land", "marching", "groups", "the_college_attacked", "groups_saved", "recruits", "taking_a_county", "willing_hundreds", "losing_the_castle", "rebels", "wounds", "carried_home", "nobody_to_carry", "wizards_are_individuals", "belongings", "learning", "studying", "old_games", "attacks", "endings", "the_lamp", "hostile_country", "hostile_numbers", "the_chosen", "hunting", "reports", "last_stand", "saving", "weeks_go_by"]
 const YOU := Realm.Faction.PLAYER
 const FOE := Realm.Faction.FOE
 const HUNTERS := Realm.Faction.WITCHFINDERS
@@ -560,15 +560,15 @@ func test_the_chosen() -> void:
 			return threat["by"] == FOE and not Array(Atlas.borders[threat["at"]]).any(func(near: int) -> bool: return realm.holder(near) == FOE))
 		realm.end_week()
 	check(worked and raised, "and raise hundreds far from the Foe's land")
-	# An augur at home sees them.
+	# Only a report gives them away far from home.
 	realm = Realm.create(1, true)
 	var hidden := realm.chosen[2]
 	realm._send(hidden, Chosen.Errand.WORK, 60)
-	check(realm.is_seen(hidden), "an augur at the college sees where they are")
-	for wizard in realm.wizards:
-		if wizard.class_id == "augur":
-			wizard.recovery = 10.0
-	check(not realm.is_seen(hidden), "but not from a sickbed")
+	check(not realm.is_seen(hidden), "nobody sees them at work far away")
+	hidden.sighted = 60
+	check(realm.is_seen(hidden), "until a report places them")
+	realm._send(hidden, Chosen.Errand.WORK, 66)
+	check(not realm.is_seen(hidden), "and that's no use once they move")
 
 
 func test_hunting() -> void:
@@ -590,6 +590,46 @@ func test_hunting() -> void:
 	var level := who.level
 	realm.finish_battle(false, {}, {}, 0.0, {}, {who: {"dead": false, "health": 1.0}})
 	check(who.level == level + 1 and who.errand == Chosen.Errand.WORK, "if they win they learn from it, and go on")
+
+
+func test_reports() -> void:
+	const PATH := "user://test_reports.realm"
+	var kinds := {}
+	var kept := 0
+	var broken := 0
+	for game in 3:
+		realm = Realm.create(20 + game)
+		for i in 25:
+			realm.threats = realm.threats.filter(func(threat: Dictionary) -> bool: return threat["at"] != realm.squad_at and threat["at"] != realm.home)
+			realm.questions.clear()
+			var plots := realm.plots.duplicate()
+			var holders := range(72).map(realm.holder)
+			realm.end_week()
+			for plot in plots:
+				if holders[plot["at"]] == realm.holder(plot["at"]):
+					if realm.is_threatened(plot["at"]):
+						kept += 1
+					else:
+						broken += 1
+			var new := realm.events.filter(func(event: Dictionary) -> bool: return event["week"] == realm.week)
+			check(new.size() <= Reports.MOST, "never too many in a week")
+			for event: Dictionary in new:
+				kinds[event["about"]] = true
+				check("%" not in event["text"].replace("%%", ""), "each says where")
+			for who in realm.living_chosen():
+				if who.sighted >= 0:
+					check(who.sighted == who.at, "sightings are true")
+	check(["monster", "chosen", "corruption", "goodwill", "plot %d" % FOE, "plot %d" % HUNTERS].all(func(kind: String) -> bool: return kind in kinds), "there is news of all sorts: %s" % [kinds.keys()])
+	check(kept > broken, "most plots are carried out, %d of %d" % [kept, kept + broken])
+	realm.save(PATH)
+	var again := Realm.load_from(PATH)
+	DirAccess.remove_absolute(PATH)
+	check(again.events == realm.events and again.plots == realm.plots and again.unread == realm.unread, "and all of it is saved")
+	var who := realm.chosen[0]
+	who.met = false
+	check(who.title not in who.known_as(), "nobody knows the names of the Foe's wizards")
+	realm._judge_chosen([who], false, {})
+	check(who.title == who.known_as() and who.story in realm.events[-1]["text"], "until they have met one")
 
 
 func test_last_stand() -> void:

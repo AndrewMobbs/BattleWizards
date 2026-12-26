@@ -63,6 +63,8 @@ const GRACE := 8
 
 ## The most of the Foe's chosen who can stand each other's company.
 const TOGETHER := 3
+## How likely a side is to go through with what it has plotted.
+const RESOLVE := 0.75
 ## How much likelier an attack is to succeed with one of them to lead it.
 const LEADERSHIP := 0.15
 ## How near a group must come to the Foe's land to bring them home, and how near
@@ -147,6 +149,11 @@ var steps: int:
 			band.steps = value
 ## Attacks that will come at the end of the week: by whom, and where.
 var threats: Array[Dictionary] = []
+## Where each side means to attack in the week after, if nothing changes.
+var plots: Array[Dictionary] = []
+## What the college has heard, by Reports, and how much of it is new.
+var events: Array[Dictionary] = []
+var unread := 0
 ## The five wizards that the Foe has chosen, dead or alive.
 var chosen: Array[Chosen] = []
 ## Whether the group has gone after one of them, and not after the hundred.
@@ -202,6 +209,7 @@ static func create(from_seed: int, everyone := false) -> Realm:
 	realm.store.assign(Items.STORES)
 	realm.form_band()
 	realm._plan_attacks()
+	Reports.gather(realm)
 	realm.tell("The Foe is stirring in Blackwold. Hold back the dark.")
 	return realm
 
@@ -974,6 +982,7 @@ func end_week() -> bool:
 		_change_county(i)
 	_chosen_at_work()
 	_plan_attacks()
+	Reports.gather(self)
 	_check_ending()
 	return true
 
@@ -1036,28 +1045,44 @@ func _plan_attacks() -> void:
 	_send_chosen()
 	if week >= GRACE:
 		_plan(Faction.WITCHFINDERS, 1 + (ruled_by(Faction.NOBODY).size() + ruled_by(Faction.WITCHFINDERS).size()) / 6)
+	plots.clear()
+	for side: Faction in [Faction.FOE, Faction.WITCHFINDERS]:
+		var at := _pick_target(side) if side == Faction.FOE or week + 1 >= GRACE else -1
+		if at >= 0:
+			plots.append({"by": side, "at": at})
 
 
 func _plan(side: Faction, count: int) -> void:
+	for plot in plots:
+		if plot["by"] == side and count > 0 and not is_threatened(plot["at"]) and _wants(side, plot["at"]) and rng.randf() < RESOLVE:
+			threats.append({"by": side, "at": plot["at"]})
+			count -= 1
 	for attack in count:
-		var weights := {}
-		var total := 0.0
-		for i in hundreds.size():
-			if is_threatened(i) or not _wants(side, i):
-				continue
-			var weight := chance_to_fall(i, side)
-			if side == Faction.FOE and held_by(side, Atlas.county_of(i)) > 0:
-				weight *= 2.5
-			if side == Faction.WITCHFINDERS and counties[Atlas.county_of(i)].ruler != holder(i):
-				weight *= 1.5
-			weights[i] = weight
-			total += weight
-		var pick := rng.randf() * total
-		for i: int in weights:
-			pick -= weights[i]
-			if pick <= 0.0:
-				threats.append({"by": side, "at": i})
-				break
+		var at := _pick_target(side)
+		if at >= 0:
+			threats.append({"by": side, "at": at})
+
+
+## Somewhere that a side would like to have and isn't attacking yet, or -1.
+func _pick_target(side: Faction) -> int:
+	var weights := {}
+	var total := 0.0
+	for i in hundreds.size():
+		if is_threatened(i) or not _wants(side, i):
+			continue
+		var weight := chance_to_fall(i, side)
+		if side == Faction.FOE and held_by(side, Atlas.county_of(i)) > 0:
+			weight *= 2.5
+		if side == Faction.WITCHFINDERS and counties[Atlas.county_of(i)].ruler != holder(i):
+			weight *= 1.5
+		weights[i] = weight
+		total += weight
+	var pick := rng.randf() * total
+	for i: int in weights:
+		pick -= weights[i]
+		if pick <= 0.0:
+			return i
+	return -1
 
 
 func _wants(side: Faction, at: int) -> bool:
@@ -1102,16 +1127,18 @@ func leader_against(hundred: int) -> Chosen:
 
 
 ## Whether the college knows where one of them is: at the head of an attack, near
-## a group or where it rules, or anywhere at all if an augur is at the college to
-## look for them.
+## a group, where it rules, or wherever a report has placed them.
 func is_seen(who: Chosen) -> bool:
 	if who.dead or who.at < 0:
 		return false
-	if who.errand == Chosen.Errand.LEAD or held_by(Faction.PLAYER, Atlas.county_of(who.at)) > 0:
+	return who.errand == Chosen.Errand.LEAD or who.sighted == who.at or _is_near(who.at)
+
+
+## Whether a hundred is near a group, or in a county where the college holds land.
+func _is_near(hundred: int) -> bool:
+	if held_by(Faction.PLAYER, Atlas.county_of(hundred)) > 0:
 		return true
-	if fit(at_college()).any(func(wizard: Wizard) -> bool: return wizard.class_id == "augur"):
-		return true
-	return not bands.is_empty() and _far_from(bands.map(func(each: Band) -> int: return each.at))[who.at] <= ALARM
+	return not bands.is_empty() and _far_from(bands.map(func(each: Band) -> int: return each.at))[hundred] <= ALARM
 
 
 ## One of them at work in the hundred where the group is, or null.
@@ -1130,7 +1157,9 @@ func can_hunt() -> bool:
 func _judge_chosen(who_came: Array, victory: bool, servants: Dictionary) -> void:
 	for who: Chosen in who_came:
 		var after: Dictionary = servants.get(who, {"dead": false, "health": 0.5})
-		who.met = true
+		if not who.met:
+			who.met = true
+			Reports.record(self, "The college library", "%s. %s" % [who.title, who.story], -1, "story", who.title)
 		if after["dead"]:
 			who.dead = true
 			who.at = -1
@@ -1152,6 +1181,7 @@ func _judge_chosen(who_came: Array, victory: bool, servants: Dictionary) -> void
 
 func _hide(who: Chosen) -> void:
 	who.at = -1
+	who.sighted = -1
 	who.errand = Chosen.Errand.HIDE
 
 
@@ -1199,7 +1229,7 @@ func _send_chosen() -> void:
 		if who.errand == Chosen.Errand.WORK and who.at >= 0 and not is_threatened(who.at):
 			if counties[Atlas.county_of(who.at)].corruption >= RIPE and held_by(Faction.FOE, Atlas.county_of(who.at)) == 0:
 				threats.append({"by": Faction.FOE, "at": who.at})
-				tell("%s has turned part of %s, and will raise it for the Foe" % [who.title, Atlas.COUNTIES[Atlas.county_of(who.at)]["name"]])
+				tell("%s has turned part of %s, and will raise it for the Foe" % [who.title if who.met else "One of the Foe's wizards", Atlas.COUNTIES[Atlas.county_of(who.at)]["name"]])
 				_send(who, Chosen.Errand.LEAD, who.at)
 			continue
 		var fights := threats.filter(func(threat: Dictionary) -> bool: return threat["by"] == Faction.FOE and leader_against(threat["at"]) == null)
@@ -1216,6 +1246,8 @@ func _send_chosen() -> void:
 
 
 func _send(who: Chosen, errand: Chosen.Errand, at: int) -> void:
+	if at != who.sighted:
+		who.sighted = -1
 	who.errand = errand
 	who.at = at
 
@@ -1316,7 +1348,7 @@ func save(path: String) -> bool:
 		return false
 	var data := {"version": 1, "rng": [rng.seed, rng.state], "band": bands.find(band),
 			"bands": bands.map(func(each: Band) -> Dictionary: return {"at": each.at, "steps": each.steps, "wizards": each.wizards.map(func(wizard: Wizard) -> int: return wizards.find(wizard))})}
-	for what: String in ["week", "riches", "threats", "questions", "news", "ending", "won", "recruited", "store", "found", "known"]:
+	for what: String in ["week", "riches", "threats", "questions", "news", "ending", "won", "recruited", "store", "found", "known", "plots", "events", "unread"]:
 		data[what] = get(what)
 	for list: String in ["hundreds", "counties", "wizards", "chosen"]:
 		data[list] = get(list).map(_pack)
@@ -1338,6 +1370,9 @@ static func load_from(path: String) -> Realm:
 	for what: String in ["week", "riches", "news", "ending", "won", "recruited"]:
 		realm.set(what, data[what])
 	realm.threats.assign(data["threats"])
+	realm.plots.assign(data.get("plots", []))
+	realm.events.assign(data.get("events", []))
+	realm.unread = data.get("unread", 0)
 	realm.store.assign(data.get("store", Items.STORES))
 	realm.found.assign(data.get("found", []))
 	realm.questions.assign(data["questions"])

@@ -9,7 +9,7 @@ const TESTS := [
 	"units_fall_when_floor_goes", "cooldown_and_energy", "gust_pushes", "foe_turn_finishes", "foes_come_downstairs", "battle_can_be_won", "mouse_and_keys", "freshest_wizard", "end_turn_lights_up", "hud_panels",
 	"hidden_until_seen", "guard_notices", "guard_can_be_passed", "shout_carries", "stops_when_spotting",
 	"shows_range", "shows_long_shots", "foe_reacts", "surprised_foe_cannot_react", "wizard_reacts", "parting_blow", "bandits_search",
-	"fright_and_shaking", "broken_foe_flees", "wizard_panics", "warlock_works_on_nerve", "cover_is_no_help_against_unsettle", "last_few_wake", "chief_steadies", "chief_shouts", "chief_describes", "chief_keeps_back", "chief_falls", "flames_burn", "flames_are_avoided", "gust_into_fire", "fog_blocks_sight", "fog_puts_out_fire", "fog_is_suspicious", "blind_shots", "scrying_finds", "scried_then_seen", "augur_guides_warlock", "gust_parts_fog", "swamp_slows", "swamp_and_paths", "fire_boils_swamp", "gust_into_swamp", "swamp_needs_soil", "crows_mob", "crows_driven_off", "augur_guides_crows", "spells_fade_away", "flame_takes_two_clicks", "dying_wizard_saved", "dying_wizard_dies", "dragged_off_the_map", "withdrawing", "winning_saves_the_fallen", "land_is_the_same", "damage_lasts", "repairs_go_upwards", "land_recovers", "mission", "wizards_differ", "enemies_vary", "creatures_move", "outland_villages", "lairs", "creatures_fight", "bogs_belong", "turf_wall_breached", "castle_ways_in", "palace_ways_in", "ways_are_clear", "palace_ravine", "bridges_hold", "out_of_the_water", "watchtower", "gate_balcony", "tower_opens", "tower_clicks", "reach_on_bridges", "gust_takes_several", "gust_dashes", "drain_gives", "castle_wall_breached", "castle_defended", "strongholds_hold", "pick_in_gateway", "boats_stay_dry", "hidden_enemies_leave_no_gap", "own_attacks", "chosen_cast", "chosen_help_their_side", "chosen_leave", "crows_on_a_wizard", "enemy_birds", "wither_heals", "school_of_the_foe", "real_battle_runs",
+	"fright_and_shaking", "broken_foe_flees", "wizard_panics", "warlock_works_on_nerve", "cover_is_no_help_against_unsettle", "last_few_wake", "chief_steadies", "chief_shouts", "chief_describes", "chief_keeps_back", "chief_falls", "flames_burn", "flames_are_avoided", "gust_into_fire", "fog_blocks_sight", "fog_puts_out_fire", "fog_is_suspicious", "blind_shots", "scrying_finds", "scried_then_seen", "augur_guides_warlock", "gust_parts_fog", "swamp_slows", "swamp_and_paths", "fire_boils_swamp", "gust_into_swamp", "swamp_needs_soil", "crows_mob", "crows_driven_off", "augur_guides_crows", "spells_fade_away", "flame_takes_two_clicks", "dying_wizard_saved", "dying_wizard_dies", "dragged_off_the_map", "withdrawing", "winning_saves_the_fallen", "land_is_the_same", "damage_lasts", "repairs_go_upwards", "land_recovers", "mission", "wizards_differ", "enemies_vary", "creatures_move", "outland_villages", "lairs", "creatures_fight", "bogs_belong", "turf_wall_breached", "castle_ways_in", "palace_ways_in", "ways_are_clear", "palace_ravine", "bridges_hold", "out_of_the_water", "watchtower", "gate_balcony", "tower_opens", "tower_clicks", "house_opens", "wall_walks_stay", "glance", "reach_on_bridges", "gust_takes_several", "gust_dashes", "drain_gives", "castle_wall_breached", "castle_defended", "strongholds_hold", "pick_in_gateway", "boats_stay_dry", "hidden_enemies_leave_no_gap", "own_attacks", "chosen_cast", "chosen_help_their_side", "chosen_leave", "crows_on_a_wizard", "enemy_birds", "wither_heals", "school_of_the_foe", "real_battle_runs",
 	"town_stairs", "town_doors", "town_view", "town_swamp", "town_horses",
 ]
 
@@ -301,7 +301,8 @@ func test_rubble_never_floats() -> void:
 		if battle.get_world_3d().direct_space_state.intersect_ray(ray).is_empty():
 			floating += 1
 	check(floating == 0, "%d of %d bits of rubble hang in the air" % [floating, bits.size()])
-	battle.map.set_view_level(0)
+	while battle.view_level > 0:
+		battle._step_view(-1)
 	var left_showing := 0
 	for piece in battle.map.pieces:
 		for bit in piece.rubble:
@@ -428,7 +429,7 @@ func test_units_fall_when_floor_goes() -> void:
 	await place(foe, in_house(9, 3, 3))
 	check(battle.map.level_at(foe.global_position) == 1, "starts upstairs")
 	for piece in battle.map.pieces.duplicate():
-		if piece.level == 1 and battle.map._gap_to(piece, foe.global_position) < 0.3:
+		if piece.level == 1 and battle.map.gap_to(piece, foe.global_position) < 0.3:
 			battle.map.pieces.erase(piece)
 			piece.queue_free()
 	await battle._world_changed(foe.global_position, 4.0)
@@ -2097,6 +2098,67 @@ func test_tower_opens() -> void:
 	druid.global_position = wizard("magus").global_position + Vector3(1, 0, 1)
 	await process_frame
 	check(not tower.opened, "and closes after them")
+
+
+func test_house_opens() -> void:
+	var map := battle.map
+	var house := map.building_at(in_house(3, 0.3, 3))
+	var above := lone_foe()
+	battle.refresh()
+	check(house not in map.opened, "a house is whole while nobody is seen in it")
+	above.global_position = in_house(9, 3, 3)
+	above.spotted = true
+	battle.refresh()
+	check(house in map.opened and map.opened[house]["level"] == 1, "it opens as far as the storey of an enemy who is spotted")
+	check(above.visible, "who can be seen at once")
+	var eye := battle.rig.camera.global_position
+	var walls := map.pieces.filter(func(piece: Piece) -> bool: return piece.building == house and piece.level == 1 and piece.outwards != Vector3.ZERO)
+	var facing := func(piece: Piece) -> bool:
+		return piece.outwards.dot(Vector3(eye.x - piece.global_position.x, 0, eye.z - piece.global_position.z).normalized()) > 0.1
+	check(walls.any(facing) and walls.all(func(piece: Piece) -> bool: return not facing.call(piece) or piece.hidden_by_cutaway), "walls towards the camera are left out")
+	check(walls.any(func(piece: Piece) -> bool: return not piece.hidden_by_cutaway), "and those behind stay")
+	check(map.pieces.all(func(piece: Piece) -> bool: return piece.building != house or piece.level < 2 or piece.hidden_by_cutaway), "the roof is off")
+	await battle._physics_settled()
+	check(battle.pick(battle.rig.camera.unproject_position(above.global_position + Vector3.UP)).get("unit") == above, "and they can be clicked on")
+	battle._step_view(-1)
+	check(house not in map.opened, "choosing a floor by hand closes it")
+	battle._step_view(5)
+	check(house in map.opened, "until the choice is given up")
+	above.spotted = false
+	battle.refresh()
+	check(house not in map.opened and not walls[0].hidden_by_cutaway, "it closes when they are lost from sight")
+
+
+func test_wall_walks_stay() -> void:
+	await go_to(Hundred.create("Castle", Hundred.Kind.CASTLE))
+	for foe in battle.living(Unit.Team.FOE):
+		foe.spotted = true
+	battle.refresh()
+	check(battle.map.opened.keys().all(func(building: Building) -> bool: return building.has_rooms()), "walls and towers aren't taken apart for people standing on them")
+
+
+func test_glance() -> void:
+	var druid := wizard("druid")
+	var foe := lone_foe()
+	await place(foe, druid.global_position + Vector3(3, 0, 0))
+	battle.rig.look_at_point(druid.global_position)
+	await process_frame
+	await process_frame
+	var before := battle.rig.focus
+	await battle._glance(druid, foe)
+	check(battle.rig.focus.is_equal_approx(before), "the camera stays put for someone who is on the screen")
+	battle.rig.look_at_point(druid.global_position + Vector3(25, 0, 0))
+	await process_frame
+	await process_frame
+	check(not battle.rig.shows(foe.global_position), "someone off the screen")
+	battle._glance(druid, foe)
+	for i in 200:
+		if battle.rig.shows(foe.global_position):
+			break
+		await process_frame
+	check(battle.rig.shows(foe.global_position), "is brought into view")
+	while not battle.rig.framed.is_empty():
+		await process_frame
 
 
 func test_tower_clicks() -> void:
