@@ -745,7 +745,7 @@ func finish_battle(victory: bool, fates: Dictionary, health: Dictionary, beaten 
 	var about := mission()
 	hunting = false
 	_judge_chosen(about["chosen"], victory, servants)
-	_teach(victory, fates, beaten, deeds)
+	var risen := _teach(victory, fates, beaten, deeds)
 	steps = 0
 	if victory and fates.values().all(func(fate: String) -> bool: return fate in [Fallen.COMA, Fallen.DEAD]) and Fallen.COMA in fates.values():
 		# Whoever holds the field has time to come round.
@@ -801,13 +801,18 @@ func finish_battle(victory: bool, fates: Dictionary, health: Dictionary, beaten 
 		_fall_back()
 	_put_to_bed()
 	_drop_empty()
+	for wizard in risen:
+		if wizard in wizards:
+			Reports.praise(self, wizard)
 	_check_ending()
 
 
 ## Everyone who comes home has learned something. A small squad learns more.
-func _teach(victory: bool, fates: Dictionary, beaten: float, deeds: Dictionary) -> void:
+## Returns those who have reached another level.
+func _teach(victory: bool, fates: Dictionary, beaten: float, deeds: Dictionary) -> Array[Wizard]:
+	var risen: Array[Wizard] = []
 	if fates.is_empty():
-		return
+		return risen
 	var share := beaten * PARTY / fates.size() + (Rules.WORTH_OF_WINNING if victory else 0)
 	for wizard: Wizard in fates:
 		if fates[wizard] in [Fallen.DEAD, Fallen.TAKEN]:
@@ -815,6 +820,8 @@ func _teach(victory: bool, fates: Dictionary, beaten: float, deeds: Dictionary) 
 		wizard.battles += 1
 		if wizard.learn(roundi(share + deeds.get(wizard, 0.0))) > 0:
 			tell("%s is now level %d" % [wizard.title, wizard.level])
+			risen.append(wizard)
+	return risen
 
 
 ## What the lost were carrying comes home with the others if they won.

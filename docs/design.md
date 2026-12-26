@@ -128,6 +128,7 @@ There are five named servants, called the Foe's chosen: one for each school of m
 
 **Proposed**
 
+- The college register notes when a wizard reaches a new level, with a button that opens their page. These come on top of the week's reports.
 - One or two reports a week. Each is about something real, but most of what goes on is never heard of.
 - Each side plots one attack a week ahead of the attacks that are marked on the map, and goes through with it three times in four if it still can.
 - An augur at the college or a spy names the hundred. Gossip only knows the county. One of the Foe's wizards who is placed by a report is marked on the map until they move.

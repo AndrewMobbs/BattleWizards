@@ -2,7 +2,7 @@ extends SceneTree
 ## Checks the rules of the strategic game, without a window. Run with:
 ##   godot --headless --path game --script res://tests/run_realm_tests.gd
 
-const TESTS := ["the_land", "marching", "groups", "the_college_attacked", "groups_saved", "recruits", "taking_a_county", "willing_hundreds", "losing_the_castle", "rebels", "wounds", "carried_home", "nobody_to_carry", "wizards_are_individuals", "belongings", "learning", "studying", "old_games", "attacks", "endings", "the_lamp", "hostile_country", "hostile_numbers", "the_chosen", "hunting", "reports", "last_stand", "saving", "weeks_go_by"]
+const TESTS := ["the_land", "marching", "groups", "the_college_attacked", "groups_saved", "recruits", "taking_a_county", "willing_hundreds", "losing_the_castle", "rebels", "wounds", "carried_home", "nobody_to_carry", "wizards_are_individuals", "belongings", "learning", "news_of_learning", "studying", "old_games", "attacks", "endings", "the_lamp", "hostile_country", "hostile_numbers", "the_chosen", "hunting", "reports", "last_stand", "saving", "weeks_go_by"]
 const YOU := Realm.Faction.PLAYER
 const FOE := Realm.Faction.FOE
 const HUNTERS := Realm.Faction.WITCHFINDERS
@@ -20,7 +20,7 @@ func _initialize() -> void:
 			continue
 		var before := failures
 		realm = Realm.create(1)
-		call("test_" + test)
+		await call("test_" + test)
 		print("%s  %s" % ["ok  " if failures == before else "FAIL", test])
 	print("%d checks, %d failed" % [checks, failures])
 	quit(1 if failures else 0)
@@ -348,6 +348,37 @@ func test_learning() -> void:
 	check(party[1].battles == 0, "the dead learn nothing")
 	check("troll_heart" in realm.store and Array(realm.found) == ["troll_heart"], "a troll's lair hides its heart")
 	check(lost in realm.store, "and the belongings of the dead come home")
+
+
+func test_news_of_learning() -> void:
+	for id: String in Wizard.NAMES:
+		var one := Wizard.create(id, 1)
+		for amount: int in [60, 180]:
+			one.learn(amount)
+			Reports.praise(realm, one)
+			check(one.title in realm.events[-1]["text"] and "%" not in realm.events[-1]["text"], "every school has its own way to say it")
+		check(realm.events[-1]["text"] != realm.events[-2]["text"], "and doesn't repeat itself at once")
+	realm.events.clear()
+	realm.unread = 0
+	var party := realm.party.duplicate()
+	for wizard: Wizard in party.slice(0, 3):
+		wizard.experience = 59
+	realm.finish_battle(true, {party[0]: Fallen.UNHURT, party[1]: Fallen.DEAD, party[2]: Fallen.UNHURT}, {}, 1.0)
+	var told := realm.events.filter(func(event: Dictionary) -> bool: return event["about"] == "risen")
+	check(told.map(func(event: Dictionary) -> String: return event["subject"]) == [party[0].title, party[2].title], "whoever comes home with another level is in the reports, and the dead aren't")
+	check(realm.unread == told.size() and "attribute" in told[0]["text"] and "talent" in told[0]["text"] and "spell" in told[0]["text"], "with what they can do about it")
+	var view: Node = load("res://scenes/realm.tscn").instantiate()
+	Realm.current = realm
+	root.add_child(view)
+	await process_frame
+	view.show_events()
+	var links: Array = view._events._list.get_children().filter(func(child: Node) -> bool: return child is Button)
+	check(links.size() == 2, "each has a way to their page")
+	links[0].pressed.emit()
+	check(view._sheet.visible and not view._events.visible and view._sheet.who == party[2], "which opens at them")
+	view.queue_free()
+	await process_frame
+	Realm.current = null
 
 
 func test_studying() -> void:

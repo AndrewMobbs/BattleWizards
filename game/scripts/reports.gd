@@ -38,6 +38,14 @@ const SIGHTINGS := {
 	"draugr": ["The barrows are open %s, from the inside.", "The dead have been walking on the roofs at night %s, and riding them like horses."],
 	"troll": ["Another bridge has been thrown down %s. The stones were chewed.", "Shepherds %s have started leaving out one cow in ten. It's cheaper."],
 }
+## What the college writes of a wizard who has reached another level.
+const RISEN := {
+	"magus": ["The candles in the hall burned higher when %s's name was read. They are ready to further their learning.", "The hearth in the great hall won't go out, though nobody has fed it since %s came by. They are ready to be taught more."],
+	"druid": ["The dead oak in the cloister has put out a green branch. %s knows why, and is ready to further their learning.", "Bees have settled in the lectern, and will move for nobody but %s, who is ready to be taught more."],
+	"sea_witch": ["The well in the yard has begun to rise and fall with the tide. That is the doing of %s, who is ready to further their learning.", "There was salt on the inside of every window this morning. %s is ready to be taught more."],
+	"augur": ["Every crow on the college roof has turned to face the same way. They have seen that %s is ready to further their learning.", "The weathercock has pointed at one door all week, whatever the wind. Behind it, %s is ready to be taught more."],
+	"warlock": ["A locked book in the library has been found open. It was waiting for %s, who is ready to further their learning.", "The library has one more shadow than it has readers. It came for %s, who is ready to be taught more."],
+}
 
 
 ## Adds the week's reports to the realm's events.
@@ -123,6 +131,23 @@ static func _tell(realm: Realm, tale: Dictionary, dice: RandomNumberGenerator) -
 		if exact and "who" in tale:
 			tale["who"].sighted = at
 	record(realm, source, text, at if exact else -1, tale["about"], tale.get("subject", at))
+
+
+## Notes that a wizard has reached another level, and what that lets them do.
+static func praise(realm: Realm, wizard: Wizard) -> void:
+	var texts: Array = RISEN[wizard.class_id]
+	var text: String = texts[wizard.level % texts.size()] % wizard.title
+	var choices: Array[String] = []
+	if wizard.points > 0:
+		choices.append("an attribute to raise")
+	if wizard.picks > 0:
+		choices.append("a talent to choose")
+	if wizard.studying == "" and wizard.spells.size() < wizard.room() and not wizard.unknown_spells().is_empty():
+		choices.append("room for another spell")
+	if not choices.is_empty():
+		var last: String = choices.pop_back()
+		text += " They have %s." % (last if choices.is_empty() else ", ".join(choices) + " and " + last)
+	record(realm, "The college register", text, -1, "risen", wizard.title)
 
 
 ## Writes down a report. `at` is the hundred it names, or -1. `subject` is what

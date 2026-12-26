@@ -38,6 +38,7 @@ func _ready() -> void:
 	_events.set_anchors_and_offsets_preset(PRESET_CENTER)
 	_events.position.x -= PANEL_WIDTH / 2.0
 	_events.pointed_at.connect(select)
+	_events.asked_about.connect(show_sheet)
 	if Realm.current:
 		_begin(Realm.current)
 	else:
@@ -147,9 +148,9 @@ func select(hundred: int) -> void:
 	refresh()
 
 
-## Opens the character sheets at someone with a choice to make, or the first of
-## the squad.
-func show_sheet() -> void:
+## Opens the character sheets at `about`, or else at someone with a choice to
+## make, or the first of the squad.
+func show_sheet(about: Wizard = null) -> void:
 	if realm == null or _is_reading() or realm.wizards.is_empty():
 		return
 	var list := realm.party.duplicate()
@@ -159,7 +160,7 @@ func show_sheet() -> void:
 		if wizard.has_choices() or realm.should_study(wizard):
 			first = wizard
 			break
-	_sheet.open(list, first, realm)
+	_sheet.open(list, about if about else first, realm)
 
 
 ## Opens the reports that have come in.
