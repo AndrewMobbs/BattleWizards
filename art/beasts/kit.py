@@ -2,7 +2,7 @@
 
 Like the people and horses, a beast is a set of rounded shapes blended together.
 Metres, Z up, facing -Y. Most are modelled near the size of a person or a horse,
-and the game scales them up (see game/scripts/beast.gd).
+and the game scales them up (see game/scripts/figures/beast.gd).
 """
 
 import math

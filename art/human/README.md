@@ -23,4 +23,4 @@ python art/human/build_human.py lady falconer     # only these
 
 Everything is described by rounded shapes blended together, so proportions and clothing are changed by editing numbers. That suits trying out designs. It is not a substitute for hand-modelled characters: the triangles don't follow the muscles, and faces have no expressions.
 
-Weapons, bandit gear and squad heights are set in `game/scripts/figure.gd`. Bandits share one model, and their dye, weapon and gear are mixed there. The plain wizard is now used only for the polygon-count test.
+Weapons, bandit gear and squad heights are set in `game/scripts/figures/figure.gd`. Bandits share one model, and their dye, weapon and gear are mixed there. The plain wizard is now used only for the polygon-count test.

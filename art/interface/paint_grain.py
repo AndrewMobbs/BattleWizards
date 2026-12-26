@@ -2,7 +2,7 @@
 
     python art/interface/paint_grain.py game/interface
 
-Both are grey, tile without a seam, and are tinted by game/scripts/trim.gd.
+Both are grey, tile without a seam, and are tinted by game/scripts/interface/trim.gd.
 """
 import sys
 import numpy as np
