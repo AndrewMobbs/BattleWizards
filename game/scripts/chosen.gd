@@ -44,6 +44,8 @@ var errand := Errand.GUARD
 var dead := false
 ## Whether the college has met them in battle.
 var met := false
+## The hundred where the college last had word of them, while they stay there.
+var sighted := -1
 ## The name of the wizard who hurt them last, whom they won't forget.
 var grudge := ""
 
@@ -90,12 +92,13 @@ func might() -> float:
 	return 2.0 + 0.15 * (level - FIRST_LEVEL)
 
 
+## What the college calls them. Nobody knows their names until they have met.
+func known_as() -> String:
+	return title if met else "one of the Foe's wizards"
+
+
 func craft_name() -> String:
 	return Rules.CLASSES[class_id]["title"]
-
-
-func describe() -> String:
-	return "%s, %s, level %d" % [title, craft_name().to_lower(), level]
 
 
 ## What they say on seeing a squad with these people in it, or nothing. They

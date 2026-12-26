@@ -20,6 +20,7 @@ var _dialog := PanelContainer.new()
 var _dialog_text := Label.new()
 var _dialog_buttons := VBoxContainer.new()
 var _sheet := CharacterSheet.new()
+var _events := EventsPage.new()
 
 
 func _ready() -> void:
@@ -33,6 +34,10 @@ func _ready() -> void:
 	_sheet.visible = false
 	_sheet.closed.connect(refresh)
 	add_child(_sheet)
+	add_child(_events)
+	_events.set_anchors_and_offsets_preset(PRESET_CENTER)
+	_events.position.x -= PANEL_WIDTH / 2.0
+	_events.pointed_at.connect(select)
 	if Realm.current:
 		_begin(Realm.current)
 	else:
@@ -134,7 +139,7 @@ func _begin(with: Realm) -> void:
 
 ## Turns to a hundred, and to the group that is there if there is one.
 func select(hundred: int) -> void:
-	if realm == null or _dialog.visible:
+	if realm == null or _is_reading():
 		return
 	if realm.band_at(hundred):
 		realm.band = realm.band_at(hundred)
@@ -145,7 +150,7 @@ func select(hundred: int) -> void:
 ## Opens the character sheets at someone with a choice to make, or the first of
 ## the squad.
 func show_sheet() -> void:
-	if realm == null or _dialog.visible or realm.wizards.is_empty():
+	if realm == null or _is_reading() or realm.wizards.is_empty():
 		return
 	var list := realm.party.duplicate()
 	list.append_array(realm.wizards.filter(func(wizard: Wizard) -> bool: return wizard not in realm.party))
@@ -157,26 +162,22 @@ func show_sheet() -> void:
 	_sheet.open(list, first, realm)
 
 
-## What the college knows of the Foe's five wizards.
-func show_chosen() -> void:
-	if realm == null or _dialog.visible or _sheet.visible:
+## Opens the reports that have come in.
+func show_events() -> void:
+	if realm == null or _is_reading():
 		return
-	var lines := PackedStringArray()
-	for who in realm.chosen:
-		var state := "Nobody knows where they are"
-		if who.dead:
-			state = "Dead"
-		elif not who.is_fit():
-			state = "Hurt, and in hiding"
-		elif realm.is_seen(who):
-			state = "%s %s, %s" % [["Guarding", "Leading an attack on", "Corrupting the people of", ""][who.errand], Atlas.name_of(who.at), Atlas.COUNTIES[Atlas.county_of(who.at)]["name"]]
-		lines.append("%s.  %s.%s" % [who.describe(), state, "\n%s" % who.story if who.met else ""])
-	_ask("The Foe's chosen\n\n%s\n\nThe Foe acts through these five. An augur left at the college can see where they are." % "\n\n".join(lines), {"Close": refresh}, 760)
+	_events.open(realm)
+	_list_squad()
+
+
+## Whether something is open in front of the map.
+func _is_reading() -> bool:
+	return _dialog.visible or _sheet.visible or _events.visible
 
 
 ## Ends the week, or turns to whoever has to fight first.
 func end_week() -> void:
-	if realm == null or _dialog.visible or _sheet.visible:
+	if realm == null or _is_reading():
 		return
 	if not realm.end_week():
 		if realm.attacked_band():
@@ -227,10 +228,10 @@ func _describe(at: int) -> void:
 	for threat in realm.threats:
 		if threat["at"] == at:
 			var leader := realm.leader_against(at) if threat["by"] == Realm.Faction.FOE else null
-			lines.append("%s will attack this week%s: %d%% to fall" % [_holder(threat["by"]), ", led by %s" % leader.title if leader else "", roundi(realm.chance_to_fall(at, threat["by"]) * 100)])
+			lines.append("%s will attack this week%s: %d%% to fall" % [_holder(threat["by"]), ", led by %s" % leader.known_as() if leader else "", roundi(realm.chance_to_fall(at, threat["by"]) * 100)])
 	for who in realm.living_chosen():
 		if who.at == at and who.errand != Chosen.Errand.LEAD and realm.is_seen(who):
-			lines.append("%s is %s" % [who.describe(), "here" if who.errand == Chosen.Errand.GUARD else "at work here, corrupting %s" % where["name"]])
+			lines.append("%s is %s" % [who.title if who.met else "One of the Foe's wizards", "here" if who.errand == Chosen.Errand.GUARD else "at work here, corrupting %s" % where["name"]])
 	var light := realm.light_at(at)
 	lines.append("%sThe lamp shelters %d here" % ["Hostile country: %d steps to enter. " % realm.toll(at) if realm.toll(at) > 1 else "", light])
 	lines.append("")
@@ -275,7 +276,7 @@ func _offer_orders(at: int) -> void:
 		var hunt := realm.mission()
 		var chance := realm.odds()
 		realm.hunting = false
-		_button(_actions, "Hunt down %s: %d of your wizards against %d" % [realm.quarry().title, hunt["party"].size(), hunt["count"]], func() -> void:
+		_button(_actions, "Hunt down %s: %d of your wizards against %d" % [realm.quarry().known_as(), hunt["party"].size(), hunt["count"]], func() -> void:
 			realm.hunting = true
 			fight())
 		_button(_actions, "Settle the hunt without a battle (%d%% to win)" % roundi(chance * 100), func() -> void:
@@ -335,7 +336,9 @@ func _list_squad() -> void:
 		_button(_squad, "Form a new group at the college", _form_group)
 	var learning := realm.wizards.filter(func(wizard: Wizard) -> bool: return wizard.has_choices() or realm.should_study(wizard)).size()
 	_button(_squad, "Character sheets (C)%s" % (": %d with something to learn" % learning if learning else ""), show_sheet)
-	_button(_squad, "The Foe's chosen (F): %d of %d left" % [realm.living_chosen().size(), realm.chosen.size()], show_chosen)
+	var events := _button(_squad, "Events (E)%s" % (": %d new" % realm.unread if realm.unread else ""), show_events)
+	if realm.unread:
+		events.add_theme_color_override("font_color", Color("ffd97a"))
 	var changing := realm.can_change_party()
 	if realm.band:
 		_note(_squad, "%s, %d of %d%s" % [realm.band.title(), realm.party.size(), Realm.MOST_IN_PARTY, "" if changing else ". Change it at the college"])
@@ -421,8 +424,14 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	match event.keycode:
 		KEY_C:
 			show_sheet()
-		KEY_F:
-			show_chosen()
+		KEY_E:
+			if _events.visible:
+				_events.close()
+			else:
+				show_events()
+		KEY_ESCAPE:
+			if _events.visible:
+				_events.close()
 		KEY_SPACE:
 			end_week()
 		KEY_F5:
@@ -431,6 +440,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		KEY_F9:
 			if FileAccess.file_exists(SAVE):
 				_dialog.visible = false
+				_events.visible = false
 				_begin_saved(SAVE)
 
 

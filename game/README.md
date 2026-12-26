@@ -15,7 +15,8 @@ The game opens on the county map. Click a hundred to see who holds it, then marc
 On the map:
 
 - **Your aim** is to drive the Foe out of every hundred and kill its five named wizards. If the hundred with the star falls, the college is lost.
-- **The Foe's chosen** are those five. Press F to see what is known of them. They guard Blackwold, lead attacks and corrupt counties, and a black seal marks any you can see. Leave an augur at the college to see them all. When a group stands where one is hiding, it can hunt them down.
+- **The Foe's chosen** are those five. You learn who they are by meeting them. They guard Blackwold, lead attacks and corrupt counties. A black seal marks any that lead an attack, are near a group or your land, or have been placed by a report. When a group stands where one is hiding, it can hunt them down.
+- **Events** (E) are reports from spies, gossip and any augur at the college: what the Foe and the witchfinders mean to attack next, strangers who corrupt a county, monsters, and people who would welcome you. One or two come in each week. All are true, but gossip only knows the county.
 - **The lamp** at the college shelters a group from the Foe. It shelters eight near the college and fewer further away, down to four, unless you rule a castle nearby. The panel shows how many it shelters in each hundred.
 - **Hostile country** has half as many enemies again, and takes two steps to enter instead of one: land held by the Foe or the witchfinders, or where people have less than 40% consent.
 - **Taking a county** needs its castle and two more of its six hundreds. Then you choose to rule it, for riches, or set it free, for its people's trust.
@@ -110,6 +111,7 @@ Add `-- test_name` to run only some of them, using the names at the top of `test
 | `demo.gd` | The scripted performance demo |
 | `wizard.gd`, `items.gd`, `talents.gd` | Who each wizard is, everything they can carry, and what they can learn |
 | `chosen.gd` | The Foe's five named wizards |
+| `reports.gd`, `events_page.gd` | What the college hears each week, and the page that shows it |
 | `character_sheet.gd`, `item_slot.gd` | The page about each wizard, and the squares that hold belongings |
 | `figure.gd` | The animated people, and how detailed they are |
 | `beast.gd` | The animated creatures |

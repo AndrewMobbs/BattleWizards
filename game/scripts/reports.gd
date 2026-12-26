@@ -1,0 +1,132 @@
+class_name Reports
+extends RefCounted
+## What the college hears each week of doings elsewhere. Everything reported is
+## true, but there is far more going on than anyone hears of, and gossip only
+## knows the county.
+
+## The most reports in a week, how likely the second is, and how many are kept.
+const MOST := 2
+const CHANCE_OF_SECOND := 0.6
+const KEPT := 40
+## Weeks before the same thing is worth telling again.
+const STALE := 8
+## How likely a report is to come from an augur, if one is at the college, and
+## how likely the others are to be from a spy, not gossip.
+const FROM_AUGUR := 0.5
+const FROM_SPY := 0.5
+## How corrupt a county is when its neighbours begin to talk.
+const UNEASY := 20.0
+
+const PLOTS := {
+	Realm.Faction.FOE: ["The Foe's people are gathering carts and torches %s. They mean to move within a fortnight.", "Armed men have been asking about the garrison %s, and paying for the answers.", "Black candles in the windows %s. The Foe expects to have the place soon."],
+	Realm.Faction.WITCHFINDERS: ["A witchfinder has been preaching %s. He has asked how many stakes there are in the timber yard.", "The witchfinders are drawing up a list of names %s.", "Pikes and printed sermons have been delivered by night %s. The witchfinders are coming."],
+}
+const SIGNS := {
+	"magus": "A lady in mourning, whose gloves smell of smoke, is staying %s. There have been three fires since she came.",
+	"druid": "A gardener nobody hired is at work %s. Things are growing there that shouldn't, and the cattle won't go near.",
+	"sea_witch": "A widow sings at the water's edge every night %s. Some who went to listen haven't come home.",
+	"augur": "An old man with charts is casting fortunes %s. They all come true, and none of them are good.",
+	"warlock": "A schoolmaster has opened a night school %s. The pupils no longer talk to their families.",
+}
+const SIGHTINGS := {
+	"nuckelavee": ["Something with no skin came out of the sea %s. The barley died where it breathed.", "The fishing boats %s haven't put out for a week. The men say something is standing in the shallows, and that it's too tall."],
+	"redcap": ["A pedlar was found %s, without his head. The redcaps are dyeing their caps again.", "Lights have been seen in the ruined tower %s. Nobody who lives nearby will say who is home."],
+	"kelpie": ["A fine black horse is grazing %s, with water running from its mane. Two children were seen on its back, and not since.", "A bridle was found by the water %s, with a hand still holding it."],
+	"cu_sith": ["The great green hound has been heard %s. It has barked twice.", "Paw prints as wide as a plate have been found %s. They follow the road as far as the last house."],
+	"lindworm": ["A furrow as deep as a man has been ploughed through the snow %s. It wasn't made by a plough.", "A shed skin was found %s. They have roofed a barn with it."],
+	"varg": ["Wolves as big as ponies are hunting %s. They leave the sheep, and take the shepherds.", "The howling %s has begun to have words in it.", "A sledge came in with nobody driving %s. The horses had run themselves to death."],
+	"draugr": ["The barrows are open %s, from the inside.", "The dead have been walking on the roofs at night %s, and riding them like horses."],
+	"troll": ["Another bridge has been thrown down %s. The stones were chewed.", "Shepherds %s have started leaving out one cow in ten. It's cheaper."],
+}
+
+
+## Adds the week's reports to the realm's events.
+static func gather(realm: Realm) -> void:
+	var dice := RandomNumberGenerator.new()
+	dice.seed = hash([realm.rng.seed, realm.week])
+	var heard := _all(realm)
+	for i in MOST if dice.randf() < CHANCE_OF_SECOND else 1:
+		heard = heard.filter(func(tale: Dictionary) -> bool: return not _is_stale(realm, tale))
+		if heard.is_empty():
+			break
+		var tale := _pick(heard, dice)
+		_tell(realm, tale, dice)
+		# Two reports of the same sort in a week make dull reading.
+		heard = heard.filter(func(other: Dictionary) -> bool: return other["about"] != tale["about"])
+	while realm.events.size() > KEPT:
+		realm.events.pop_front()
+
+
+## Everything there is to hear about: what it's about, in how many ways it can be
+## told, where it is, and how likely it is to be the one that gets out.
+static func _all(realm: Realm) -> Array:
+	var tales := []
+	for plot in realm.plots:
+		tales.append({"about": "plot %d" % plot["by"], "texts": PLOTS[plot["by"]], "at": plot["at"], "weight": 3.0})
+	for who in realm.living_chosen():
+		if who.errand == Chosen.Errand.WORK and who.at >= 0 and not realm.is_seen(who):
+			var texts := [SIGNS[who.class_id]]
+			if who.met:
+				texts = [who.title + " has been seen %s, under another name."]
+			tales.append({"about": "chosen", "texts": texts, "at": who.at, "subject": who.title, "who": who, "weight": 3.0})
+		elif who.errand == Chosen.Errand.HIDE and who.met and not who.is_fit():
+			tales.append({"about": "chosen", "texts": [who.title + " is hurt, and has gone to ground. Not even the Foe's people know where."], "at": -1, "subject": who.title, "who": who, "weight": 1.0})
+	for at in realm.hundreds.size():
+		var count := realm.garrison(at)
+		if realm.holder(at) == Realm.Faction.PLAYER:
+			continue
+		if realm.creature_at(at):
+			tales.append({"about": "monster", "texts": SIGHTINGS[realm.creature_at(at)], "at": at, "subject": realm.creature_at(at), "weight": 0.35})
+		elif realm.is_hostile(at) and realm._is_near(at):
+			tales.append({"about": "forces", "texts": ["%s have about %d under arms" % [Realm.SIDE_NAMES[realm.holder(at)], count] + " %s."], "at": at, "weight": 0.4})
+	for i in realm.counties.size():
+		var county := realm.counties[i]
+		var at := Atlas.castle_of(i)
+		if county.ruler != Realm.Faction.FOE and county.corruption >= UNEASY:
+			tales.append({"about": "corruption", "texts": ["People have stopped meeting each other's eyes %s. The Foe has friends there."], "at": at, "vague": true, "weight": 1.0})
+		if county.ruler == Realm.Faction.NOBODY and county.consent >= Realm.WILLING:
+			tales.append({"about": "goodwill", "texts": ["They still leave out milk for the old ones %s, and say the college would be welcome."], "at": at, "vague": true, "weight": 0.7})
+	return tales
+
+
+static func _is_stale(realm: Realm, tale: Dictionary) -> bool:
+	return realm.events.any(func(event: Dictionary) -> bool:
+		return event["about"] == tale["about"] and event["subject"] == tale.get("subject", tale["at"]) and realm.week - event["week"] < STALE)
+
+
+static func _pick(tales: Array, dice: RandomNumberGenerator) -> Dictionary:
+	var pick: float = dice.randf() * tales.reduce(func(sum: float, tale: Dictionary) -> float: return sum + tale["weight"], 0.0)
+	for tale: Dictionary in tales:
+		pick -= tale["weight"]
+		if pick <= 0.0:
+			return tale
+	return tales[-1]
+
+
+static func _tell(realm: Realm, tale: Dictionary, dice: RandomNumberGenerator) -> void:
+	var augurs := realm.fit(realm.at_college()).filter(func(wizard: Wizard) -> bool: return wizard.class_id == "augur")
+	var source := "Gossip"
+	if tale.get("vague", false):
+		pass
+	elif not augurs.is_empty() and dice.randf() < FROM_AUGUR:
+		source = "%s's birds" % augurs[dice.randi() % augurs.size()].title
+	elif dice.randf() < FROM_SPY:
+		source = "A spy"
+	var at: int = tale["at"]
+	var text: String = tale["texts"][dice.randi() % tale["texts"].size()]
+	var exact := source != "Gossip"
+	if at >= 0:
+		var county: String = Atlas.COUNTIES[Atlas.county_of(at)]["name"]
+		# Everyone knows where the monsters live.
+		exact = exact or tale["about"] == "monster"
+		text = text % ("at %s, in %s" % [Atlas.name_of(at), county] if exact else "in %s" % county)
+		if exact and "who" in tale:
+			tale["who"].sighted = at
+	record(realm, source, text, at if exact else -1, tale["about"], tale.get("subject", at))
+
+
+## Writes down a report. `at` is the hundred it names, or -1. `subject` is what
+## it's about, of all the things of that sort.
+static func record(realm: Realm, source: String, text: String, at: int, about: String, subject: Variant) -> void:
+	realm.events.append({"week": realm.week, "source": source, "text": text, "at": at, "about": about, "subject": subject})
+	realm.unread += 1
