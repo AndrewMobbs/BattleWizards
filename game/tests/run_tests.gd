@@ -6,10 +6,10 @@ const TESTS := [
 	"rules", "walks_exactly_where_told", "costs_are_as_shown", "cannot_exceed_movement", "leaving_ends_searches", "reach_is_round", "sprint_spends_energy",
 	"climbs_the_stairs", "units_block_doorways", "walls_give_cover", "fireball_opens_a_wall", "rubble_never_floats",
 	"upper_wall_falls", "fireball_hits_allies", "stone_breaks", "stone_breaks_castles", "struck_stone_cracks", "only_stone_breaks",
-	"units_fall_when_floor_goes", "cooldown_and_energy", "gust_pushes", "foe_turn_finishes", "foes_come_downstairs", "battle_can_be_won", "mouse_and_keys", "freshest_wizard", "end_turn_lights_up", "hud_panels",
+	"units_fall_when_floor_goes", "cooldown_and_energy", "gust_pushes", "foe_turn_finishes", "foes_come_downstairs", "battle_can_be_won", "mouse_and_keys", "freshest_wizard", "end_turn_lights_up", "hud_panels", "keys_stay_hidden",
 	"hidden_until_seen", "guard_notices", "guard_can_be_passed", "shout_carries", "stops_when_spotting",
 	"shows_range", "shows_long_shots", "foe_reacts", "surprised_foe_cannot_react", "wizard_reacts", "parting_blow", "bandits_search",
-	"fright_and_shaking", "broken_foe_flees", "wizard_panics", "warlock_works_on_nerve", "cover_is_no_help_against_unsettle", "last_few_wake", "chief_steadies", "chief_shouts", "chief_describes", "chief_keeps_back", "chief_falls", "flames_burn", "flames_are_avoided", "gust_into_fire", "fog_blocks_sight", "fog_puts_out_fire", "fog_is_suspicious", "blind_shots", "scrying_finds", "scried_then_seen", "augur_guides_warlock", "gust_parts_fog", "swamp_slows", "swamp_and_paths", "fire_boils_swamp", "gust_into_swamp", "swamp_needs_soil", "crows_mob", "crows_driven_off", "augur_guides_crows", "spells_fade_away", "flame_takes_two_clicks", "dying_wizard_saved", "dying_wizard_dies", "dragged_off_the_map", "withdrawing", "winning_saves_the_fallen", "land_is_the_same", "damage_lasts", "repairs_go_upwards", "land_recovers", "mission", "wizards_differ", "enemies_vary", "creatures_move", "outland_villages", "lairs", "creatures_fight", "bogs_belong", "turf_wall_breached", "castle_ways_in", "palace_ways_in", "ways_are_clear", "palace_ravine", "bridges_hold", "out_of_the_water", "watchtower", "gate_balcony", "tower_opens", "tower_clicks", "house_opens", "wall_walks_stay", "glance", "reach_on_bridges", "gust_takes_several", "gust_dashes", "drain_gives", "castle_wall_breached", "castle_defended", "strongholds_hold", "pick_in_gateway", "boats_stay_dry", "hidden_enemies_leave_no_gap", "own_attacks", "chosen_cast", "chosen_help_their_side", "chosen_leave", "crows_on_a_wizard", "enemy_birds", "wither_heals", "school_of_the_foe", "real_battle_runs",
+	"fright_and_shaking", "broken_foe_flees", "wizard_panics", "warlock_works_on_nerve", "cover_is_no_help_against_unsettle", "last_few_wake", "chief_steadies", "chief_shouts", "chief_describes", "chief_keeps_back", "chief_falls", "flames_burn", "flames_are_avoided", "gust_into_fire", "fog_blocks_sight", "fog_puts_out_fire", "fog_is_suspicious", "blind_shots", "scrying_finds", "scried_then_seen", "augur_guides_warlock", "gust_parts_fog", "swamp_slows", "swamp_and_paths", "fire_boils_swamp", "gust_into_swamp", "swamp_needs_soil", "crows_mob", "crows_driven_off", "augur_guides_crows", "spells_fade_away", "flame_takes_two_clicks", "dying_wizard_saved", "dying_wizard_dies", "dragged_off_the_map", "withdrawing", "winning_saves_the_fallen", "land_is_the_same", "damage_lasts", "repairs_go_upwards", "land_recovers", "mission", "wizards_differ", "enemies_vary", "creatures_move", "outland_villages", "lairs", "creatures_fight", "bogs_belong", "turf_wall_breached", "castle_ways_in", "palace_ways_in", "ways_are_clear", "palace_ravine", "bridges_hold", "out_of_the_water", "watchtower", "gate_balcony", "tower_opens", "tower_clicks", "house_opens", "wall_walks_stay", "range_on_a_wall", "glance", "reach_on_bridges", "gust_takes_several", "gust_dashes", "drain_gives", "castle_wall_breached", "castle_defended", "strongholds_hold", "pick_in_gateway", "boats_stay_dry", "hidden_enemies_leave_no_gap", "own_attacks", "chosen_cast", "chosen_help_their_side", "chosen_leave", "crows_on_a_wizard", "enemy_birds", "wither_heals", "school_of_the_foe", "real_battle_runs",
 	"town_stairs", "town_doors", "town_view", "town_swamp", "town_horses",
 ]
 
@@ -572,6 +572,29 @@ func test_hud_panels() -> void:
 	hud.toggle_help()
 	check(hud._top.size.y < tall, "the panel shrinks when the help is hidden")
 	hud.toggle_help()
+
+
+func test_keys_stay_hidden() -> void:
+	const PATH := "user://test_keys.realm"
+	var shown := func() -> bool:
+		var hud := Hud.new()
+		root.add_child(hud)
+		var visible: bool = hud._help.visible
+		hud.queue_free()
+		return visible
+	Realm.current = Realm.create(5)
+	check(shown.call(), "a new game starts with the keys shown")
+	battle.hud.toggle_help()
+	check(not shown.call(), "once they are put away, the next battle starts without them")
+	Realm.current.save(PATH)
+	Realm.current = Realm.create(6)
+	check(shown.call(), "another game has its own choice")
+	Realm.current = Realm.load_from(PATH)
+	DirAccess.remove_absolute(PATH)
+	check(not shown.call(), "which is saved")
+	battle.hud.toggle_help()
+	check(shown.call(), "and bringing them back is remembered too")
+	Realm.current = null
 
 
 func test_end_turn_lights_up() -> void:
@@ -1272,6 +1295,14 @@ func test_swamp_slows() -> void:
 	check(absf(druid.mp - (Rules.MOVE_POINTS - 8.0)) < 0.7, "two metres of swamp cost eight, leaving %.1f" % druid.mp)
 	await create_timer(1.5).timeout
 	check(druid.figure.position.y < -0.2, "and they stand knee deep")
+	druid.face(druid.global_position + Vector3(0.3, 0, 0))
+	check(druid.figure.global_basis.y.is_equal_approx(Vector3.UP), "but upright")
+	var there := druid.global_position + Vector3(0.3, 0, 0)
+	check(druid.time_to(there, 1.0, true) > druid.time_to(there) * 3.0, "and wade slowly")
+	druid.set_moving(true)
+	druid.step_to(there, 1.0, true)
+	check(druid.figure._player.current_animation == Wading.NAME, "with heavy steps")
+	druid.set_moving(false)
 
 
 func test_swamp_and_paths() -> void:
@@ -2135,6 +2166,30 @@ func test_wall_walks_stay() -> void:
 		foe.spotted = true
 	battle.refresh()
 	check(battle.map.opened.keys().all(func(building: Building) -> bool: return building.has_rooms()), "walls and towers aren't taken apart for people standing on them")
+
+
+func test_range_on_a_wall() -> void:
+	await go_to(Hundred.create("Castle", Hundred.Kind.CASTLE))
+	var magus := wizard("magus")
+	var walk := Array(battle.nav.flood(battle.map.squad_start()[3], 500.0, [] as Array[Vector3]).cost.keys()).map(battle.nav.position_of).filter(func(p: Vector3) -> bool:
+		var building := battle.map.building_at(p + Vector3.UP * 0.1)
+		return building is Rampart and p.y > 5.5 and p.y < 6.5)
+	check(not walk.is_empty(), "the wall can be walked on")
+	await place(magus, walk[walk.size() / 2])
+	battle.select(magus)
+	for id: String in ["strike", "firebolt"]:
+		battle.choose_ability(id)
+		var points: PackedVector3Array = battle._range_view.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+		check(not points.is_empty(), "the reach of %s shows on a wall" % id)
+		var torn := 0
+		for i in range(0, points.size(), 3):
+			for k in 3:
+				var side := points[i + k] - points[i + (k + 1) % 3]
+				if absf(side.y) > 1.5 + 1.5 * Vector2(side.x, side.z).length():
+					torn += 1
+		check(torn == 0, "and doesn't hang down over the edge")
+		if id == "strike":
+			check(Array(points).all(func(p: Vector3) -> bool: return absf(p.y - magus.global_position.y) < 1.0), "a sword's is only drawn along the top")
 
 
 func test_glance() -> void:

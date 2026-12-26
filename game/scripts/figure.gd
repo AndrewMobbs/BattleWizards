@@ -133,6 +133,8 @@ func setup(outfit: String, colour: Color, weapon: String, variety := -1, swapped
 	if not look.get("shadow", true):
 		for part: GeometryInstance3D in model.find_children("*", "GeometryInstance3D", true, false):
 			part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# Not before anything is held: a new movement upsets the pose it is fitted to.
+	Wading.teach(_player, _skeleton)
 	_player.play("idle")
 	_player.seek(randf() * _player.current_animation_length, true)
 
@@ -168,7 +170,7 @@ static func _paint(outfit: String) -> ShaderMaterial:
 	return _painted[outfit]
 
 
-## Loops an animation until told otherwise: idle, walk or run.
+## Loops an animation until told otherwise: idle, walk, run or wade.
 func rest(action: String) -> void:
 	_resting = action
 	if _player.current_animation != action:

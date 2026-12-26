@@ -128,6 +128,7 @@ There are five named servants, called the Foe's chosen: one for each school of m
 
 **Proposed**
 
+- The college register notes when a wizard reaches a new level, with a button that opens their page. These come on top of the week's reports.
 - One or two reports a week. Each is about something real, but most of what goes on is never heard of.
 - Each side plots one attack a week ahead of the attacks that are marked on the map, and goes through with it three times in four if it still can.
 - An augur at the college or a spy names the hundred. Gossip only knows the county. One of the Foe's wizards who is placed by a report is marked on the map until they move.
@@ -212,7 +213,8 @@ These creatures are older than the Foe and owe it nothing. Some could become all
   - A ruled county pays 10 riches a week for each level of its people. Unwilling people pay half. Riches buy gifts, garrisons and new wizards.
   - Attacks by the Foe and the witchfinders are shown a week ahead, so the player chooses which to meet.
   - Hundreds with at least 60% consent join without a fight.
-  - The castles of ruled counties are hidden doors to the college and to each other, one step apart. Groups are only made and changed at the college itself.
+  - Every castle the player holds is a hidden door to the college and to the others, one step apart. The lamp only shines through, so that bigger groups can go further, once the player rules the county. Groups are only made and changed at the college itself.
+  - A group in a hundred that is attacked can defend it or retreat. Retreating takes the rest of its week, brings the comatose along, and leaves the garrison to its usual chance. A group with no friendly or neutral hundred to go to has to fight, and so does one at the college.
   - If the college is attacked while fit wizards are idle there, they must form a group to defend it.
   - Rebellion has three answers: independence, gifts, or force. Force adds 30 to corruption, and at 75 the county goes to the Foe.
 - In simulated campaigns, doing nothing loses in about 70 weeks. Ruling only the counties that accept magic and freeing the rest won most often. Ruling everything by force hardly ever won, because it feeds the Foe. A win took about 90 weeks and 60 battles. These figures are from before the Foe had wizards, and the long game is harder now.
@@ -287,7 +289,7 @@ These creatures are older than the Foe and owe it nothing. Some could become all
 | Western coast | Low thatched cottages of bare or limewashed stone, skin boats, nets and creels by the sea | A bare shore, or a dark lake with reeds |
 | Moors | Thatched stone cottages in heather, with peat stacks | A stone circle, a ruined tower, bogs |
 
-- Bogs that are part of the land slow people down as a Druid's swamp does.
+- Bogs that are part of the land slow people down as a Druid's swamp does. People wade through both slowly, bent forward and up to their knees.
 - Four things vary from battle to battle:
 
 | What varies | Examples |
@@ -482,7 +484,7 @@ The legend of the Cueva de Salamanca is that the devil taught black magic to sev
 - Each level gives one attribute point, and every second level a talent. The choice is between six talents for anyone and two for each school. Ten is the highest level.
 - A small battle is worth about 30 to 50 experience to each wizard, and a large one 60 to 90. The levels take 60, 180, 300, 420, 560, 700, 850, 1,000 and 1,200, so level 3 comes after about four or five battles and level 5 after a dozen or more.
 - The five kinds of spell include the standard attack, and a wizard below level 5 has one for each level. So a beginner has no room for a spell, and studies from level 2.
-- Studying takes a wizard out of their group. Being called away interrupts it without losing the weeks already spent. The wounded can't study until they are well.
+- Studying takes a wizard out of their group. Being called away interrupts it without losing the weeks already spent. The wounded can study while they heal. Those recovering from a coma can't until they are well.
 - The Foe's chosen know all the spells of their school.
 - Eight places for belongings: weapon, off hand, body, boots, neck, ring and two on the belt for draughts, which are drunk in battle. A weapon replaces the basic strike, and shows in the wizard's hand.
 - Ordinary goods are bought at the college or found after battles.

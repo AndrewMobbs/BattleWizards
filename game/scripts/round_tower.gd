@@ -66,6 +66,9 @@ func _draw_drum(m: Masonry, level: int) -> void:
 	if level == 0:
 		m.drum(radius + 0.55, radius + 0.04, -0.5, 1.3, Masonry.ASHLAR)
 	m.drum(low, radius, 0.0, STOREY, Masonry.ASHLAR)
+	# The tower is solid, which shows when what stands on this has been hidden or
+	# has fallen.
+	m.disc(radius, Transform3D(Basis(Vector3.RIGHT, -PI / 2), Vector3.UP * (STOREY - 0.02)), Masonry.RUBBLE)
 	if level == 1:
 		m.drum(radius + 0.10, radius + 0.10, STOREY - 0.26, STOREY - 0.10, Masonry.ASHLAR)
 		m.drum(radius + 0.10, radius, STOREY - 0.10, STOREY, Masonry.ASHLAR)

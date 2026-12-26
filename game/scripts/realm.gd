@@ -26,7 +26,7 @@ const LARGEST_FORCE := 16
 const UNFRIENDLY := 40.0
 ## Each group carries a candle lit from the college's lamp, which keeps the Foe
 ## out of their minds. It shelters eight this many hundreds from the college or
-## one of its doors, one fewer for every two hundreds after that, and never
+## a castle in a county it rules, one fewer for every two hundreds after that, and never
 ## fewer than four.
 const LAMP_REACH := 3
 const LEAST_LIGHT := 4
@@ -154,6 +154,8 @@ var plots: Array[Dictionary] = []
 ## What the college has heard, by Reports, and how much of it is new.
 var events: Array[Dictionary] = []
 var unread := 0
+## Whether the player last put away the list of keys in a battle.
+var keys_hidden := false
 ## The five wizards that the Foe has chosen, dead or alive.
 var chosen: Array[Chosen] = []
 ## Whether the group has gone after one of them, and not after the hundred.
@@ -309,7 +311,7 @@ static func light_after(steps_away: int) -> int:
 
 
 func light_at(hundred: int) -> int:
-	return light_after(_far_from(_doors())[hundred])
+	return light_after(_far_from(_lamps())[hundred])
 
 
 ## Steps it takes to enter a hundred.
@@ -339,7 +341,7 @@ func in_range() -> Dictionary:
 	if band == null:
 		return {}
 	var found := _marches()
-	var far := _far_from(_doors())
+	var far := _far_from(_lamps())
 	for at: int in found.keys():
 		var light := light_after(far[at])
 		if at != squad_at and party.size() > light and light <= light_after(far[squad_at]):
@@ -377,9 +379,18 @@ func is_hostile(hundred: int) -> bool:
 	return holder(hundred) in [Faction.FOE, Faction.WITCHFINDERS]
 
 
-## The castles that the college rules hold hidden doors to it, a step away.
+## Every castle that the college holds has a hidden door to it, a step away.
 func is_door(hundred: int) -> bool:
-	return hundred == home or (Atlas.is_castle(hundred) and counties[Atlas.county_of(hundred)].ruler == Faction.PLAYER)
+	return hundred == home or Atlas.is_castle(hundred) and holder(hundred) == Faction.PLAYER
+
+
+## The light of the lamp comes through only where the whole county is ruled.
+func has_lamp(hundred: int) -> bool:
+	return is_door(hundred) and (hundred == home or counties[Atlas.county_of(hundred)].ruler == Faction.PLAYER)
+
+
+func _lamps() -> Array:
+	return range(hundreds.size()).filter(has_lamp)
 
 
 func _doors() -> Array:
@@ -484,12 +495,13 @@ func swap(wizard: Wizard) -> void:
 
 # --- Study ---
 
-## Why a wizard can't start to study now, or nothing.
+## Why a wizard can't start to study now, or nothing. The wounded can read in
+## bed, but not those getting over a coma.
 func why_not_study(wizard: Wizard) -> String:
 	if wizard.room() < 1:
 		return "No room for one until level 2"
-	if not wizard.is_fit():
-		return "They must be well first"
+	if wizard.is_in_coma():
+		return "Too weak from the coma"
 	var group := band_of(wizard)
 	return "" if group == null or group.at == home else "They are away"
 
@@ -508,7 +520,7 @@ func study(wizard: Wizard, id: String) -> void:
 
 ## Whether they are at work on a spell, and not away with a group.
 func is_studying(wizard: Wizard) -> bool:
-	return wizard.studying != "" and wizard.is_fit() and band_of(wizard) == null
+	return wizard.studying != "" and not wizard.is_in_coma() and band_of(wizard) == null
 
 
 ## Whether they could be learning a spell that they have room for.
@@ -745,7 +757,7 @@ func finish_battle(victory: bool, fates: Dictionary, health: Dictionary, beaten 
 	var about := mission()
 	hunting = false
 	_judge_chosen(about["chosen"], victory, servants)
-	_teach(victory, fates, beaten, deeds)
+	var risen := _teach(victory, fates, beaten, deeds)
 	steps = 0
 	if victory and fates.values().all(func(fate: String) -> bool: return fate in [Fallen.COMA, Fallen.DEAD]) and Fallen.COMA in fates.values():
 		# Whoever holds the field has time to come round.
@@ -801,13 +813,18 @@ func finish_battle(victory: bool, fates: Dictionary, health: Dictionary, beaten 
 		_fall_back()
 	_put_to_bed()
 	_drop_empty()
+	for wizard in risen:
+		if wizard in wizards:
+			Reports.praise(self, wizard)
 	_check_ending()
 
 
 ## Everyone who comes home has learned something. A small squad learns more.
-func _teach(victory: bool, fates: Dictionary, beaten: float, deeds: Dictionary) -> void:
+## Returns those who have reached another level.
+func _teach(victory: bool, fates: Dictionary, beaten: float, deeds: Dictionary) -> Array[Wizard]:
+	var risen: Array[Wizard] = []
 	if fates.is_empty():
-		return
+		return risen
 	var share := beaten * PARTY / fates.size() + (Rules.WORTH_OF_WINNING if victory else 0)
 	for wizard: Wizard in fates:
 		if fates[wizard] in [Fallen.DEAD, Fallen.TAKEN]:
@@ -815,6 +832,8 @@ func _teach(victory: bool, fates: Dictionary, beaten: float, deeds: Dictionary) 
 		wizard.battles += 1
 		if wizard.learn(roundi(share + deeds.get(wizard, 0.0))) > 0:
 			tell("%s is now level %d" % [wizard.title, wizard.level])
+			risen.append(wizard)
+	return risen
 
 
 ## What the lost were carrying comes home with the others if they won.
@@ -872,9 +891,10 @@ func take_back(wizard: Wizard, slot: String) -> void:
 		wizard.worn.erase(slot)
 
 
-## The college's suppliers deliver to its doors, or to whoever is at home.
+## The college's suppliers deliver to castles in counties it rules, or to whoever is
+## at home.
 func can_buy() -> bool:
-	return is_door(squad_at) or not at_college().is_empty()
+	return has_lamp(squad_at) or not at_college().is_empty()
 
 
 func buy(id: String) -> bool:
@@ -946,6 +966,40 @@ func _is_attacked(who: Band) -> bool:
 	return who != null and is_threatened(who.at) and holder(who.at) == Faction.PLAYER and not fit(who.wizards).is_empty()
 
 
+## Where the group can get away to from an attack: the nearest friendly hundred,
+## or else a neutral one, that isn't about to be attacked too. -1 if there is
+## none. Those with someone to carry home go to the college if it is as near.
+## Nobody abandons the college.
+func refuge() -> int:
+	if band == null or squad_at == home:
+		return -1
+	var near: Array = Array(Atlas.borders[squad_at])
+	if is_door(squad_at):
+		near.append_array(_doors())
+	near = near.filter(func(at: int) -> bool:
+		return at == home or at != squad_at and band_at(at) == null and not is_hostile(at) and not is_threatened(at) and party.size() <= maxi(light_at(at), light_at(squad_at)))
+	if home in near and not band.carried().is_empty():
+		return home
+	for wanted: Callable in [func(at: int) -> bool: return holder(at) == Faction.PLAYER, func(_at: int) -> bool: return true]:
+		var found := near.filter(wanted)
+		if not found.is_empty():
+			return found[0]
+	return -1
+
+
+## Gets away from an attack on the group, with those it carries, and leaves the
+## garrison to meet it alone. It takes the rest of the week.
+func retreat() -> bool:
+	var to := refuge()
+	if not must_defend() or to < 0 or not questions.is_empty() or ending:
+		return false
+	tell("%s leaves %s to its garrison, and falls back to %s" % [band.title(), Atlas.name_of(squad_at), Atlas.name_of(to)])
+	squad_at = to
+	steps = 0
+	_put_to_bed()
+	return true
+
+
 ## A group that must fight before the week can end, or null.
 func attacked_band() -> Band:
 	for each in bands:
@@ -958,6 +1012,33 @@ func attacked_band() -> Band:
 func must_form_band() -> bool:
 	return is_threatened(home) and holder(home) == Faction.PLAYER and not fit(at_college()).is_empty() \
 			and not bands.any(func(each: Band) -> bool: return each.at == home and _is_attacked(each))
+
+
+## Whether every group has made its move, so that nothing is forgotten if the
+## week ends now.
+func is_week_done() -> bool:
+	if ending or not questions.is_empty() or attacked_band() or must_form_band():
+		return false
+	if bands.is_empty():
+		return fit(at_college()).all(func(wizard: Wizard) -> bool: return wizard.studying != "")
+	return bands.all(_has_moved)
+
+
+## Whether a group has marched or acted this week, or has nothing it can do. One
+## that could still attack where it stands hasn't finished.
+func _has_moved(who: Band) -> bool:
+	if who.steps <= 0:
+		return true
+	var able := not fit(who.wizards).is_empty()
+	if able and holder(who.at) != Faction.PLAYER:
+		return false
+	if who.steps < STEPS or not able and who.at == home:
+		return true
+	var was := band
+	band = who
+	var stuck := in_range().size() <= 1
+	band = was
+	return stuck
 
 
 func end_week() -> bool:
@@ -1348,7 +1429,7 @@ func save(path: String) -> bool:
 		return false
 	var data := {"version": 1, "rng": [rng.seed, rng.state], "band": bands.find(band),
 			"bands": bands.map(func(each: Band) -> Dictionary: return {"at": each.at, "steps": each.steps, "wizards": each.wizards.map(func(wizard: Wizard) -> int: return wizards.find(wizard))})}
-	for what: String in ["week", "riches", "threats", "questions", "news", "ending", "won", "recruited", "store", "found", "known", "plots", "events", "unread"]:
+	for what: String in ["week", "riches", "threats", "questions", "news", "ending", "won", "recruited", "store", "found", "known", "plots", "events", "unread", "keys_hidden"]:
 		data[what] = get(what)
 	for list: String in ["hundreds", "counties", "wizards", "chosen"]:
 		data[list] = get(list).map(_pack)
@@ -1373,6 +1454,7 @@ static func load_from(path: String) -> Realm:
 	realm.plots.assign(data.get("plots", []))
 	realm.events.assign(data.get("events", []))
 	realm.unread = data.get("unread", 0)
+	realm.keys_hidden = data.get("keys_hidden", false)
 	realm.store.assign(data.get("store", Items.STORES))
 	realm.found.assign(data.get("found", []))
 	realm.questions.assign(data["questions"])

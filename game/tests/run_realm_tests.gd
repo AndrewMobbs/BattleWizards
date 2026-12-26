@@ -2,7 +2,7 @@ extends SceneTree
 ## Checks the rules of the strategic game, without a window. Run with:
 ##   godot --headless --path game --script res://tests/run_realm_tests.gd
 
-const TESTS := ["the_land", "marching", "groups", "the_college_attacked", "groups_saved", "recruits", "taking_a_county", "willing_hundreds", "losing_the_castle", "rebels", "wounds", "carried_home", "nobody_to_carry", "wizards_are_individuals", "belongings", "learning", "studying", "old_games", "attacks", "endings", "the_lamp", "hostile_country", "hostile_numbers", "the_chosen", "hunting", "reports", "last_stand", "saving", "weeks_go_by"]
+const TESTS := ["the_land", "marching", "groups", "the_college_attacked", "groups_saved", "recruits", "taking_a_county", "willing_hundreds", "losing_the_castle", "rebels", "wounds", "carried_home", "nobody_to_carry", "wizards_are_individuals", "belongings", "learning", "news_of_learning", "studying", "studying_in_bed", "old_games", "attacks", "retreating", "castle_doors", "week_lights_up", "endings", "the_lamp", "hostile_country", "hostile_numbers", "the_chosen", "hunting", "reports", "last_stand", "saving", "weeks_go_by"]
 const YOU := Realm.Faction.PLAYER
 const FOE := Realm.Faction.FOE
 const HUNTERS := Realm.Faction.WITCHFINDERS
@@ -20,7 +20,7 @@ func _initialize() -> void:
 			continue
 		var before := failures
 		realm = Realm.create(1)
-		call("test_" + test)
+		await call("test_" + test)
 		print("%s  %s" % ["ok  " if failures == before else "FAIL", test])
 	print("%d checks, %d failed" % [checks, failures])
 	quit(1 if failures else 0)
@@ -350,6 +350,37 @@ func test_learning() -> void:
 	check(lost in realm.store, "and the belongings of the dead come home")
 
 
+func test_news_of_learning() -> void:
+	for id: String in Wizard.NAMES:
+		var one := Wizard.create(id, 1)
+		for amount: int in [60, 180]:
+			one.learn(amount)
+			Reports.praise(realm, one)
+			check(one.title in realm.events[-1]["text"] and "%" not in realm.events[-1]["text"], "every school has its own way to say it")
+		check(realm.events[-1]["text"] != realm.events[-2]["text"], "and doesn't repeat itself at once")
+	realm.events.clear()
+	realm.unread = 0
+	var party := realm.party.duplicate()
+	for wizard: Wizard in party.slice(0, 3):
+		wizard.experience = 59
+	realm.finish_battle(true, {party[0]: Fallen.UNHURT, party[1]: Fallen.DEAD, party[2]: Fallen.UNHURT}, {}, 1.0)
+	var told := realm.events.filter(func(event: Dictionary) -> bool: return event["about"] == "risen")
+	check(told.map(func(event: Dictionary) -> String: return event["subject"]) == [party[0].title, party[2].title], "whoever comes home with another level is in the reports, and the dead aren't")
+	check(realm.unread == told.size() and "attribute" in told[0]["text"] and "talent" in told[0]["text"] and "spell" in told[0]["text"], "with what they can do about it")
+	var view: Node = load("res://scenes/realm.tscn").instantiate()
+	Realm.current = realm
+	root.add_child(view)
+	await process_frame
+	view.show_events()
+	var links: Array = view._events._list.get_children().filter(func(child: Node) -> bool: return child is Button)
+	check(links.size() == 2, "each has a way to their page")
+	links[0].pressed.emit()
+	check(view._sheet.visible and not view._events.visible and view._sheet.who == party[2], "which opens at them")
+	view.queue_free()
+	await process_frame
+	Realm.current = null
+
+
 func test_studying() -> void:
 	var who := realm.party[0]
 	check(who.class_id == "magus" and who.abilities() == ["strike", "firebolt"], "a beginner knows only the standard attacks")
@@ -410,6 +441,28 @@ func test_studying() -> void:
 	check(again.wizards[1].spells.size() == 3 and again.wizards[1].memorised.size() == 1 and again.wizards[2].spells.is_empty(), "in older games all but beginners keep what they knew")
 
 
+func test_studying_in_bed() -> void:
+	var who := realm.party[0]
+	who.learn(60)
+	who.recovery = 20.0
+	check(realm.should_study(who), "the wounded can study")
+	realm.study(who, "fireball")
+	var week := func() -> void:
+		realm.threats.clear()
+		realm.end_week()
+	week.call()
+	check(who.weeks_to_learn("fireball") == 2 and who.recovery > 0.0 and who.recovery < 20.0, "and heal while they do")
+	who.recovery = 13.0
+	who.note = Wizard.COMA
+	check(not realm.is_studying(who) and not realm.should_study(who) and realm.why_not_study(who) != "", "but not after a coma")
+	week.call()
+	check(who.weeks_to_learn("fireball") == 2, "when they only rest")
+	week.call()
+	check(who.is_fit() and realm.is_studying(who), "until they are well, and go back to their books")
+	week.call()
+	check(who.weeks_to_learn("fireball") == 1, "where they left off")
+
+
 func test_old_games() -> void:
 	const PATH := "user://test_old.realm"
 	realm.wizards[2].worn = {"ring": "andvaranaut"}
@@ -434,6 +487,78 @@ func test_old_games() -> void:
 	DirAccess.remove_absolute(PATH)
 	check(again.wizards.all(func(wizard: Wizard) -> bool: return wizard.made.size() == Rules.ATTRIBUTES.size()) and not again.store.is_empty(), "and wizards in older games come into their own")
 	check(again.living_chosen().size() == 5, "as do the Foe's")
+
+
+func test_retreating() -> void:
+	realm.threats = [{"by": FOE, "at": realm.home}] as Array[Dictionary]
+	check(realm.must_defend() and realm.refuge() == -1 and not realm.retreat(), "nobody abandons the college")
+	var at: int = Array(Atlas.borders[realm.home]).filter(func(near: int) -> bool: return realm.holder(near) == YOU)[0]
+	realm.squad_at = at
+	realm.steps = 0
+	realm.party[1].recovery = 30.0
+	realm.party[1].note = Wizard.COMA
+	var hurt := realm.party[1]
+	realm.threats = [{"by": FOE, "at": at}] as Array[Dictionary]
+	check(realm.must_defend() and not realm.end_week(), "a group that is caught has to choose")
+	var to := realm.refuge()
+	check(to in Atlas.borders[at] and realm.holder(to) == YOU, "there is friendly land beside it")
+	check(realm.retreat() and realm.squad_at == to and realm.steps == 0, "it can get away, even at the end of its week")
+	check(realm.is_threatened(at) and not realm.must_defend(), "and the attack goes on without it")
+	check(hurt in realm.wizards and (to == realm.home or hurt in realm.party), "nobody is left behind")
+	check(not realm.retreat() and realm.end_week(), "and then the week can end")
+	realm.squad_at = at
+	realm.threats = [{"by": FOE, "at": at}] as Array[Dictionary]
+	for near in Atlas.borders[at]:
+		if near != realm.home:
+			realm.threats.append({"by": FOE, "at": near})
+	check(realm.refuge() == (realm.home if realm.home in Atlas.borders[at] else -1), "nobody runs from one attack into another, except to the college")
+	var far: int = range(72).filter(func(i: int) -> bool: return i != realm.home and realm.home not in Atlas.borders[i] and not realm.is_door(i))[0]
+	realm.squad_at = far
+	for near in Atlas.borders[far]:
+		realm.hundreds[near].holder = FOE
+	check(realm.refuge() == -1, "a group that is surrounded has to fight")
+
+
+func test_castle_doors() -> void:
+	var castle: int = range(12).map(Atlas.castle_of).filter(func(at: int) -> bool: return realm.holder(at) != YOU and realm.light_at(at) < Realm.PARTY + 2)[0]
+	var light := realm.light_at(castle)
+	realm.threats.clear()
+	realm.squad_at = castle
+	check(realm.home not in realm.in_range(), "someone else's castle has no way home")
+	realm.hundreds[castle].holder = YOU
+	check(realm.is_door(castle) and realm.in_range().get(realm.home) == 1, "one that the college holds is a step from it")
+	check(realm.light_at(castle) == light and not realm.has_lamp(castle), "but the lamp doesn't shine through")
+	var hurt := realm.party[1]
+	hurt.recovery = 80.0
+	hurt.note = Wizard.COMA
+	check(realm.march(realm.home) and realm.band_of(hurt) == null and castle in realm.in_range(), "so the comatose can be brought home, and the others go back")
+	realm.counties[Atlas.county_of(castle)].ruler = YOU
+	check(realm.light_at(castle) == 8 and realm.has_lamp(castle), "until the whole county is ruled")
+
+
+func test_week_lights_up() -> void:
+	realm.threats.clear()
+	check(not realm.is_week_done(), "a group that hasn't moved may have been forgotten")
+	var near: int = Array(Atlas.borders[realm.home]).filter(func(at: int) -> bool: return realm.holder(at) == YOU)[0]
+	check(realm.march(near) and realm.steps > 0 and realm.is_week_done(), "one that has marched is where it was sent")
+	var first := realm.band
+	var second := Realm.Band.new()
+	second.at = realm.home
+	second.steps = Realm.STEPS
+	second.wizards = [Wizard.create("magus", 2)] as Array[Wizard]
+	realm.bands.append(second)
+	check(not realm.is_week_done() and realm.band == first, "each group has to move")
+	second.wizards[0].recovery = 9.0
+	check(realm.is_week_done(), "but not one that is resting at the college")
+	second.wizards[0].recovery = 0.0
+	second.steps = 0
+	check(realm.is_week_done(), "or that has no steps left")
+	realm.hundreds[near].holder = NOBODY
+	check(not realm.is_week_done(), "a group that could still attack hasn't finished")
+	first.steps = 0
+	check(realm.is_week_done(), "until it has")
+	realm.threats = [{"by": FOE, "at": realm.home}] as Array[Dictionary]
+	check(not realm.is_week_done(), "nor is the week over while a group is under attack")
 
 
 func test_attacks() -> void:

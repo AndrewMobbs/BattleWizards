@@ -16,6 +16,8 @@ var _squad := VBoxContainer.new()
 var _squad_title := Label.new()
 var _news := Label.new()
 var _end := Button.new()
+## The gold round it, once every group has moved.
+var _rim: ColorRect
 var _dialog := PanelContainer.new()
 var _dialog_text := Label.new()
 var _dialog_buttons := VBoxContainer.new()
@@ -38,6 +40,7 @@ func _ready() -> void:
 	_events.set_anchors_and_offsets_preset(PRESET_CENTER)
 	_events.position.x -= PANEL_WIDTH / 2.0
 	_events.pointed_at.connect(select)
+	_events.asked_about.connect(show_sheet)
 	if Realm.current:
 		_begin(Realm.current)
 	else:
@@ -80,6 +83,7 @@ func _build_panel() -> void:
 	_end.add_theme_font_override("font", Chart.capitals)
 	_end.add_theme_font_size_override("font_size", 23)
 	_end.pressed.connect(end_week)
+	_rim = Trim.rim(_end)
 	column.add_child(_end)
 	add_child(_news)
 	_news.set_anchors_and_offsets_preset(PRESET_BOTTOM_LEFT)
@@ -147,9 +151,9 @@ func select(hundred: int) -> void:
 	refresh()
 
 
-## Opens the character sheets at someone with a choice to make, or the first of
-## the squad.
-func show_sheet() -> void:
+## Opens the character sheets at `about`, or else at someone with a choice to
+## make, or the first of the squad.
+func show_sheet(about: Wizard = null) -> void:
 	if realm == null or _is_reading() or realm.wizards.is_empty():
 		return
 	var list := realm.party.duplicate()
@@ -159,7 +163,7 @@ func show_sheet() -> void:
 		if wizard.has_choices() or realm.should_study(wizard):
 			first = wizard
 			break
-	_sheet.open(list, first, realm)
+	_sheet.open(list, about if about else first, realm)
 
 
 ## Opens the reports that have come in.
@@ -210,6 +214,8 @@ func refresh() -> void:
 		_end.text = "%s is under attack" % realm.attacked_band().title()
 	elif realm.must_form_band():
 		_end.text = "The college is under attack: form a group"
+	_rim.visible = realm.is_week_done()
+	Trim.light_up(_end, _rim.visible)
 	if realm.ending:
 		_ask(realm.ending, {"New game": func() -> void: _begin(Realm.create(randi() % 1000000)), "Load the saved game (F9)": func() -> void: _begin_saved(SAVE)})
 	elif not realm.questions.is_empty():
@@ -232,6 +238,8 @@ func _describe(at: int) -> void:
 	for who in realm.living_chosen():
 		if who.at == at and who.errand != Chosen.Errand.LEAD and realm.is_seen(who):
 			lines.append("%s is %s" % [who.title if who.met else "One of the Foe's wizards", "here" if who.errand == Chosen.Errand.GUARD else "at work here, corrupting %s" % where["name"]])
+	if at != realm.home and realm.is_door(at):
+		lines.append("Its hidden door is a step from the college" + ("" if realm.has_lamp(at) else ". Rule the county, and the lamp will shine through it"))
 	var light := realm.light_at(at)
 	lines.append("%sThe lamp shelters %d here" % ["Hostile country: %d steps to enter. " % realm.toll(at) if realm.toll(at) > 1 else "", light])
 	lines.append("")
@@ -253,6 +261,17 @@ func _describe(at: int) -> void:
 
 func _holder(side: Realm.Faction) -> String:
 	return Realm.SIDE_NAMES[side]
+
+
+func _offer_retreat(at: int) -> void:
+	var to := realm.refuge()
+	if to >= 0:
+		var threat: Dictionary = realm.threats.filter(func(each: Dictionary) -> bool: return each["at"] == at)[0]
+		_button(_actions, "Retreat to %s (%d%% that %s falls)" % [Atlas.name_of(to), roundi(realm.chance_to_fall(at, threat["by"]) * 100), Atlas.name_of(at)], func() -> void:
+			realm.retreat()
+			select(to))
+	else:
+		_button(_actions, "The college can't be abandoned" if at == realm.home else "Nowhere to retreat to", Callable())
 
 
 ## What the squad can do with a hundred.
@@ -295,6 +314,8 @@ func _offer_orders(at: int) -> void:
 			realm.settle_battle()
 			realm.save(AUTOSAVE)
 			refresh())
+		if defending:
+			_offer_retreat(at)
 
 
 func _offer_government(county: int) -> void:
@@ -345,7 +366,7 @@ func _list_squad() -> void:
 		for wizard in realm.party:
 			_wizard_button(wizard, true, changing)
 		if not realm.band.carried().is_empty():
-			_note(_squad, "Nobody wakes from a coma on the road. Carry them to the college. It is one step from any castle you rule")
+			_note(_squad, "Nobody wakes from a coma on the road. Carry them to the college. It is one step from any castle you hold")
 		if changing and not realm.party.is_empty():
 			_button(_squad, "Disband this group", func() -> void:
 				realm.disband()
