@@ -198,7 +198,7 @@ const ABILITIES := {
 	"break_stone": {"name": "Break stone", "kind": "break", "mp": 5.0, "energy": 3.0, "cooldown": 0, "range": 16.0, "radius": 1.6, "damage": 25, "structure_damage": 60},
 	"swamp": {"name": "Swamp", "kind": "swamp", "mp": 5.0, "energy": 4.0, "cooldown": 2, "range": 18.0, "radius": 4.0},
 	"crows": {"name": "Crows", "kind": "crows", "mp": 4.0, "energy": 3.0, "cooldown": 3, "range": 18.0, "damage": 5, "fright": 2.0, "turns": 2, "guided": true},
-	"mend": {"name": "Mend", "kind": "heal", "mp": 4.0, "energy": 3.0, "cooldown": 0, "range": 8.0, "damage": 50},
+	"mend": {"name": "Mend", "kind": "heal", "mp": 4.0, "energy": 3.0, "cooldown": 0, "range": 8.0, "damage": 25},
 	"gust": {"name": "Gust", "kind": "push", "mp": 4.0, "energy": 2.0, "cooldown": 1, "range": 12.0, "damage": 10, "distance": 5.0, "dash": 8.0},
 	"drain": {"name": "Drain", "kind": "drain", "mp": 4.0, "energy": 0.0, "cooldown": 1, "range": 12.0, "damage": 36, "gain": 3.0, "life": 24, "guided": true},
 	"unsettle": {"name": "Unsettle", "kind": "fright", "mp": 4.0, "energy": 2.0, "cooldown": 0, "range": 16.0, "damage": 0, "fright": 5.0, "guided": true, "past_cover": true},

@@ -2,6 +2,8 @@ class_name FoeAi
 extends RefCounted
 ## Chooses a bandit's turn by scoring a limited set of reachable positions.
 
+## How much a point of health given back is worth to them, next to one taken away.
+const WORTH_OF_MENDING := 2.0
 const SAMPLES := 40
 ## How much worse a place is for being on fire.
 const IN_FLAMES := 12.0
@@ -128,7 +130,7 @@ static func spell(battle: Battle, unit: Unit) -> Spell:
 					_consider(battle, unit, best, id, 56.0 + wizard.kills * 4.0 - wizard.global_position.distance_to(unit.global_position) * 0.3, wizard.global_position, wizard)
 			"heal", "hearten":
 				for friend in battle.living(unit.team):
-					var need := float(mini(data["damage"], friend.max_hp - friend.hp)) + (15.0 if friend.chosen else 0.0)
+					var need := WORTH_OF_MENDING * mini(data["damage"], friend.max_hp - friend.hp) + (15.0 if friend.chosen else 0.0)
 					if data["kind"] == "hearten":
 						need = 60.0 if friend.broken else 48.0 if friend.is_shaken() else 0.0
 					if friend.alert and need > 0.0 and battle.exposure_of(unit.eye(), friend) > 0.0:
