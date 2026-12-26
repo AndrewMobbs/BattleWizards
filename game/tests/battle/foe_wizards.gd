@@ -75,9 +75,10 @@ func test_chosen_leave() -> void:
 	check(not battle._has_had_enough(who), "one who is unhurt fights on")
 	who.hp = 20
 	check(battle._has_had_enough(who), "but not once badly hurt")
-	Battle.mission = {"cornered": true}
+	Battle.mission = Mission.new()
+	Battle.mission.cornered = true
 	check(not battle._has_had_enough(who), "unless there is nowhere to go")
-	Battle.mission = {}
+	Battle.mission = null
 	for i in 2:
 		battle.units[i].abilities = []
 	for turn in 8:
@@ -138,16 +139,9 @@ func test_school_of_the_foe() -> void:
 	for i in 5:
 		realm._send(realm.chosen[i], Chosen.Errand.GUARD if i < 2 else Chosen.Errand.HIDE, palace)
 	var about := realm.mission()
-	battle.queue_free()
-	await tree.process_frame
-	Battle.mission = about
-	Battle.hundred = about["hundred"]
-	battle = load("res://scenes/main.tscn").instantiate()
-	tree.root.add_child(battle)
-	while battle.busy:
-		await tree.process_frame
+	await go_to_mission(about)
 	var foes := battle.living(Unit.Team.FOE)
-	check(foes.size() == about["count"], "everyone has a place")
+	check(foes.size() == about.count, "everyone has a place")
 	check(foes.filter(func(foe: Unit) -> bool: return foe.chosen != null).size() == 2, "with the chosen who are there")
 	check(foes.all(func(foe: Unit) -> bool: return foe.chosen or foe.class_id in ["sworn", "acolyte", "adept"]), "and nobody at the palace is a mere bandit")
 	check(foes.any(func(foe: Unit) -> bool: return foe.class_id == "adept"), "someone teaches them")

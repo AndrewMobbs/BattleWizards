@@ -19,7 +19,7 @@ func before() -> void:
 	Battle.scripted = is_scripted()
 	Battle.in_town = is_in_town()
 	Battle.hundred = null
-	Battle.mission = {}
+	Battle.mission = null
 	await _open_battle()
 
 
@@ -137,6 +137,13 @@ func bare_ground() -> Vector3:
 
 
 ## Starts a new battle in a hundred, in place of the present one.
+## Fights the battle that a campaign asks for.
+func go_to_mission(mission: Mission) -> void:
+	await after()
+	Battle.prepare(mission)
+	await _open_battle()
+
+
 ## Leaves for another place, with a new battle there.
 func go_to(hundred: Hundred) -> void:
 	await after()

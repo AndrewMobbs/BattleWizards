@@ -18,7 +18,7 @@ static var in_town := false
 static var hundred: Hundred
 static var hundreds: Array[Hundred] = []
 ## Set when the battle is part of the strategic game. See Realm.mission().
-static var mission := {}
+static var mission: Mission
 ## Everyone is seen and alert, and nobody reacts. For the performance demo, and
 ## for tests of other rules.
 static var scripted := false
@@ -50,6 +50,8 @@ var turn := 1
 var player_turn := true
 var busy := true
 var over := false
+## How it ended, once it is over.
+var won := false
 var view_level := 2
 var auto_view := true
 ## The building that the view cuts into, or null for all of them.
@@ -245,25 +247,25 @@ func _spawn_all() -> void:
 
 
 func _spawn_for_mission(places: Array[Vector3]) -> void:
-	var party: Array = mission["party"]
+	var party := mission.party
 	for i in mini(party.size(), places.size()):
 		_spawn(party[i].class_id, Unit.Team.WIZARDS, places[i], false, party[i].look, party[i])
-	if mission["creature"]:
-		_spawn_creatures(places, mission["creature"], mission["count"])
+	if mission.creature:
+		_spawn_creatures(places, mission.creature, mission.count)
 		return
-	if mission["strained"]:
+	if mission.strained:
 		# Too many for the light they carry. See Realm.light_at.
 		for wizard in units:
 			wizard.nerve = wizard.max_nerve * Realm.IN_THE_DARK
 			wizard.refresh_label()
-	if mission["enemy"] == Faction.FOE:
-		_spawn_followers(places, mission["count"], mission["chosen"], mission["initiates"])
+	if mission.enemy == Faction.FOE:
+		_spawn_followers(places, mission.count, mission.chosen, mission.initiates)
 		return
 	# Their leader always comes, and then as many as there are.
-	for foe in _enemies(places, mission["count"]):
-		var unit := _spawn(foe["class"], Unit.Team.FOE, foe["at"], foe.get("exact", false), Rules.LIVERY.get(mission["enemy"], {}).get(foe["class"], ""))
+	for foe in _enemies(places, mission.count):
+		var unit := _spawn(foe["class"], Unit.Team.FOE, foe["at"], foe.get("exact", false), Rules.LIVERY.get(mission.enemy, {}).get(foe["class"], ""))
 		_keep_watch(unit, foe)
-		unit.title = Rules.followers(mission["enemy"], hundred.land)[foe["class"]]
+		unit.title = Rules.followers(mission.enemy, hundred.land)[foe["class"]]
 		unit.refresh_label()
 
 
@@ -1289,7 +1291,7 @@ func _say(foe: Unit, words: String) -> void:
 ## The chosen don't die for the Foe if they can help it: they leave when they
 ## are badly hurt or their people are gone, unless there is nowhere left to go.
 func _has_had_enough(foe: Unit) -> bool:
-	if mission.get("cornered", false):
+	if mission and mission.cornered:
 		return false
 	return foe.leaving or foe.hp < foe.max_hp * Chosen.LEAVES_AT or not living(Unit.Team.FOE).any(func(other: Unit) -> bool: return other.chosen == null)
 
@@ -1407,6 +1409,7 @@ func _check_over() -> void:
 		return
 	if living(Unit.Team.FOE).is_empty():
 		over = true
+		won = true
 		fallen.settle(true)
 		var gone := units.filter(func(u: Unit) -> bool: return u.fled).size()
 		hud.set_banner("The enemy is beaten", fallen.report() + ("\n%d of them ran for it" % gone if gone else "") + _after())
@@ -1491,30 +1494,31 @@ func _travel() -> void:
 	get_tree().reload_current_scene()
 
 
+## Sets out the battle that a campaign asks for. Then load the scene.
+static func prepare(for_mission: Mission) -> void:
+	mission = for_mission
+	hundred = for_mission.hundred
+
+
 ## Takes the news of the battle back to the strategic game.
 func _go_home() -> void:
 	leave_marks()
-	var fates := {}
-	var health := {}
+	var outcome := Outcome.new()
+	outcome.victory = won
 	for unit: Unit in fallen.fates:
-		fates[unit.wizard] = fallen.fates[unit]
-		health[unit.wizard] = Fallen.soundness(unit)
-	var deeds := {}
-	for unit: Unit in fallen.fates:
-		deeds[unit.wizard] = minf(unit.deeds, Rules.MOST_FOR_DEEDS)
+		outcome.fates[unit.wizard] = fallen.fates[unit]
+		outcome.health[unit.wizard] = Fallen.soundness(unit)
+		outcome.deeds[unit.wizard] = minf(unit.deeds, Rules.MOST_FOR_DEEDS)
 		unit.wizard.kills += unit.kills
-	var beaten := 0.0
 	for unit in units:
 		if unit.team == Unit.Team.FOE and not unit.alive:
-			beaten += Rules.worth(unit.class_id) if unit.chosen == null else Rules.WORTH_OF_CHOSEN * (0.4 if unit.fled else 1.0)
-	var servants := {}
-	for unit in units:
+			outcome.beaten += Rules.worth(unit.class_id) if unit.chosen == null else Rules.WORTH_OF_CHOSEN * (0.4 if unit.fled else 1.0)
 		if unit.chosen:
-			servants[unit.chosen] = {"dead": not unit.alive and not unit.fled, "health": float(unit.hp) / unit.max_hp}
+			outcome.servants[unit.chosen] = Outcome.Parting.of(not unit.alive and not unit.fled, float(unit.hp) / unit.max_hp)
 			if unit.hurt_by:
 				unit.chosen.grudge = unit.hurt_by
-	Realm.current.finish_battle(living(Unit.Team.FOE).is_empty(), fates, health, beaten, deeds, servants)
-	mission = {}
+	Realm.current.finish_battle(mission, outcome)
+	mission = null
 	hundred = null
 	get_tree().change_scene_to_file("res://scenes/realm.tscn")
 

@@ -100,14 +100,7 @@ func test_mission() -> void:
 	realm.squad_at = 12
 	realm.party[0].recovery = 9.0
 	var about := realm.mission()
-	battle.queue_free()
-	await tree.process_frame
-	Battle.mission = about
-	Battle.hundred = about["hundred"]
-	battle = load("res://scenes/main.tscn").instantiate()
-	tree.root.add_child(battle)
-	while battle.busy:
-		await tree.process_frame
+	await go_to_mission(about)
 	var squad := battle.living(Unit.Team.WIZARDS)
 	check(squad.size() == 5, "only the fit go into battle")
 	check(squad[0].wizard == realm.party[1] and squad[0].title == realm.party[1].title, "each as themselves")
@@ -131,7 +124,7 @@ func test_mission() -> void:
 	check(scratched.is_fit(), "scratches need no rest")
 	check(not hurt.is_fit() and hurt in realm.party, "the wounded need rest")
 	check(fallen.recovery == Realm.COMA_DAYS and fallen in realm.party, "and those in a coma have to be carried")
-	check(Battle.mission.is_empty(), "the battle leaves nothing behind")
+	check(Battle.mission == null, "the battle leaves nothing behind")
 	await tree.process_frame
 	await tree.process_frame
 	if tree.current_scene:
@@ -151,14 +144,7 @@ func test_wizards_differ() -> void:
 	ruy.worn["body"] = "mail_shirt"
 	ruy.talents.assign(["light_feet"])
 	realm.party.assign([ruy, isolde])
-	battle.queue_free()
-	await tree.process_frame
-	Battle.mission = realm.mission()
-	Battle.hundred = Battle.mission["hundred"]
-	battle = load("res://scenes/main.tscn").instantiate()
-	tree.root.add_child(battle)
-	while battle.busy:
-		await tree.process_frame
+	await go_to_mission(realm.mission())
 	var squad := battle.living(Unit.Team.WIZARDS)
 	check(squad[0].hp == ruy.max_hp() and squad[0].max_mp == ruy.movement() and squad[1].energy == isolde.max_energy(), "they start the battle as they are")
 	check(squad[0].ability("strike")["damage"] > 60 and squad[0].ability("strike")["name"] == "Tyrfing", "with the weapon they carry")
@@ -193,7 +179,7 @@ func test_wizards_differ() -> void:
 	battle.busy = false
 	battle.show_sheet()
 	check(battle.hud._sheet.visible and battle.hud._sheet.who == isolde and battle.hud._sheet._slots["weapon"].locked, "the sheet can be read in a battle, not changed")
-	Battle.mission = {}
+	Battle.mission = null
 	Realm.current = null
 
 

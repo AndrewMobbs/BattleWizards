@@ -714,7 +714,7 @@ func creature_at(hundred: int) -> String:
 
 ## Everything a battle needs to know. If the squad's hundred is under attack it
 ## defends, and otherwise it attacks, or goes after one of the Foe's chosen.
-func mission() -> Dictionary:
+func mission() -> Mission:
 	var after := quarry() if hunting else null
 	var defending := after == null and holder(squad_at) == Faction.PLAYER
 	var enemy := Faction.FOE if after else holder(squad_at)
@@ -732,9 +732,19 @@ func mission() -> Dictionary:
 		count = clampi(5 + week / 20, 5, 9)
 		if enemy == Faction.FOE and leader_against(squad_at):
 			leaders = [leader_against(squad_at)]
-	return {"hundred": hundreds[squad_at], "party": fit(party), "count": count + leaders.size(), "enemy": enemy, "defending": defending, "creature": "" if defending or after else creature_at(squad_at),
-			"hunting": after != null, "chosen": leaders, "initiates": 1.0 if after else initiates(squad_at) if enemy == Faction.FOE else 0.0,
-			"cornered": not range(hundreds.size()).any(func(i: int) -> bool: return i != squad_at and holder(i) == Faction.FOE), "strained": party.size() > light_at(squad_at)}
+	var about := Mission.new()
+	about.hundred = hundreds[squad_at]
+	about.party = fit(party)
+	about.count = count + leaders.size()
+	about.enemy = enemy
+	about.defending = defending
+	about.hunting = after != null
+	about.creature = "" if defending or after else creature_at(squad_at)
+	about.chosen = leaders
+	about.initiates = 1.0 if after else initiates(squad_at) if enemy == Faction.FOE else 0.0
+	about.cornered = not range(hundreds.size()).any(func(i: int) -> bool: return i != squad_at and holder(i) == Faction.FOE)
+	about.strained = party.size() > light_at(squad_at)
+	return about
 
 
 ## The share of the Foe's people who are wizards. Bandits do its work at first,
@@ -745,15 +755,14 @@ func initiates(hundred: int) -> float:
 	return clampf(0.2 + week / 50.0, 0.0, 1.0)
 
 
-## Applies what became of each wizard. `fates` gives the Fate of each, and
-## `health` the share of health they had left. `beaten` is what the enemies they
-## beat were worth, and `deeds` what each wizard adds.
-## `servants` says how each of the Foe's chosen came out of it.
-func finish_battle(victory: bool, fates: Dictionary, health: Dictionary, beaten := 0.0, deeds := {}, servants := {}) -> void:
-	var about := mission()
+## Applies the outcome of a battle to everyone who was in it, and to the hundred.
+func finish_battle(about: Mission, outcome: Outcome) -> void:
+	var victory := outcome.victory
+	var fates := outcome.fates
+	var health := outcome.health
 	hunting = false
-	_judge_chosen(about["chosen"], victory, servants)
-	var risen := _teach(victory, fates, beaten, deeds)
+	_judge_chosen(about.chosen, victory, outcome.servants)
+	var risen := _teach(victory, fates, outcome.beaten, outcome.deeds)
 	steps = 0
 	if victory and fates.values().all(func(fate: int) -> bool: return fate in [Fate.COMA, Fate.DEAD]) and Fate.COMA in fates.values():
 		# Whoever holds the field has time to come round.
@@ -782,15 +791,15 @@ func finish_battle(victory: bool, fates: Dictionary, health: Dictionary, beaten 
 			tell("%s is in the hands of the enemy" % wizard.title)
 	var county := counties[Atlas.county_of(squad_at)]
 	var where := Atlas.name_of(squad_at)
-	if about["defending"]:
+	if about.defending:
 		threats = threats.filter(func(threat: Dictionary) -> bool: return threat["at"] != squad_at)
 		if victory:
 			county.consent = minf(100.0, county.consent + 10.0)
 			tell("%s is saved" % where)
 		else:
 			tell("%s is lost" % where)
-			take(squad_at, Faction.FOE if about["enemy"] == Faction.FOE else Faction.NOBODY)
-	elif about["hunting"]:
+			take(squad_at, Faction.FOE if about.enemy == Faction.FOE else Faction.NOBODY)
+	elif about.hunting:
 		if victory:
 			county.consent = minf(100.0, county.consent + 10.0)
 			county.corruption = maxf(0.0, county.corruption - 15.0)
@@ -800,7 +809,7 @@ func finish_battle(victory: bool, fates: Dictionary, health: Dictionary, beaten 
 	elif victory:
 		_plunder(about)
 		# Nobody mourns a monster.
-		county.consent = clampf(county.consent + (RID_OF_A_MONSTER if about["creature"] else {Faction.FOE: 8.0, Faction.NOBODY: -10.0, Faction.WITCHFINDERS: -5.0}[about["enemy"]]), 0.0, 100.0)
+		county.consent = clampf(county.consent + (RID_OF_A_MONSTER if about.creature else {Faction.FOE: 8.0, Faction.NOBODY: -10.0, Faction.WITCHFINDERS: -5.0}[about.enemy]), 0.0, 100.0)
 		tell("%s is taken" % where)
 		take(squad_at, Faction.PLAYER)
 	else:
@@ -847,17 +856,17 @@ func _leave_behind(wizard: Wizard, victory: bool) -> void:
 
 ## What the squad finds once it has won. Lairs hide artefacts, and so do the
 ## Foe's castles.
-func _plunder(about: Dictionary) -> void:
+func _plunder(about: Mission) -> void:
 	var treasure := ""
-	if about["creature"]:
-		treasure = Items.HOARDS[about["creature"]]
-	if about["creature"] or about["enemy"] == Faction.FOE and Atlas.is_castle(squad_at):
+	if about.creature:
+		treasure = Items.HOARDS[about.creature]
+	if about.creature or about.enemy == Faction.FOE and Atlas.is_castle(squad_at):
 		if treasure == "" or treasure in found:
 			treasure = _unfound()
 	if treasure:
 		found.append(treasure)
 		store.append(treasure)
-		tell("Among the bones is an artefact: %s" % Items.of(treasure)["name"] if about["creature"] else "In the treasury is an artefact: %s" % Items.of(treasure)["name"])
+		tell("Among the bones is an artefact: %s" % Items.of(treasure)["name"] if about.creature else "In the treasury is an artefact: %s" % Items.of(treasure)["name"])
 	elif rng.randf() < CHANCE_OF_SPOILS:
 		var goods := Items.goods()
 		var spoil := goods[rng.randi() % goods.size()]
@@ -920,11 +929,11 @@ func _fall_back() -> void:
 func odds() -> float:
 	var about := mission()
 	var strength := 0.0
-	for wizard: Wizard in about["party"]:
+	for wizard in about.party:
 		strength += prowess * (1.0 + (wizard.level - 1) * WORTH_OF_LEVEL + wizard.memorised.size() * WORTH_OF_SPELL)
 	var ours := pow(strength, 2.0)
-	var theirs: float = (about["count"] - about["chosen"].size()) * (1.0 + 0.2 * about["initiates"])
-	for who: Chosen in about["chosen"]:
+	var theirs: float = (about.count - about.chosen.size()) * (1.0 + 0.2 * about.initiates)
+	for who in about.chosen:
 		theirs += who.might()
 	return ours / (ours + pow(theirs, 2.0))
 
@@ -935,7 +944,7 @@ func settle_battle() -> void:
 	var victory := rng.randf() < chance
 	var fates := {}
 	var health := {}
-	for wizard: Wizard in about["party"]:
+	for wizard in about.party:
 		var left := 1.0 - rng.randf() * (1.35 - chance * (0.85 if victory else 0.35))
 		health[wizard] = clampf(left, 0.1, 1.0)
 		fates[wizard] = Fate.WOUNDED
@@ -944,11 +953,11 @@ func settle_battle() -> void:
 		elif left > 0.7:
 			health[wizard] = 1.0
 			fates[wizard] = Fate.UNHURT
-	var each: float = Rules.WORTH["brute"] * about["count"] + (0.0 if about["creature"] else Rules.WORTH["chief"] - Rules.WORTH["brute"])
+	var each: float = Rules.WORTH["brute"] * about.count + (0.0 if about.creature else Rules.WORTH["chief"] - Rules.WORTH["brute"])
 	var servants := {}
-	for who: Chosen in about["chosen"]:
-		servants[who] = {"dead": victory and (about["cornered"] or rng.randf() < 0.3), "health": rng.randf_range(0.2, 0.5) if victory else rng.randf_range(0.6, 1.0)}
-	finish_battle(victory, fates, health, each * (1.0 if victory else 0.4), {}, servants)
+	for who in about.chosen:
+		servants[who] = Outcome.Parting.of(victory and (about.cornered or rng.randf() < 0.3), rng.randf_range(0.2, 0.5) if victory else rng.randf_range(0.6, 1.0))
+	finish_battle(about, Outcome.of(victory, fates, health, each * (1.0 if victory else 0.4), {}, servants))
 
 
 # --- The end of the week ---
@@ -1231,13 +1240,13 @@ func can_hunt() -> bool:
 
 
 ## What becomes of those who were in a battle.
-func _judge_chosen(who_came: Array, victory: bool, servants: Dictionary) -> void:
-	for who: Chosen in who_came:
-		var after: Dictionary = servants.get(who, {"dead": false, "health": 0.5})
+func _judge_chosen(who_came: Array[Chosen], victory: bool, servants: Dictionary) -> void:
+	for who in who_came:
+		var after: Outcome.Parting = servants.get(who, Outcome.Parting.new())
 		if not who.met:
 			who.met = true
 			Reports.record(self, "The college library", "%s. %s" % [who.title, who.story], -1, "story", who.title)
-		if after["dead"]:
+		if after.dead:
 			who.dead = true
 			who.at = -1
 			tell("%s is dead" % who.title)
@@ -1247,11 +1256,11 @@ func _judge_chosen(who_came: Array, victory: bool, servants: Dictionary) -> void
 				store.append(treasure)
 				tell("They were carrying an artefact: %s" % Items.of(treasure)["name"])
 		elif victory:
-			who.recovery = CHOSEN_REST * (1.0 - after["health"])
+			who.recovery = CHOSEN_REST * (1.0 - after.health)
 			_hide(who)
 			tell("%s has got away" % who.title)
 		else:
-			who.recovery = CHOSEN_REST * maxf(0.0, 0.7 - after["health"])
+			who.recovery = CHOSEN_REST * maxf(0.0, 0.7 - after.health)
 			who.rise()
 			tell("%s will remember this" % who.title)
 

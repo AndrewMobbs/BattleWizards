@@ -21,7 +21,7 @@ func test_the_chosen() -> void:
 	check(realm.chosen_at(Atlas.castle_of(8)).size() == Realm.TOGETHER, "three hurry home to guard the palace")
 	realm.squad_at = Atlas.castle_of(8)
 	var about := realm.mission()
-	check(about["chosen"].size() == 3 and about["count"] == realm.garrison(realm.squad_at) + 3 and about["initiates"] == 1.0, "and are there to meet you")
+	check(about.chosen.size() == 3 and about.count == realm.garrison(realm.squad_at) + 3 and about.initiates == 1.0, "and are there to meet you")
 	var with := realm.odds()
 	for who in realm.chosen:
 		realm._hide(who)
@@ -59,16 +59,16 @@ func test_hunting() -> void:
 	check(realm.can_hunt() and realm.quarry() == who, "one who is found can be hunted")
 	realm.hunting = true
 	var about := realm.mission()
-	check(about["chosen"] == [who] and about["count"] == Realm.ESCORT + 1 and about["enemy"] == FOE and about["creature"] == "", "with a few of the Foe's people round them")
+	check(about.chosen == [who] and about.count == Realm.ESCORT + 1 and about.enemy == FOE and about.creature == "", "with a few of the Foe's people round them")
 	var before := realm.holder(13)
-	realm.finish_battle(true, {}, {}, 0.0, {}, {who: {"dead": false, "health": 0.2}})
+	realm.finish_battle(realm.mission(), Outcome.of(true, {}, {}, 0.0, {}, {who: Outcome.Parting.of(false, 0.2)}))
 	check(realm.holder(13) == before and not realm.hunting, "the hundred doesn't change hands")
 	check(realm.counties[2].corruption < 30.0 and who.at == -1 and not who.is_fit(), "but it is cleaner, and they are gone to lick their wounds")
 	realm._send(who, Chosen.Errand.WORK, 13)
 	realm.squad_at = 13
 	realm.hunting = true
 	var level := who.level
-	realm.finish_battle(false, {}, {}, 0.0, {}, {who: {"dead": false, "health": 1.0}})
+	realm.finish_battle(realm.mission(), Outcome.of(false, {}, {}, 0.0, {}, {who: Outcome.Parting.of(false, 1.0)}))
 	check(who.level == level + 1 and who.errand == Chosen.Errand.WORK, "if they win they learn from it, and go on")
 
 

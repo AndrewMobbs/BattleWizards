@@ -295,7 +295,7 @@ func _offer_orders(at: int) -> void:
 		var hunt := realm.mission()
 		var chance := realm.odds()
 		realm.hunting = false
-		_button(_actions, "Hunt down %s: %d of your wizards against %d" % [realm.quarry().known_as(), hunt["party"].size(), hunt["count"]], func() -> void:
+		_button(_actions, "Hunt down %s: %d of your wizards against %d" % [realm.quarry().known_as(), hunt.party.size(), hunt.count], func() -> void:
 			realm.hunting = true
 			fight())
 		_button(_actions, "Settle the hunt without a battle (%d%% to win)" % roundi(chance * 100), func() -> void:
@@ -309,7 +309,7 @@ func _offer_orders(at: int) -> void:
 				realm.ask_allegiance()
 				refresh())
 		var about := realm.mission()
-		_button(_actions, "%s: %d of your wizards against %d" % ["Defend" if defending else "Attack", mini(about["party"].size(), Realm.MOST_IN_PARTY), about["count"]], fight)
+		_button(_actions, "%s: %d of your wizards against %d" % ["Defend" if defending else "Attack", mini(about.party.size(), Realm.MOST_IN_PARTY), about.count], fight)
 		_button(_actions, "Settle it without a battle (%d%% to win)" % roundi(realm.odds() * 100), func() -> void:
 			realm.settle_battle()
 			realm.save(AUTOSAVE)
@@ -434,8 +434,7 @@ func _answer(act: Callable) -> void:
 
 func fight() -> void:
 	realm.save(AUTOSAVE)
-	Battle.mission = realm.mission()
-	Battle.hundred = Battle.mission["hundred"]
+	Battle.prepare(realm.mission())
 	get_tree().change_scene_to_file("res://scenes/main.tscn")
 
 

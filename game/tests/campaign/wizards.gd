@@ -5,7 +5,7 @@ extends CampaignTest
 func test_wounds() -> void:
 	realm.squad_at = 14
 	var party := realm.party.duplicate()
-	realm.finish_battle(true, {party[0]: Fate.WOUNDED, party[1]: Fate.COMA, party[2]: Fate.DEAD, party[3]: Fate.UNHURT}, {party[0]: 0.5, party[1]: 0.0, party[2]: 0.0, party[3]: 1.0})
+	realm.finish_battle(realm.mission(), Outcome.of(true, {party[0]: Fate.WOUNDED, party[1]: Fate.COMA, party[2]: Fate.DEAD, party[3]: Fate.UNHURT}, {party[0]: 0.5, party[1]: 0.0, party[2]: 0.0, party[3]: 1.0}))
 	check(realm.holder(14) == YOU, "a won battle takes the hundred")
 	check(party[2] not in realm.wizards and realm.wizards.size() == Realm.FIRST_WIZARDS.size() - 1, "the dead are gone")
 	check(party[0] in realm.party and not party[0].is_fit() and party[3].is_fit(), "the wounded stay with the squad")
@@ -15,7 +15,7 @@ func test_wounds() -> void:
 	check(party[0].is_fit() and not party[1].is_fit(), "and are well long before those in a coma")
 	realm.squad_at = 15
 	realm.steps = 1
-	realm.finish_battle(false, {}, {})
+	realm.finish_battle(realm.mission(), Outcome.of(false))
 	check(realm.holder(15) == NOBODY and realm.squad_at != 15, "a lost battle drives the squad out")
 
 
@@ -23,7 +23,7 @@ func test_carried_home() -> void:
 	var near: int = Atlas.borders[realm.home][0]
 	realm.squad_at = near
 	var party := realm.party.duplicate()
-	realm.finish_battle(true, {party[0]: Fate.COMA, party[1]: Fate.UNHURT}, {party[0]: 0.0, party[1]: 1.0})
+	realm.finish_battle(realm.mission(), Outcome.of(true, {party[0]: Fate.COMA, party[1]: Fate.UNHURT}, {party[0]: 0.0, party[1]: 1.0}))
 	check(party[0] in realm.party and realm.band.carried() == [party[0]] and party[0] not in realm.fit(realm.party), "whoever is in a coma stays with the group, and can't fight")
 	check(realm.band.title() == "%s's group" % party[1].title, "which someone else leads")
 	realm.threats.clear()
@@ -47,7 +47,7 @@ func test_nobody_to_carry() -> void:
 	for wizard: Wizard in party:
 		fates[wizard] = Fate.COMA
 		health[wizard] = 0.0
-	realm.finish_battle(true, fates.duplicate(), health.duplicate())
+	realm.finish_battle(realm.mission(), Outcome.of(true, fates.duplicate(), health.duplicate()))
 	check(realm.band.awake().size() == 1 and realm.band.carried().size() == party.size() - 1, "after a victory someone comes round to carry the rest")
 	realm = Realm.create(1)
 	realm.squad_at = 14
@@ -56,7 +56,7 @@ func test_nobody_to_carry() -> void:
 	for wizard: Wizard in party:
 		fates[wizard] = Fate.COMA
 		health[wizard] = 0.0
-	realm.finish_battle(false, fates, health)
+	realm.finish_battle(realm.mission(), Outcome.of(false, fates, health))
 	check(realm.band == null and not party.any(func(wizard: Wizard) -> bool: return wizard in realm.wizards), "after a defeat the enemy has them all")
 
 
@@ -127,7 +127,7 @@ func test_learning() -> void:
 	var party := realm.party.duplicate()
 	var fates := {party[0]: Fate.UNHURT, party[1]: Fate.DEAD, party[2]: Fate.UNHURT}
 	var lost: String = party[1].worn.values()[0]
-	realm.finish_battle(true, fates, {}, 30.0, {party[0]: 9.0})
+	realm.finish_battle(realm.mission(), Outcome.of(true, fates, {}, 30.0, {party[0]: 9.0}))
 	check(party[0].experience > party[2].experience and party[2].experience > 0 or party[0].level > party[2].level, "deeds count")
 	check(party[1].battles == 0, "the dead learn nothing")
 	check("troll_heart" in realm.store and Array(realm.found) == ["troll_heart"], "a troll's lair hides its heart")
@@ -147,7 +147,7 @@ func test_news_of_learning() -> void:
 	var party := realm.party.duplicate()
 	for wizard: Wizard in party.slice(0, 3):
 		wizard.experience = 59
-	realm.finish_battle(true, {party[0]: Fate.UNHURT, party[1]: Fate.DEAD, party[2]: Fate.UNHURT}, {}, 1.0)
+	realm.finish_battle(realm.mission(), Outcome.of(true, {party[0]: Fate.UNHURT, party[1]: Fate.DEAD, party[2]: Fate.UNHURT}, {}, 1.0))
 	var told := realm.events.filter(func(event: Dictionary) -> bool: return event["about"] == "risen")
 	check(told.map(func(event: Dictionary) -> String: return event["subject"]) == [party[0].title, party[2].title], "whoever comes home with another level is in the reports, and the dead aren't")
 	check(realm.unread == told.size() and "attribute" in told[0]["text"] and "talent" in told[0]["text"] and "spell" in told[0]["text"], "with what they can do about it")

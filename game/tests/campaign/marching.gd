@@ -57,7 +57,7 @@ func test_groups() -> void:
 	check(other in realm.in_range() and realm.march(other), "but each goes its own way")
 	check(first.steps == Realm.STEPS - 1 and realm.steps == Realm.STEPS - 1, "with its own steps")
 	check(realm.band_at(near) == first and realm.band_at(other) == realm.band, "and can be found")
-	var count := realm.mission()["party"].size() as int
+	var count := realm.mission().party.size() as int
 	check(count == realm.party.size(), "everyone in a group fights")
 	realm.band = first
 	realm.march(realm.home)
@@ -163,14 +163,14 @@ func test_the_lamp() -> void:
 	while next.is_empty():
 		realm.squad_at += 1
 		next = Array(Atlas.borders[realm.squad_at]).filter(func(i: int) -> bool: return realm.light_at(i) == 5 and realm.light_at(realm.squad_at) == 6)
-	check(realm.party.size() == 6 and not realm.mission()["strained"], "six can go as far as it shelters six")
+	check(realm.party.size() == 6 and not realm.mission().strained, "six can go as far as it shelters six")
 	check(realm.is_too_dark(next[0]) and not realm.march(next[0]), "and no further")
 	realm.party.pop_back()
 	check(next[0] in realm.in_range(), "where five can")
 	# If a door is lost behind them they can still turn back.
 	realm.band.wizards.assign(realm.wizards)
 	realm.squad_at = next[0]
-	check(realm.mission()["strained"] and not realm.in_range().keys().filter(func(i: int) -> bool: return realm.light_at(i) == 6).is_empty(), "too many for the light can still go back to where it is stronger")
+	check(realm.mission().strained and not realm.in_range().keys().filter(func(i: int) -> bool: return realm.light_at(i) == 6).is_empty(), "too many for the light can still go back to where it is stronger")
 
 
 func test_hostile_country() -> void:
