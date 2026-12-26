@@ -360,12 +360,18 @@ func test_saving() -> void:
 	realm.hundreds[9].ruined = {4: 7.0}
 	realm.hundreds[9].mounds.append({"at": Vector3(1, 2, 3), "radius": 1.5, "height": 2.0, "days": 0.0})
 	realm.wizards[3].recovery = 12.0
+	var palace: Hundred = realm.hundreds.filter(func(hundred: Hundred) -> bool: return hundred.style == "palace")[0]
+	palace.ruined = {5: 1.0}
 	const PATH := "user://test.realm"
 	check(realm.save(PATH), "a game can be saved")
 	var again := Realm.load_from(PATH)
 	DirAccess.remove_absolute(PATH)
 	check(again != null and again.week == realm.week and again.wizards[3].recovery == 12.0, "and read back")
 	check(again.hundreds[9].ruined == {4: 7.0} and again.hundreds[9].mounds == realm.hundreds[9].mounds, "with the state of the land")
+	check(again.hundreds[realm.hundreds.find(palace)].ruined == {5: 1.0}, "and of the palace")
+	var old := Realm._pack(palace)
+	old.erase("layout")
+	check(Realm._unpack_hundred(old).ruined.is_empty(), "but damage to its old plan is forgotten")
 	check(again.party.size() == realm.party.size() and again.party[0] in again.wizards, "and the squad")
 	# From there both must go the same way.
 	for each: Realm in [realm, again]:

@@ -199,7 +199,11 @@ These creatures are older than the Foe and owe it nothing. Some could become all
 - The castle stands in one of the county's hundreds.
 - Not every hundred needs a battle. Those that welcome magic, or that the player has protected, can declare for them.
 - The castle can be attacked at any time, but each hundred taken weakens its garrison.
-- The castle shows who rules: a plain keep at first, and a magical palace once the Foe has held it for long. The palace has a map of its own, after Corvin Castle: uneven towers with steep roofs, on a rock with a ravine round it. The ways in are a long bridge, the postern, and a goat path through the ravine.
+- The castle shows who rules: a plain keep at first, and a magical palace once the Foe has held it for long. The Foe's palace has a map of its own, after Corvin Castle: uneven towers with steep roofs, on a rock with a ravine round it.
+  - Its seven walls are all different lengths and none of its corners match, so that it doesn't play like a plain castle with another skin.
+  - The bridge goes to an outwork on a pinnacle and bends there before the gate, in view of the walls all the way. The other way in is a goat path through the ravine to the postern.
+  - The gate opens on a low yard, with a tower standing in the way. A ramp leads up to the upper ward, whose terrace overlooks the yard.
+  - The upper ward holds the school of dark magic: benches and a slate, chained books, specimens, a dissecting table and a summoning circle. It is the Foe's answer to the college.
 - Repairs go from the ground up, faster in a town than on a farm, and not at all in the wild or in an enslaved county. Raised earth wears away in about five months and swamp dries in two. Trees take two years to grow back.
 - Corruption has stages, which also set what the squad meets in battle there:
 

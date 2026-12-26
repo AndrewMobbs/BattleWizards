@@ -885,7 +885,7 @@ static func load_from(path: String) -> Realm:
 	realm.found.assign(data.get("found", []))
 	realm.questions.assign(data["questions"])
 	for packed: Dictionary in data["hundreds"]:
-		realm.hundreds.append(_unpack(Hundred.new(), packed))
+		realm.hundreds.append(_unpack_hundred(packed))
 	for packed: Dictionary in data["counties"]:
 		realm.counties.append(_unpack(County.new(), packed))
 	for packed: Dictionary in data["wizards"]:
@@ -915,6 +915,14 @@ static func _pack(thing: RefCounted) -> Dictionary:
 		if property["usage"] & PROPERTY_USAGE_SCRIPT_VARIABLE:
 			packed[property["name"]] = thing.get(property["name"])
 	return packed
+
+
+static func _unpack_hundred(packed: Dictionary) -> Hundred:
+	var hundred: Hundred = _unpack(Hundred.new(), packed)
+	if hundred.style == "palace" and "layout" not in packed:
+		# The palace has been rebuilt to another plan since then.
+		hundred.forget_damage()
+	return hundred
 
 
 static func _unpack(thing: RefCounted, packed: Dictionary) -> RefCounted:

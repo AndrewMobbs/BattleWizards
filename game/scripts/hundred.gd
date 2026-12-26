@@ -44,6 +44,8 @@ var mended := 0
 var broken := 0
 ## How the enemy were placed last time. See Muster.Plan.
 var last_plan := -1
+## Which plan of its map the damage was done to. The Foe's palace has had two.
+var layout := 1
 
 
 static func create(called: String, of_kind: Kind, from_seed := 0) -> Hundred:
@@ -64,8 +66,11 @@ static func outland(called: String, of_land: String, from_seed: int, of_lair := 
 
 ## Places to fight until there is a county map to choose them from.
 static func examples() -> Array[Hundred]:
+	var palace := create("The Black Palace", Kind.CASTLE)
+	palace.style = "palace"
+	palace.holder = Realm.Faction.FOE
 	return [create("Hollin Hundred", Kind.HOUSE), create("Market Averel", Kind.TOWN), create("Thornwick Hundred", Kind.FARM, 11),
-			create("The Nine Sisters", Kind.WILD, 5), create("Barrowdene Hundred", Kind.FARM, 23), create("Withy Moss", Kind.WILD, 8), create("Averel Castle", Kind.CASTLE),
+			create("The Nine Sisters", Kind.WILD, 5), create("Barrowdene Hundred", Kind.FARM, 23), create("Withy Moss", Kind.WILD, 8), create("Averel Castle", Kind.CASTLE), palace,
 			outland("Kaldvik", "waste", 3), outland("Carrick Ree", "coast", 4), outland("Stonegate", "mountain", 9), outland("Glenshiel", "moor", 6),
 			outland("Ulfdal", "waste", 12, "varg"), outland("Troll's Stair", "mountain", 5, "troll"), outland("Frostheim", "waste", 7, "draugr"), outland("Ormsness", "waste", 2, "lindworm"),
 			outland("Sealstrand", "coast", 8, "nuckelavee"), outland("Nant Gwyllt", "coast", 10, "kelpie"), outland("The Nine Sisters", "moor", 5, "cu_sith"), outland("Withy Moss", "moor", 8, "redcap")]
@@ -80,6 +85,12 @@ func make_map() -> BattleMap:
 		Kind.WILD: return CountryMap.new(seed, true)
 		Kind.CASTLE: return PalaceMap.new(holder) if style == "palace" else CastleMap.new(style, holder)
 	return BattleMap.new()
+
+
+## Makes the place as good as new.
+func forget_damage() -> void:
+	for each: Variant in [ruined, worn, mounds, swamps, scorches]:
+		each.clear()
 
 
 ## Lets time go by. The pieces that get mended are chosen on the next visit,

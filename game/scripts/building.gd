@@ -38,6 +38,8 @@ var shops: Array[Vector2i] = []
 var open_ground := false
 ## Tall pointed windows and buttresses along the back and front.
 var church := false
+## The colour of their glass.
+var glass := Color(0.15, 0.21, 0.30)
 ## Floors between the storeys, reached by stairs along the back wall.
 var floors := true
 ## Where the stairs start and how far they run, in metres along x.
@@ -211,6 +213,8 @@ func _wall(side: int, i: int, level: int, kind: String) -> Piece:
 		var braced := (i / 2) % 2 == 1
 		_show(wall, "%s %s" % [named, braced], _draw_framed.bind(kind, level, out, corner, braced, last))
 	else:
+		if kind == "church":
+			named += " %s" % glass
 		_show(wall, named, _draw_masonry.bind(kind, made, level, out, corner, last))
 	return wall
 
@@ -379,11 +383,13 @@ func _draw_masonry(m: Masonry, kind: String, made: Walls, level: int, out: float
 
 ## A tall pointed window that runs through two storeys, with dark glass.
 func _draw_church_window(m: Masonry, level: int, last: bool) -> void:
-	var glass := Color(0.15, 0.21, 0.30)
 	var from := 1.5 if level == 0 else 0.0
-	var to := 1.3 if last else STOREY
+	# A hair short of the storey above, or the two would flicker when it is hidden.
+	var to := 1.3 if last else STOREY - 0.01
 	const HALF := 0.42
 	m.box(Vector3(HALF * 2, to - from, 0.30), Vector3(0, (from + to) / 2, 0), Masonry.CANVAS, glass)
+	for i in range(1, floori((to - from) / 0.5) + 1):
+		m.box(Vector3(HALF * 2, 0.03, 0.32), Vector3(0, from + i * 0.5 - 0.02, 0), Masonry.CANVAS, glass.darkened(0.75))
 	if level == 0:
 		m.box(Vector3(1.3, 0.14, 0.44), Vector3(0, from - 0.05, 0), Masonry.ASHLAR)
 	for x: float in [-1.0, 1.0]:
