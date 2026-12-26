@@ -22,7 +22,8 @@ On the map:
 - **Consent** falls in counties that dislike magic. At nothing they rebel, and crushing them brings them closer to the Foe.
 - **Crossed swords** mark where an attack will fall this week. Put a group there to meet it.
 - **Groups** of up to eight wizards travel and fight together. Make and change them at the college. Click a group in the panel, or its flag on the map, to give it orders. Two groups can't stop in the same hundred, except at the college. Castles you rule have hidden doors, one step from the college and from each other.
-- **The wounded** stay with their group and don't fight until they are well. They need up to seven weeks, and a coma takes twelve. It goes by the lowest their health fell in the battle, and losing 30 or less needs no rest, so there is no need to heal everyone before the last enemy falls.
+- **The wounded** stay with their group and don't fight until they are well. They need up to seven weeks. It goes by the lowest their health fell in the battle, and losing 30 or less needs no rest, so there is no need to heal everyone before the last enemy falls.
+- **Wizards in a coma** have to be carried to the college by their group, and take twelve weeks to recover once they are there. They get no better on the road, and still take up a place under the lamp. A castle you rule is one step from the college, by its hidden door. If nobody in the group is left awake after a defeat, the enemy takes them.
 - **Battles** can be fought or settled at the odds shown.
 
 In a battle:

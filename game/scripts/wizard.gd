@@ -37,12 +37,14 @@ const PEOPLE := {
 	"Mother Shade": {"made": [3, 3, 3, 5, 9, 9], "gear": {"weapon": "black_mirror"}, "story": "Ran a foundling hospital. The children were never afraid of the dark there."},
 }
 
+const COMA := "in a coma"
+
 var title := ""
 var class_id := ""
 var look := ""
 ## Days until they can fight again.
 var recovery := 0.0
-## Anything worth knowing: in a coma, or taken by the enemy.
+## Anything worth knowing: COMA, or taken by the enemy.
 var note := ""
 ## Points in each of Rules.ATTRIBUTES. Empty in games saved before there were any.
 var made := {}
@@ -102,6 +104,12 @@ func become_someone(index := 0) -> void:
 
 func is_fit() -> bool:
 	return recovery <= 0.0
+
+
+## Whether someone has to carry them. Nobody wakes from a coma except at the
+## college.
+func is_in_coma() -> bool:
+	return note == COMA and not is_fit()
 
 
 func describe() -> String:

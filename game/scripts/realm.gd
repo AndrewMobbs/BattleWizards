@@ -102,7 +102,19 @@ class Band:
 	var wizards: Array[Wizard] = []
 
 	func title() -> String:
-		return "%s's group" % wizards[0].title if not wizards.is_empty() else "An empty group"
+		if wizards.is_empty():
+			return "An empty group"
+		return "%s's group" % (awake() if can_travel() else wizards)[0].title
+
+	## Those who can walk, and carry the others.
+	func awake() -> Array[Wizard]:
+		return wizards.filter(func(wizard: Wizard) -> bool: return not wizard.is_in_coma())
+
+	func carried() -> Array[Wizard]:
+		return wizards.filter(func(wizard: Wizard) -> bool: return wizard.is_in_coma())
+
+	func can_travel() -> bool:
+		return not awake().is_empty()
 
 
 var week := 1
@@ -370,7 +382,18 @@ func march(to: int) -> bool:
 		return false
 	steps -= reach[to]
 	squad_at = to
+	_put_to_bed()
 	return true
+
+
+## Leaves those in a coma at the college, where they begin to recover.
+func _put_to_bed() -> void:
+	if not can_change_party():
+		return
+	for wizard in band.carried():
+		party.erase(wizard)
+		tell("%s is home, and in the college's care" % wizard.title)
+	_drop_empty()
 
 
 ## The group in a hundred, or null. At the college there may be several, and
@@ -670,6 +693,11 @@ func finish_battle(victory: bool, fates: Dictionary, health: Dictionary, beaten 
 	_judge_chosen(about["chosen"], victory, servants)
 	_teach(victory, fates, beaten, deeds)
 	steps = 0
+	if victory and fates.values().all(func(fate: String) -> bool: return fate in [Fallen.COMA, Fallen.DEAD]) and Fallen.COMA in fates.values():
+		# Whoever holds the field has time to come round.
+		var hardiest: Wizard = fates.find_key(Fallen.COMA)
+		fates[hardiest] = Fallen.WOUNDED
+		health[hardiest] = 0.1
 	for wizard: Wizard in fates:
 		match fates[wizard]:
 			Fallen.WOUNDED:
@@ -677,13 +705,19 @@ func finish_battle(victory: bool, fates: Dictionary, health: Dictionary, beaten 
 				wizard.note = ""
 			Fallen.COMA:
 				wizard.recovery = COMA_DAYS
-				wizard.note = "in a coma"
-				party.erase(wizard)
+				wizard.note = Wizard.COMA
 			Fallen.DEAD, Fallen.TAKEN:
 				party.erase(wizard)
 				wizards.erase(wizard)
 				_leave_behind(wizard, victory)
 				tell("%s is %s" % [wizard.title, "dead" if fates[wizard] == Fallen.DEAD else "in the hands of the enemy"])
+	if band and not band.can_travel():
+		# There is nobody left to carry them away.
+		for wizard in band.carried():
+			party.erase(wizard)
+			wizards.erase(wizard)
+			_leave_behind(wizard, false)
+			tell("%s is in the hands of the enemy" % wizard.title)
 	var county := counties[Atlas.county_of(squad_at)]
 	var where := Atlas.name_of(squad_at)
 	if about["defending"]:
@@ -711,6 +745,7 @@ func finish_battle(victory: bool, fates: Dictionary, health: Dictionary, beaten 
 		tell("The squad is driven out of %s" % where)
 	if not victory and band:
 		_fall_back()
+	_put_to_bed()
 	_drop_empty()
 	_check_ending()
 
@@ -881,6 +916,8 @@ func end_week() -> bool:
 		each.steps = STEPS
 	riches = maxi(0, riches + income())
 	for wizard in wizards:
+		if wizard.is_in_coma() and band_of(wizard):
+			continue
 		wizard.recovery = maxf(0.0, wizard.recovery - 7.0 * (1.0 + wizard.boon("healing")))
 	for i in hundreds.size():
 		hundreds[i].pass_days(7.0, 0.0 if counties[Atlas.county_of(i)].corruption >= 60.0 else 1.0)

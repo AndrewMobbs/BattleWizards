@@ -323,8 +323,9 @@ func _list_squad() -> void:
 	_clear(_squad)
 	_squad_title.text = "Groups"
 	for band in realm.bands:
-		var hurt := band.wizards.size() - realm.fit(band.wizards).size()
-		var about := "%s: %d%s, %s" % [band.title(), band.wizards.size(), " (%d hurt)" % hurt if hurt else "", "at the college" if band.at == realm.home else Atlas.name_of(band.at)]
+		var carried := band.carried().size()
+		var hurt := band.awake().size() - realm.fit(band.wizards).size()
+		var about := "%s: %d%s, %s" % [band.title(), band.wizards.size(), _troubles(hurt, carried), "at the college" if band.at == realm.home else Atlas.name_of(band.at)]
 		if band.steps > 0:
 			about += ", %d %s left" % [band.steps, "step" if band.steps == 1 else "steps"]
 		var button := _button(_squad, ("▶ " if band == realm.band else "    ") + about, _turn_to.bind(band))
@@ -340,6 +341,8 @@ func _list_squad() -> void:
 		_note(_squad, "%s, %d of %d%s" % [realm.band.title(), realm.party.size(), Realm.MOST_IN_PARTY, "" if changing else ". Change it at the college"])
 		for wizard in realm.party:
 			_wizard_button(wizard, true, changing)
+		if not realm.band.carried().is_empty():
+			_note(_squad, "Nobody wakes from a coma on the road. Carry them to the college. It is one step from any castle you rule")
 		if changing and not realm.party.is_empty():
 			_button(_squad, "Disband this group", func() -> void:
 				realm.disband()
@@ -354,8 +357,17 @@ func _list_squad() -> void:
 	recruit.disabled = realm.riches < Realm.RECRUIT_COST
 
 
+func _troubles(hurt: int, carried: int) -> String:
+	var parts := PackedStringArray()
+	if hurt:
+		parts.append("%d hurt" % hurt)
+	if carried:
+		parts.append("%d carried" % carried)
+	return " (%s)" % ", ".join(parts) if parts else ""
+
+
 func _wizard_button(wizard: Wizard, here: bool, enabled: bool) -> void:
-	var button := _button(_squad, "%s %s" % ["●" if here else "○", wizard.describe()], func() -> void:
+	var button := _button(_squad, "%s %s" % ["●" if here else "○", wizard.describe() + (" once home" if here and wizard.is_in_coma() else "")], func() -> void:
 		realm.swap(wizard)
 		refresh())
 	button.alignment = HORIZONTAL_ALIGNMENT_LEFT

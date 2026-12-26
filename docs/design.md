@@ -292,6 +292,7 @@ These creatures are older than the Foe and owe it nothing. Some could become all
 - That wizard uses the svefnþorn, the sleep-thorn of Norse legend, to put them into a stable coma.
 - The player can withdraw from a battle and take the injured and comatose along.
 - A wizard who isn't reached in time is dead for good. If the whole squad falls, everyone in it is dead.
+- On the county map a comatose wizard stays with their group, which has to carry them to the college. Only there do they begin to recover. A costly battle therefore ends a campaign for the group, not just for the wizard who fell.
 
 **Leaning**
 

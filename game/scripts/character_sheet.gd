@@ -160,7 +160,7 @@ func refresh() -> void:
 			_names.add_child(button)
 	_title.text = who.title
 	_about.text = "%s, level %d.  %d %s, %d %s%s" % [Rules.CLASSES[who.class_id]["title"], who.level, who.battles, "battle" if who.battles == 1 else "battles",
-			who.kills, "kill" if who.kills == 1 else "kills", "" if who.is_fit() else ".  %s for %s" % [(who.note if who.note else "wounded").capitalize(), Hud.weeks(ceili(who.recovery / 7.0))]]
+			who.kills, "kill" if who.kills == 1 else "kills", "" if who.is_fit() else ".  %s for %s" % [(who.note if who.note else "wounded").capitalize(), Hud.weeks(ceili(who.recovery / 7.0)) + (" once they reach the college" if who.is_in_coma() and realm and realm.band_of(who) else "")]]
 	_story.text = who.story
 	_bar.max_value = who.next_level()
 	_bar.value = who.experience

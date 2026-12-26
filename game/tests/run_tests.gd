@@ -1647,7 +1647,7 @@ func test_mission() -> void:
 	check(realm.holder(12) == Realm.Faction.PLAYER, "and the hundred is taken")
 	check(scratched.is_fit(), "scratches need no rest")
 	check(not hurt.is_fit() and hurt in realm.party, "the wounded need rest")
-	check(fallen.recovery == Realm.COMA_DAYS and fallen not in realm.party, "and those in a coma are sent home")
+	check(fallen.recovery == Realm.COMA_DAYS and fallen in realm.party, "and those in a coma have to be carried")
 	check(Battle.mission.is_empty(), "the battle leaves nothing behind")
 	await process_frame
 	await process_frame

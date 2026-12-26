@@ -2,7 +2,7 @@ extends SceneTree
 ## Checks the rules of the strategic game, without a window. Run with:
 ##   godot --headless --path game --script res://tests/run_realm_tests.gd
 
-const TESTS := ["the_land", "marching", "groups", "the_college_attacked", "groups_saved", "recruits", "taking_a_county", "willing_hundreds", "losing_the_castle", "rebels", "wounds", "wizards_are_individuals", "belongings", "learning", "old_games", "attacks", "endings", "the_lamp", "hostile_country", "hostile_numbers", "the_chosen", "hunting", "last_stand", "saving", "weeks_go_by"]
+const TESTS := ["the_land", "marching", "groups", "the_college_attacked", "groups_saved", "recruits", "taking_a_county", "willing_hundreds", "losing_the_castle", "rebels", "wounds", "carried_home", "nobody_to_carry", "wizards_are_individuals", "belongings", "learning", "old_games", "attacks", "endings", "the_lamp", "hostile_country", "hostile_numbers", "the_chosen", "hunting", "last_stand", "saving", "weeks_go_by"]
 const YOU := Realm.Faction.PLAYER
 const FOE := Realm.Faction.FOE
 const HUNTERS := Realm.Faction.WITCHFINDERS
@@ -233,6 +233,47 @@ func test_wounds() -> void:
 	realm.steps = 1
 	realm.finish_battle(false, {}, {})
 	check(realm.holder(15) == NOBODY and realm.squad_at != 15, "a lost battle drives the squad out")
+
+
+func test_carried_home() -> void:
+	var near: int = Atlas.borders[realm.home][0]
+	realm.squad_at = near
+	var party := realm.party.duplicate()
+	realm.finish_battle(true, {party[0]: Fallen.COMA, party[1]: Fallen.UNHURT}, {party[0]: 0.0, party[1]: 1.0})
+	check(party[0] in realm.party and realm.band.carried() == [party[0]] and party[0] not in realm.fit(realm.party), "whoever is in a coma stays with the group, and can't fight")
+	check(realm.band.title() == "%s's group" % party[1].title, "which someone else leads")
+	realm.threats.clear()
+	realm.end_week()
+	check(party[0].recovery == Realm.COMA_DAYS, "nobody gets better on the road")
+	realm.save("user://carried.save")
+	var again := Realm.load_from("user://carried.save")
+	DirAccess.remove_absolute("user://carried.save")
+	check(again.band.carried().size() == 1, "saved games remember who is being carried")
+	check(realm.march(realm.home) and party[0] not in realm.party and party[0] in realm.at_college() and party[1] in realm.party, "at the college they are put to bed")
+	realm.threats.clear()
+	realm.end_week()
+	check(party[0].recovery < Realm.COMA_DAYS, "and begin to recover")
+
+
+func test_nobody_to_carry() -> void:
+	realm.squad_at = 14
+	var party := realm.party.duplicate()
+	var fates := {}
+	var health := {}
+	for wizard: Wizard in party:
+		fates[wizard] = Fallen.COMA
+		health[wizard] = 0.0
+	realm.finish_battle(true, fates.duplicate(), health.duplicate())
+	check(realm.band.awake().size() == 1 and realm.band.carried().size() == party.size() - 1, "after a victory someone comes round to carry the rest")
+	realm = Realm.create(1)
+	realm.squad_at = 14
+	party = realm.party.duplicate()
+	fates.clear()
+	for wizard: Wizard in party:
+		fates[wizard] = Fallen.COMA
+		health[wizard] = 0.0
+	realm.finish_battle(false, fates, health)
+	check(realm.band == null and not party.any(func(wizard: Wizard) -> bool: return wizard in realm.wizards), "after a defeat the enemy has them all")
 
 
 func test_wizards_are_individuals() -> void:
