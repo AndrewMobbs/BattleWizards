@@ -44,9 +44,9 @@ func test_saving() -> void:
 	check(again != null and again.week == realm.week and again.wizards[3].recovery == 12.0, "and read back")
 	check(again.hundreds[9].ruined == {4: 7.0} and again.hundreds[9].mounds == realm.hundreds[9].mounds, "with the state of the land")
 	check(again.hundreds[realm.hundreds.find(palace)].ruined == {5: 1.0}, "and of the palace")
-	var old := Realm._pack(palace)
+	var old := SavedGame.pack(palace)
 	old.erase("layout")
-	check(Realm._unpack_hundred(old).ruined.is_empty(), "but damage to its old plan is forgotten")
+	check(SavedGame._unpack_hundred(old).ruined.is_empty(), "but damage to its old plan is forgotten")
 	check(again.chosen.size() == 5 and again.chosen[3].title == realm.chosen[3].title and again.chosen[3].at == realm.chosen[3].at and again.chosen[3].errand == realm.chosen[3].errand and again.chosen[3].made == realm.chosen[3].made, "and of the Foe's chosen")
 	check(again.party.size() == realm.party.size() and again.party[0] in again.wizards, "and the squad")
 	# From there both must go the same way.
@@ -91,3 +91,27 @@ func _digest(game: Realm) -> Dictionary:
 				wizard.title, wizard.class_id, wizard.look, wizard.level, wizard.experience, wizard.points, wizard.picks, wizard.spells, wizard.memorised, wizard.studying, wizard.studied, wizard.talents, wizard.made, wizard.worn, wizard.recovery, wizard.note, wizard.battles, wizard.kills]),
 		"chosen": game.chosen.map(func(one: Chosen) -> String: return "%s, level %d, at %d, doing %d, dead %s, met %s, seen %d, hates %s, %.1f days" % [one.title, one.level, one.at, one.errand, one.dead, one.met, one.sighted, one.grudge, one.recovery]),
 	}
+
+
+func test_saving_safely() -> void:
+	const PATH := "user://test_safe.realm"
+	check(realm.save(PATH) and realm.save(PATH) and not FileAccess.file_exists(PATH + ".new"), "a game can be saved over another, and leaves nothing behind")
+	var data: Dictionary = FileAccess.open(PATH, FileAccess.READ).get_var()
+	data["version"] = SavedGame.VERSION + 1
+	var file := FileAccess.open(PATH, FileAccess.WRITE)
+	file.store_var(data)
+	file.close()
+	check(Realm.load_from(PATH) == null and "newer version" in SavedGame.trouble, "a game from a newer version is refused, and says why")
+	DirAccess.remove_absolute(PATH)
+	for what: String in SavedGame.FIELDS + SavedGame.LISTS:
+		check(realm.get(what) != null, "a realm has the %s that is saved" % what)
+	# Nothing about the realm may be forgotten without a reason.
+	const LEFT_OUT := {"bands": "saved by hand", "band": "saved by hand", "rng": "saved by hand", "party": "the band's", "squad_at": "the band's", "steps": "the band's",
+			"home": "never changes", "hunting": "asked again", "prowess": "never changes"}
+	for name in SavedGame._variables(realm):
+		check(name in SavedGame.FIELDS or name in SavedGame.LISTS or name in LEFT_OUT, "%s is saved" % name)
+	var examples := {"hundreds": realm.hundreds[0], "counties": realm.counties[0], "wizards": realm.wizards[0], "chosen": realm.chosen[0]}
+	for list: String in SavedGame.RENAMED:
+		for old: String in SavedGame.RENAMED[list]:
+			var now: String = SavedGame.RENAMED[list][old]
+			check(now == "" or now in SavedGame._variables(examples[list]), "%s of %s was renamed to something" % [old, list])

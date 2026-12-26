@@ -1119,7 +1119,7 @@ func chance_to_fall(at: int, to: Faction.Side) -> float:
 ## Each side picks its targets for the coming week, and word gets out.
 func _plan_attacks() -> void:
 	_plan(Faction.FOE, 1 + ruled_by(Faction.FOE).size() / 4)
-	_send_chosen()
+	send_chosen()
 	if week >= GRACE:
 		_plan(Faction.WITCHFINDERS, 1 + (ruled_by(Faction.NOBODY).size() + ruled_by(Faction.WITCHFINDERS).size()) / 6)
 	plots.clear()
@@ -1282,7 +1282,7 @@ func _chosen_at_work() -> void:
 
 
 ## Decides what each of them does in the coming week.
-func _send_chosen() -> void:
+func send_chosen() -> void:
 	var land := range(hundreds.size()).filter(func(i: int) -> bool: return holder(i) == Faction.FOE)
 	var ready := living_chosen().filter(func(who: Chosen) -> bool: return who.is_fit())
 	for who in living_chosen():
@@ -1420,94 +1420,9 @@ func tell(what: String) -> void:
 # --- Saving ---
 
 func save(path: String) -> bool:
-	var file := FileAccess.open(path, FileAccess.WRITE)
-	if file == null:
-		return false
-	var data := {"version": 1, "rng": [rng.seed, rng.state], "band": bands.find(band),
-			"bands": bands.map(func(each: Band) -> Dictionary: return {"at": each.at, "steps": each.steps, "wizards": each.wizards.map(func(wizard: Wizard) -> int: return wizards.find(wizard))})}
-	for what: String in ["week", "riches", "threats", "questions", "news", "ending", "won", "recruited", "store", "found", "known", "plots", "events", "unread", "keys_hidden"]:
-		data[what] = get(what)
-	for list: String in ["hundreds", "counties", "wizards", "chosen"]:
-		data[list] = get(list).map(_pack)
-	file.store_var(data)
-	return true
+	return SavedGame.write(self, path)
 
 
+## Null if there is no such game, or it can't be read. See SavedGame.trouble.
 static func load_from(path: String) -> Realm:
-	var file := FileAccess.open(path, FileAccess.READ)
-	if file == null:
-		return null
-	var data: Variant = file.get_var()
-	if not data is Dictionary or data.get("version") != 1:
-		return null
-	Atlas.survey()
-	var realm := Realm.new()
-	realm.rng.seed = data["rng"][0]
-	realm.rng.state = data["rng"][1]
-	for what: String in ["week", "riches", "news", "ending", "won", "recruited"]:
-		realm.set(what, data[what])
-	realm.threats.assign(data["threats"])
-	realm.plots.assign(data.get("plots", []))
-	realm.events.assign(data.get("events", []))
-	realm.unread = data.get("unread", 0)
-	realm.keys_hidden = data.get("keys_hidden", false)
-	realm.store.assign(data.get("store", Items.STORES))
-	realm.found.assign(data.get("found", []))
-	realm.questions.assign(data["questions"])
-	for packed: Dictionary in data["hundreds"]:
-		realm.hundreds.append(_unpack_hundred(packed))
-	for packed: Dictionary in data["counties"]:
-		realm.counties.append(_unpack(County.new(), packed))
-	for packed: Dictionary in data["wizards"]:
-		var wizard: Wizard = _unpack(Wizard.new(), packed)
-		if wizard.made.is_empty():
-			# From before wizards had attributes.
-			wizard.become_someone()
-		if "spells" not in packed and wizard.level > 1:
-			# From when everyone knew every spell. Beginners no longer do.
-			wizard.know_everything()
-		realm.wizards.append(wizard)
-	for packed: Dictionary in data.get("chosen", []):
-		realm.chosen.append(_unpack(Chosen.new(), packed))
-	if "chosen" not in data:
-		# From before the Foe had any.
-		realm.chosen = Chosen.every()
-		realm._send_chosen()
-	realm.known.assign(data.get("known", realm.wizards.map(func(wizard: Wizard) -> String: return wizard.title)))
-	# There used to be only one group.
-	for saved: Dictionary in data.get("bands", [{"at": data.get("squad_at"), "steps": data.get("steps"), "wizards": data.get("party")}]):
-		var each := Band.new()
-		each.at = saved["at"]
-		each.steps = saved["steps"]
-		for i: int in saved["wizards"]:
-			each.wizards.append(realm.wizards[i])
-		realm.bands.append(each)
-	var turned_to: int = data.get("band", 0)
-	realm.band = realm.bands[turned_to] if turned_to >= 0 and turned_to < realm.bands.size() else null
-	return realm
-
-
-## The variables of one of the simple objects above, which hold only plain data.
-static func _pack(thing: RefCounted) -> Dictionary:
-	var packed := {}
-	for property in thing.get_property_list():
-		if property["usage"] & PROPERTY_USAGE_SCRIPT_VARIABLE:
-			packed[property["name"]] = thing.get(property["name"])
-	return packed
-
-
-static func _unpack_hundred(packed: Dictionary) -> Hundred:
-	var hundred: Hundred = _unpack(Hundred.new(), packed)
-	if hundred.style == "palace" and "layout" not in packed:
-		# The palace has been rebuilt to another plan since then.
-		hundred.forget_damage()
-	return hundred
-
-
-static func _unpack(thing: RefCounted, packed: Dictionary) -> RefCounted:
-	for what: String in packed:
-		if thing.get(what) is Array:
-			thing.get(what).assign(packed[what])
-		else:
-			thing.set(what, packed[what])
-	return thing
+	return SavedGame.read(path)

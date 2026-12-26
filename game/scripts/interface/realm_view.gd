@@ -129,7 +129,7 @@ func _begin_saved(path: String) -> void:
 	if saved:
 		_begin(saved)
 	else:
-		_ask("That game can't be read.", {"New game": func() -> void: _begin(Realm.create(randi() % 1000000))})
+		_ask(SavedGame.trouble, {"New game": func() -> void: _begin(Realm.create(randi() % 1000000))})
 
 
 func _begin(with: Realm) -> void:

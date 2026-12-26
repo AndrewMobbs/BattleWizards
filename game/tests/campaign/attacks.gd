@@ -89,10 +89,10 @@ func test_hostile_numbers() -> void:
 func test_last_stand() -> void:
 	realm._give(8, NOBODY)
 	realm.chosen[0].recovery = 10.0
-	realm._send_chosen()
+	realm.send_chosen()
 	check(realm.living_chosen().all(func(who: Chosen) -> bool: return who.at == -1), "without land they hide")
 	realm.chosen[0].recovery = 0.0
-	realm._send_chosen()
+	realm.send_chosen()
 	var held := range(72).filter(func(i: int) -> bool: return realm.holder(i) == FOE)
 	check(held.size() == 2 and realm.chosen_at(held[0]).size() + realm.chosen_at(held[1]).size() == 5, "until all are well, and make a stand")
 	realm.squad_at = held[0]
@@ -101,5 +101,5 @@ func test_last_stand() -> void:
 	check(realm.mission()["cornered"], "and then they can't")
 	for hundred in realm.hundreds:
 		hundred.holder = YOU
-	realm._send_chosen()
+	realm.send_chosen()
 	check(realm.hundreds[realm.home].holder == YOU and realm.hundreds.any(func(hundred: RefCounted) -> bool: return hundred.holder == FOE), "they rise against the college if it rules everywhere, so the game can still be won")

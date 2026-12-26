@@ -17,7 +17,7 @@ func test_the_chosen() -> void:
 	for i in 72:
 		realm.hundreds[i].holder = FOE if Atlas.county_of(i) == 8 and i != realm.squad_at else NOBODY
 	realm.hundreds[realm.home].holder = YOU
-	realm._send_chosen()
+	realm.send_chosen()
 	check(realm.chosen_at(Atlas.castle_of(8)).size() == Realm.TOGETHER, "three hurry home to guard the palace")
 	realm.squad_at = Atlas.castle_of(8)
 	var about := realm.mission()
