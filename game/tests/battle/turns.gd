@@ -55,7 +55,7 @@ func test_foes_come_downstairs() -> void:
 func test_battle_can_be_won() -> void:
 	for foe in battle.living(Unit.Team.FOE):
 		battle.harm.hurt(foe, 999)
-	battle._check_over()
+	battle.check_over()
 	check(battle.over, "the battle ends when the bandits are gone")
 
 

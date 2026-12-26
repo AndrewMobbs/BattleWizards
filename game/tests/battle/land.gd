@@ -114,7 +114,7 @@ func test_mission() -> void:
 	battle.harm.hurt(squad[2], 500)
 	for foe in foes:
 		battle.harm.hurt(foe, 500)
-	battle._check_over()
+	battle.check_over()
 	check(battle.over, "the battle ends")
 	var scratched := squad[0].wizard
 	var hurt := squad[1].wizard

@@ -194,7 +194,7 @@ func flee(foe: Unit) -> void:
 		return
 	var path := FoeAi.shorten(battle.nav, battle.nav.path_to(reach, battle.nav.position_of(goal)), foe.mp)
 	if path.size() > 1:
-		await battle.walk(foe, path)
+		await battle.walking.along(foe, path)
 	if foe.alive and battle.map.at_edge(foe.global_position):
 		foe.leave()
 		lost(foe.team)
@@ -236,7 +236,7 @@ func fall_back(foe: Unit) -> void:
 			battle.hud.say("%s falls back" % foe.title)
 			var path := FoeAi.shorten(battle.nav, battle.nav.path_to(reach, battle.nav.position_of(goal)), foe.mp)
 			if path.size() > 1:
-				await battle.walk(foe, path)
+				await battle.walking.along(foe, path)
 	if foe.alive and hidden.call(foe.global_position):
 		steady(foe, foe.max_nerve * Rules.REGROUPING)
 
@@ -267,7 +267,7 @@ func panic(wizard: Unit) -> void:
 	if goal >= 0:
 		var path := battle.nav.path_to(reach, battle.nav.position_of(goal))
 		if path.size() > 1:
-			await battle.walk(wizard, path)
+			await battle.walking.along(wizard, path)
 	if wizard.alive:
 		wizard.mp = 0.0
 		wizard.broken = false

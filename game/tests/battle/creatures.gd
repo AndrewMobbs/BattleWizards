@@ -61,7 +61,7 @@ func test_creatures_fight() -> void:
 			battle.player_turn = false
 			battle.watch.look()
 			for turn in foe.turns:
-				await battle._act(foe)
+				await battle.foe_turn.act(foe)
 			battle.player_turn = true
 			battle.busy = false
 			if magus.hp < magus.max_hp:

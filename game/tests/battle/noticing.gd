@@ -155,13 +155,13 @@ func test_glance() -> void:
 	await tree.process_frame
 	await tree.process_frame
 	var before := battle.rig.focus
-	await battle._glance(druid, foe)
+	await battle.walking.glance(druid, foe)
 	check(battle.rig.focus.is_equal_approx(before), "the camera stays put for someone who is on the screen")
 	battle.rig.look_at_point(druid.global_position + Vector3(25, 0, 0))
 	await tree.process_frame
 	await tree.process_frame
 	check(not battle.rig.shows(foe.global_position), "someone off the screen")
-	battle._glance(druid, foe)
+	battle.walking.glance(druid, foe)
 	for i in 200:
 		if battle.rig.shows(foe.global_position):
 			break

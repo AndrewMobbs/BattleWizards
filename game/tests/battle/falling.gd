@@ -93,7 +93,7 @@ func test_withdrawing() -> void:
 	two[1].asleep = true
 	two[0].change_hp(-60)
 	two[0].leave()
-	battle._check_over()
+	battle.check_over()
 	check(battle.over, "the battle ends when nobody is left standing")
 	check(battle.fallen.fates[two[0]] == Fate.WOUNDED, "whoever left is safe")
 	check(battle.fallen.fates[two[1]] == Fate.TAKEN, "a sleeper left behind is taken")
@@ -104,5 +104,5 @@ func test_winning_saves_the_fallen() -> void:
 	var two: Array[Unit] = await pair()
 	battle.harm.hurt(two[1], 500)
 	battle.harm.hurt(battle.living(Unit.Team.FOE)[0], 500)
-	battle._check_over()
+	battle.check_over()
 	check(battle.over and battle.fallen.fates[two[1]] == Fate.COMA, "winning saves the dying")

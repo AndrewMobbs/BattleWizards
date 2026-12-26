@@ -5,7 +5,7 @@ extends BattleTest
 ## One of the Foe's chosen, awake, in the battle.
 func bring(name: String, at: Vector3) -> Unit:
 	var who: Chosen = Chosen.every().filter(func(each: Chosen) -> bool: return each.title == name)[0]
-	var unit := battle._spawn(who.class_id, Unit.Team.FOE, at, true, who.look, who)
+	var unit := battle.spawner.spawn(who.class_id, Unit.Team.FOE, at, true, who.look, who)
 	unit.alert = true
 	unit.spotted = true
 	await place(unit, Vector3(at.x, battle.map.ground_height(at) + 0.1, at.z))
@@ -72,12 +72,12 @@ func test_chosen_leave() -> void:
 	lone_foe().alive = true
 	var who := await bring("Piers Gaunt", at + Vector3(0, 0, -7))
 	battle.watch.look()
-	check(not battle._has_had_enough(who), "one who is unhurt fights on")
+	check(not battle.foe_turn.has_had_enough(who), "one who is unhurt fights on")
 	who.hp = 20
-	check(battle._has_had_enough(who), "but not once badly hurt")
+	check(battle.foe_turn.has_had_enough(who), "but not once badly hurt")
 	Battle.mission = Mission.new()
 	Battle.mission.cornered = true
-	check(not battle._has_had_enough(who), "unless there is nowhere to go")
+	check(not battle.foe_turn.has_had_enough(who), "unless there is nowhere to go")
 	Battle.mission = null
 	for i in 2:
 		battle.units[i].abilities = []
@@ -116,7 +116,7 @@ func test_enemy_birds() -> void:
 
 func test_wither_heals() -> void:
 	var at := await huddle(1)
-	var blade := battle._spawn("sworn", Unit.Team.FOE, at, true)
+	var blade := battle.spawner.spawn("sworn", Unit.Team.FOE, at, true)
 	blade.alert = true
 	await place(blade, at + Vector3(0, 0, -1))
 	blade.start_turn()
@@ -154,7 +154,7 @@ func test_school_of_the_foe() -> void:
 	foes[1].leave()
 	for foe in foes.slice(2):
 		battle.harm.hurt(foe, 999)
-	battle._check_over()
+	battle.check_over()
 	battle._go_home()
 	check(first.dead and realm.living_chosen().size() == 4, "one who falls is dead for good")
 	check(not second.dead and second.at == -1 and not second.is_fit(), "one who gets away is hurt, and hides")

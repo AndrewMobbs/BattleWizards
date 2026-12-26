@@ -89,7 +89,7 @@ func _play() -> void:
 	_view(Vector3(0, 0, 7), 0.35, 0.75, 38)
 	await _measure("Whole map, 16 figures", _seconds.bind(5.0))
 
-	battle.toggle_crowd()
+	battle.spawner.toggle_crowd()
 	_orbit = 0.5
 	await _measure("Whole map, 30 animated figures, camera turning", _seconds.bind(8.0), "crowd")
 	_view(Vector3(0, 0, 11), 0.2, 0.32, 12)

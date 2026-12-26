@@ -25,7 +25,7 @@ func test_flames_burn() -> void:
 	var flame := battle.lingering.flames[0]
 	check(absf(flat_gap(flame.points[0], flame.points[-1]) - 8.0) < 0.3, "it is as long as it was drawn")
 	await place(foe, at + Vector3.FORWARD * 2)
-	await battle.walk(foe, PackedVector3Array([foe.global_position, battle.nav.ground_below(at + Vector3.BACK * 2)]))
+	await battle.walking.along(foe, PackedVector3Array([foe.global_position, battle.nav.ground_below(at + Vector3.BACK * 2)]))
 	check(foe.hp == 420, "crossing it burns once, not %d" % foe.hp)
 	await place(foe, at)
 	battle.lingering.burn(foe)
@@ -162,7 +162,7 @@ func test_blind_shots() -> void:
 	battle.watch.known.clear()
 	foe.mp = foe.max_mp
 	witch.hp = witch.max_hp
-	await battle._shoot_blind(foe, id, witch.global_position + Vector3.UP * 1.1)
+	await battle.foe_turn.shoot_blind(foe, id, witch.global_position + Vector3.UP * 1.1)
 	check(witch.hp < witch.max_hp and witch in battle.watch.known, "a hit hurts, and gives them away")
 
 
@@ -405,7 +405,7 @@ func test_crows_driven_off() -> void:
 	check(battle.lingering.keeps_crows_off(at) != "", "and they won't fly into it")
 	await place(foe, at + Vector3.FORWARD * 7)
 	battle.lingering.mob(druid, foe, Rules.ABILITIES["crows"])
-	await battle.walk(foe, PackedVector3Array([foe.global_position, battle.nav.ground_below(at + Vector3.FORWARD * 3)]))
+	await battle.walking.along(foe, PackedVector3Array([foe.global_position, battle.nav.ground_below(at + Vector3.FORWARD * 3)]))
 	check(not foe.mobbed, "he can shake them off by running into it")
 	battle.lingering.pass_turn()
 	battle.lingering.pass_turn()
