@@ -1295,6 +1295,14 @@ func test_swamp_slows() -> void:
 	check(absf(druid.mp - (Rules.MOVE_POINTS - 8.0)) < 0.7, "two metres of swamp cost eight, leaving %.1f" % druid.mp)
 	await create_timer(1.5).timeout
 	check(druid.figure.position.y < -0.2, "and they stand knee deep")
+	druid.face(druid.global_position + Vector3(0.3, 0, 0))
+	check(druid.figure.global_basis.y.is_equal_approx(Vector3.UP), "but upright")
+	var there := druid.global_position + Vector3(0.3, 0, 0)
+	check(druid.time_to(there, 1.0, true) > druid.time_to(there) * 3.0, "and wade slowly")
+	druid.set_moving(true)
+	druid.step_to(there, 1.0, true)
+	check(druid.figure._player.current_animation == Wading.NAME, "with heavy steps")
+	druid.set_moving(false)
 
 
 func test_swamp_and_paths() -> void:

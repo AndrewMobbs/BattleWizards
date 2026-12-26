@@ -289,7 +289,7 @@ These creatures are older than the Foe and owe it nothing. Some could become all
 | Western coast | Low thatched cottages of bare or limewashed stone, skin boats, nets and creels by the sea | A bare shore, or a dark lake with reeds |
 | Moors | Thatched stone cottages in heather, with peat stacks | A stone circle, a ruined tower, bogs |
 
-- Bogs that are part of the land slow people down as a Druid's swamp does.
+- Bogs that are part of the land slow people down as a Druid's swamp does. People wade through both slowly, bent forward and up to their knees.
 - Four things vary from battle to battle:
 
 | What varies | Examples |

@@ -618,7 +618,7 @@ func _walk(unit: Unit, path: PackedVector3Array, sprinting := false) -> void:
 		if unit.spotted:
 			if unit.dragging:
 				fallen.haul(unit, point)
-			await unit.step_to(point, _pace(unit))
+			await unit.step_to(point, _pace(unit), nav.is_mired(point))
 		else:
 			unit.face(point)
 			unit.global_position = point

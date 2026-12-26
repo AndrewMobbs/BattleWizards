@@ -232,8 +232,9 @@ func eye_height() -> float:
 
 
 func face(point: Vector3) -> void:
-	var flat := Vector3(point.x, global_position.y, point.z)
-	if flat.distance_to(global_position) > 0.05:
+	# Level with the figure, which may have sunk into a swamp, or it would tip over.
+	var flat := Vector3(point.x, figure.global_position.y, point.z)
+	if flat.distance_to(figure.global_position) > 0.05:
 		figure.look_at(flat, Vector3.UP)
 
 
@@ -248,10 +249,17 @@ func set_moving(on: bool) -> void:
 	figure.rest("run" if on else "idle")
 
 
-func step_to(point: Vector3, slower := 1.0) -> void:
+## Seconds that a stride takes. Through a swamp it is slow and heavy.
+func time_to(point: Vector3, slower := 1.0, wading := false) -> float:
+	return global_position.distance_to(point) * slower * (Wading.CYCLE / Wading.GROUND if wading else 1.0 / RUN_SPEED)
+
+
+func step_to(point: Vector3, slower := 1.0, wading := false) -> void:
 	face(point)
+	if moving:
+		figure.rest("run" if not wading else Wading.NAME if figure is Figure else "walk")
 	var tween := create_tween()
-	tween.tween_property(self, "global_position", point, global_position.distance_to(point) / RUN_SPEED * slower)
+	tween.tween_property(self, "global_position", point, time_to(point, slower, wading))
 	await tween.finished
 
 

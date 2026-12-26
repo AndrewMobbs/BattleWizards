@@ -115,6 +115,7 @@ Add `-- test_name` to run only some of them, using the names at the top of `test
 | `reports.gd`, `events_page.gd` | What the college hears each week, and the page that shows it |
 | `character_sheet.gd`, `item_slot.gd` | The page about each wizard, and the squares that hold belongings |
 | `figure.gd` | The animated people, and how detailed they are |
+| `wading.gd` | The slow, heavy walk through swamp |
 | `beast.gd` | The animated creatures |
 | `unit.gd`, `effects.gd`, `camera_rig.gd`, `hud.gd` | Figures, spell visuals, camera and interface |
 | `trim.gd`, `plate.gd`, `gauge.gd` | How the interface looks: the leather and parchment themes, the panels and buttons drawn from shapes, and the tubes for health and so on. `art/interface/paint_grain.py` paints the leather and parchment |

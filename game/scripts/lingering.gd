@@ -8,6 +8,9 @@ const FLAME_STEP := 0.25
 ## Paths that avoid a fire keep this far from its middle. It is wider than the
 ## fire, because path points are up to a third of a metre from the real route.
 const FLAME_BERTH := Rules.FLAME_WIDTH + 0.35
+## How far people and beasts sink into a swamp.
+const MIRE_DEPTH := 0.38
+const BEAST_DEPTH := 0.24
 
 var battle: Battle
 var flames: Array[Flame] = []
@@ -356,9 +359,9 @@ func _paint_swamps() -> void:
 ## People stand knee deep in swamp.
 func sink_people(delta: float) -> void:
 	for unit in battle.units:
-		var depth := -0.24 if unit.alive and battle.nav.is_mired(unit.global_position) else 0.0
+		var depth := -(MIRE_DEPTH if unit.figure is Figure else BEAST_DEPTH) if unit.alive and battle.nav.is_mired(unit.global_position) else 0.0
 		if unit.figure.position.y != depth:
-			unit.figure.position.y = move_toward(unit.figure.position.y, depth, delta * 0.9)
+			unit.figure.position.y = move_toward(unit.figure.position.y, depth, delta * 0.7)
 
 
 # --- Scrying ---
