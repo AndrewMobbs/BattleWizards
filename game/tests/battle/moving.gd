@@ -1,0 +1,154 @@
+extends BattleTest
+## Movement, stairs and what stands in the way.
+
+
+func is_scripted() -> bool:
+	return true
+
+
+func test_rules() -> void:
+	var bow: Dictionary = Rules.ABILITIES["bow"]
+	check(Rules.hit_chance(bow, 5, 1.0) > Rules.hit_chance(bow, 18, 1.0), "closer shots are more accurate")
+	check(Rules.hit_chance(bow, 5, 0.3) < Rules.hit_chance(bow, 5, 1.0), "cover lowers the chance to hit")
+	var at := func(d: float) -> float: return Rules.hit_chance(bow, d, 1.0)
+	check(at.call(20.0) - at.call(20.1) < 0.02, "no cliff at the edge of the range")
+	check(at.call(21.0) < at.call(20.0) and at.call(25.0) < 0.2 and at.call(25.0) > 0.1, "accuracy dies away beyond it")
+	check(at.call(20.0) - at.call(22.0) > at.call(22.0) - at.call(24.0), "fastest at first")
+	check(at.call(30.0) == 0.0, "and ends at nothing")
+	check(Rules.faded(bow, 20.0)["damage"] == bow["damage"] and Rules.faded(bow, 25.0)["damage"] == 8, "so does damage")
+	check(Rules.strength(Rules.ABILITIES["sword"], 1.8) == 0.0, "melee has no such fade")
+	check(Rules.faded(Rules.ABILITIES["break_stone"], 20.0)["structure_damage"] < 60, "and other effects weaken too")
+	check(Rules.blast_damage(9, 0, 3, 1) == 9, "full damage at the centre")
+	check(Rules.blast_damage(9, 3, 3, 1) == 0, "no damage at the edge")
+	check(Rules.fall_damage(0.9) == 0 and Rules.fall_damage(3.0) == 30, "falls hurt beyond a safe drop")
+
+
+func test_walks_exactly_where_told() -> void:
+	var unit := battle.selected
+	var target := unit.global_position + Vector3(1.13, 0, -3.37)
+	target = battle.nav.ground_below(target, 2.0)
+	check(await battle.order_move(target), "the move is allowed")
+	check(flat_gap(unit.global_position, target) < 0.01, "stops at the exact point, not a grid cell")
+	check(absf(unit.mp - (Rules.MOVE_POINTS - 3.6)) < 0.8, "pays for the distance walked, has %.2f" % unit.mp)
+
+
+func test_costs_are_as_shown() -> void:
+	var unit := battle.selected
+	for foe in battle.living(Unit.Team.FOE):
+		foe.alive = false
+		foe.collision_layer = 0
+	var walks := 0
+	var wrong := []
+	for sprinting: bool in [false, true]:
+		battle.sprint = sprinting
+		for i in 12:
+			unit.mp = 10.8
+			unit.energy = 8.0
+			battle.refresh()
+			var to := unit.global_position + Vector3(cos(i * 0.9), 0, sin(i * 0.9)) * (2.0 + i % 5)
+			to.y = battle.map.ground_height(to)
+			if battle._route(to).is_empty():
+				continue
+			var said := battle._preview(to, null)
+			var before := Vector2(unit.mp, unit.energy)
+			await battle.order_move(to)
+			walks += 1
+			if said.get_slice(" ", 0) != "%.1f" % (before.x - unit.mp) or (sprinting and said.get_slice(" ", 2) != "%.1f" % (before.y - unit.energy)):
+				wrong.append("%s: %s to %s" % [said.get_slice("\n", 0), before, Vector2(unit.mp, unit.energy)])
+			if unit.mp != float("%.1f" % unit.mp) or unit.energy != float("%.1f" % unit.energy):
+				wrong.append("%s left, %s energy" % [unit.mp, unit.energy])
+	battle.sprint = false
+	check(walks > 10 and wrong.is_empty(), "walks cost what was shown, and leave what is shown: %d walks, wrong %s" % [walks, wrong])
+	for id in unit.abilities:
+		unit.cooldowns.erase(id)
+		unit.energy = 10.0
+		unit.mp = 10.8
+		unit.mp -= 10.8 - unit.ability(id)["mp"]
+		check(unit.why_not(id) == "", "exactly enough movement is enough for %s" % id)
+
+
+## Or else the program hangs as it closes.
+func test_leaving_ends_searches() -> void:
+	var nav := battle.nav
+	battle.refresh()
+	check(not nav._tasks.is_empty(), "a search is at work")
+	tree.root.remove_child(battle)
+	check(nav._tasks.is_empty(), "and is over once the battle is left")
+	tree.root.add_child(battle)
+
+
+func test_cannot_exceed_movement() -> void:
+	var unit := battle.selected
+	check(not await battle.order_move(Vector3(0, battle.map.ground_height(Vector3(0, 0, -18)), -18)), "a distant point is refused")
+	check(unit.mp == Rules.MOVE_POINTS, "a refused move costs nothing")
+
+
+func test_reach_is_round() -> void:
+	var druid := wizard("druid")
+	alone(druid)
+	for foe in battle.living(Unit.Team.FOE):
+		foe.alive = false
+	var at := await bare_ground()
+	await place(druid, at)
+	druid.mp = 6.0
+	battle.select(druid)
+	await tree.create_timer(1.0).timeout
+	while battle._drawings_at_work > 0:
+		await tree.process_frame
+	var shape := battle._reach_shape
+	check(battle._reach_view.mesh != null, "the area is drawn")
+	var nearest := INF
+	var furthest := 0.0
+	for p in shape.edge:
+		nearest = minf(nearest, flat_gap(p, at))
+		furthest = maxf(furthest, flat_gap(p, at))
+	check(nearest > 5.2 and furthest < 6.3, "on open ground the area is a circle, from %.1f to %.1f m" % [nearest, furthest])
+	var refused := 0
+	for i in range(0, shape.inside.size(), 3):
+		var middle := (shape.inside[i] + shape.inside[i + 1] + shape.inside[i + 2]) / 3.0
+		if battle._route(middle).is_empty():
+			refused += 1
+	check(refused < shape.inside.size() / 3 * 0.02, "nearly everywhere inside it can be walked to, but %d of %d can't" % [refused, shape.inside.size() / 3])
+
+
+func test_sprint_spends_energy() -> void:
+	var unit := battle.selected
+	var normal := battle._reach.cost.size()
+	battle.toggle_sprint()
+	check(battle._reach.cost.size() > normal * 1.5, "sprinting reaches further")
+	await battle.order_move(battle.nav.ground_below(unit.global_position + Vector3(0, 0, -4), 2.0))
+	check(unit.energy < Rules.MAX_ENERGY, "sprinting uses energy")
+
+
+func test_climbs_the_stairs() -> void:
+	var unit := battle.selected
+	lone_foe().alive = false
+	await place(unit, in_house(3, 0, 6))
+	unit.mp = 30.0
+	battle.refresh()
+	check(battle.map.level_at(unit.global_position) == 0, "starts on the ground floor")
+	check(battle.view_level == 0, "the upper floor is hidden")
+	check(await battle.order_move(in_house(6, 3, 5)), "can walk upstairs")
+	check(battle.map.level_at(unit.global_position) == 1, "ends on the upper floor")
+	check(battle.view_level == 1, "the upper floor is shown")
+
+
+func test_units_block_doorways() -> void:
+	var unit := battle.selected
+	var other := battle.units[1]
+	lone_foe().alive = false
+	await place(unit, in_house(3, 0, 10.5))
+	unit.mp = 6.0
+	battle.refresh()
+	var inside := in_house(3, 0, 6)
+	check(not battle.nav.path_to(battle._reach, inside).is_empty(), "the front door is open")
+	await place(other, in_house(3, 0, 8))
+	check(battle.nav.path_to(battle._reach, inside).is_empty(), "someone in the doorway blocks it")
+
+
+func test_walls_give_cover() -> void:
+	var from := in_house(1, 1.5, 13)
+	check(battle.exposure(from, in_house(1, 0, 6)) == 0.0, "a solid wall blocks sight")
+	check(battle.exposure(from, in_house(1, 0, 10)) == 1.0, "nothing hides a unit in the open")
+	var through_window := battle.exposure(in_house(7, 1.5, 11), in_house(7, 0, 7))
+	check(through_window > 0.0 and through_window < 1.0, "a window shows part of a unit, got %.2f" % through_window)

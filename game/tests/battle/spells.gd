@@ -1,0 +1,543 @@
+extends BattleTest
+## What each spell does, and what they do to each other.
+
+
+## Lights a fire across the way between two points four metres to either side.
+func fire_at(centre: Vector3, along := Vector3.RIGHT) -> Lingering.Flame:
+	var start := battle.nav.ground_below(centre - along * 4 + Vector3.UP * 5)
+	return battle.lingering.light_flames(battle.lingering.flame_line(start, centre + along * 4), Rules.ABILITIES["wall_of_flame"])
+
+
+func test_flames_burn() -> void:
+	var foe := lone_foe()
+	var magus := wizard("magus")
+	var at := await bare_ground()
+	await place(magus, at + Vector3.BACK * 5)
+	await place(foe, at)
+	foe.max_hp = 500
+	foe.hp = 500
+	check(await battle.use_ability(magus, "wall_of_flame", at + Vector3.LEFT * 4, null, at + Vector3.RIGHT * 4), "the wall is lit")
+	check(foe.hp == 460, "it burns whoever stands there at once")
+	check(foe.alert, "who then knows there is a fight")
+	# So that nobody shoots as well.
+	for unit in battle.living(Unit.Team.WIZARDS):
+		unit.mp = 0.0
+	var flame := battle.lingering.flames[0]
+	check(absf(flat_gap(flame.points[0], flame.points[-1]) - 8.0) < 0.3, "it is as long as it was drawn")
+	await place(foe, at + Vector3.FORWARD * 2)
+	await battle._walk(foe, PackedVector3Array([foe.global_position, battle.nav.ground_below(at + Vector3.BACK * 2)]))
+	check(foe.hp == 420, "crossing it burns once, not %d" % foe.hp)
+	await place(foe, at)
+	battle.lingering.burn(foe)
+	check(foe.hp == 380, "and so does staying in it")
+	var house := battle.lingering.flame_line(in_house(5, 0, 6), in_house(5, 0, 12))
+	check(house.size() > 2 and flat_gap(house[0], house[-1]) < 3.0, "it stops at a wall")
+
+
+func test_flames_are_avoided() -> void:
+	var foe := lone_foe()
+	var at := await bare_ground()
+	fire_at(at)
+	await place(foe, at + Vector3.FORWARD * 2.5)
+	var goal := battle.nav.position_of(battle.nav.node_at(battle.nav.ground_below(at + Vector3.BACK * 2.5)))
+	var path := battle.nav.path_to(await battle.routes(foe, 40.0), goal)
+	var hot := 0
+	for p in path:
+		hot += battle.lingering.flames_at(p).size()
+	check(path.size() > 1 and hot == 0, "a bandit goes round the fire")
+	var druid := wizard("druid")
+	await place(druid, at + Vector3.FORWARD * 2.5 + Vector3.RIGHT)
+	druid.mp = 40.0
+	battle.select(druid)
+	hot = 0
+	for p in battle._route(goal):
+		hot += battle.lingering.flames_at(p).size()
+	check(hot == 0, "and so does a wizard with movement to spare")
+	druid.mp = 6.5
+	battle.refresh()
+	hot = 0
+	for p in battle._route(goal):
+		hot += battle.lingering.flames_at(p).size()
+	check(hot > 0, "but the player can go through it when there is no other way")
+	# Boxed in by fire on every side, a bandit runs through.
+	for side: Vector3 in [Vector3.FORWARD, Vector3.LEFT, Vector3.RIGHT]:
+		fire_at(at + Vector3.FORWARD * 3.5 + side * 3.5, side.cross(Vector3.UP))
+	await place(foe, at + Vector3.FORWARD * 3.5)
+	check(battle.nav.path_to(await battle.routes(foe, 40.0), goal).size() > 1, "a bandit ringed by fire runs through it")
+
+
+func test_gust_into_fire() -> void:
+	var foe := lone_foe()
+	var at := await bare_ground()
+	fire_at(at)
+	await place(foe, at + Vector3.BACK * 2)
+	foe.max_hp = 500
+	foe.hp = 500
+	await battle._push(foe, at + Vector3.BACK * 5, 2.0)
+	check(foe.hp == 460, "someone blown into a fire is burned")
+
+
+func test_fog_blocks_sight() -> void:
+	var foe := lone_foe()
+	var witch := wizard("sea_witch")
+	alone(witch)
+	var at := await bare_ground()
+	await place(witch, at + Vector3.BACK * 7)
+	await place(foe, at + Vector3.FORWARD * 6.5)
+	foe.alert = true
+	battle.watch.look()
+	check(foe in battle.watch.spotted, "they see each other at first")
+	check(await battle.use_ability(witch, "fog", at, null), "the fog is cast")
+	check(battle.exposure(witch.eye(), foe.global_position) == 0.0, "nobody can see through it")
+	check(foe not in battle.watch.spotted, "so the bandit is lost from sight")
+	check(battle.exposure(witch.eye(), foe.global_position, true) > 0.0, "though an explosion still would reach")
+	await place(witch, at)
+	await place(foe, at + Vector3.FORWARD * 1.3)
+	check(battle.exposure(witch.eye(), foe.global_position) == 1.0, "people side by side in fog see each other")
+	await place(foe, at + Vector3.FORWARD * 4)
+	check(battle.exposure(witch.eye(), foe.global_position) == 0.0, "but not four metres apart")
+
+
+func test_fog_is_suspicious() -> void:
+	check(Rules.ABILITIES["fog"]["cooldown"] == 5, "fog takes five turns to come back")
+	var foe := lone_foe("brute")
+	var witch := wizard("sea_witch")
+	alone(witch)
+	var at := await bare_ground()
+	await place(witch, at + Vector3.FORWARD * 7)
+	await place(foe, at + Vector3.BACK * 9)
+	foe.alert = false
+	foe.suspicion = Vector3.INF
+	foe.face(at + Vector3.BACK * 20)
+	battle.lingering.spread_fog(at, {"radius": 5.0, "turns": 3}, false)
+	foe.face(at)
+	check(not foe.alert, "nobody minds fog from their own side")
+	battle.lingering.fogs[0].suspect = true
+	foe.face(at + Vector3.BACK * 20)
+	battle.watch.beware_of_fog()
+	check(not foe.alert, "or fog behind their back")
+	foe.face(at)
+	battle.watch.beware_of_fog()
+	check(foe.alert and foe.suspicion.distance_to(at) < 0.1, "but fog that they see rouses them")
+	check(battle.watch.targets().is_empty(), "though they can't see anyone")
+	foe.mp = foe.max_mp
+	for i in 2:
+		var path := await FoeAi._search(battle, foe)
+		if path.size() > 1:
+			await place(foe, path[path.size() - 1])
+	var far := foe.global_position.distance_to(at)
+	check(far > 6.0 and far < 8.6, "a bandit waits outside it, not %.1f m from the middle" % far)
+
+
+func test_blind_shots() -> void:
+	var foe := lone_foe("archer")
+	var witch := wizard("sea_witch")
+	alone(witch)
+	var at := await bare_ground()
+	await place(witch, at)
+	await place(foe, at + Vector3.FORWARD * 9)
+	foe.alert = true
+	battle.lingering.spread_fog(at, {"radius": 5.0, "turns": 3})
+	battle.watch.look()
+	battle.watch.known.clear()
+	check(battle.watch.targets().is_empty(), "the archer can't see the witch")
+	var id: String = foe.abilities[0]
+	var loosed := 0
+	var hits := 0
+	for i in 300:
+		foe.mp = foe.max_mp
+		foe.cooldowns.clear()
+		var aim := FoeAi.blind_aim(battle, foe)
+		if aim != Vector3.INF:
+			loosed += 1
+			hits += int(battle.passes(foe.eye(), aim, witch, Rules.BLIND_WIDTH))
+	print("    %d shots into fog, %d on target" % [loosed, hits])
+	check(loosed > 200 and hits > loosed * 0.05 and hits < loosed * 0.35, "shots into fog sometimes find someone")
+	battle.watch.known[witch] = at
+	var better := 0
+	for i in 300:
+		var aim := FoeAi.blind_aim(battle, foe)
+		better += int(aim != Vector3.INF and battle.passes(foe.eye(), aim, witch, Rules.BLIND_WIDTH))
+	check(better > hits, "and more often where someone was last seen")
+	battle.watch.known.clear()
+	foe.mp = foe.max_mp
+	witch.hp = witch.max_hp
+	await battle._shoot_blind(foe, id, witch.global_position + Vector3.UP * 1.1)
+	check(witch.hp < witch.max_hp and witch in battle.watch.known, "a hit hurts, and gives them away")
+
+
+func test_fog_puts_out_fire() -> void:
+	var at := await bare_ground()
+	fire_at(at)
+	battle.lingering.spread_fog(at + Vector3.RIGHT * 4, {"radius": 3.0, "turns": 3})
+	check(battle.lingering.flames_at(at + Vector3.RIGHT * 3).is_empty(), "fog puts out the fire it covers")
+	check(not battle.lingering.flames_at(at + Vector3.LEFT * 3).is_empty(), "and leaves the rest burning")
+	battle.lingering.spread_fog(at, {"radius": 5.0, "turns": 3})
+	check(battle.lingering.flames.is_empty() and battle.lingering.hot.is_empty(), "all of it can be put out")
+
+
+func test_scrying_finds() -> void:
+	var foe := lone_foe()
+	var augur := wizard("augur")
+	alone(augur)
+	foe.alert = false
+	await place(foe, in_house(8, 0.1, 6))
+	for x in range(0, 11):
+		await place(augur, in_house(x, 0.1, 18))
+		if battle.exposure(augur.eye(), foe.global_position) == 0.0:
+			break
+	battle.watch.look()
+	check(foe not in battle.watch.spotted, "a bandit indoors is hidden")
+	check(await battle.use_ability(augur, "scry", in_house(5, 0.1, 9), null), "the birds are sent")
+	check(foe in battle.watch.spotted and foe.scried and foe.ghostly, "they find him, as a pale shape")
+	check(not foe.alert, "and he doesn't notice")
+	check(battle._target_problem(augur, "staff_bolt", foe.global_position, foe) != "", "he still can't be shot through the wall")
+	battle._show_units_by_level()
+	check(foe.visible, "he is drawn")
+	battle.lingering.pass_turn()
+	battle.watch.look()
+	check(foe in battle.watch.spotted, "the birds stay for another turn")
+	battle.lingering.pass_turn()
+	battle.watch.look()
+	check(foe not in battle.watch.spotted and foe in battle.watch.last_seen, "then leave, and he is only remembered")
+	check(not foe.scried and not foe.ghostly, "without the glow")
+
+
+func test_scried_then_seen() -> void:
+	var foe := lone_foe()
+	var augur := wizard("augur")
+	alone(augur)
+	foe.alert = false
+	var behind := Vector3.INF
+	await place(foe, in_house(8, 0.1, 6))
+	for x in range(0, 11):
+		await place(augur, in_house(x, 0.1, 18))
+		if battle.exposure(augur.eye(), foe.global_position) == 0.0:
+			behind = augur.global_position
+			break
+	await battle.use_ability(augur, "scry", in_house(5, 0.1, 9), null)
+	var overlaid := func() -> bool: return foe.figure.find_children("*", "MeshInstance3D", true, false).any(func(part: MeshInstance3D) -> bool: return part.material_overlay != null)
+	check(foe.ghostly and overlaid.call(), "only the birds see him, so he is a pale shape")
+	await place(augur, in_house(6, 0.1, 6))
+	battle.watch.notice(augur)
+	check(foe.scried and not foe.ghostly and not overlaid.call(), "he turns solid as a wizard walks in on him")
+	await place(augur, behind)
+	battle.watch.look()
+	check(foe.ghostly and overlaid.call(), "and is a pale shape again when only the birds can see him")
+
+
+func test_augur_guides_warlock() -> void:
+	var foe := lone_foe()
+	var augur := wizard("augur")
+	var warlock := wizard("warlock")
+	for other in battle.living(Unit.Team.WIZARDS):
+		if other != augur and other != warlock:
+			other.alive = false
+			other.collision_layer = 0
+	foe.alert = false
+	await place(foe, in_house(8, 0.1, 6))
+	for x in range(0, 11):
+		await place(warlock, in_house(x, 0.1, 11))
+		if battle.exposure(warlock.eye(), foe.global_position) == 0.0:
+			break
+	await place(augur, warlock.global_position + battle.map.house.basis.z * 2)
+	check(battle._target_problem(warlock, "unsettle", foe.global_position, foe) != "", "the warlock can't reach a bandit behind a wall")
+	await battle.use_ability(augur, "scry", foe.global_position, null)
+	check(battle._target_problem(warlock, "unsettle", foe.global_position, foe) == "", "until an augur beside them scries him")
+	check(battle._target_problem(warlock, "drain", foe.global_position, foe) == "", "and can drain him too")
+	check(battle._target_problem(warlock, "staff_bolt", foe.global_position, foe) != "", "but a bolt is still stopped by the wall")
+	battle.select(warlock)
+	battle.choose_ability("unsettle")
+	battle.rig.look_at_point(foe.global_position)
+	await tree.create_timer(0.5).timeout
+	await battle._physics_settled()
+	var pointed := battle.rig.camera.unproject_position(foe.global_position + Vector3.UP)
+	check(battle.pick(pointed).get("unit") == foe, "the player can point at him through the house")
+	var near := augur.global_position
+	await place(augur, warlock.global_position + battle.map.house.basis.z * 7)
+	check("Augur" in battle._target_problem(warlock, "unsettle", foe.global_position, foe), "the augur has to stay close")
+	await place(augur, near)
+	battle.rng.seed = 3
+	var nerve := foe.nerve
+	for i in 4:
+		warlock.start_turn()
+		await battle.use_ability(warlock, "unsettle", foe.global_position, foe)
+	check(foe.nerve < nerve, "the spell takes effect")
+	check(foe.suspicion.distance_to(foe.global_position) < 1.0 or foe.broken, "and he can't tell where it came from")
+
+
+func test_gust_parts_fog() -> void:
+	lone_foe()
+	var augur := wizard("augur")
+	alone(augur)
+	var at := await bare_ground()
+	await place(augur, at + Vector3.BACK * 6)
+	var beyond := battle.nav.ground_below(at + Vector3.FORWARD * 6 + Vector3.UP * 5)
+	check(battle._target_problem(augur, "gust", at, null) != "", "a gust needs a target when there is no fog")
+	battle.lingering.spread_fog(at, Rules.ABILITIES["fog"])
+	check(battle.exposure(augur.eye(), beyond) == 0.0, "fog is in the way")
+	check(await battle.use_ability(augur, "gust", at, null), "a gust can be aimed at the fog")
+	check(battle.exposure(augur.eye(), beyond) > 0.5, "and lets them see through the gap")
+	var across := at + Vector3.LEFT * 6 + Vector3.UP * Unit.EYE
+	check(battle.lingering.hides(across, across + Vector3.RIGHT * 12), "but not through the rest of it")
+
+
+func test_swamp_slows() -> void:
+	lone_foe().alive = false
+	var druid := wizard("druid")
+	var at := await bare_ground()
+	await place(druid, at + Vector3.BACK * 6)
+	var beyond := battle.nav.ground_below(at + Vector3.FORWARD * 6 + Vector3.UP * 3)
+	var before := battle.exposure(druid.eye(), beyond)
+	check(await battle.use_ability(druid, "swamp", at, null), "the swamp is cast")
+	check(battle.nav.is_mired(at) and not battle.nav.is_mired(at + Vector3.LEFT * 5), "it covers the right ground")
+	check(battle.exposure(druid.eye(), beyond) == before and before > 0.0, "and doesn't block sight")
+	await place(druid, at)
+	druid.start_turn()
+	battle.select(druid)
+	var furthest := 0.0
+	for id: int in battle._reach.cost:
+		furthest = maxf(furthest, flat_gap(battle.nav.position_of(id), at))
+	check(furthest < 5.0, "from the middle of it nobody gets far: %.1f m" % furthest)
+	await battle.order_move(battle.nav.ground_below(at + Vector3.RIGHT * 2))
+	check(absf(druid.mp - (Rules.MOVE_POINTS - 8.0)) < 0.7, "two metres of swamp cost eight, leaving %.1f" % druid.mp)
+	await tree.create_timer(1.5).timeout
+	check(druid.figure.position.y < -0.2, "and they stand knee deep")
+	druid.face(druid.global_position + Vector3(0.3, 0, 0))
+	check(druid.figure.global_basis.y.is_equal_approx(Vector3.UP), "but upright")
+	var there := druid.global_position + Vector3(0.3, 0, 0)
+	check(druid.time_to(there, 1.0, true) > druid.time_to(there) * 3.0, "and wade slowly")
+	druid.set_moving(true)
+	druid.step_to(there, 1.0, true)
+	check(druid.figure._player.current_animation == Wading.NAME, "with heavy steps")
+	druid.set_moving(false)
+
+
+func test_swamp_and_paths() -> void:
+	var foe := lone_foe()
+	var at := await bare_ground()
+	battle.lingering.make_swamp(at, Rules.ABILITIES["swamp"])
+	await place(foe, at + Vector3.FORWARD * 5.5)
+	var goal := battle.nav.position_of(battle.nav.node_at(battle.nav.ground_below(at + Vector3.BACK * 5.5)))
+	var path := battle.nav.path_to(await battle.routes(foe, 60.0), goal)
+	check(path.size() > 1 and not Array(path).any(battle.nav.is_mired), "a bandit goes round a swamp when that is quicker")
+	await place(foe, at)
+	path = battle.nav.path_to(await battle.routes(foe, 60.0), goal)
+	var walked := FoeAi.shorten(battle.nav, path, 12.0)
+	check(battle.nav.effort_of(walked) <= 12.01 and NavField.length_of(walked) < 5.0, "and one in the middle wades out slowly")
+
+
+func test_fire_boils_swamp() -> void:
+	lone_foe()
+	var at := await bare_ground()
+	battle.lingering.make_swamp(at, Rules.ABILITIES["swamp"])
+	var magus := wizard("magus")
+	await place(magus, at + Vector3.BACK * 7)
+	await battle.use_ability(magus, "wall_of_flame", at + Vector3.LEFT * 4, null, at + Vector3.RIGHT * 4)
+	check(battle.lingering.swamps.is_empty() and battle.nav.mire.is_empty(), "fire dries a swamp")
+	check(battle.lingering.fogs.size() == 1 and battle.lingering.flames.is_empty(), "leaving steam, and no fire")
+	battle.lingering.pass_turn()
+	check(battle.lingering.fogs.is_empty(), "which clears after a turn")
+	fire_at(at)
+	battle.lingering.make_swamp(at, Rules.ABILITIES["swamp"])
+	check(battle.lingering.flames_at(at).is_empty(), "a swamp puts out fire already there")
+	magus.start_turn()
+	magus.cooldowns.clear()
+	magus.energy = 10
+	await battle.use_ability(magus, "fireball", at, null)
+	check(battle.lingering.swamps.is_empty(), "a fireball dries it too")
+
+
+func test_gust_into_swamp() -> void:
+	var foe := lone_foe()
+	var at := await bare_ground()
+	battle.lingering.make_swamp(at, Rules.ABILITIES["swamp"])
+	await place(foe, at + Vector3.BACK * 4.6)
+	await battle._push(foe, at + Vector3.BACK * 9, 3.0)
+	check(foe.stuck and battle.nav.is_mired(foe.global_position), "someone blown into a swamp is stuck")
+	foe.start_turn()
+	check(foe.mp == Rules.MOVE_POINTS * Rules.STUCK, "and loses half of their next turn's movement")
+	foe.start_turn()
+	check(foe.mp == Rules.MOVE_POINTS, "but not the one after")
+
+
+func test_swamp_needs_soil() -> void:
+	var druid := wizard("druid")
+	await place(druid, in_house(5, 0.1, 5))
+	check(battle._target_problem(druid, "swamp", in_house(5, 0, 4), null) != "", "a floor can't become swamp")
+
+
+func test_crows_mob() -> void:
+	var foe := lone_foe()
+	var druid := wizard("druid")
+	alone(druid)
+	var at := await bare_ground()
+	await place(druid, at + Vector3.BACK * 5)
+	await place(foe, at + Vector3.FORWARD * 5)
+	foe.alert = true
+	foe.abilities = Rules.CLASSES["archer"]["abilities"]
+	battle.watch.look()
+	var aim := battle.chance_to_hit(foe, "bow", druid)
+	check(battle.watch.reaction(foe, druid) == "bow", "an archer would react")
+	check(await battle.use_ability(druid, "crows", foe.global_position, foe), "the crows are sent")
+	check(foe.mobbed and absf(battle.chance_to_hit(foe, "bow", druid) - aim * Rules.CROW_AIM) < 0.01, "they spoil his aim")
+	check(battle.watch.reaction(foe, druid) == "", "and he can't react")
+	check(battle._target_problem(druid, "crows", foe.global_position, foe) != "", "he can't be mobbed twice")
+	var nerve := foe.nerve
+	battle.lingering.peck(foe)
+	check(foe.hp == foe.max_hp - 5 and foe.nerve < nerve, "they hurt him a little and wear down his nerve")
+	battle.lingering.pass_turn()
+	check(foe.mobbed, "they stay for a second turn")
+	battle.lingering.pass_turn()
+	check(not foe.mobbed and battle.lingering.mobs.is_empty(), "and then leave")
+
+
+func test_crows_driven_off() -> void:
+	var foe := lone_foe()
+	var druid := wizard("druid")
+	alone(druid)
+	var at := await bare_ground()
+	await place(druid, at + Vector3.BACK * 6)
+	await place(foe, at)
+	battle.lingering.mob(druid, foe, Rules.ABILITIES["crows"])
+	battle.lingering.spread_fog(at, Rules.ABILITIES["fog"])
+	check(not foe.mobbed, "fog drives them off")
+	check(battle.lingering.keeps_crows_off(at) != "", "and they won't fly into it")
+	await place(foe, at + Vector3.FORWARD * 7)
+	battle.lingering.mob(druid, foe, Rules.ABILITIES["crows"])
+	await battle._walk(foe, PackedVector3Array([foe.global_position, battle.nav.ground_below(at + Vector3.FORWARD * 3)]))
+	check(not foe.mobbed, "he can shake them off by running into it")
+	battle.lingering.pass_turn()
+	battle.lingering.pass_turn()
+	battle.lingering.pass_turn()
+	await place(foe, at)
+	foe.hp = foe.max_hp
+	battle.lingering.mob(druid, foe, Rules.ABILITIES["crows"])
+	fire_at(at)
+	battle.lingering.burn(foe)
+	check(not foe.mobbed, "fire drives them off")
+	battle.lingering.flames.clear()
+	battle.lingering.mob(druid, foe, Rules.ABILITIES["crows"])
+	battle.hurt(foe, 500)
+	await tree.process_frame
+	await tree.process_frame
+	check(battle.lingering.mobs.is_empty(), "and they leave the dead")
+
+
+func test_augur_guides_crows() -> void:
+	var foe := lone_foe()
+	var augur := wizard("augur")
+	var druid := wizard("druid")
+	alone(druid)
+	augur.alive = true
+	await place(foe, in_house(8, 0.1, 6))
+	for x in range(0, 11):
+		await place(druid, in_house(x, 0.1, 11))
+		if battle.exposure(druid.eye(), foe.global_position) == 0.0:
+			break
+	await place(augur, druid.global_position + battle.map.house.basis.z * 2)
+	check(battle._target_problem(druid, "crows", foe.global_position, foe) != "", "crows can't find a bandit behind a wall")
+	await battle.use_ability(augur, "scry", foe.global_position, null)
+	check(await battle.use_ability(druid, "crows", foe.global_position, foe), "until an augur beside the druid scries him")
+	check(foe.mobbed, "and then they mob him indoors")
+
+
+func test_gust_takes_several() -> void:
+	var at := await huddle(1)
+	var augur := wizard("augur")
+	for unit in battle.units:
+		unit.alive = false
+	augur.alive = true
+	augur.collision_layer = 2
+	await place(augur, at + Vector3(0, 0, 6))
+	var foes: Array[Unit] = battle.units.filter(func(unit: Unit) -> bool: return unit.class_id in ["brute", "archer"]).slice(0, 3)
+	for i in 3:
+		foes[i].alive = true
+		foes[i].spotted = true
+		await place(foes[i], at + Vector3([0.0, 0.8, 7.0][i], 0, [2.0, 0.0, 1.0][i]))
+	check(battle.in_the_wind(augur, foes[0]) == [foes[1]], "a gust takes everyone in its way, and nobody else")
+	battle.watch.look()
+	for i in 8:
+		augur.start_turn()
+		augur.cooldowns.clear()
+		augur.energy = augur.max_energy
+		if foes[0].hp == foes[0].max_hp or foes[1].hp == foes[1].max_hp:
+			check(await battle.use_ability(augur, "gust", foes[0].global_position, foes[0]), "it can be cast")
+	check(foes[0].hp < foes[0].max_hp and foes[1].hp < foes[1].max_hp and foes[2].hp == foes[2].max_hp, "and it strikes them all")
+
+
+func test_gust_dashes() -> void:
+	var foe := lone_foe()
+	var at := await bare_ground()
+	battle.map._boulder(at + Vector3(0, 0, -2.2), 0.0)
+	battle.map.pieces.back().index = -1
+	await battle._world_changed(at, 4.0)
+	await place(foe, at)
+	await battle._push(foe, at + Vector3(0, 0, 4), 5.0, 8.0)
+	check(foe.max_hp - foe.hp >= 16, "being thrown against a rock hurts")
+
+
+func test_drain_gives() -> void:
+	var at := await huddle(1)
+	var warlock := wizard("warlock")
+	warlock.alive = true
+	await place(warlock, at + Vector3(0, 0, 3))
+	var foe := lone_foe()
+	await place(foe, at + Vector3(0, 0, -3))
+	battle.watch.look()
+	warlock.change_hp(-60)
+	warlock.energy = 2.0
+	var before := warlock.hp
+	for i in 12:
+		await battle._attack(warlock, warlock.ability("drain"), foe)
+		if foe.hp < foe.max_hp:
+			break
+	check(warlock.hp == before + 24 and warlock.energy == 5.0, "a warlock takes health and energy")
+
+
+func test_own_attacks() -> void:
+	var names := {}
+	for id: String in ["magus", "druid", "sea_witch", "augur", "warlock"]:
+		var who := wizard(id)
+		var attack := who.ability("firebolt" if id == "magus" else "staff_bolt")
+		check(attack["bolt"] in Bolts.KINDS and attack["name"] not in names, "%s has an attack of their own" % id)
+		names[attack["name"]] = true
+		if id != "magus":
+			for what: String in ["mp", "energy", "range", "damage", "cooldown"]:
+				check(attack[what] == Rules.ABILITIES["staff_bolt"][what], "which works as before")
+	var before := battle.fx.bolts.get_child_count()
+	for kind: String in Bolts.KINDS:
+		for hit: bool in [true, false]:
+			var from := battle.selected.global_position
+			await battle.fx.bolts.loose(kind, from + Vector3.UP * 1.4, from + Vector3(5, 1, 3), from, hit)
+	await tree.create_timer(1.6).timeout
+	check(battle.fx.bolts.get_child_count() == before, "and nothing is left of any in the air")
+
+
+func test_spells_fade_away() -> void:
+	lone_foe()
+	fire_at(await bare_ground())
+	for i in 3:
+		check(battle.lingering.flames.size() == 1, "still burning after %d turns" % i)
+		battle.lingering.pass_turn()
+	check(battle.lingering.flames.is_empty() and battle.lingering.hot.is_empty(), "burned out after three")
+	var far := Rules.faded(Rules.ABILITIES["fog"], 25.0)
+	check(far["radius"] < 5.0, "fog cast from too far away is smaller")
+
+
+func test_flame_takes_two_clicks() -> void:
+	lone_foe()
+	var magus := wizard("magus")
+	var at := await bare_ground()
+	await place(magus, at + Vector3.BACK * 5)
+	battle.select(magus)
+	battle.choose_ability("wall_of_flame")
+	battle._preview(at, null)
+	battle._click({"point": at + Vector3.LEFT * 3})
+	check(battle._line_from != Vector3.INF and battle.lingering.flames.is_empty(), "the first click sets one end")
+	check("Burns" in battle._preview(at + Vector3.RIGHT * 3, null), "the preview says what it will do")
+	battle._click({"point": at + Vector3.RIGHT * 3})
+	while battle.busy:
+		await tree.process_frame
+	check(battle.lingering.flames.size() == 1 and battle._line_from == Vector3.INF, "the second lights it")
+	check("Wall of flame" in battle.lingering.describe(at), "and it is described on pointing at it")
