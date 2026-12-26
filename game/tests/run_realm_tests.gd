@@ -2,7 +2,7 @@ extends SceneTree
 ## Checks the rules of the strategic game, without a window. Run with:
 ##   godot --headless --path game --script res://tests/run_realm_tests.gd
 
-const TESTS := ["the_land", "marching", "groups", "the_college_attacked", "groups_saved", "recruits", "taking_a_county", "willing_hundreds", "losing_the_castle", "rebels", "wounds", "wizards_are_individuals", "belongings", "learning", "old_games", "attacks", "endings", "the_lamp", "hostile_country", "the_chosen", "hunting", "last_stand", "saving", "weeks_go_by"]
+const TESTS := ["the_land", "marching", "groups", "the_college_attacked", "groups_saved", "recruits", "taking_a_county", "willing_hundreds", "losing_the_castle", "rebels", "wounds", "wizards_are_individuals", "belongings", "learning", "old_games", "attacks", "endings", "the_lamp", "hostile_country", "hostile_numbers", "the_chosen", "hunting", "last_stand", "saving", "weeks_go_by"]
 const YOU := Realm.Faction.PLAYER
 const FOE := Realm.Faction.FOE
 const HUNTERS := Realm.Faction.WITCHFINDERS
@@ -396,6 +396,25 @@ func test_hostile_country() -> void:
 	check(realm.toll(near) == 2 and realm.in_range()[near] == 2, "but others slow you down")
 	realm.hundreds[near].holder = FOE
 	check(realm.toll(near) == 2 and realm.march(near) and realm.steps == 1 and realm.can_attack(), "as the Foe does, though not too much to attack at once")
+
+
+func test_hostile_numbers() -> void:
+	var at: int = range(72).filter(func(i: int) -> bool: return realm.holder(i) == NOBODY and not realm.hundreds[i].lair and not Atlas.is_castle(i))[0]
+	var county := realm.counties[Atlas.county_of(at)]
+	county.consent = 60.0
+	county.corruption = 0.0
+	var few := realm.garrison(at)
+	county.consent = 20.0
+	check(realm.garrison(at) == roundi(few * Realm.HOSTILE_NUMBERS), "more take up arms where you are hated, as after a rebellion")
+	realm.hundreds[at].holder = Realm.Faction.WITCHFINDERS
+	check(realm.garrison(at) == roundi(few * Realm.HOSTILE_NUMBERS), "or where the witchfinders rule")
+	check(range(72).all(func(i: int) -> bool: return realm.garrison(i) <= Realm.LARGEST_FORCE), "but never too many for the ground")
+	check(realm.garrison(Atlas.castle_of(8)) >= 13, "and the palace is full of them")
+	var lair: int = range(72).filter(func(i: int) -> bool: return realm.creature_at(i) != "")[0]
+	realm.counties[Atlas.county_of(lair)].consent = 60.0
+	var pack := realm.garrison(lair)
+	realm.counties[Atlas.county_of(lair)].consent = 10.0
+	check(realm.garrison(lair) == pack, "creatures don't care who is welcome")
 
 
 func test_the_chosen() -> void:

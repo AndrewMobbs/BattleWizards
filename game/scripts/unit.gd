@@ -172,7 +172,8 @@ func setup(id: String, unit_team: Team, unit_title := "", look := "", variety :=
 		turns = 2
 	_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	_label.position.y = 2.3 if team == Team.WIZARDS else 2.0 * maxf(1.0, stature) + 0.15 * float(is_creature)
-	_label.font_size = 40
+	_label.font = Chart.roman
+	_label.font_size = 46
 	_label.outline_size = 14
 	_label.fixed_size = true
 	_label.pixel_size = 0.0004
@@ -334,6 +335,12 @@ func why_not(id: String) -> String:
 	if energy < data["energy"]:
 		return "not enough energy"
 	return ""
+
+
+## Whether it has little movement left, or too little energy for any spell.
+func is_spent() -> bool:
+	var costs := abilities.map(func(id: String) -> float: return ability(id)["energy"]).filter(func(cost: float) -> bool: return cost > 0.0)
+	return mp < max_mp * Rules.SPENT or (not costs.is_empty() and energy < costs.min())
 
 
 func pay(id: String) -> void:

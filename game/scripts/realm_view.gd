@@ -40,25 +40,28 @@ func _ready() -> void:
 
 
 func _build_panel() -> void:
+	var backing := ColorRect.new()
+	backing.color = Color("1d140d")
+	add_child(backing)
+	backing.set_anchors_and_offsets_preset(PRESET_RIGHT_WIDE)
+	backing.offset_left = -PANEL_WIDTH
 	var back := PanelContainer.new()
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color("2a2420")
-	style.set_content_margin_all(16)
-	back.add_theme_stylebox_override("panel", style)
+	back.theme = Trim.leather()
+	back.theme.default_font_size = 17
 	add_child(back)
 	back.set_anchors_and_offsets_preset(PRESET_RIGHT_WIDE)
 	back.offset_left = -PANEL_WIDTH
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 9)
 	back.add_child(column)
-	_heading.add_theme_font_size_override("font_size", 20)
+	Trim.capitals(_heading, 23)
 	for label: Label in [_heading, _about, _squad_title]:
 		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		column.add_child(label)
 		if label == _about:
 			column.add_child(_actions)
 			column.add_child(HSeparator.new())
-	_squad_title.add_theme_font_size_override("font_size", 18)
+	Trim.capitals(_squad_title, 22)
 	_squad.add_theme_constant_override("separation", 3)
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = SIZE_EXPAND_FILL
@@ -68,32 +71,34 @@ func _build_panel() -> void:
 	column.add_child(scroll)
 	_end.custom_minimum_size.y = 48
 	_end.focus_mode = FOCUS_NONE
+	_end.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_end.add_theme_font_override("font", Chart.capitals)
+	_end.add_theme_font_size_override("font_size", 23)
 	_end.pressed.connect(end_week)
 	column.add_child(_end)
 	add_child(_news)
 	_news.set_anchors_and_offsets_preset(PRESET_BOTTOM_LEFT)
 	_news.grow_vertical = GROW_DIRECTION_BEGIN
 	_news.position += Vector2(34, -30)
-	_news.add_theme_font_size_override("font_size", 16)
+	_news.add_theme_font_override("font", Chart.roman)
+	_news.add_theme_font_size_override("font_size", 18)
+	_news.add_theme_constant_override("line_spacing", 0)
+	_news.add_theme_color_override("font_color", Trim.PALE)
 	_news.add_theme_color_override("font_outline_color", Color("2a2420"))
 	_news.add_theme_constant_override("outline_size", 7)
 	_news.mouse_filter = MOUSE_FILTER_IGNORE
 
 
 func _build_dialog() -> void:
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color("3a3029")
-	style.border_color = Color("b79b62")
-	style.set_border_width_all(2)
-	style.set_content_margin_all(22)
-	_dialog.add_theme_stylebox_override("panel", style)
+	_dialog.theme = Trim.parchment()
 	_dialog.visible = false
+	_dialog.minimum_size_changed.connect(_fit_dialog, CONNECT_DEFERRED)
 	add_child(_dialog)
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 14)
 	_dialog.add_child(column)
 	_dialog_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_dialog_text.add_theme_font_size_override("font_size", 18)
+	_dialog_text.add_theme_font_size_override("font_size", 20)
 	column.add_child(_dialog_text)
 	column.add_child(_dialog_buttons)
 
@@ -419,6 +424,11 @@ func _ask(text: String, choices: Dictionary, wide := 520) -> void:
 			_dialog.visible = false
 			choices[choice].call())
 	_dialog.visible = true
+	_fit_dialog()
+
+
+## No taller than its words need, once they have been laid out in lines.
+func _fit_dialog() -> void:
 	_dialog.reset_size()
 	_dialog.set_anchors_and_offsets_preset(PRESET_CENTER)
 	_dialog.position.x -= PANEL_WIDTH / 2.0
@@ -428,7 +438,7 @@ func _note(into: Container, text: String) -> void:
 	var label := Label.new()
 	label.text = text
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	label.add_theme_color_override("font_color", Color("d9c48f"))
+	label.add_theme_color_override("font_color", Color("e6c27a"))
 	into.add_child(label)
 
 

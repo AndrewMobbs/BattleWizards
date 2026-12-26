@@ -43,6 +43,9 @@ var crowd: Array[Unit] = []
 var selected: Unit
 var ability := ""
 var sprint := false
+## Whether Shift has been pressed and nothing else since. It turns sprinting on
+## or off when it is let go, so that Shift+Tab doesn't.
+var _only_shift := false
 var turn := 1
 var player_turn := true
 var busy := true
@@ -217,7 +220,7 @@ func _spawn_all() -> void:
 		_spawn_creatures(places, hundred.lair, Rules.USUAL_ENEMIES)
 		return
 	if hundred and hundred.holder == Realm.Faction.FOE:
-		_spawn_followers(places, Rules.USUAL_ENEMIES, [Chosen.every()[rng.randi() % Chosen.FIVE.size()]], 1.0)
+		_spawn_followers(places, Rules.PALACE_ENEMIES, [Chosen.every()[rng.randi() % Chosen.FIVE.size()]], 1.0)
 		return
 	for foe in _enemies(places, Rules.USUAL_ENEMIES):
 		var unit := _spawn(foe["class"], Unit.Team.FOE, foe["at"], foe.get("exact", false))
@@ -518,7 +521,7 @@ func refresh() -> void:
 	var names := "Turn %d: %s" % [turn, "your wizards" if player_turn else "the enemy"]
 	if not scripted and player_turn:
 		names += "    Enemies in sight: %d" % watch.spotted.size()
-	hud.set_turn(names, player_turn and not busy and not over)
+	hud.set_turn(names, player_turn and not busy and not over, _is_squad_done())
 	var active := selected if player_turn and is_instance_valid(selected) and selected.alive else null
 	var tasks: Array[Dictionary] = []
 	if active:
@@ -1328,6 +1331,15 @@ func _check_over() -> void:
 # --- Input ---
 
 func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.keycode == KEY_SHIFT:
+		if event.pressed and not event.echo:
+			_only_shift = true
+		elif not event.pressed and _only_shift:
+			_only_shift = false
+			toggle_sprint()
+		return
+	if (event is InputEventKey or event is InputEventMouseButton) and event.pressed:
+		_only_shift = false
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 		_click(pick(event.position))
 	elif event is InputEventKey and event.pressed and not event.echo:
@@ -1338,12 +1350,13 @@ func _unhandled_input(event: InputEvent) -> void:
 					choose_ability(selected.abilities[i])
 				elif selected:
 					do_task(i - selected.abilities.size())
-			KEY_SHIFT:
-				toggle_sprint()
 			KEY_SPACE:
 				end_turn()
 			KEY_TAB:
-				_select_next()
+				if event.shift_pressed:
+					_select_freshest()
+				else:
+					_select_next()
 			KEY_ESCAPE:
 				ability = ""
 				refresh()
@@ -1433,6 +1446,27 @@ func _select_next() -> void:
 		select(squad[(squad.find(selected) + 1) % squad.size()])
 
 
+## Goes to whoever has the most movement left. Those who have as much as each
+## other take turns.
+func _select_freshest() -> void:
+	var squad := living(Unit.Team.WIZARDS)
+	if busy or not player_turn or squad.is_empty():
+		return
+	var most: float = squad.map(func(wizard: Unit) -> float: return wizard.mp).max()
+	for i in squad.size():
+		var wizard := squad[(squad.find(selected) + 1 + i) % squad.size()]
+		if wizard.mp >= most - 0.05:
+			if wizard == selected:
+				hud.say("%s has the most movement left" % wizard.title)
+			select(wizard)
+			return
+
+
+## Whether nobody in the squad has much left to do this turn.
+func _is_squad_done() -> bool:
+	return living(Unit.Team.WIZARDS).all(func(wizard: Unit) -> bool: return wizard.is_spent())
+
+
 func _click(found: Dictionary) -> void:
 	if busy or over or not player_turn or found.is_empty():
 		return
@@ -1491,7 +1525,7 @@ func pick(screen: Vector2) -> Dictionary:
 			var at := _where_drawn(hit, from, ray.to)
 			if at != Vector3.INF and from.distance_to(at) < nearest:
 				nearest = from.distance_to(at)
-				result = {"point": at}
+				result = {"point": hit.collider.building.meant_by(at) if hit.collider is Piece and hit.collider.building else at}
 				if hit.collider is Unit:
 					result = {"unit": hit.collider, "point": hit.collider.global_position}
 		skip.append(hit.rid)
@@ -1507,6 +1541,9 @@ func _where_drawn(hit: Dictionary, from: Vector3, to: Vector3) -> Vector3:
 		return hit.position
 	var nearest := Vector3.INF
 	var looks := false
+	var tower: WatchTower = hit.collider.building as WatchTower
+	if tower and tower.opened:
+		return _where_open(tower, hit.collider, from, to)
 	for look in hit.collider.get_children():
 		if look is MeshInstance3D and look.mesh is ArrayMesh:
 			looks = true
@@ -1522,6 +1559,27 @@ func _where_drawn(hit: Dictionary, from: Vector3, to: Vector3) -> Vector3:
 	return nearest
 
 
+## The same for a tower that is open to view: the first thing in the way that
+## hasn't been left out, and the step that it belongs to.
+func _where_open(tower: WatchTower, piece: Piece, from: Vector3, to: Vector3) -> Vector3:
+	var way := from.direction_to(to)
+	for look in piece.get_children():
+		if not (look is MeshInstance3D and look.mesh is ArrayMesh):
+			continue
+		var back: Transform3D = look.global_transform.affine_inverse()
+		var solid: TriangleMesh = look.mesh.generate_triangle_mesh()
+		var start := from
+		for i in 60:
+			var met := solid.intersect_segment(back * start, back * to)
+			if met.is_empty():
+				break
+			var at: Vector3 = look.global_transform * met.position
+			if not tower.is_cut(at):
+				return at
+			start = at + way * 0.02
+	return Vector3.INF
+
+
 # --- Floors ---
 
 func _step_view(change: int) -> void:
@@ -1533,18 +1591,49 @@ func _step_view(change: int) -> void:
 
 ## With no manual choice, hides the floors above the selected unit, in its building.
 func _update_view_level() -> void:
+	_open_towers()
 	if auto_view:
 		view_level = map.highest_level
 		_viewed = null
 		var subject := _subject if is_instance_valid(_subject) else selected
 		if is_instance_valid(subject) and subject.alive:
 			_viewed = map.building_at(subject.global_position)
-			if _viewed:
+			if _viewed and not _is_open(_viewed):
 				view_level = map.level_at(subject.global_position)
 	else:
 		_viewed = null
 	map.set_view_level(view_level, _viewed, _blocking)
 	_show_units_by_level()
+
+
+func _is_open(building: Building) -> bool:
+	return building is WatchTower and building.opened
+
+
+## Opens a tower to view while the selected wizard is in it or beside it, or
+## there is anyone to be seen on its stair. Returns whether that has changed.
+func _open_towers() -> bool:
+	var changed := false
+	for building in map.buildings:
+		var tower := building as WatchTower
+		if tower == null:
+			continue
+		var people: Array[Vector3] = []
+		var wanted := false
+		var subject := _subject if is_instance_valid(_subject) else selected
+		if is_instance_valid(subject) and subject.alive:
+			people.append(subject.global_position)
+			wanted = tower.distance_to(subject.global_position) < 2.0
+		for unit in units:
+			if unit.spotted and (unit.alive or unit.is_down()) and unit != subject and tower.level_at(unit.global_position) != Piece.OUTSIDE:
+				people.append(unit.global_position)
+				wanted = wanted or tower.has_within(unit.global_position)
+		changed = changed or wanted != tower.opened
+		if wanted:
+			tower.open(rig.camera.global_position, people)
+		elif tower.opened:
+			tower.close()
+	return changed
 
 
 func _show_units_by_level() -> void:
@@ -1711,7 +1800,8 @@ func _mark_target(unit: Unit, target: Unit, friendly: bool) -> void:
 	if data["damage"] > 0:
 		label.text += "  -%d" % Rules.through_armour(data, data["damage"], target.armour)
 	label.modulate = Color("ffd9a0")
-	label.font_size = 48
+	label.font = Chart.roman
+	label.font_size = 54
 	label.outline_size = 16
 	label.fixed_size = true
 	label.pixel_size = 0.0004
@@ -1753,6 +1843,7 @@ func _look_past_buildings(delta: float) -> void:
 					blocking.append(building)
 		for point in points:
 			blocking.erase(map.building_at(point + Vector3.DOWN * 0.7))
+		blocking.assign(blocking.filter(func(building: Building) -> bool: return not _is_open(building)))
 	if blocking != _blocking:
 		_blocking = blocking
 		map.set_view_level(view_level, _viewed, _blocking)
@@ -1767,6 +1858,8 @@ func _process(delta: float) -> void:
 		living(Unit.Team.WIZARDS).size() + living(Unit.Team.FOE).size() + crowd.size(),
 		nav.last_rebuild_ms if nav else 0.0])
 	if nav:
+		if _open_towers():
+			_update_view_level()
 		_show_units_by_level()
 		lingering.sink_people(delta)
 		hover(get_viewport().get_mouse_position())

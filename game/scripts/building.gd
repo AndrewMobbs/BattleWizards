@@ -168,8 +168,22 @@ func _piece(level: int) -> Piece:
 	return piece
 
 
+func _material() -> ShaderMaterial:
+	return Masonry.material("scenery")
+
+
+## Whether a point that is drawn for others has been left out, to look inside.
+func is_cut(_p: Vector3) -> bool:
+	return false
+
+
+## Where someone means when they point at a part of the building.
+func meant_by(p: Vector3) -> Vector3:
+	return p
+
+
 func _show(piece: Piece, named: String, draw: Callable) -> void:
-	var look := piece.add_look(Masonry.shape(named, draw), Masonry.material("scenery"))
+	var look := piece.add_look(Masonry.shape(named, draw), _material())
 	look.set_instance_shader_parameter("wash", wash)
 	look.set_instance_shader_parameter("timber", timber)
 	look.set_instance_shader_parameter("roofing", Vector3(roof_tint.r, roof_tint.g, roof_tint.b))
