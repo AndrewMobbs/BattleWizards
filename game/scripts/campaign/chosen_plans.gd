@@ -71,7 +71,7 @@ static func judge(realm: Realm, who_came: Array[Chosen], victory: bool, servants
 				realm.tell("They were carrying an artefact: %s" % Items.of(treasure)["name"])
 		elif victory:
 			who.recovery = REST * (1.0 - after.health)
-			hide(realm, who)
+			who.hide()
 			realm.tell("%s has got away" % who.title)
 		else:
 			who.recovery = REST * maxf(0.0, 0.7 - after.health)
@@ -79,17 +79,11 @@ static func judge(realm: Realm, who_came: Array[Chosen], victory: bool, servants
 			realm.tell("%s will remember this" % who.title)
 
 
-static func hide(realm: Realm, who: Chosen) -> void:
-	who.at = -1
-	who.sighted = -1
-	who.errand = Chosen.Errand.HIDE
-
-
 ## Those who were in a hundred that the Foe has lost slip away.
 static func scatter(realm: Realm) -> void:
 	for who in living(realm):
 		if who.at >= 0 and (who.errand == Chosen.Errand.GUARD and realm.holder(who.at) != Faction.FOE or who.errand == Chosen.Errand.WORK and realm.holder(who.at) == Faction.FOE):
-			hide(realm, who)
+			who.hide()
 
 
 ## Each week they heal, and those at work in a county turn it a little further.
@@ -110,7 +104,7 @@ static func plan(realm: Realm) -> void:
 	var ready := living(realm).filter(func(who: Chosen) -> bool: return who.is_fit())
 	for who in living(realm):
 		if not who.is_fit():
-			hide(realm, who)
+			who.hide()
 	if land.is_empty():
 		_come_back(realm)
 		return
@@ -123,33 +117,26 @@ static func plan(realm: Realm) -> void:
 	var guards := 0
 	for who: Chosen in ready:
 		if guards < (TOGETHER if in_danger else 0):
-			send(realm, who, Chosen.Errand.GUARD, post[0])
+			who.go(Chosen.Errand.GUARD, post[0])
 			guards += 1
 			continue
 		if who.errand == Chosen.Errand.WORK and who.at >= 0 and not realm.is_threatened(who.at):
 			if realm.counties[Atlas.county_of(who.at)].corruption >= RIPE and realm.held_by(Faction.FOE, Atlas.county_of(who.at)) == 0:
 				realm.threats.append({"by": Faction.FOE, "at": who.at})
 				realm.tell("%s has turned part of %s, and will raise it for the Foe" % [who.title if who.met else "One of the Foe's wizards", Atlas.COUNTIES[Atlas.county_of(who.at)]["name"]])
-				send(realm, who, Chosen.Errand.LEAD, who.at)
+				who.go(Chosen.Errand.LEAD, who.at)
 			continue
 		var fights := realm.threats.filter(func(threat: Dictionary) -> bool: return threat["by"] == Faction.FOE and leader_against(realm, threat["at"]) == null)
 		var place := _place_to_work(realm) if realm.week >= FIRST_WORK else -1
 		if not fights.is_empty():
-			send(realm, who, Chosen.Errand.LEAD, fights[0]["at"])
+			who.go(Chosen.Errand.LEAD, fights[0]["at"])
 		elif guards > 0 and place >= 0 and ready.filter(func(other: Chosen) -> bool: return other.errand == Chosen.Errand.WORK and other.at >= 0).size() < WORKERS:
-			send(realm, who, Chosen.Errand.WORK, place)
+			who.go(Chosen.Errand.WORK, place)
 		elif guards == 0:
-			send(realm, who, Chosen.Errand.GUARD, post[0])
+			who.go(Chosen.Errand.GUARD, post[0])
 			guards += 1
 		else:
-			send(realm, who, Chosen.Errand.GUARD, land[realm.rng.randi() % land.size()])
-
-
-static func send(realm: Realm, who: Chosen, errand: Chosen.Errand, at: int) -> void:
-	if at != who.sighted:
-		who.sighted = -1
-	who.errand = errand
-	who.at = at
+			who.go(Chosen.Errand.GUARD, land[realm.rng.randi() % land.size()])
 
 
 ## Which of the Foe's hundreds most needs guarding, and whether a group is near.
@@ -171,20 +158,13 @@ static func _post_to_guard(realm: Realm, land: Array) -> Array:
 static func _place_to_work(realm: Realm) -> int:
 	var far := realm.far_from(realm.bands.map(func(each: Band) -> int: return each.at) + [realm.home])
 	var weights := {}
-	var total := 0.0
 	for i in realm.hundreds.size():
 		var county := Atlas.county_of(i)
 		if realm.holder(i) == Faction.FOE or realm.held_by(Faction.FOE, county) > 0 or realm.hundreds[i].lair or Atlas.is_castle(i) or realm.is_threatened(i) or far[i] <= ALARM \
 				or realm.chosen.any(func(who: Chosen) -> bool: return who.errand == Chosen.Errand.WORK and Atlas.county_of(who.at) == county):
 			continue
 		weights[i] = 1.0 + realm.people(county) * 0.3 + (100.0 - realm.counties[county].consent) * 0.02 + realm.counties[county].corruption * 0.04
-		total += weights[i]
-	var pick := realm.rng.randf() * total
-	for i: int in weights:
-		pick -= weights[i]
-		if pick <= 0.0:
-			return i
-	return -1
+	return Dice.weighted(weights, realm.rng, -1)
 
 
 ## With no land left, those who live wait until all are well again. Then they
@@ -192,7 +172,7 @@ static func _place_to_work(realm: Realm) -> int:
 static func _come_back(realm: Realm) -> void:
 	var left := living(realm)
 	for who in left:
-		hide(realm, who)
+		who.hide()
 	if left.is_empty() or left.any(func(who: Chosen) -> bool: return not who.is_fit()):
 		return
 	var from := -1
@@ -206,7 +186,7 @@ static func _come_back(realm: Realm) -> void:
 			realm.hundreds[from].holder = Faction.FOE
 			realm.threats = realm.threats.filter(func(threat: Dictionary) -> bool: return threat["at"] != from)
 			realm.tell("The last of the Foe's realm.chosen have come out into the open, and hold %s" % Atlas.name_of(from))
-		send(realm, left[i], Chosen.Errand.GUARD, from)
+		left[i].go(Chosen.Errand.GUARD, from)
 
 
 static func _place_to_rise(realm: Realm) -> int:

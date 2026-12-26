@@ -33,13 +33,11 @@ func _ready() -> void:
 	_list.add_theme_constant_override("separation", 6)
 	scroll.add_child(_list)
 	column.add_child(scroll)
-	column.add_child(_button("Close", close))
+	column.add_child(Trim.choice("Close", close))
 
 
 func open(realm: Realm) -> void:
-	for child in _list.get_children():
-		_list.remove_child(child)
-		child.queue_free()
+	Trim.clear(_list)
 	var week := -1
 	for i in range(realm.events.size() - 1, -1, -1):
 		var event := realm.events[i]
@@ -79,17 +77,9 @@ func _line(text: String, font: Font, size: int) -> Label:
 
 ## A button under a report that closes this page and goes elsewhere.
 func _link(text: String, act: Callable) -> void:
-	var button := _button(text, func() -> void:
+	var button := Trim.choice(text, func() -> void:
 		close()
 		act.call())
 	button.size_flags_horizontal = SIZE_SHRINK_BEGIN
 	button.add_theme_font_size_override("font_size", 16)
 	_list.add_child(button)
-
-
-func _button(text: String, act: Callable) -> Button:
-	var button := Button.new()
-	button.text = text
-	button.focus_mode = FOCUS_NONE
-	button.pressed.connect(act)
-	return button

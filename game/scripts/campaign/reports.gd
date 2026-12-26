@@ -57,7 +57,7 @@ static func gather(realm: Realm) -> void:
 		heard = heard.filter(func(tale: Dictionary) -> bool: return not _is_stale(realm, tale))
 		if heard.is_empty():
 			break
-		var tale := _pick(heard, dice)
+		var tale: Dictionary = heard[Dice.weighted(_weights(heard), dice, 0)]
 		_tell(realm, tale, dice)
 		# Two reports of the same sort in a week make dull reading.
 		heard = heard.filter(func(other: Dictionary) -> bool: return other["about"] != tale["about"])
@@ -102,13 +102,12 @@ static func _is_stale(realm: Realm, tale: Dictionary) -> bool:
 		return event["about"] == tale["about"] and event["subject"] == tale.get("subject", tale["at"]) and realm.week - event["week"] < STALE)
 
 
-static func _pick(tales: Array, dice: RandomNumberGenerator) -> Dictionary:
-	var pick: float = dice.randf() * tales.reduce(func(sum: float, tale: Dictionary) -> float: return sum + tale["weight"], 0.0)
-	for tale: Dictionary in tales:
-		pick -= tale["weight"]
-		if pick <= 0.0:
-			return tale
-	return tales[-1]
+## How likely each is to be the one that gets out, by its place in the list.
+static func _weights(tales: Array) -> Dictionary:
+	var weights := {}
+	for i in tales.size():
+		weights[i] = tales[i]["weight"]
+	return weights
 
 
 static func _tell(realm: Realm, tale: Dictionary, dice: RandomNumberGenerator) -> void:

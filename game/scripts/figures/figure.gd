@@ -207,8 +207,8 @@ func _hold(bone: String, item: Node3D, pose: String, time: float, direction: Vec
 	attachment.add_child(item)
 	item.basis = hand.inverse() * Basis(side, up, side.cross(up))
 	item.position = Vector3(0, 0.085, 0) + item.basis.y * along
-	var palm := hand.inverse() * Vector3(-signf(_skeleton.get_bone_global_pose(index).origin.x), 0, 0)
-	item.position += palm * 0.03
+	var hollow := hand.inverse() * Vector3(-signf(_skeleton.get_bone_global_pose(index).origin.x), 0, 0)
+	item.position += hollow * 0.03
 
 
 ## Fixes gear to the body. Positions are for the model at rest, facing +Z.

@@ -120,8 +120,7 @@ func _ground_cover(p: Vector3, normal: Vector3) -> Color:
 		var middle := Vector2(p.x - _heart.x, p.z - _heart.z).length() + sin(p.x * 1.1) * 0.5 + cos(p.z * 0.9) * 0.5
 		yard = maxf(yard, 1.0 - smoothstep(4.0, 6.5, middle))
 	var path := (1.0 - smoothstep(0.4, 1.6, _track(p))) * (0.5 if wild else 1.0)
-	var patches := sin(p.x * 0.31 + _waves[0].z) * cos(p.z * 0.27) + sin(p.x * 0.13 - p.z * 0.19 + _waves[1].z) * 0.7
-	return Color(maxf(bank, maxf(yard, path)), smoothstep(-0.4 if wild else -0.1, 1.2, patches), 0.0)
+	return Color(maxf(bank, maxf(yard, path)), smoothstep(-0.4 if wild else -0.1, 1.2, _patches(p, Vector2(_waves[0].z, _waves[1].z))), 0.0)
 
 
 # --- Scenery ---

@@ -107,8 +107,8 @@ func become_someone(index := 0) -> void:
 				points_in[from] -= 1
 				points_in[to] += 1
 	var i := 0
-	for attribute: String in Rules.ATTRIBUTES:
-		made[attribute] = points_in[i]
+	for each: String in Rules.ATTRIBUTES:
+		made[each] = points_in[i]
 		i += 1
 	worn = who["gear"].duplicate()
 

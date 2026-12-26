@@ -17,20 +17,20 @@ var line_end := Vector3.INF
 var worth := 0.0
 
 
-func _init(in_battle: Battle, by: Unit, what: String, at := Vector3.INF, whom: Unit = null, to := Vector3.INF) -> void:
+func _init(in_battle: Battle, by: Unit, what: String, place := Vector3.INF, whom: Unit = null, to := Vector3.INF) -> void:
 	battle = in_battle
 	unit = by
 	id = what
 	data = by.ability(what)
 	spell = Spells.of(data["kind"])
-	point = at
+	point = place
 	target = whom
 	line_end = to
 
 
 ## The same ability somewhere else, or on somebody else.
-func at(where: Vector3, whom: Unit = null, to := Vector3.INF) -> Cast:
-	return Cast.new(battle, unit, id, where, whom, to)
+func at(place: Vector3, whom: Unit = null, to := Vector3.INF) -> Cast:
+	return Cast.new(battle, unit, id, place, whom, to)
 
 
 func valued(at_health: float) -> Cast:

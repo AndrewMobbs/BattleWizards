@@ -374,7 +374,6 @@ func _draw_marks() -> void:
 	if realm == null:
 		return
 	_marks.draw_set_transform(_corner, 0.0, Vector2.ONE * _zoom)
-	var chart := Chart.new(_marks)
 	for i: int in [_hover, selected]:
 		if i >= 0:
 			_marks.draw_polyline(Chart.closed(Atlas.cells[i]), Color(INK, 0.8), 7.0 if i == selected else 4.0, true)

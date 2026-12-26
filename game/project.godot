@@ -6,6 +6,12 @@ config/name="Battle Wizards"
 run/main_scene="res://scenes/realm.tscn"
 config/features=PackedStringArray("4.8", "Forward Plus")
 
+[debug]
+
+gdscript/warnings/unused_variable=2
+gdscript/warnings/unused_parameter=2
+gdscript/warnings/shadowed_variable=2
+
 [display]
 
 window/size/viewport_width=1600

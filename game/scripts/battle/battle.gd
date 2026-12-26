@@ -1,8 +1,7 @@
 class_name Battle
 extends Node3D
-## Runs a battle: turns, orders, spells and the previews shown before the
-## player commits to anything.
-
+## Runs a battle: whose turn it is, what the player orders, and how it ends.
+## Everything else is in the parts below, each of which knows the battle.
 
 ## Set before the scene loads. M switches between them.
 static var in_town := false
@@ -21,14 +20,28 @@ static var last_plan := -1
 
 var map: BattleMap = hundred.make_map() if hundred else TownMap.new() if in_town else BattleMap.new()
 var nav: NavField
+var rng := RandomNumberGenerator.new()
+
+# What happens to people.
+var aim := Aim.new(self)
+var harm := Harm.new(self)
 var watch := Watch.new(self)
 var morale := Morale.new(self)
-var lingering := Lingering.new(self)
 var fallen := Fallen.new(self)
+var lingering := Lingering.new(self)
+var walking := Walking.new(self)
+var spawner := Spawner.new(self)
+var foe_turn := FoeTurn.new(self)
+
+# What the player sees and points at.
 var fx := Effects.new()
 var rig := CameraRig.new()
 var hud := Hud.new()
-var rng := RandomNumberGenerator.new()
+var overlays := Overlays.new()
+var cutaway: Cutaway
+var pointer := Pointer.new(self)
+var walks := WalkPlan.new(self)
+var previews := Previews.new(self)
 
 var units: Array[Unit] = []
 var crowd: Array[Unit] = []
@@ -44,18 +57,8 @@ var busy := true
 var over := false
 ## How it ended, once it is over.
 var won := false
-var overlays := Overlays.new()
-var pointer := Pointer.new(self)
-var walks := WalkPlan.new(self)
-var cutaway: Cutaway
 ## Where a wall of flame starts, once the player has chosen, or INF.
 var line_from := Vector3.INF
-var previews := Previews.new(self)
-var aim := Aim.new(self)
-var harm := Harm.new(self)
-var walking := Walking.new(self)
-var spawner := Spawner.new(self)
-var foe_turn := FoeTurn.new(self)
 
 
 func _ready() -> void:

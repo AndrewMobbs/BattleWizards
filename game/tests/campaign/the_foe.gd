@@ -24,7 +24,7 @@ func test_the_chosen() -> void:
 	check(about.chosen.size() == 3 and about.count == realm.garrison(realm.squad_at) + 3 and about.initiates == 1.0, "and are there to meet you")
 	var with := realm.odds()
 	for who in realm.chosen:
-		ChosenPlans.hide(realm, who)
+		who.hide()
 	check(realm.odds() > with, "which makes it harder")
 	# Left alone, some of them go to work elsewhere.
 	realm = Realm.create(3)
@@ -43,11 +43,11 @@ func test_the_chosen() -> void:
 	# Only a report gives them away far from home.
 	realm = Realm.create(1, true)
 	var hidden := realm.chosen[2]
-	ChosenPlans.send(realm, hidden, Chosen.Errand.WORK, 60)
+	hidden.go(Chosen.Errand.WORK, 60)
 	check(not ChosenPlans.is_seen(realm, hidden), "nobody sees them at work far away")
 	hidden.sighted = 60
 	check(ChosenPlans.is_seen(realm, hidden), "until a report places them")
-	ChosenPlans.send(realm, hidden, Chosen.Errand.WORK, 66)
+	hidden.go(Chosen.Errand.WORK, 66)
 	check(not ChosenPlans.is_seen(realm, hidden), "and that's no use once they move")
 
 
@@ -55,7 +55,7 @@ func test_hunting() -> void:
 	var who := realm.chosen[1]
 	realm.squad_at = 13
 	realm.counties[2].corruption = 30.0
-	ChosenPlans.send(realm, who, Chosen.Errand.WORK, 13)
+	who.go(Chosen.Errand.WORK, 13)
 	check(realm.can_hunt() and ChosenPlans.quarry(realm) == who, "one who is found can be hunted")
 	realm.hunting = true
 	var about := realm.mission()
@@ -64,7 +64,7 @@ func test_hunting() -> void:
 	realm.finish_battle(realm.mission(), Outcome.of(true, {}, {}, 0.0, {}, {who: Outcome.Parting.of(false, 0.2)}))
 	check(realm.holder(13) == before and not realm.hunting, "the hundred doesn't change hands")
 	check(realm.counties[2].corruption < 30.0 and who.at == -1 and not who.is_fit(), "but it is cleaner, and they are gone to lick their wounds")
-	ChosenPlans.send(realm, who, Chosen.Errand.WORK, 13)
+	who.go(Chosen.Errand.WORK, 13)
 	realm.squad_at = 13
 	realm.hunting = true
 	var level := who.level

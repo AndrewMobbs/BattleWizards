@@ -135,21 +135,21 @@ func _village() -> void:
 			kind = "limed"
 		elif make == "turf" and i == 3:
 			kind = "plank"
-		var home := _home(kind, Vector2i(_rng.randi_range(3, 4), 2))
-		home.slated = kind == "limed" and _rng.randf() < 0.4
+		var cottage := _home(kind, Vector2i(_rng.randi_range(3, 4), 2))
+		cottage.slated = kind == "limed" and _rng.randf() < 0.4
 		var facing := _rng.randf_range(-0.4, 0.4) + PI / 2 * (_rng.randi() % 4)
-		_place(home, func() -> Vector3: return Vector3(_rng.randf_range(-25, 25), 0, _rng.randf_range(-25, 12)), facing)
+		_place(cottage, func() -> Vector3: return Vector3(_rng.randf_range(-25, 25), 0, _rng.randf_range(-25, 12)), facing)
 	main_building = 0
 
 
 func _home(make: String, bays: Vector2i) -> Croft:
-	var home := Croft.new(make)
-	home.bays = bays
-	home.called = {"plank": "shed", "turf": "turf house"}.get(make, "cottage")
-	home.doors = [Vector2i(Building.Side.FRONT, 0 if bays.x < 5 and make != "limed" else 1)]
+	var cottage := Croft.new(make)
+	cottage.bays = bays
+	cottage.called = {"plank": "shed", "turf": "turf house"}.get(make, "cottage")
+	cottage.doors = [Vector2i(Building.Side.FRONT, 0 if bays.x < 5 and make != "limed" else 1)]
 	if make == "limed":
-		home.chimney = Building.Side.LEFT
-	return home
+		cottage.chimney = Building.Side.LEFT
+	return cottage
 
 
 ## Tries places until the building has room round it, or gives it up.

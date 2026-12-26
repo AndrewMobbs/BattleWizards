@@ -30,7 +30,7 @@ var gloomy := false
 ## Whether steep banks are bare rock.
 var craggy := false
 ## The colours of the light and sky, where they differ from a fine lowland day.
-## See Battle._light().
+## See Daylight.
 var sky := {}
 ## How much snow lies on roofs, stones and trees, and whether more is falling.
 var snowfall := 0.0
@@ -337,8 +337,13 @@ func _ground_cover(p: Vector3, normal: Vector3) -> Color:
 	if local.z > buildings[0].size().y:
 		var bend := 3.0 + sin((local.z - buildings[0].size().y) * 0.32) * 1.4
 		path = 1.0 - smoothstep(0.5, 1.7, absf(local.x - bend))
-	var patches := sin(p.x * 0.31 + 1.3) * cos(p.z * 0.27) + sin(p.x * 0.13 - p.z * 0.19) * 0.7
-	return Color(maxf(bank, maxf(yard, path)), smoothstep(-0.2, 1.3, patches), 0.0)
+	return Color(maxf(bank, maxf(yard, path)), smoothstep(-0.2, 1.3, _patches(p)), 0.0)
+
+
+## Where the grass is longer and drier, from about -1.7 to 1.7. It varies slowly
+## over the ground, and differently for other shifts.
+static func _patches(p: Vector3, shift := Vector2(1.3, 0.0)) -> float:
+	return sin(p.x * 0.31 + shift.x) * cos(p.z * 0.27) + sin(p.x * 0.13 - p.z * 0.19 + shift.y) * 0.7
 
 
 ## What lies over that: snow, sand, shingle and heather, in that order.
@@ -385,13 +390,13 @@ func set_view_level(level: int, only: Building = null, blocking: Array[Building]
 
 ## A straight line laid over the ground.
 func along_ground(ends: PackedVector3Array) -> PackedVector3Array:
-	var points := PackedVector3Array()
+	var line := PackedVector3Array()
 	var steps := ceili(ends[0].distance_to(ends[1]))
 	for i in steps + 1:
 		var p := ends[0].lerp(ends[1], float(i) / steps)
 		p.y = maxf(p.y, surface_height(p))
-		points.append(p)
-	return points
+		line.append(p)
+	return line
 
 
 ## Whether a point can be seen with that view.
@@ -419,12 +424,12 @@ func buildings_between(from: Vector3, to: Vector3) -> Array[Building]:
 
 
 ## Leaves between the camera and any of these points keep only their shadow.
-func clear_leaves(from: Vector3, points: Array[Vector3]) -> void:
+func clear_leaves(from: Vector3, along: Array[Vector3]) -> void:
 	for crown in _crowns:
 		if not is_instance_valid(crown):
 			continue
 		var middle := crown.global_position + Vector3.UP * 3.7
-		var blocks := points.any(func(to: Vector3) -> bool: return Geometry3D.get_closest_point_to_segment(middle, from, to).distance_to(middle) < 2.6)
+		var blocks := along.any(func(to: Vector3) -> bool: return Geometry3D.get_closest_point_to_segment(middle, from, to).distance_to(middle) < 2.6)
 		crown.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY if blocks \
 				else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 

@@ -158,9 +158,9 @@ func build(map: BattleMap) -> void:
 
 ## The stairs need a gap in the floor above wherever there is no headroom.
 func _over_stairs(x: int) -> bool:
-	var top := stairs.x + stairs.y
+	var edge := stairs.x + stairs.y
 	var low := stairs.x + stairs.y * (WALL - 2.0) / STOREY
-	return x * 2.0 + 2.0 > low + 0.1 and x * 2.0 < top - 0.1
+	return x * 2.0 + 2.0 > low + 0.1 and x * 2.0 < edge - 0.1
 
 
 func new_piece(level: int) -> Piece:
@@ -510,12 +510,12 @@ func _draw_church_window(m: Masonry, level: int, last: bool) -> void:
 			m.beam(Vector3(x * (HALF * 0.72 + 0.05), to + 0.40, 0), Vector3(-x * 0.02, to + 0.86, 0), 0.14, 0.40, Masonry.ASHLAR)
 
 
-func _draw_shutter(m: Masonry, at: Vector3, size: Vector2) -> void:
+func _draw_shutter(m: Masonry, at: Vector3, extent: Vector2) -> void:
 	for i in 3:
-		var x := at.x + (i - 1) * size.x / 3.0
-		m.beam(Vector3(x, at.y - size.y / 2, at.z), Vector3(x, at.y + size.y / 2, at.z), size.x / 3.0 - 0.008, 0.035)
+		var x := at.x + (i - 1) * extent.x / 3.0
+		m.beam(Vector3(x, at.y - extent.y / 2, at.z), Vector3(x, at.y + extent.y / 2, at.z), extent.x / 3.0 - 0.008, 0.035)
 	for y: float in [-0.33, 0.33]:
-		m.beam(Vector3(at.x - size.x * 0.46, at.y + y, at.z), Vector3(at.x + size.x * 0.46, at.y + y, at.z), 0.08, 0.075)
+		m.beam(Vector3(at.x - extent.x * 0.46, at.y + y, at.z), Vector3(at.x + extent.x * 0.46, at.y + y, at.z), 0.08, 0.075)
 
 
 func _slab(x: int, z: int, level: int) -> void:
@@ -557,23 +557,23 @@ func _roof(side: int, i: int) -> Piece:
 	return roof
 
 
-func _draw_roof(m: Masonry, size: Vector3, low: bool, high: bool) -> void:
-	m.box(Vector3(size.x, 0.07, size.z), Vector3(0, 0.055, 0), Masonry.TILES)
-	m.box(Vector3(size.x, 0.03, size.z - 0.05), Vector3(0, 0.0, 0), Masonry.BOARDS)
-	var count := roundi(size.x / 0.5)
+func _draw_roof(m: Masonry, extent: Vector3, low: bool, high: bool) -> void:
+	m.box(Vector3(extent.x, 0.07, extent.z), Vector3(0, 0.055, 0), Masonry.TILES)
+	m.box(Vector3(extent.x, 0.03, extent.z - 0.05), Vector3(0, 0.0, 0), Masonry.BOARDS)
+	var count := roundi(extent.x / 0.5)
 	for i in count:
-		var x := -size.x / 2 + (i + 0.5) * size.x / count
-		m.beam(Vector3(x, -0.07, -size.z / 2 + 0.1), Vector3(x, -0.07, size.z / 2 - 0.04), 0.10, 0.12, Masonry.OAK, Vector3.UP)
+		var x := -extent.x / 2 + (i + 0.5) * extent.x / count
+		m.beam(Vector3(x, -0.07, -extent.z / 2 + 0.1), Vector3(x, -0.07, extent.z / 2 - 0.04), 0.10, 0.12, Masonry.OAK, Vector3.UP)
 	for end: float in [-1.0, 1.0]:
 		if low if end < 0.0 else high:
-			var x := end * (size.x / 2 - 0.02)
-			m.beam(Vector3(x, 0.0, -size.z / 2), Vector3(x, 0.0, size.z / 2), 0.06, 0.24, Masonry.OAK, Vector3.UP)
+			var x := end * (extent.x / 2 - 0.02)
+			m.beam(Vector3(x, 0.0, -extent.z / 2), Vector3(x, 0.0, extent.z / 2), 0.06, 0.24, Masonry.OAK, Vector3.UP)
 	# Ridge tiles, bedded across the join.
-	var tiles := roundi(size.x / 0.34)
+	var tiles := roundi(extent.x / 0.34)
 	for i in tiles:
-		var x := -size.x / 2 + (i + 0.5) * size.x / tiles
-		var at := Transform3D(Basis(Vector3.BACK, 0.03), Vector3(x, 0.10, -size.z / 2 + 0.09))
-		m.block(Vector3(size.x / tiles + 0.02, 0.06, 0.24), at, Masonry.TILES, Color("c8b8b0"))
+		var x := -extent.x / 2 + (i + 0.5) * extent.x / tiles
+		var at := Transform3D(Basis(Vector3.BACK, 0.03), Vector3(x, 0.10, -extent.z / 2 + 0.09))
+		m.block(Vector3(extent.x / tiles + 0.02, 0.06, 0.24), at, Masonry.TILES, Color("c8b8b0"))
 
 
 ## Closes the end of the roof above one section of a side wall.

@@ -54,7 +54,6 @@ func check_ways(where: String) -> void:
 	var nav := battle.nav
 	var all := nav.flood(battle.living(Unit.Team.WIZARDS)[0].global_position, 500.0, [] as Array[Vector3])
 	for building in map.buildings:
-		var level := building.place.origin.y
 		for door in building.doors:
 			var way := building._section(door.x, door.y, 0.0)
 			var out := 1.0 if door.x % 2 == 1 else -1.0

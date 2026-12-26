@@ -254,7 +254,7 @@ func _describe(at: int) -> void:
 	if state.guard:
 		lines.append("Garrison level %d of 3" % state.guard)
 	_about.text = "\n".join(lines)
-	_clear(_actions)
+	Trim.clear(_actions)
 	_offer_orders(at)
 	_offer_government(county)
 
@@ -342,7 +342,7 @@ func _offer_government(county: int) -> void:
 ## The groups, then who is in the one with the player's attention, then who is
 ## at the college.
 func _list_squad() -> void:
-	_clear(_squad)
+	Trim.clear(_squad)
 	_squad_title.text = "Groups"
 	for band in realm.bands:
 		var carried := band.carried().size()
@@ -458,7 +458,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 func _ask(text: String, choices: Dictionary, wide := 520) -> void:
 	_dialog_text.custom_minimum_size.x = wide
 	_dialog_text.text = text
-	_clear(_dialog_buttons)
+	Trim.clear(_dialog_buttons)
 	for choice: String in choices:
 		_button(_dialog_buttons, choice, func() -> void:
 			_dialog.visible = false
@@ -483,19 +483,7 @@ func _note(into: Container, text: String) -> void:
 
 
 func _button(into: Container, text: String, act: Callable) -> Button:
-	var button := Button.new()
-	button.text = text
-	button.focus_mode = FOCUS_NONE
+	var button := Trim.choice(text, act)
 	button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	if act.is_valid():
-		button.pressed.connect(act)
-	else:
-		button.disabled = true
 	into.add_child(button)
 	return button
-
-
-func _clear(box: Container) -> void:
-	for child in box.get_children():
-		box.remove_child(child)
-		child.queue_free()

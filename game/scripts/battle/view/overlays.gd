@@ -61,8 +61,8 @@ func clear_preview() -> void:
 
 func clear_range() -> void:
 	spell_range.mesh = null
-	for mark in marks:
-		mark.queue_free()
+	for each in marks:
+		each.queue_free()
 	marks.clear()
 
 

@@ -102,7 +102,7 @@ func _ready() -> void:
 	_item.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_item.clip_text = true
 
-	var close := _button("Close", _close)
+	var close := Trim.choice("Close", _close)
 	_put(page, close, Rect2(PAGE.x - 120, 18, 90, 32))
 
 
@@ -145,10 +145,10 @@ func _turn_page(by: int) -> void:
 # --- Filling in the page ---
 
 func refresh() -> void:
-	_clear(_names)
+	Trim.clear(_names)
 	if wizards.size() > 1:
 		for wizard in wizards:
-			var button := _button("%s%s" % ["● " if realm and wizard in realm.party else "    ", wizard.title], func() -> void:
+			var button := Trim.choice("%s%s" % ["● " if realm and wizard in realm.party else "    ", wizard.title], func() -> void:
 				who = wizard
 				refresh())
 			button.alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -185,7 +185,7 @@ func _can_change() -> bool:
 
 
 func _list_attributes() -> void:
-	_clear(_attributes)
+	Trim.clear(_attributes)
 	var head := _heading("Attributes")
 	if who.points > 0 and _can_change():
 		head.text += ": %d to raise" % who.points
@@ -207,7 +207,7 @@ func _list_attributes() -> void:
 		value.custom_minimum_size.x = 26
 		row.add_child(value)
 		if who.can_raise(what) and _can_change():
-			var up := _button("+", func() -> void:
+			var up := Trim.choice("+", func() -> void:
 				who.raise(what)
 				refresh())
 			up.custom_minimum_size = Vector2(26, 22)
@@ -243,7 +243,7 @@ func _list_numbers() -> void:
 
 
 func _list_spells() -> void:
-	_clear(_spells)
+	Trim.clear(_spells)
 	for id: String in who.abilities():
 		if id not in who.spells:
 			_spells.add_child(_spell_row(id))
@@ -260,7 +260,7 @@ func _list_spells() -> void:
 		var row := _spell_row(id)
 		var ready := id in who.memorised
 		if _can_change():
-			var button := _button("●" if ready else "○", func() -> void:
+			var button := Trim.choice("●" if ready else "○", func() -> void:
 				who.memorise(id)
 				refresh())
 			button.custom_minimum_size = Vector2(26, 22)
@@ -292,7 +292,7 @@ func _list_lessons() -> void:
 	_spells.add_child(state)
 	for id: String in lessons:
 		var row := _spell_row(id, true)
-		var button := _button("Learning" if busy and who.studying == id else "Learn", func() -> void:
+		var button := Trim.choice("Learning" if busy and who.studying == id else "Learn", func() -> void:
 			realm.study(who, id)
 			refresh())
 		button.disabled = problem != "" or busy and who.studying == id
@@ -338,7 +338,7 @@ func _spell_row(id: String, brief := false) -> HBoxContainer:
 
 
 func _list_talents() -> void:
-	_clear(_talents)
+	Trim.clear(_talents)
 	for id in who.talents:
 		_talents.add_child(_talent_label(id))
 	if who.picks > 0 and _can_change():
@@ -347,7 +347,7 @@ func _list_talents() -> void:
 		ask.add_theme_color_override("font_color", Chart.RED)
 		_talents.add_child(ask)
 		for id in Talents.open_to(who):
-			var button := _button("", func() -> void:
+			var button := Trim.choice("", func() -> void:
 				who.take_talent(id)
 				refresh())
 			button.text = _talent_text(id)
@@ -374,7 +374,7 @@ func _talent_text(id: String) -> String:
 
 
 func _list_store() -> void:
-	_clear(_store)
+	Trim.clear(_store)
 	_store_title.visible = _can_change()
 	_shop.visible = _can_change()
 	if not _can_change():
@@ -482,7 +482,7 @@ func _show_portrait() -> void:
 	if now == _shown:
 		return
 	_shown = now
-	_clear(_stand)
+	Trim.clear(_stand)
 	var figure := Figure.new()
 	_stand.add_child(figure)
 	figure.setup(who.look, Color.WHITE, "", -1, who.held())
@@ -521,14 +521,6 @@ func _heading(text: String) -> Label:
 	return label
 
 
-func _button(text: String, act: Callable) -> Button:
-	var button := Button.new()
-	button.text = text
-	button.focus_mode = FOCUS_NONE
-	button.pressed.connect(act)
-	return button
-
-
 ## Makes a button stand out as something worth doing, in the red of the headings.
 func _invite(button: Button) -> void:
 	var edge := Chart.RED.darkened(0.4)
@@ -537,12 +529,6 @@ func _invite(button: Button) -> void:
 	button.add_theme_stylebox_override("pressed", _box(Chart.RED.darkened(0.2), edge))
 	for state: String in ["font_color", "font_hover_color", "font_pressed_color"]:
 		button.add_theme_color_override(state, Color("fbf1d8"))
-
-
-func _clear(box: Node) -> void:
-	for child in box.get_children():
-		box.remove_child(child)
-		child.queue_free()
 
 
 static func _box(fill: Color, edge: Color) -> StyleBoxFlat:

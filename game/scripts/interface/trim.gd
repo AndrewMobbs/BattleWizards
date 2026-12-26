@@ -81,12 +81,12 @@ static func panel() -> Plate:
 	return _padded(plate, 20, 13)
 
 
-static func button(fill: Color, rim: Color, sunken := false) -> Plate:
+static func button(fill: Color, edge: Color, sunken := false) -> Plate:
 	var plate := Plate.new()
 	plate.fill = fill
 	plate.grain = _leather
 	plate.fall = 0.35
-	plate.rim = rim
+	plate.rim = edge
 	plate.sunken = sunken
 	plate.shadow = 0.0 if sunken else 4.0
 	return _padded(plate, 12, 5)
@@ -115,12 +115,12 @@ static func scrap() -> Plate:
 	return _padded(plate, 14, 5)
 
 
-static func _slip(fill: Color, rim: Color) -> Plate:
+static func _slip(fill: Color, edge: Color) -> Plate:
 	var plate := Plate.new()
 	plate.fill = fill
 	plate.grain = _parchment
 	plate.fall = 0.1
-	plate.rim = rim
+	plate.rim = edge
 	plate.rim_width = 1.5
 	plate.corner = 3.0
 	return _padded(plate, 12, 6)
@@ -148,23 +148,23 @@ static func capitals(label: Control, size: int, colour := Color("e6c27a")) -> vo
 
 
 ## Gold with dark letters, or as buttons usually are.
-static func light_up(button: Button, on: bool) -> void:
-	if on == button.has_theme_stylebox_override("normal"):
+static func light_up(on_button: Button, on: bool) -> void:
+	if on == on_button.has_theme_stylebox_override("normal"):
 		return
 	for state: String in ["normal", "hover", "pressed"]:
 		if on:
-			button.add_theme_stylebox_override(state, gold(Color("e0b04a") if state == "normal" else Color("f2c868")))
+			on_button.add_theme_stylebox_override(state, gold(Color("e0b04a") if state == "normal" else Color("f2c868")))
 		else:
-			button.remove_theme_stylebox_override(state)
+			on_button.remove_theme_stylebox_override(state)
 	for state: String in ["font_color", "font_hover_color", "font_pressed_color"]:
 		if on:
-			button.add_theme_color_override(state, Color("1f1a12"))
+			on_button.add_theme_color_override(state, Color("1f1a12"))
 		else:
-			button.remove_theme_color_override(state)
+			on_button.remove_theme_color_override(state)
 
 
 ## A shimmering gold rim round a button, hidden to begin with.
-static func rim(button: Button) -> ColorRect:
+static func rim(on_button: Button) -> ColorRect:
 	var edge := ColorRect.new()
 	var gilt := ShaderMaterial.new()
 	gilt.shader = preload("res://shaders/gilt_rim.gdshader")
@@ -172,6 +172,25 @@ static func rim(button: Button) -> ColorRect:
 	edge.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	edge.visible = false
 	edge.resized.connect(func() -> void: gilt.set_shader_parameter("size", edge.size))
-	button.add_child(edge)
+	on_button.add_child(edge)
 	edge.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, -4)
 	return edge
+
+
+## A button with words on it. Without anything to do it can't be pressed.
+static func choice(words: String, act: Callable) -> Button:
+	var made := Button.new()
+	made.text = words
+	made.focus_mode = Control.FOCUS_NONE
+	if act.is_valid():
+		made.pressed.connect(act)
+	else:
+		made.disabled = true
+	return made
+
+
+## Takes everything out of a list or a page, to fill it again.
+static func clear(box: Node) -> void:
+	for child in box.get_children():
+		box.remove_child(child)
+		child.queue_free()

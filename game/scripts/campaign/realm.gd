@@ -130,7 +130,7 @@ var prowess := 1.7
 var rng := RandomNumberGenerator.new()
 
 
-static func create(from_seed: int, everyone := false) -> Realm:
+static func create(from_seed: int, with_everyone := false) -> Realm:
 	Atlas.survey()
 	var realm := Realm.new()
 	realm.rng.seed = from_seed
@@ -155,7 +155,7 @@ static func create(from_seed: int, everyone := false) -> Realm:
 	realm._give(11, Faction.WITCHFINDERS)
 	for who: Array in FIRST_WIZARDS:
 		realm._join(Wizard.create(who[0], who[1]))
-	if everyone:
+	if with_everyone:
 		realm.riches = TEST_RICHES
 		for id: String in Wizard.NAMES:
 			for i in Wizard.NAMES[id].size():
@@ -293,20 +293,20 @@ func fit(from: Array[Wizard]) -> Array[Wizard]:
 func in_range() -> Dictionary:
 	if band == null:
 		return {}
-	var found := _marches()
+	var reach := _marches()
 	var far := far_from(_lamps())
-	for at: int in found.keys():
+	for at: int in reach.keys():
 		var light := light_after(far[at])
 		if at != squad_at and party.size() > light and light <= light_after(far[squad_at]):
-			found.erase(at)
+			reach.erase(at)
 	for other in bands:
 		if other != band and other.at != home:
-			found.erase(other.at)
-	return found
+			reach.erase(other.at)
+	return reach
 
 
 func _marches() -> Dictionary:
-	var found := {squad_at: 0}
+	var reach := {squad_at: 0}
 	var queue: Array[int] = [squad_at]
 	while not queue.is_empty():
 		var at: int = queue.pop_front()
@@ -316,11 +316,11 @@ func _marches() -> Dictionary:
 		if is_door(at):
 			next.append_array(_doors())
 		for near: int in next:
-			var cost: int = found[at] + toll(near)
-			if cost <= steps and cost < found.get(near, 99):
-				found[near] = cost
+			var cost: int = reach[at] + toll(near)
+			if cost <= steps and cost < reach.get(near, 99):
+				reach[near] = cost
 				queue.append(near)
-	return found
+	return reach
 
 
 ## Whether the group is only kept out of a hundred by its light.
@@ -941,9 +941,9 @@ func refuge() -> int:
 	if home in near and not band.carried().is_empty():
 		return home
 	for wanted: Callable in [func(at: int) -> bool: return holder(at) == Faction.PLAYER, func(_at: int) -> bool: return true]:
-		var found := near.filter(wanted)
-		if not found.is_empty():
-			return found[0]
+		var fitting := near.filter(wanted)
+		if not fitting.is_empty():
+			return fitting[0]
 	return -1
 
 

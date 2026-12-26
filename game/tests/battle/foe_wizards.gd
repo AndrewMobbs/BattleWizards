@@ -137,7 +137,7 @@ func test_school_of_the_foe() -> void:
 	var palace := Atlas.castle_of(8)
 	realm.squad_at = palace
 	for i in 5:
-		ChosenPlans.send(realm, realm.chosen[i], Chosen.Errand.GUARD if i < 2 else Chosen.Errand.HIDE, palace)
+		realm.chosen[i].go(Chosen.Errand.GUARD if i < 2 else Chosen.Errand.HIDE, palace)
 	var about := realm.mission()
 	await go_to_mission(about)
 	var foes := battle.living(Unit.Team.FOE)

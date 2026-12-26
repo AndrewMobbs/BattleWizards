@@ -36,13 +36,13 @@ func check_record(record: String, now: Dictionary, why: String) -> void:
 		var file := FileAccess.open(path, FileAccess.WRITE)
 		file.store_string(JSON.stringify(now, "\t") + "\n")
 		return
-	var before: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
-	if not before is Dictionary:
+	var earlier: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+	if not earlier is Dictionary:
 		check(false, "there is a record at %s" % path)
 		return
 	# Numbers are read back as floats, so both have to be.
 	var same: Dictionary = JSON.parse_string(JSON.stringify(now))
-	for what: String in before:
-		check(same.get(what) == before[what], "%s has changed. %s\n    was %s\n    is  %s" % [what, why, before[what], same.get(what)])
+	for what: String in earlier:
+		check(same.get(what) == earlier[what], "%s has changed. %s\n    was %s\n    is  %s" % [what, why, earlier[what], same.get(what)])
 	for what: String in same:
-		check(what in before, "%s isn't on record. Run the test again with --record" % what)
+		check(what in earlier, "%s isn't on record. Run the test again with --record" % what)

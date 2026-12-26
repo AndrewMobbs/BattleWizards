@@ -175,11 +175,10 @@ func flee(foe: Unit) -> void:
 	var wizards := battle.living(Unit.Team.WIZARDS)
 	var goal := -1
 	var best := INF
-	var began := Time.get_ticks_usec()
+	var pacer := Pacer.new(battle.get_tree())
 	for id: int in reach.cost:
-		if Time.get_ticks_usec() - began > FoeAi.SLICE_USEC:
-			await battle.get_tree().process_frame
-			began = Time.get_ticks_usec()
+		if pacer.is_due():
+			await pacer.rest()
 		var p := battle.nav.position_of(id)
 		if not battle.map.at_edge(p):
 			continue

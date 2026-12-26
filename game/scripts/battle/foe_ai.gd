@@ -5,8 +5,6 @@ extends RefCounted
 const SAMPLES := 40
 ## How much worse a place is for being on fire.
 const IN_FLAMES := 12.0
-## Longest time to spend thinking before letting a frame be drawn.
-const SLICE_USEC := 3000
 
 
 ## How far the Foe's chosen like to stay from the squad, at the least and most.
@@ -45,11 +43,10 @@ static func plan(battle: Battle, unit: Unit) -> Plan:
 					candidates.append(node)
 
 	var best_score := _score(battle, unit, unit.global_position, 0.0, wizards, best)
-	var slice_began := Time.get_ticks_usec()
+	var pacer := Pacer.new(battle.get_tree())
 	for node in candidates:
-		if Time.get_ticks_usec() - slice_began > SLICE_USEC:
-			await battle.get_tree().process_frame
-			slice_began = Time.get_ticks_usec()
+		if pacer.is_due():
+			await pacer.rest()
 		var trial := Plan.new()
 		var p := battle.nav.position_of(node)
 		var score := _score(battle, unit, p, reach.cost[node], wizards, trial)
@@ -107,11 +104,10 @@ static func _command(battle: Battle, unit: Unit) -> PackedVector3Array:
 	var ids := reach.cost.keys()
 	var goal := -1
 	var best := -INF
-	var slice_began := Time.get_ticks_usec()
+	var pacer := Pacer.new(battle.get_tree())
 	for i in mini(SAMPLES, ids.size()) + 1:
-		if Time.get_ticks_usec() - slice_began > SLICE_USEC:
-			await battle.get_tree().process_frame
-			slice_began = Time.get_ticks_usec()
+		if pacer.is_due():
+			await pacer.rest()
 		# Staying put is always a choice.
 		var here := i == 0
 		var id: int = -1 if here else ids[battle.rng.randi_range(0, ids.size() - 1)]
@@ -207,11 +203,10 @@ static func _approach(battle: Battle, unit: Unit, places: Array[Vector3], budget
 static func _go_to(battle: Battle, unit: Unit, will_do: Callable, budget: float) -> PackedVector3Array:
 	var reach: NavField.Reach = await battle.routes(unit, 90.0)
 	var goal := -1
-	var slice_began := Time.get_ticks_usec()
+	var pacer := Pacer.new(battle.get_tree())
 	for node: int in reach.cost:
-		if Time.get_ticks_usec() - slice_began > SLICE_USEC:
-			await battle.get_tree().process_frame
-			slice_began = Time.get_ticks_usec()
+		if pacer.is_due():
+			await pacer.rest()
 		if goal >= 0 and reach.cost[node] >= reach.cost[goal]:
 			continue
 		if will_do.call(battle.nav.position_of(node)):

@@ -96,29 +96,45 @@ They also run on GitHub for every pull request. Add `--` and the name of a folde
 
 ## Code
 
+The scripts are in folders. `rules` uses none of the others. Nothing above `battle` in this table knows how a battle is run or what is on the screen, so whole campaigns can be played in a test. Keep it that way: when one of them needs something from a battle, have the battle pass it in.
+
+| Folder | What is in it |
+|---|---|
+| `rules` | Every balance number, class, enemy and ability (`rules.gd`), wizards and what they carry and learn, the Foe's chosen, the sides |
+| `campaign` | The strategic game (`realm.gd`), with counties, groups, attacks, the plans of the chosen, reports, questions for the player and saved games |
+| `figures`, `effects` | Animated people and creatures, and everything that flies, burns or bursts |
+| `maps`, `maps/buildings` | The places fought over. `masonry.gd` turns boxes, beams and leaves into the visible shape of scenery, and `piece.gd` is anything that can be broken |
+| `battle` | The battle (below) |
+| `interface` | The county map, the character sheets and the rest of the screens. `trim.gd` has the leather and parchment themes, and `art/interface/paint_grain.py` paints those |
+| `tools` | The scripted performance demo |
+
+The campaign hands a battle a `Mission` and gets an `Outcome` back. Neither side reads the other's insides.
+
+`battle.gd` runs the turns and the player's orders. The rest is split by subject, and each part is a variable of the battle:
+
 | Script | Purpose |
 |---|---|
-| `rules.gd` | Every balance number, class and ability |
-| `battle.gd` | Turns, orders, spells, input and previews |
-| `battle_map.gd`, `piece.gd` | Ground, house, scenery and damage |
-| `building.gd` | A kit that builds houses, shops, inns, halls and churches from 2 m pieces |
-| `town_map.gd` | The market town: its layout, stalls, carts and church tower |
-| `outland_map.gd` | The north and west: villages, shores, moors, mountains and lairs |
-| `croft.gd`, `tackle.gd` | Turf, stone and plank houses, and the boats, racks, stones and pines around them |
-| `horse.gd` | A rigged horse, built by [art/horse](../art/horse/README.md) |
-| `rampart.gd`, `round_tower.gd`, `watch_tower.gd`, `gatehouse.gd` | The walls and towers of castles |
-| `masonry.gd` | Turns boxes, beams and leaves into the visible shape of scenery |
-| `nav_field.gd` | Hidden fine grid for finding paths |
-| `watch.gd` | Who has seen whom, alarms and who can react |
-| `morale.gd` | Nerve, fleeing and panic |
-| `foe_ai.gd` | What enemies do, and which spells the Foe's wizards cast |
-| `demo.gd` | The scripted performance demo |
-| `wizard.gd`, `items.gd`, `talents.gd` | Who each wizard is, everything they can carry, and what they can learn |
-| `chosen.gd` | The Foe's five named wizards |
-| `reports.gd`, `events_page.gd` | What the college hears each week, and the page that shows it |
-| `character_sheet.gd`, `item_slot.gd` | The page about each wizard, and the squares that hold belongings |
-| `figure.gd` | The animated people, and how detailed they are |
-| `wading.gd` | The slow, heavy walk through swamp |
-| `beast.gd` | The animated creatures |
-| `unit.gd`, `effects.gd`, `camera_rig.gd`, `hud.gd` | Figures, spell visuals, camera and interface |
-| `trim.gd`, `plate.gd`, `gauge.gd` | How the interface looks: the leather and parchment themes, the panels and buttons drawn from shapes, and the tubes for health and so on. `art/interface/paint_grain.py` paints the leather and parchment |
+| `spells/` | What each kind of ability does, in a class of its own. A `Cast` is one use of one |
+| `lasting/`, `lingering.gd` | Fire, fog, swamps, birds and crows that stay for a while, and how they answer each other |
+| `aim.gd`, `harm.gd` | Who can be seen and hit, and what happens to those who are struck, thrown or dropped |
+| `watch.gd`, `morale.gd`, `fallen.gd` | Who has seen whom, nerve and panic, and the dying |
+| `foe_ai.gd`, `foe_turn.gd` | What enemies choose, and how they carry it out |
+| `muster.gd`, `spawner.gd` | Where enemies are posted, and putting everyone on the map |
+| `nav_field.gd`, `walk_plan.gd`, `walking.gd` | The hidden fine grid for finding paths, where the selected wizard can walk, and walking there |
+| `previews.gd`, `pointer.gd` | What the player is told before they commit, and what they are pointing at |
+| `view/` | The camera, daylight, buildings cut open to look inside, and what is drawn on the ground |
+
+### To add something
+
+- **An ability** that does what others do is a line in `Rules.ABILITIES`. Add its name to the `abilities` of a class or an enemy.
+- **A new kind of ability** is a class in `battle/spells`, a line in `Rules.KINDS` and one in `Spells`. Extend `StrikeSpell` if it is aimed at an enemy and may miss, `PersonSpell` if it is aimed at anyone, and `GroundSpell` if it is aimed at a place. It says when it is allowed, what happens, what the player is told, and when an enemy would cast it.
+- **Something that stays** is a class in `battle/lasting` and a list in `Lingering`. It says for itself what fire, wind and other spells do to it.
+- **A class of wizard** is a line in `Rules.CLASSES`, with names in `Wizard.NAMES`.
+- **An enemy** is a line in `Rules.FOLK`, or in `Rules.CREATURES` with its model in `Beast.KINDS` or `Figure.LOOKS`.
+- **A building** extends `Building`. It says whether people can stand on it, whether it opens to view, where lookouts go and how it is dressed for whoever holds it, so that maps don't have to know what it is.
+- **An item or a talent** is a line in `items.gd` or `talents.gd`.
+- **A report** is a block in `Reports._all`.
+- **A question for the player** is a block in `Questions`, asked with `Realm.ask`.
+- **A variable of the campaign** is saved if it is in `SavedGame.FIELDS`. Variables of wizards, counties and hundreds are saved without that. Read the top of `saved_game.gd` before renaming any, or any id in the tables.
+
+A variable or parameter that isn't used, and one that hides another of the same name, count as errors. They stop the script from loading, in the editor as in the tests.

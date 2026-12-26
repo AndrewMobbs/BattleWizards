@@ -1,7 +1,7 @@
 # Battle Wizards: design document
 
 Status: early design, with a first [playable prototype](../game/README.md). The squad, a farmland house, a market town and horses have their first real art.
-Last updated: 2026-12-23
+Last updated: 2026-12-26
 
 Each point is marked by how settled it is:
 

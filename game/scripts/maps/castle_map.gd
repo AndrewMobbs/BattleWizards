@@ -190,7 +190,7 @@ func _ground_cover(p: Vector3, _normal: Vector3) -> Color:
 	if yard < 0.0:
 		worn = maxf(worn, 0.75 + wobble * 0.5)
 	worn = maxf(worn, smoothstep(0.25, 0.7, _in_moat(p)))
-	return Color(clampf(worn, 0.0, 1.0), smoothstep(0.1, 1.4, sin(p.x * 0.31 + 1.3) * cos(p.z * 0.27) + sin(p.x * 0.13 - p.z * 0.19) * 0.7), paved)
+	return Color(clampf(worn, 0.0, 1.0), smoothstep(0.1, 1.4, _patches(p)), paved)
 
 
 # --- Scenery ---

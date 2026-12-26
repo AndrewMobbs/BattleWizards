@@ -99,7 +99,7 @@ func _play() -> void:
 	_view(magus.global_position, 0.4, 0.8, 18)
 	battle.rig.follow(magus)
 	_time_logic("Find everywhere one wizard can walk", func() -> void: battle.refresh())
-	await _measure("A wizard walking", walk.bind(magus))
+	await _measure("A wizard walking", walk)
 
 	await _put(magus, house * Vector3(5, 0.1, 15))
 	_view(house * Vector3(5, 1, 9), 0.6, 0.6, 19)
@@ -190,7 +190,7 @@ func _seconds(duration: float) -> void:
 	await get_tree().create_timer(0.5 if quick else duration).timeout
 
 
-func walk(unit: Unit) -> void:
+func walk() -> void:
 	var furthest := -1
 	for id: int in battle.walks.reach.cost:
 		if furthest < 0 or battle.walks.reach.cost[id] > battle.walks.reach.cost[furthest]:

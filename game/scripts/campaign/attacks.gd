@@ -79,7 +79,6 @@ static func _choose(realm: Realm, side: Faction.Side, count: int) -> void:
 ## Somewhere that a side would like to have and isn't attacking yet, or -1.
 static func _pick_target(realm: Realm, side: Faction.Side) -> int:
 	var weights := {}
-	var total := 0.0
 	for i in realm.hundreds.size():
 		if realm.is_threatened(i) or not wants(realm, side, i):
 			continue
@@ -89,13 +88,7 @@ static func _pick_target(realm: Realm, side: Faction.Side) -> int:
 		if side == Faction.WITCHFINDERS and realm.counties[Atlas.county_of(i)].ruler != realm.holder(i):
 			weight *= 1.5
 		weights[i] = weight
-		total += weight
-	var pick := realm.rng.randf() * total
-	for i: int in weights:
-		pick -= weights[i]
-		if pick <= 0.0:
-			return i
-	return -1
+	return Dice.weighted(weights, realm.rng, -1)
 
 
 ## Whether a side would attack there. The Foe spreads from what it holds, and the

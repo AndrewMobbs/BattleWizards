@@ -107,3 +107,18 @@ func greeting(names: Array) -> String:
 
 func parting_words() -> String:
 	return FIVE[title]["lines"][2]
+
+
+## Goes off to do something. Reports of where they were are no use any more.
+func go(to_do: Errand, to: int) -> void:
+	if to != sighted:
+		sighted = -1
+	errand = to_do
+	at = to
+
+
+## Goes where nobody will find them.
+func hide() -> void:
+	at = -1
+	sighted = -1
+	errand = Errand.HIDE
