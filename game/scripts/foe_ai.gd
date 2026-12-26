@@ -235,6 +235,16 @@ static func _search(battle: Battle, unit: Unit) -> PackedVector3Array:
 	if not ability.get("melee", false) and not battle.scripted:
 		budget -= ability["mp"]
 	if not places.is_empty():
+		var bank := _bank_to_watch(battle, unit)
+		if bank:
+			# Nobody walks into fog on a mere suspicion. They wait outside it, and
+			# archers stay out of reach.
+			var gap := Rules.FOG_WAIT + Vector2.ONE * bank.radius
+			if not ability.get("melee", false):
+				gap = Vector2(gap.y, maxf(gap.y + 1.0, ability["range"] - 1.0))
+			return await _go_to(battle, unit, func(p: Vector3) -> bool:
+				var far := Vector2(p.x - bank.at.x, p.z - bank.at.z).length()
+				return far >= gap.x and far <= gap.y, budget)
 		return await _approach(battle, unit, places, budget)
 	var reach: NavField.Reach = await battle.routes(unit, maxf(budget, 1.0))
 	if reach.cost.is_empty():
@@ -243,9 +253,50 @@ static func _search(battle: Battle, unit: Unit) -> PackedVector3Array:
 	return battle.nav.path_to(reach, battle.nav.position_of(ids[battle.rng.randi() % ids.size()]))
 
 
+## The fog that someone suspects, if they don't know of anybody to look for.
+static func _bank_to_watch(battle: Battle, unit: Unit) -> Lingering.Fog:
+	if battle.scripted or unit.suspicion == Vector3.INF or battle.watch.leads(unit) != ([unit.suspicion] as Array[Vector3]):
+		return null
+	for fog in battle.lingering.fogs:
+		if fog.covers(unit.suspicion):
+			return fog
+	return null
+
+
+## Where to loose a shot into fog, or INF. It's near where someone was last
+## seen, or else anywhere in a suspicious bank. Nobody knows who is really there.
+static func blind_aim(battle: Battle, unit: Unit) -> Vector3:
+	var id := _usual(unit)
+	var data := unit.ability(id)
+	if battle.scripted or data["kind"] != "attack" or data.get("melee", false) or unit.why_not(id):
+		return Vector3.INF
+	for fog in battle.lingering.fogs:
+		var about := fog.at
+		var error: float = fog.radius * 0.9
+		var known := battle.watch.known.values().filter(fog.covers)
+		if not known.is_empty():
+			about = known[battle.rng.randi() % known.size()]
+			error = Rules.BLIND_ERROR
+		elif not fog.suspect:
+			continue
+		var way := Vector3.FORWARD.rotated(Vector3.UP, battle.rng.randf() * TAU)
+		var feet := battle.nav.ground_below(about + way * error * sqrt(battle.rng.randf()) + Vector3.UP)
+		if feet == Vector3.INF or Rules.strength(data, unit.global_position.distance_to(feet)) <= 0.0 or battle.exposure(unit.eye(), feet, true) <= 0.0:
+			continue
+		var own := battle.living(unit.team).any(func(other: Unit) -> bool: return other != unit and battle.passes(unit.eye(), feet + Vector3.UP * 1.1, other, 1.2))
+		if not own:
+			return feet + Vector3.UP * 1.1
+	return Vector3.INF
+
+
 ## Heads for the place with the shortest walking route, so stairs and doors are
 ## used even when they lead away at first.
 static func _approach(battle: Battle, unit: Unit, places: Array[Vector3], budget: float) -> PackedVector3Array:
+	return await _go_to(battle, unit, func(p: Vector3) -> bool: return places.any(func(place: Vector3) -> bool: return p.distance_to(place) < 1.4), budget)
+
+
+## Heads for the nearest place on foot that will do.
+static func _go_to(battle: Battle, unit: Unit, will_do: Callable, budget: float) -> PackedVector3Array:
 	var reach: NavField.Reach = await battle.routes(unit, 90.0)
 	var goal := -1
 	var slice_began := Time.get_ticks_usec()
@@ -255,11 +306,8 @@ static func _approach(battle: Battle, unit: Unit, places: Array[Vector3], budget
 			slice_began = Time.get_ticks_usec()
 		if goal >= 0 and reach.cost[node] >= reach.cost[goal]:
 			continue
-		var p := battle.nav.position_of(node)
-		for place in places:
-			if p.distance_to(place) < 1.4:
-				goal = node
-				break
+		if will_do.call(battle.nav.position_of(node)):
+			goal = node
 	if goal < 0:
 		return PackedVector3Array()
 	var path := battle.nav.path_to(reach, battle.nav.position_of(goal))

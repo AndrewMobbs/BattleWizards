@@ -89,6 +89,7 @@ func _plan_buildings() -> void:
 			var gate := Gatehouse.new()
 			gate.storeys = 4
 			gate.spire = 8.5
+			gate.balcony = true
 			gate.settle_at(_along(from, to, spare, -0.8, 0.0))
 			buildings.append(gate)
 			continue
@@ -189,7 +190,11 @@ func foes() -> Array[Dictionary]:
 func lookouts() -> Array[Vector3]:
 	if defended:
 		return []
-	return _watch.lookouts(Vector3(BRIDGES[0].x, 0, BRIDGES[0].y))
+	var places := _watch.lookouts(Vector3(BRIDGES[0].x, 0, BRIDGES[0].y))
+	for building in buildings:
+		if building is Gatehouse:
+			places.append_array(building.lookouts())
+	return places
 
 
 func enemy_nerve() -> float:

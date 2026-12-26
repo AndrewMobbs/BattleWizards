@@ -152,7 +152,7 @@ func refresh() -> void:
 				who = wizard
 				refresh())
 			button.alignment = HORIZONTAL_ALIGNMENT_LEFT
-			if wizard.has_choices():
+			if wizard.has_choices() or realm and realm.should_study(wizard):
 				button.text += "  +"
 				button.add_theme_color_override("font_color", Chart.RED)
 			if wizard == who:
@@ -160,7 +160,7 @@ func refresh() -> void:
 			_names.add_child(button)
 	_title.text = who.title
 	_about.text = "%s, level %d.  %d %s, %d %s%s" % [Rules.CLASSES[who.class_id]["title"], who.level, who.battles, "battle" if who.battles == 1 else "battles",
-			who.kills, "kill" if who.kills == 1 else "kills", "" if who.is_fit() else ".  %s for %s" % [(who.note if who.note else "wounded").capitalize(), Hud.weeks(ceili(who.recovery / 7.0))]]
+			who.kills, "kill" if who.kills == 1 else "kills", "" if who.is_fit() else ".  %s for %s" % [(who.note if who.note else "wounded").capitalize(), Hud.weeks(ceili(who.recovery / 7.0)) + (" once they reach the college" if who.is_in_coma() and realm and realm.band_of(who) else "")]]
 	_story.text = who.story
 	_bar.max_value = who.next_level()
 	_bar.value = who.experience
@@ -244,31 +244,93 @@ func _list_numbers() -> void:
 
 func _list_spells() -> void:
 	_clear(_spells)
-	for id: String in Rules.CLASSES[who.class_id]["abilities"]:
-		var data := who.ability(id)
-		var parts := PackedStringArray()
-		if data["damage"] > 0:
-			parts.append("%s %d" % ["heals" if data["kind"] == "heal" else "damage", data["damage"]])
-		if data.get("fright", 0.0) > 0.0:
-			parts.append("nerve -%s" % String.num(data["fright"], 1))
-		if data.get("heart", 0.0) > 0.0:
-			parts.append("nerve +%s" % String.num(data["heart"], 1))
-		if data.get("melee", false):
-			parts.append("%d%% to hit" % roundi(Rules.hit_chance(data, 0.0, 1.0) * 100))
-		elif data["kind"] in ["attack", "drain", "push", "fright", "crows"] and absf(data["aim"]) >= 0.005:
-			parts.append("aim %+d%%" % roundi(data["aim"] * 100))
-		parts.append("%s m" % String.num(data["range"], 1))
-		if data["cooldown"] > 0:
-			parts.append("every %d turns" % (data["cooldown"] + 1))
-		var row := HBoxContainer.new()
-		for text: String in [data["name"], ", ".join(parts)]:
-			var label := Label.new()
-			label.text = text
-			label.add_theme_font_size_override("font_size", 17)
-			if row.get_child_count() == 0:
-				label.custom_minimum_size.x = 130
-			row.add_child(label)
+	for id: String in who.abilities():
+		if id not in who.spells:
+			_spells.add_child(_spell_row(id))
+	if who.spells.is_empty() and not _can_change():
+		return
+	if who.spells.is_empty():
+		_list_lessons()
+		return
+	var room := Label.new()
+	room.text = "%d of %d spells memorised for battle" % [who.memorised.size(), who.room()]
+	room.add_theme_font_override("font", Chart.italic)
+	_spells.add_child(room)
+	for id in who.spells:
+		var row := _spell_row(id)
+		var ready := id in who.memorised
+		if _can_change():
+			var button := _button("●" if ready else "○", func() -> void:
+				who.memorise(id)
+				refresh())
+			button.custom_minimum_size = Vector2(26, 22)
+			button.disabled = not ready and who.memorised.size() >= who.room()
+			button.tooltip_text = "Forget it for now" if ready else "Make room first" if button.disabled else "Memorise it"
+			row.add_child(button)
+			row.move_child(button, 0)
+		if not ready:
+			row.modulate.a = 0.6
 		_spells.add_child(row)
+	if _can_change():
+		_list_lessons()
+
+
+## The spells they could still learn, under a line about how that's going.
+func _list_lessons() -> void:
+	var lessons := who.unknown_spells()
+	if lessons.is_empty():
+		return
+	var problem := realm.why_not_study(who)
+	var busy := realm.is_studying(who)
+	var state := Label.new()
+	state.text = "To learn, in %s at the college" % Hud.weeks(Rules.STUDY_WEEKS)
+	if who.studying:
+		state.text = "%s %s, %s left" % ["Learning" if busy else "Interrupted while learning", Rules.ABILITIES[who.studying]["name"], Hud.weeks(who.weeks_to_learn(who.studying))]
+	elif problem:
+		state.text += ". " + problem
+	state.add_theme_font_override("font", Chart.italic)
+	_spells.add_child(state)
+	for id: String in lessons:
+		var row := _spell_row(id, true)
+		row.modulate.a = 0.75
+		var button := _button("Learn", func() -> void:
+			realm.study(who, id)
+			refresh())
+		button.disabled = problem != "" or busy and who.studying == id
+		button.tooltip_text = "%s to go" % Hud.weeks(who.weeks_to_learn(id))
+		button.add_theme_font_size_override("font_size", 16)
+		row.add_child(button)
+		row.move_child(button, 0)
+		_spells.add_child(row)
+
+
+## The name of a spell or an attack, and what it does in this wizard's hands.
+## `brief` leaves out how well they aim it.
+func _spell_row(id: String, brief := false) -> HBoxContainer:
+	var data := who.ability(id)
+	var parts := PackedStringArray()
+	if data["damage"] > 0:
+		parts.append("%s %d" % ["heals" if data["kind"] == "heal" else "damage", data["damage"]])
+	if data.get("fright", 0.0) > 0.0:
+		parts.append("nerve -%s" % String.num(data["fright"], 1))
+	if data.get("heart", 0.0) > 0.0:
+		parts.append("nerve +%s" % String.num(data["heart"], 1))
+	if data.get("melee", false):
+		parts.append("%d%% to hit" % roundi(Rules.hit_chance(data, 0.0, 1.0) * 100))
+	elif not brief and data["kind"] in ["attack", "drain", "push", "fright", "crows"] and absf(data["aim"]) >= 0.005:
+		parts.append("aim %+d%%" % roundi(data["aim"] * 100))
+	parts.append("%s m" % String.num(data["range"], 1).trim_suffix(".0"))
+	if data["cooldown"] > 0:
+		parts.append("every %d turns" % (data["cooldown"] + 1))
+	var row := HBoxContainer.new()
+	for text: String in [data["name"], ", ".join(parts)]:
+		var label := Label.new()
+		label.text = text
+		label.add_theme_font_size_override("font_size", 17)
+		if row.get_child_count() == 0:
+			label.custom_minimum_size.x = 110
+		row.add_child(label)
+	return row
 
 
 func _list_talents() -> void:

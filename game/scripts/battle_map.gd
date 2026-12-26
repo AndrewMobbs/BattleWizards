@@ -175,7 +175,7 @@ func is_post(_p: Vector3) -> bool:
 	return true
 
 
-## Where two of the enemy always keep watch, if there is such a place.
+## Where some of the enemy always keep watch, if there are such places.
 func lookouts() -> Array[Vector3]:
 	return []
 
@@ -588,6 +588,8 @@ func blast(centre: Vector3, radius: float, damage: int, only_stone := false) -> 
 			piece.hp -= damage
 			if piece.hp <= 0:
 				destroyed.append(piece)
+			else:
+				piece.strike(centre)
 	_topple(destroyed)
 	return destroyed
 

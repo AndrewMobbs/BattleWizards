@@ -224,6 +224,7 @@ func _spawn_all() -> void:
 		return
 	for foe in _enemies(places, Rules.USUAL_ENEMIES):
 		var unit := _spawn(foe["class"], Unit.Team.FOE, foe["at"], foe.get("exact", false))
+		_keep_watch(unit, foe)
 		if hundred and hundred.land:
 			unit.title = Rules.followers(Realm.Faction.NOBODY, hundred.land)[foe["class"]]
 			unit.refresh_label()
@@ -247,6 +248,7 @@ func _spawn_for_mission(places: Array[Vector3]) -> void:
 	# Their leader always comes, and then as many as there are.
 	for foe in _enemies(places, mission["count"]):
 		var unit := _spawn(foe["class"], Unit.Team.FOE, foe["at"], foe.get("exact", false), Rules.LIVERY.get(mission["enemy"], {}).get(foe["class"], ""))
+		_keep_watch(unit, foe)
 		unit.title = Rules.followers(mission["enemy"], hundred.land)[foe["class"]]
 		unit.refresh_label()
 
@@ -268,7 +270,17 @@ func _spawn_followers(squad: Array[Vector3], count: int, chosen: Array, initiate
 				# With so many, someone is there to look after them.
 				id = "adept"
 		led = led or id in ["chief", "adept"]
-		_spawn(id, Unit.Team.FOE, post["at"], post.get("exact", false))
+		_keep_watch(_spawn(id, Unit.Team.FOE, post["at"], post.get("exact", false)), post)
+
+
+## Turns a lookout towards what they were told to watch.
+func _keep_watch(unit: Unit, post: Dictionary) -> void:
+	if "watching" in post:
+		# Just here, and not at the nearest point of the grid: a step back from
+		# the battlements, they would see nothing.
+		unit.global_position = post["at"]
+		unit.watching = post["watching"]
+		unit.face(unit.watching)
 
 
 ## `men` is how many people would have been as hard to beat.
@@ -292,7 +304,7 @@ func _enemies(squad: Array[Vector3], count: int) -> Array[Dictionary]:
 	var watching := map.lookouts().slice(0, count - 2)
 	var posts := muster.arrange(count - watching.size(), hundred.last_plan if hundred else last_plan)
 	for at in watching:
-		posts.append({"class": "archer", "at": at, "exact": true})
+		posts.append({"class": "archer", "at": at, "exact": true, "watching": squad[squad.size() / 2]})
 	if hundred:
 		hundred.last_plan = muster.plan
 	else:
@@ -747,7 +759,7 @@ func use_ability(unit: Unit, id: String, point: Vector3, target: Unit, line_end 
 		"flame":
 			await _light_flames(data, lingering.flame_line(point, line_end))
 		"fog":
-			lingering.spread_fog(point, data)
+			lingering.spread_fog(point, data, unit.team == Unit.Team.WIZARDS)
 			hud.say("Fog rolls in")
 			await get_tree().create_timer(0.6).timeout
 		"swamp":
@@ -1053,6 +1065,9 @@ func _break_stone(unit: Unit, data: Dictionary, point: Vector3) -> void:
 		hurt(victim, data["damage"])
 		_credit(unit, victim)
 	var destroyed := map.blast(point, data["radius"], data["structure_damage"], true)
+	var standing := map.stone_near(point, data["radius"])
+	if not standing.is_empty():
+		fx.chips(standing[0], point, unit.global_position)
 	hud.say("The stone cracks" if destroyed.is_empty() else "The stone breaks apart")
 	await _bring_down(destroyed, point, data["radius"])
 	await get_tree().create_timer(0.4).timeout
@@ -1164,6 +1179,7 @@ func end_turn() -> void:
 	refresh()
 	for foe in living(Unit.Team.FOE):
 		foe.start_turn()
+	watch.beware_of_fog()
 	var order := living(Unit.Team.FOE)
 	var led := false
 	# The chief gives his orders before anyone else moves.
@@ -1297,13 +1313,62 @@ func _act(foe: Unit) -> void:
 	if plan.target and plan.target.alive and foe.why_not(plan.ability) == "":
 		await use_ability(foe, plan.ability, plan.target.global_position, plan.target)
 		await get_tree().create_timer(0.25).timeout
+	elif plan.target == null and not foe.is_shaken():
+		var aim := FoeAi.blind_aim(self, foe)
+		if aim != Vector3.INF:
+			await _shoot_blind(foe, foe.abilities[1 if foe.chosen else 0], aim)
+
+
+## Whether a shot from one point through another passes close to someone.
+func passes(from: Vector3, through: Vector3, unit: Unit, wide: float) -> bool:
+	var feet := unit.global_position
+	var beyond := through + from.direction_to(through) * 3.0
+	var nearest := Geometry3D.get_closest_points_between_segments(from, beyond, feet + Vector3.UP * 0.3, feet + Vector3.UP * 1.7 * unit.stature)
+	return nearest[0].distance_to(nearest[1]) < wide
+
+
+## Looses a shot into fog, at nobody in particular. A cry gives away whoever it
+## hits.
+func _shoot_blind(foe: Unit, id: String, aim: Vector3) -> void:
+	foe.pay(id)
+	foe.face(aim)
+	foe.spotted = true
+	await rig.frame(foe.global_position, aim + Vector3.DOWN * 1.1)
+	await foe.perform(id)
+	var struck: Unit = null
+	for wizard in living(Unit.Team.WIZARDS):
+		if passes(foe.eye(), aim, wizard, Rules.BLIND_WIDTH) and rng.randf() < exposure_of(foe.eye(), wizard, true) \
+				and (struck == null or foe.global_position.distance_to(wizard.global_position) < foe.global_position.distance_to(struck.global_position)):
+			struck = wizard
+	var data := foe.ability(id)
+	var end := struck.global_position + Vector3.UP * 1.1 if struck else aim
+	if "bolt" in data:
+		await fx.bolts.loose(data["bolt"], foe.palm(end), end, foe.global_position, struck != null)
+	else:
+		await fx.projectile(foe.eye(), end, data.get("shot", Color(1.0, 0.5, 0.2)), 0.16, 26.0, 1.5)
+	if struck:
+		data = Rules.faded(data, foe.global_position.distance_to(struck.global_position))
+		var damage := Rules.through_armour(data, data["damage"], struck.armour)
+		hud.say("%s shoots into the fog, and hits %s for %d" % [foe.title, struck.title, damage])
+		fx.burst(end, Color(0.7, 0.12, 0.08), 12, 2.5, 0.12, 0.5)
+		hurt(struck, damage)
+		if struck.alive:
+			watch.known[struck] = struck.global_position
+	else:
+		hud.say("%s shoots blindly into the fog" % foe.title)
+	await get_tree().create_timer(0.5).timeout
+	rig.unframe()
+	watch.look()
+	_check_over()
 
 
 ## An unaware bandit looks about, or wanders a few steps if it isn't upstairs.
 func _stand_guard(foe: Unit) -> void:
 	var ahead := foe.facing().rotated(Vector3.UP, rng.randf_range(-1.6, 1.6))
+	if foe.watching != Vector3.INF:
+		ahead = (foe.watching - foe.global_position).rotated(Vector3.UP, rng.randf_range(-0.5, 0.5))
 	var path := PackedVector3Array()
-	if units.find(foe) % 2 == 0 and map.level_at(foe.global_position) <= 0:
+	if units.find(foe) % 2 == 0 and foe.watching == Vector3.INF and map.level_at(foe.global_position) <= 0:
 		var reach: NavField.Reach = await routes(foe, 5.0)
 		path = nav.path_to(reach, nav.position_of(reach.cost.keys()[rng.randi() % reach.cost.size()]))
 	if path.size() > 1:
@@ -1984,7 +2049,7 @@ func _describe_ability(data: Dictionary, target: Unit) -> String:
 			lines.append("May land up to %.1f m away" % data["scatter"])
 		return "\n".join(lines) if lines.size() else "Hits nobody"
 	if kind == "fog":
-		return "Fog that nobody can see through, for %d turns" % data["turns"]
+		return "Fog that nobody can see through, for %d turns\nEnemies who see it will be wary of it" % data["turns"]
 	if kind == "swamp":
 		return "Turn the ground to swamp, which takes %d times the movement to cross" % roundi(Rules.MIRE_COST)
 	if kind == "scry":

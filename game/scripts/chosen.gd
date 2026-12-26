@@ -67,6 +67,11 @@ static func every() -> Array[Chosen]:
 	return all
 
 
+## The Foe holds nothing back from them.
+func abilities() -> Array:
+	return Rules.CLASSES[class_id]["abilities"]
+
+
 func max_hp() -> int:
 	return roundi(super() * TOUGHER) + level * HEALTH_PER_LEVEL
 

@@ -2,7 +2,7 @@ extends SceneTree
 ## Checks the rules of the strategic game, without a window. Run with:
 ##   godot --headless --path game --script res://tests/run_realm_tests.gd
 
-const TESTS := ["the_land", "marching", "groups", "the_college_attacked", "groups_saved", "recruits", "taking_a_county", "willing_hundreds", "losing_the_castle", "rebels", "wounds", "wizards_are_individuals", "belongings", "learning", "old_games", "attacks", "endings", "the_lamp", "hostile_country", "hostile_numbers", "the_chosen", "hunting", "last_stand", "saving", "weeks_go_by"]
+const TESTS := ["the_land", "marching", "groups", "the_college_attacked", "groups_saved", "recruits", "taking_a_county", "willing_hundreds", "losing_the_castle", "rebels", "wounds", "carried_home", "nobody_to_carry", "wizards_are_individuals", "belongings", "learning", "studying", "old_games", "attacks", "endings", "the_lamp", "hostile_country", "hostile_numbers", "the_chosen", "hunting", "last_stand", "saving", "weeks_go_by"]
 const YOU := Realm.Faction.PLAYER
 const FOE := Realm.Faction.FOE
 const HUNTERS := Realm.Faction.WITCHFINDERS
@@ -235,6 +235,47 @@ func test_wounds() -> void:
 	check(realm.holder(15) == NOBODY and realm.squad_at != 15, "a lost battle drives the squad out")
 
 
+func test_carried_home() -> void:
+	var near: int = Atlas.borders[realm.home][0]
+	realm.squad_at = near
+	var party := realm.party.duplicate()
+	realm.finish_battle(true, {party[0]: Fallen.COMA, party[1]: Fallen.UNHURT}, {party[0]: 0.0, party[1]: 1.0})
+	check(party[0] in realm.party and realm.band.carried() == [party[0]] and party[0] not in realm.fit(realm.party), "whoever is in a coma stays with the group, and can't fight")
+	check(realm.band.title() == "%s's group" % party[1].title, "which someone else leads")
+	realm.threats.clear()
+	realm.end_week()
+	check(party[0].recovery == Realm.COMA_DAYS, "nobody gets better on the road")
+	realm.save("user://carried.save")
+	var again := Realm.load_from("user://carried.save")
+	DirAccess.remove_absolute("user://carried.save")
+	check(again.band.carried().size() == 1, "saved games remember who is being carried")
+	check(realm.march(realm.home) and party[0] not in realm.party and party[0] in realm.at_college() and party[1] in realm.party, "at the college they are put to bed")
+	realm.threats.clear()
+	realm.end_week()
+	check(party[0].recovery < Realm.COMA_DAYS, "and begin to recover")
+
+
+func test_nobody_to_carry() -> void:
+	realm.squad_at = 14
+	var party := realm.party.duplicate()
+	var fates := {}
+	var health := {}
+	for wizard: Wizard in party:
+		fates[wizard] = Fallen.COMA
+		health[wizard] = 0.0
+	realm.finish_battle(true, fates.duplicate(), health.duplicate())
+	check(realm.band.awake().size() == 1 and realm.band.carried().size() == party.size() - 1, "after a victory someone comes round to carry the rest")
+	realm = Realm.create(1)
+	realm.squad_at = 14
+	party = realm.party.duplicate()
+	fates.clear()
+	for wizard: Wizard in party:
+		fates[wizard] = Fallen.COMA
+		health[wizard] = 0.0
+	realm.finish_battle(false, fates, health)
+	check(realm.band == null and not party.any(func(wizard: Wizard) -> bool: return wizard in realm.wizards), "after a defeat the enemy has them all")
+
+
 func test_wizards_are_individuals() -> void:
 	for name: String in Wizard.PEOPLE:
 		var sum := 0
@@ -281,6 +322,10 @@ func test_belongings() -> void:
 func test_learning() -> void:
 	var who := Wizard.create("magus", 1)
 	check(who.learn(59) == 0 and who.learn(1) == 1 and who.level == 2, "sixty points make a second level")
+	check(who.learn(179) == 0 and who.learn(1) == 1, "and three times as many more a third")
+	check(range(1, Rules.EXPERIENCE.size()).all(func(i: int) -> bool: return Rules.EXPERIENCE[i] > Rules.EXPERIENCE[i - 1]) and Rules.EXPERIENCE.size() == Rules.HIGHEST_LEVEL - 1, "each level takes longer than the last")
+	who = Wizard.create("magus", 1)
+	who.learn(60)
 	check(who.points == 1 and who.picks == 1, "with an attribute to raise and a talent to choose")
 	var before := who.max_hp()
 	who.raise("vigour")
@@ -303,6 +348,66 @@ func test_learning() -> void:
 	check(party[1].battles == 0, "the dead learn nothing")
 	check("troll_heart" in realm.store and Array(realm.found) == ["troll_heart"], "a troll's lair hides its heart")
 	check(lost in realm.store, "and the belongings of the dead come home")
+
+
+func test_studying() -> void:
+	var who := realm.party[0]
+	check(who.class_id == "magus" and who.abilities() == ["strike", "firebolt"], "a beginner knows only the standard attacks")
+	check(not realm.should_study(who) and realm.why_not_study(who) != "", "and has no room for a spell")
+	who.learn(60)
+	check(who.room() == 1 and realm.should_study(who), "there is room for one at level 2")
+	realm.squad_at = Atlas.borders[realm.home][0]
+	realm.study(who, "fireball")
+	check(who.studying == "", "nobody studies on the road")
+	realm.squad_at = realm.home
+	realm.study(who, "mend")
+	check(who.studying == "", "or learns another school's spells")
+	realm.study(who, "fireball")
+	check(realm.is_studying(who) and who not in realm.party, "at the college they leave their group for their books")
+	realm.muster()
+	check(who not in realm.party, "and aren't disturbed")
+	var week := func() -> void:
+		realm.threats.clear()
+		realm.end_week()
+	week.call()
+	realm.swap(who)
+	check(who in realm.party and not realm.is_studying(who), "unless they are called away")
+	week.call()
+	check(who.weeks_to_learn("fireball") == 2, "which costs them time but not what they've learned")
+	realm.swap(who)
+	week.call()
+	check(who.spells.is_empty(), "two weeks aren't enough")
+	week.call()
+	check(who.spells == ["fireball"] and who.abilities() == ["strike", "firebolt", "fireball"] and who.studying == "", "three are")
+	who.learn_spell("wall_of_flame")
+	check(who.memorised == ["fireball"], "a second spell doesn't fit yet")
+	who.memorise("wall_of_flame")
+	check(who.memorised == ["fireball"], "until the first makes way")
+	who.memorise("fireball")
+	who.memorise("wall_of_flame")
+	check(who.abilities() == ["strike", "firebolt", "wall_of_flame"], "which it can")
+	who.learn(180)
+	check(who.memorised.size() == 2, "or they reach the next level")
+	who.learn(100000)
+	check(who.room() == Rules.MOST_SPELLS - 1, "nobody holds more than five, with their standard attack")
+	check(realm.chosen.all(func(foe: Chosen) -> bool: return foe.abilities().size() > Rules.STANDARD_ATTACKS), "the Foe's chosen know all of theirs")
+	const PATH := "user://test_study.realm"
+	realm.wizards[1].learn(60)
+	realm.study(realm.wizards[1], "swamp")
+	week.call()
+	realm.save(PATH)
+	var again := Realm.load_from(PATH)
+	check(again.wizards[0].memorised == who.memorised and again.wizards[1].studying == "swamp" and again.wizards[1].weeks_to_learn("swamp") == 2, "spells and studies are saved")
+	var data: Dictionary = FileAccess.open(PATH, FileAccess.READ).get_var()
+	for packed: Dictionary in data["wizards"]:
+		for what: String in ["spells", "memorised", "studying", "studied"]:
+			packed.erase(what)
+	var file := FileAccess.open(PATH, FileAccess.WRITE)
+	file.store_var(data)
+	file.close()
+	again = Realm.load_from(PATH)
+	DirAccess.remove_absolute(PATH)
+	check(again.wizards[1].spells.size() == 3 and again.wizards[1].memorised.size() == 1 and again.wizards[2].spells.is_empty(), "in older games all but beginners keep what they knew")
 
 
 func test_old_games() -> void:

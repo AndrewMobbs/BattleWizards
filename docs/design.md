@@ -233,7 +233,7 @@ These creatures are older than the Foe and owe it nothing. Some could become all
 - The castle can be attacked at any time, but each hundred taken weakens its garrison.
 - The castle shows who rules: a plain keep at first, and a magical palace once the Foe has held it for long. The Foe's palace has a map of its own, after Corvin Castle: uneven towers with steep roofs, on a rock with a ravine round it.
   - Its seven walls are all different lengths and none of its corners match, so that it doesn't play like a plain castle with another skin.
-  - The bridge goes to an outwork on a pinnacle and bends there before the gate, in view of the walls all the way. A watchtower stands over the bend, with a winding stair inside and two of the enemy on top, so the outwork has to be fought for first. The other way in is a goat path through the ravine to the postern.
+  - The bridge goes to an outwork on a pinnacle and bends there before the gate, in view of the walls all the way. A watchtower stands over the bend, with a winding stair inside and two of the enemy on top, so the outwork has to be fought for first. The other way in is a goat path through the ravine to the postern. Two more stand on a balcony over the gate and cover the first bridge and the outwork, but not the second bridge, which is too close beneath them.
   - The gate opens on a low yard, with a tower standing in the way. A ramp leads up to the upper ward, whose terrace overlooks the yard.
   - The upper ward holds the school of dark magic: benches and a slate, chained books, specimens, a dissecting table and a summoning circle. It is the Foe's answer to the college.
 - Repairs go from the ground up, faster in a town than on a farm, and not at all in the wild or in an enslaved county. Raised earth wears away in about five months and swamp dries in two. Trees take two years to grow back.
@@ -292,6 +292,7 @@ These creatures are older than the Foe and owe it nothing. Some could become all
 - That wizard uses the svefnþorn, the sleep-thorn of Norse legend, to put them into a stable coma.
 - The player can withdraw from a battle and take the injured and comatose along.
 - A wizard who isn't reached in time is dead for good. If the whole squad falls, everyone in it is dead.
+- On the county map a comatose wizard stays with their group, which has to carry them to the college. Only there do they begin to recover. A costly battle therefore ends a campaign for the group, not just for the wizard who fell.
 
 **Leaning**
 
@@ -439,6 +440,9 @@ The legend of the Cueva de Salamanca is that the devil taught black magic to sev
 
 - Wizards are individuals, with attributes, belongings and experience, and all of these change how they fight.
 - They can gain artefacts.
+- A new wizard knows only the standard attack of their class. A new spell takes three weeks of study at the college.
+- A wizard has at most five kinds of spell ready for a battle, from level 5. If they know more, the player chooses which to keep memorised.
+- The second level comes quickly, the third takes much longer, and each after that longer still. Wizards should grow powerful enough to take the Black Palace, but not soon.
 
 **Proposed, and playable in the prototype**
 
@@ -458,6 +462,10 @@ The legend of the Cueva de Salamanca is that the devil taught black magic to sev
 - Armour takes a fixed amount off blows, arrows and thrown rocks, but at least a third gets through. Spells ignore it. Chiefs, trolls, lindworms and draugr have some.
 - Everyone who comes home gains experience: a share of what the beaten enemies were worth, something for winning, and a little for their own deeds, which include healing, saving the fallen and frightening enemies off. A small squad learns faster.
 - Each level gives one attribute point, and every second level a talent. The choice is between six talents for anyone and two for each school. Ten is the highest level.
+- A small battle is worth about 30 to 50 experience to each wizard, and a large one 60 to 90. The levels take 60, 180, 300, 420, 560, 700, 850, 1,000 and 1,200, so level 3 comes after about four or five battles and level 5 after a dozen or more.
+- The five kinds of spell include the standard attack, and a wizard below level 5 has one for each level. So a beginner has no room for a spell, and studies from level 2.
+- Studying takes a wizard out of their group. Being called away interrupts it without losing the weeks already spent. The wounded can't study until they are well.
+- The Foe's chosen know all the spells of their school.
 - Eight places for belongings: weapon, off hand, body, boots, neck, ring and two on the belt for draughts, which are drunk in battle. A weapon replaces the basic strike, and shows in the wizard's hand.
 - Ordinary goods are bought at the college or found after battles.
 - There are twelve artefacts, each the only one of its kind, and each with a price. The first lair of each kind of creature hides one of eight. The rest are in later lairs and the Foe's castles. An artefact lost with its owner turns up again.
@@ -465,7 +473,7 @@ The legend of the Cueva de Salamanca is that the devil taught black magic to sev
 **Open**
 
 - Enemies don't get stronger as the squad does, apart from the numbers that already grow with time.
-- Wizards learn no new spells yet. See [Schools of magic](#schools-of-magic).
+- There are only two or three spells to learn in each school so far. See [Schools of magic](#schools-of-magic).
 
 ## Turns
 
@@ -621,13 +629,14 @@ The legend of the Cueva de Salamanca is that the devil taught black magic to sev
 **Proposed, and playable in the prototype**
 
 - **Wall of flame (Magus):** a line up to 8 m long that lasts three of the bandits' turns. It burns for 40 when lit, on crossing it, and on starting a turn in it. It doesn't block sight. Bandits go up to 10 m out of their way to avoid it, or much further if they are shaken or it would kill them.
-- **Fog (Sea Witch):** a dome 5 m in radius that lasts three turns. Nobody can see through more than 2 m of it, so people close together inside can still fight. It hides nobody from an explosion. It puts out any fire it covers.
+- **Fog (Sea Witch):** a dome 5 m in radius that lasts three turns. Nobody can see through more than 2 m of it, so people close together inside can still fight. It hides nobody from an explosion. It puts out any fire it covers. It takes five turns to come back, so there are two clear turns between banks. With three it never had to lift, and a careful squad could walk into a castle unseen.
+  - A bank that appears from nowhere rouses every enemy who sees it, and anyone within a shout of them, though they don't know who is in it. Those who fight hand to hand wait 1.5 to 3 m outside. Archers shoot into it at random, and about one shot in eight finds a lone wizard. A hit, or having seen someone go in, narrows their aim. Enemies who last saw a wizard in the fog still go in after them.
 - **Scry (Augur):** birds show every bandit within 9 m of a spot up to 30 m away, through roofs and walls, for this turn and the next. Bandits don't notice. It gives no line of sight for spells that need one.
 - **Swamp (Druid):** grass or soil within 4 m of a spot turns to bog and stays that way. It takes four times the movement to cross, and people in it can be seen and shot as usual. Bandits go round if that is quicker. It can't be made on paving or floors, so the Druid is strongest in open country.
 - **Crows (Druid):** mob one person within 18 m for two of the bandits' turns. He keeps about a third of his aim, can't react or strike people who break away, and loses 5 health and 2 nerve each turn. They silence an archer rather than kill him, and there is a turn's gap before the Druid can send them again.
-- Fog, scrying, swamp and crows are quiet, and don't give the squad away. Fire does.
+- Fog, scrying, swamp and crows are quiet, and don't give away where the squad is. Fire does.
 - Gust takes every enemy in its way, throws them 5 m, and can blow them into a fire, off a wall or into a moat. Whoever is stopped short by a wall, a rock or another person takes 8 damage for each metre they had left to go.
-- **Break stone (Druid)** replaces Raise earth, which nobody had a reason to cast. It strikes stone and brick within 16 m: two castings breach a castle wall, and three bring down a tower or part of a gatehouse. It takes away the cover of walls and boulders, and the splinters do 25 damage to anyone beside them. It does nothing to timber, turf or people in the open.
+- **Break stone (Druid)** replaces Raise earth, which nobody had a reason to cast. It strikes stone and brick within 16 m: two castings breach a castle wall, and three bring down a tower or part of a gatehouse. It takes away the cover of walls and boulders, and the splinters do 25 damage to anyone beside them. It does nothing to timber, turf or people in the open. Damaged stone cracks where it was struck, more widely the nearer it is to breaking, and stays cracked between battles until it is mended. Each piece keeps its last two marks.
 - **Drain (Warlock)** gives back health as well as energy: 36 damage, for 24 health and 3 energy. It is how a warlock stays in a long fight.
 - Nobody can stand in deep water. Someone who falls in takes half the damage of the fall, climbs out on the nearest bank and moves half as far in their next turn.
 - Gust also tears a gap about 3 m wide through fog, up to 12 m from the Augur, that lasts as long as the fog.
@@ -659,7 +668,6 @@ The legend of the Cueva de Salamanca is that the devil taught black magic to sev
 **Open**
 
 - Whether the class names stay a mix of traditions or the game takes on a stronger single theme. Proposed: keep the mix.
-- Whether players choose a set of spells before each level or have all known spells available. A chosen set could be explained as spells needing particular artifacts or ingredients.
 
 ## Weapons and melee
 
@@ -734,5 +742,4 @@ Performance is acceptable, and walkable areas rebuild in about 9 ms after a wall
 6. **How much minor magic is there?** Wizards can fight with weapons between major spells, but cheap utility spells are undecided.
 7. **What is the college's backstory?** Deliberately left for later.
 8. **What does the truce look like?** Proposed: the ending depends on how the land is divided. A win with almost every county under magic looks like the Foe's world, one with almost none looks like ours, and a real balance is the best ending.
-9. **Are spells chosen before each level?** Or are all known spells always available.
-10. **Can the player side with the Foe, or keep part of what it was protecting?** This decides how far the moral tension goes.
+9. **Can the player side with the Foe, or keep part of what it was protecting?** This decides how far the moral tension goes.

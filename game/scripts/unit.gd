@@ -101,6 +101,8 @@ var ghostly := false:
 			figure.show_through(value)
 ## Where a bandit means to look for trouble, or INF.
 var suspicion := Vector3.INF
+## Where a lookout keeps their eyes until something happens, or INF.
+var watching := Vector3.INF
 var moving := false
 ## Whether the name is shown with the health. Off for most, to avoid clutter.
 var named := false:
@@ -142,6 +144,7 @@ func setup(id: String, unit_team: Team, unit_title := "", look := "", variety :=
 	chosen = wizard as Chosen
 	if wizard:
 		title = wizard.title
+		abilities = wizard.abilities()
 		_take_after(wizard)
 	mp = max_mp
 	named = is_chief or is_creature or chosen != null
