@@ -35,6 +35,10 @@ var LOOKS := {
 	"scale_77": func() -> void: _scale(0.77),
 	"scale_67": func() -> void: _scale(0.67),
 	"scale_50": func() -> void: _scale(0.5),
+	"sharpened_77": func() -> void: _scale(0.77, Viewport.SCALING_3D_MODE_FSR),
+	"sharpened_67": func() -> void: _scale(0.67, Viewport.SCALING_3D_MODE_FSR),
+	# As in play, where the size follows what the graphics card can manage.
+	"adapting": func() -> void: battle.add_child(Fineness.new()),
 }
 
 var battle: Battle
@@ -158,7 +162,8 @@ func _plaster(instead_of: Material) -> void:
 			look.material_override = plain
 
 
-func _scale(share: float) -> void:
+func _scale(share: float, how := Viewport.SCALING_3D_MODE_BILINEAR) -> void:
+	get_viewport().scaling_3d_mode = how
 	get_viewport().scaling_3d_scale = share
 
 
@@ -404,7 +409,7 @@ func _measure(title: String, action: Callable) -> void:
 	frames.sort()
 	var count := frames.size()
 	results.append({"scene": title, "frames": count, "fps": 1000.0 / maxf(_mean(frames), 0.001), "typical": frames[count / 2], "slow": frames[int((count - 1) * 0.99)], "worst": frames[count - 1],
-			"late": Array(frames).filter(func(ms: float) -> bool: return ms > LATE).size(), "gpu": _mean(_gpu), "cpu": _mean(_cpu)})
+			"late": Array(frames).filter(func(ms: float) -> bool: return ms > LATE).size(), "gpu": _mean(_gpu), "cpu": _mean(_cpu), "scale": get_viewport().scaling_3d_scale})
 	results[-1].merge(_most)
 	print("%s: %.0f fps, worst %.0f ms" % [title, results[-1]["fps"], results[-1]["worst"]])
 
@@ -419,9 +424,9 @@ func _mean(of: PackedFloat32Array) -> float:
 func _report() -> void:
 	var lines := PackedStringArray(["# What the bots measured", "",
 			"%s, %s, %d x %d%s" % [RenderingServer.get_video_adapter_name(), OS.get_processor_name(), get_window().size.x, get_window().size.y, ", " + ", ".join(looks) if looks else ""], "",
-			"| Scene | Frames a second | Typical ms | Slowest 1% ms | Worst ms | Late frames | Graphics card ms | Processor drawing ms | Draw calls | Objects | Triangles |", "|---|---|---|---|---|---|---|---|---|---|---|"])
+			"| Scene | Frames a second | Typical ms | Slowest 1% ms | Worst ms | Late frames | Graphics card ms | Processor drawing ms | Draw calls | Objects | Triangles | 3D size |", "|---|---|---|---|---|---|---|---|---|---|---|---|"])
 	for r in results:
-		lines.append("| %s | %.0f | %.1f | %.1f | %.1f | %d of %d | %.1f | %.1f | %d | %d | %d |" % [r["scene"], r["fps"], r["typical"], r["slow"], r["worst"], r["late"], r["frames"], r["gpu"], r["cpu"], r["draws"], r["objects"], r["triangles"]])
+		lines.append("| %s | %.0f | %.1f | %.1f | %.1f | %d of %d | %.1f | %.1f | %d | %d | %d | %.2f |" % [r["scene"], r["fps"], r["typical"], r["slow"], r["worst"], r["late"], r["frames"], r["gpu"], r["cpu"], r["draws"], r["objects"], r["triangles"], r["scale"]])
 	lines.append_array(["", "| Answer | Times | Average ms | Longest ms |", "|---|---|---|---|"])
 	for what: String in answers:
 		var took := PackedFloat32Array(answers[what])

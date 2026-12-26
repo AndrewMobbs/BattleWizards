@@ -170,3 +170,30 @@ func test_end_turn_lights_up() -> void:
 	battle.player_turn = false
 	check(not lit.call(), "but not in the enemy's turn")
 	battle.player_turn = true
+
+
+func test_fineness() -> void:
+	Fineness.step = 0
+	var fineness := Fineness.new()
+	battle.add_child(fineness)
+	var tell := func(took: float, times: int, to := fineness) -> void:
+		for i in times:
+			to.consider(took)
+	tell.call(12.0, 20)
+	check(Fineness.step == 0, "a card that keeps up draws at full size")
+	tell.call(30.0, 1)
+	tell.call(12.0, 1)
+	check(Fineness.step == 0, "one slow moment changes nothing")
+	tell.call(18.0, Fineness.BEFORE_COARSER)
+	check(Fineness.step == 1 and tree.root.scaling_3d_scale < 1.0, "a slow card draws a little smaller")
+	tell.call(2.0, 40)
+	check(Fineness.step == 1, "and doesn't go to and fro in one battle")
+	tell.call(30.0, 40)
+	check(Fineness.step == Fineness.STEPS.size() - 1, "it stops at the smallest size")
+	fineness.free()
+	check(tree.root.scaling_3d_scale == 1.0, "the county map is at full size")
+	fineness = Fineness.new()
+	battle.add_child(fineness)
+	tell.call(2.0, Fineness.BEFORE_FINER * Fineness.STEPS.size(), fineness)
+	check(Fineness.step == 0, "the next battle tries finer again")
+	fineness.free()
