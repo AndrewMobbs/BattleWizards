@@ -2,7 +2,7 @@ extends SceneTree
 ## Checks the rules of the strategic game, without a window. Run with:
 ##   godot --headless --path game --script res://tests/run_realm_tests.gd
 
-const TESTS := ["the_land", "marching", "groups", "the_college_attacked", "groups_saved", "recruits", "taking_a_county", "willing_hundreds", "losing_the_castle", "rebels", "wounds", "carried_home", "nobody_to_carry", "wizards_are_individuals", "belongings", "learning", "news_of_learning", "studying", "studying_in_bed", "old_games", "attacks", "retreating", "week_lights_up", "endings", "the_lamp", "hostile_country", "hostile_numbers", "the_chosen", "hunting", "reports", "last_stand", "saving", "weeks_go_by"]
+const TESTS := ["the_land", "marching", "groups", "the_college_attacked", "groups_saved", "recruits", "taking_a_county", "willing_hundreds", "losing_the_castle", "rebels", "wounds", "carried_home", "nobody_to_carry", "wizards_are_individuals", "belongings", "learning", "news_of_learning", "studying", "studying_in_bed", "old_games", "attacks", "retreating", "castle_doors", "week_lights_up", "endings", "the_lamp", "hostile_country", "hostile_numbers", "the_chosen", "hunting", "reports", "last_stand", "saving", "weeks_go_by"]
 const YOU := Realm.Faction.PLAYER
 const FOE := Realm.Faction.FOE
 const HUNTERS := Realm.Faction.WITCHFINDERS
@@ -517,6 +517,23 @@ func test_retreating() -> void:
 	for near in Atlas.borders[far]:
 		realm.hundreds[near].holder = FOE
 	check(realm.refuge() == -1, "a group that is surrounded has to fight")
+
+
+func test_castle_doors() -> void:
+	var castle: int = range(12).map(Atlas.castle_of).filter(func(at: int) -> bool: return realm.holder(at) != YOU and realm.light_at(at) < Realm.PARTY + 2)[0]
+	var light := realm.light_at(castle)
+	realm.threats.clear()
+	realm.squad_at = castle
+	check(realm.home not in realm.in_range(), "someone else's castle has no way home")
+	realm.hundreds[castle].holder = YOU
+	check(realm.is_door(castle) and realm.in_range().get(realm.home) == 1, "one that the college holds is a step from it")
+	check(realm.light_at(castle) == light and not realm.has_lamp(castle), "but the lamp doesn't shine through")
+	var hurt := realm.party[1]
+	hurt.recovery = 80.0
+	hurt.note = Wizard.COMA
+	check(realm.march(realm.home) and realm.band_of(hurt) == null and castle in realm.in_range(), "so the comatose can be brought home, and the others go back")
+	realm.counties[Atlas.county_of(castle)].ruler = YOU
+	check(realm.light_at(castle) == 8 and realm.has_lamp(castle), "until the whole county is ruled")
 
 
 func test_week_lights_up() -> void:

@@ -26,7 +26,7 @@ const LARGEST_FORCE := 16
 const UNFRIENDLY := 40.0
 ## Each group carries a candle lit from the college's lamp, which keeps the Foe
 ## out of their minds. It shelters eight this many hundreds from the college or
-## one of its doors, one fewer for every two hundreds after that, and never
+## a castle in a county it rules, one fewer for every two hundreds after that, and never
 ## fewer than four.
 const LAMP_REACH := 3
 const LEAST_LIGHT := 4
@@ -311,7 +311,7 @@ static func light_after(steps_away: int) -> int:
 
 
 func light_at(hundred: int) -> int:
-	return light_after(_far_from(_doors())[hundred])
+	return light_after(_far_from(_lamps())[hundred])
 
 
 ## Steps it takes to enter a hundred.
@@ -341,7 +341,7 @@ func in_range() -> Dictionary:
 	if band == null:
 		return {}
 	var found := _marches()
-	var far := _far_from(_doors())
+	var far := _far_from(_lamps())
 	for at: int in found.keys():
 		var light := light_after(far[at])
 		if at != squad_at and party.size() > light and light <= light_after(far[squad_at]):
@@ -379,9 +379,18 @@ func is_hostile(hundred: int) -> bool:
 	return holder(hundred) in [Faction.FOE, Faction.WITCHFINDERS]
 
 
-## The castles that the college rules hold hidden doors to it, a step away.
+## Every castle that the college holds has a hidden door to it, a step away.
 func is_door(hundred: int) -> bool:
-	return hundred == home or (Atlas.is_castle(hundred) and counties[Atlas.county_of(hundred)].ruler == Faction.PLAYER)
+	return hundred == home or Atlas.is_castle(hundred) and holder(hundred) == Faction.PLAYER
+
+
+## The light of the lamp comes through only where the whole county is ruled.
+func has_lamp(hundred: int) -> bool:
+	return is_door(hundred) and (hundred == home or counties[Atlas.county_of(hundred)].ruler == Faction.PLAYER)
+
+
+func _lamps() -> Array:
+	return range(hundreds.size()).filter(has_lamp)
 
 
 func _doors() -> Array:
@@ -882,9 +891,10 @@ func take_back(wizard: Wizard, slot: String) -> void:
 		wizard.worn.erase(slot)
 
 
-## The college's suppliers deliver to its doors, or to whoever is at home.
+## The college's suppliers deliver to castles in counties it rules, or to whoever is
+## at home.
 func can_buy() -> bool:
-	return is_door(squad_at) or not at_college().is_empty()
+	return has_lamp(squad_at) or not at_college().is_empty()
 
 
 func buy(id: String) -> bool:

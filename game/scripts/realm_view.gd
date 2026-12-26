@@ -238,6 +238,8 @@ func _describe(at: int) -> void:
 	for who in realm.living_chosen():
 		if who.at == at and who.errand != Chosen.Errand.LEAD and realm.is_seen(who):
 			lines.append("%s is %s" % [who.title if who.met else "One of the Foe's wizards", "here" if who.errand == Chosen.Errand.GUARD else "at work here, corrupting %s" % where["name"]])
+	if at != realm.home and realm.is_door(at):
+		lines.append("Its hidden door is a step from the college" + ("" if realm.has_lamp(at) else ". Rule the county, and the lamp will shine through it"))
 	var light := realm.light_at(at)
 	lines.append("%sThe lamp shelters %d here" % ["Hostile country: %d steps to enter. " % realm.toll(at) if realm.toll(at) > 1 else "", light])
 	lines.append("")
@@ -364,7 +366,7 @@ func _list_squad() -> void:
 		for wizard in realm.party:
 			_wizard_button(wizard, true, changing)
 		if not realm.band.carried().is_empty():
-			_note(_squad, "Nobody wakes from a coma on the road. Carry them to the college. It is one step from any castle you rule")
+			_note(_squad, "Nobody wakes from a coma on the road. Carry them to the college. It is one step from any castle you hold")
 		if changing and not realm.party.is_empty():
 			_button(_squad, "Disband this group", func() -> void:
 				realm.disband()
