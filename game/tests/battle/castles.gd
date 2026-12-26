@@ -244,10 +244,10 @@ func test_house_opens() -> void:
 	check(walls.any(func(piece: Piece) -> bool: return not piece.hidden_by_cutaway), "and those behind stay")
 	check(map.pieces.all(func(piece: Piece) -> bool: return piece.building != house or piece.level < 2 or piece.hidden_by_cutaway), "the roof is off")
 	await battle.physics_settled()
-	check(battle.pick(battle.rig.camera.unproject_position(above.global_position + Vector3.UP)).get("unit") == above, "and they can be clicked on")
-	battle._step_view(-1)
+	check(battle.pointer.pick(battle.rig.camera.unproject_position(above.global_position + Vector3.UP)).get("unit") == above, "and they can be clicked on")
+	battle.cutaway.step(-1)
 	check(house not in map.opened, "choosing a floor by hand closes it")
-	battle._step_view(5)
+	battle.cutaway.step(5)
 	check(house in map.opened, "until the choice is given up")
 	above.spotted = false
 	battle.refresh()
@@ -273,7 +273,7 @@ func test_range_on_a_wall() -> void:
 	battle.select(magus)
 	for id: String in ["strike", "firebolt"]:
 		battle.choose_ability(id)
-		var points: PackedVector3Array = battle._range_view.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+		var points: PackedVector3Array = battle.overlays.spell_range.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
 		check(not points.is_empty(), "the reach of %s shows on a wall" % id)
 		var torn := 0
 		for i in range(0, points.size(), 3):
@@ -303,14 +303,14 @@ func test_tower_clicks() -> void:
 	for side in 8:
 		battle.rig.yaw = side * TAU / 8
 		battle.rig._apply()
-		battle._open_towers()
+		battle.cutaway.open_towers()
 		await tree.physics_frame
 		for person: Unit in [druid, foe]:
-			var found := battle.pick(battle.rig.camera.unproject_position(person.global_position + Vector3.UP * 1.1))
+			var found := battle.pointer.pick(battle.rig.camera.unproject_position(person.global_position + Vector3.UP * 1.1))
 			check(found.get("unit") == person, "%s can be clicked from side %d" % [person.title, side])
 		for i in range(2, 32):
 			var step := on_stair(tower, i / 16.0)
-			var found := battle.pick(battle.rig.camera.unproject_position(step))
+			var found := battle.pointer.pick(battle.rig.camera.unproject_position(step))
 			if found.has("unit"):
 				continue
 			if found.has("point") and found["point"].distance_to(step) < 0.6 and battle.nav.node_at(found["point"]) >= 0:
@@ -367,15 +367,15 @@ func test_hidden_enemies_leave_no_gap() -> void:
 	battle.refresh()
 	check(not foe.spotted, "fog hides a bandit")
 	var spot := battle.nav.node_at(foe.global_position)
-	check(battle._reach.cost.has(spot) and not battle._reach.blocked.has(spot), "and nothing in the movement area shows where he is")
-	while battle._drawings_at_work > 0:
+	check(battle.walks.reach.cost.has(spot) and not battle.walks.reach.blocked.has(spot), "and nothing in the movement area shows where he is")
+	while battle.walks.at_work > 0:
 		await tree.process_frame
-	check(battle._reach.cost.has(spot) and not battle._reach.blocked.has(spot), "even once it is drawn exactly")
+	check(battle.walks.reach.cost.has(spot) and not battle.walks.reach.blocked.has(spot), "even once it is drawn exactly")
 	await battle.order_move(foe.global_position)
 	check(flat_gap(witch.global_position, foe.global_position) > 0.7, "she stops short of him, at %.2f m" % flat_gap(witch.global_position, foe.global_position))
 	check(foe.spotted, "having found him")
 	battle.refresh()
-	check(battle._reach.blocked.has(spot), "and then he is in the way")
+	check(battle.walks.reach.blocked.has(spot), "and then he is in the way")
 
 
 ## Whether nothing that is drawn lies between the camera and a point.
@@ -403,7 +403,7 @@ func test_pick_in_gateway() -> void:
 	var ground: Vector3 = gate.place * Vector3(Gatehouse.WIDE / 2, 0, Gatehouse.DEEP - 1.0)
 	battle.rig.look_at_point(ground)
 	battle.rig._apply()
-	var found := battle.pick(battle.rig.camera.unproject_position(ground))
+	var found := battle.pointer.pick(battle.rig.camera.unproject_position(ground))
 	check(found["point"].distance_to(ground) < 0.4, "the ground under the arch can be pointed at, not %s" % found["point"])
 	for along: float in [-2.0, 0.0, 2.0]:
 		await place(foe, gate.place * Vector3(Gatehouse.WIDE / 2, 0, Gatehouse.DEEP / 2 + along))
@@ -414,14 +414,14 @@ func test_pick_in_gateway() -> void:
 			battle.rig.yaw = i * TAU / 12
 			battle.rig.look_at_point(foe.global_position)
 			battle.rig._apply()
-			battle._update_view_level()
+			battle.cutaway.update()
 			if not foe.visible:
 				continue
 			for high: float in [0.5, 1.0, 1.5]:
 				var at := foe.global_position + Vector3.UP * high
 				if in_plain_sight(at):
 					seen += 1
-					if battle.pick(battle.rig.camera.unproject_position(at)).get("unit") != foe:
+					if battle.pointer.pick(battle.rig.camera.unproject_position(at)).get("unit") != foe:
 						missed += 1
 		check(seen > 0 and missed == 0, "someone %.1f m along the gateway can be pointed at, missed %d of %d" % [along, missed, seen])
 

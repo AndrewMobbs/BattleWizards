@@ -9,7 +9,7 @@ func test_hidden_until_seen() -> void:
 	await place(pair[1], in_house(1, 0, 6))
 	await place(pair[0], in_house(1, 0, 13))
 	battle.watch.look()
-	battle._show_units_by_level()
+	battle.cutaway.show_units()
 	check(not pair[1].spotted and not pair[1].visible, "a wall hides it")
 	check(pair[1] in battle.watch._markers, "a mark shows where it was")
 	check(battle.target_problem(pair[0], "firebolt", Vector3.ZERO, pair[1]) != "", "it can't be aimed at")
@@ -62,17 +62,17 @@ func test_shows_range() -> void:
 	var pair := await duel(7.0)
 	battle.watch.look()
 	battle.choose_ability("firebolt")
-	check(battle._range_view.mesh != null, "choosing a spell shows its range")
-	check(battle._target_marks.size() == 1, "and marks the bandit it can hit")
+	check(battle.overlays.spell_range.mesh != null, "choosing a spell shows its range")
+	check(battle.overlays.marks.size() == 1, "and marks the bandit it can hit")
 	var reach := Rules.furthest(Rules.ABILITIES["firebolt"])
 	var furthest := 0.0
-	for p in battle._range_view.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
+	for p in battle.overlays.spell_range.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
 		furthest = maxf(furthest, p.distance_to(pair[0].global_position))
 	check(absf(furthest - reach) < 0.3, "the glow ends where the spell does, %.2f of %.0f m" % [furthest, reach])
 	battle.choose_ability("strike")
-	check(battle._target_marks.is_empty(), "nobody is marked beyond a sword's reach")
+	check(battle.overlays.marks.is_empty(), "nobody is marked beyond a sword's reach")
 	battle.choose_ability("strike")
-	check(battle._range_view.mesh == null and battle._reach != null, "putting it away shows where to walk again")
+	check(battle.overlays.spell_range.mesh == null and battle.walks.reach != null, "putting it away shows where to walk again")
 
 
 func test_shows_long_shots() -> void:
@@ -82,9 +82,9 @@ func test_shows_long_shots() -> void:
 	battle.rig.follow(pair[1])
 	await battle._show_attack(pair[1], pair[0])
 	check(battle.rig.shows(pair[0].global_position) and battle.rig.shows(pair[1].global_position), "the archer and the target are both on screen")
-	check(battle._target_marks.size() == 1, "the target is marked")
+	check(battle.overlays.marks.size() == 1, "the target is marked")
 	await battle._attack_shown()
-	check(battle._target_marks.is_empty() and battle.rig.distance == 9.0, "the mark goes, and the player's zoom is kept")
+	check(battle.overlays.marks.is_empty() and battle.rig.distance == 9.0, "the mark goes, and the player's zoom is kept")
 	for i in 40:
 		await tree.process_frame
 	check(battle.rig._further < 0.5, "the camera comes back in")
@@ -181,11 +181,11 @@ func test_real_battle_runs() -> void:
 			for foe: Unit in battle.watch.spotted.keys():
 				if foe.alive and battle.target_problem(unit, unit.abilities[1], foe.global_position, foe) == "":
 					await battle.use_ability(unit, unit.abilities[1], foe.global_position, foe)
-			if battle._reach and unit.alive and not battle.over:
+			if battle.walks.reach and unit.alive and not battle.over:
 				var best := unit.global_position
-				for id: int in battle._reach.cost:
+				for id: int in battle.walks.reach.cost:
 					var p := battle.nav.position_of(id)
-					if p.z < best.z and battle._reach.cost[id] < 7.0:
+					if p.z < best.z and battle.walks.reach.cost[id] < 7.0:
 						best = p
 				await battle.order_move(best)
 		if battle.over:

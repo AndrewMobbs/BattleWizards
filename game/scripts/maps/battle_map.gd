@@ -383,6 +383,17 @@ func set_view_level(level: int, only: Building = null, blocking: Array[Building]
 			piece.set_cutaway(piece.level > 0 and piece.building in blocking, true)
 
 
+## A straight line laid over the ground.
+func along_ground(ends: PackedVector3Array) -> PackedVector3Array:
+	var points := PackedVector3Array()
+	var steps := ceili(ends[0].distance_to(ends[1]))
+	for i in steps + 1:
+		var p := ends[0].lerp(ends[1], float(i) / steps)
+		p.y = maxf(p.y, surface_height(p))
+		points.append(p)
+	return points
+
+
 ## Whether a point can be seen with that view.
 func in_view(p: Vector3, level: int, only: Building = null, blocking: Array[Building] = []) -> bool:
 	var building := building_at(p)

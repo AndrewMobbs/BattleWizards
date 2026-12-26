@@ -47,7 +47,7 @@ func test_costs_are_as_shown() -> void:
 			battle.refresh()
 			var to := unit.global_position + Vector3(cos(i * 0.9), 0, sin(i * 0.9)) * (2.0 + i % 5)
 			to.y = battle.map.ground_height(to)
-			if battle._route(to).is_empty():
+			if battle.walks.route(to).is_empty():
 				continue
 			var said := battle._preview(to, null)
 			var before := Vector2(unit.mp, unit.energy)
@@ -93,10 +93,10 @@ func test_reach_is_round() -> void:
 	druid.mp = 6.0
 	battle.select(druid)
 	await tree.create_timer(1.0).timeout
-	while battle._drawings_at_work > 0:
+	while battle.walks.at_work > 0:
 		await tree.process_frame
-	var shape := battle._reach_shape
-	check(battle._reach_view.mesh != null, "the area is drawn")
+	var shape := battle.walks.shape
+	check(battle.overlays.reach.mesh != null, "the area is drawn")
 	var nearest := INF
 	var furthest := 0.0
 	for p in shape.edge:
@@ -106,16 +106,16 @@ func test_reach_is_round() -> void:
 	var refused := 0
 	for i in range(0, shape.inside.size(), 3):
 		var middle := (shape.inside[i] + shape.inside[i + 1] + shape.inside[i + 2]) / 3.0
-		if battle._route(middle).is_empty():
+		if battle.walks.route(middle).is_empty():
 			refused += 1
 	check(refused < shape.inside.size() / 3 * 0.02, "nearly everywhere inside it can be walked to, but %d of %d can't" % [refused, shape.inside.size() / 3])
 
 
 func test_sprint_spends_energy() -> void:
 	var unit := battle.selected
-	var normal := battle._reach.cost.size()
+	var normal := battle.walks.reach.cost.size()
 	battle.toggle_sprint()
-	check(battle._reach.cost.size() > normal * 1.5, "sprinting reaches further")
+	check(battle.walks.reach.cost.size() > normal * 1.5, "sprinting reaches further")
 	await battle.order_move(battle.nav.ground_below(unit.global_position + Vector3(0, 0, -4), 2.0))
 	check(unit.energy < Rules.MAX_ENERGY, "sprinting uses energy")
 
@@ -127,10 +127,10 @@ func test_climbs_the_stairs() -> void:
 	unit.mp = 30.0
 	battle.refresh()
 	check(battle.map.level_at(unit.global_position) == 0, "starts on the ground floor")
-	check(battle.view_level == 0, "the upper floor is hidden")
+	check(battle.cutaway.level == 0, "the upper floor is hidden")
 	check(await battle.order_move(in_house(6, 3, 5)), "can walk upstairs")
 	check(battle.map.level_at(unit.global_position) == 1, "ends on the upper floor")
-	check(battle.view_level == 1, "the upper floor is shown")
+	check(battle.cutaway.level == 1, "the upper floor is shown")
 
 
 func test_units_block_doorways() -> void:
@@ -141,9 +141,9 @@ func test_units_block_doorways() -> void:
 	unit.mp = 6.0
 	battle.refresh()
 	var inside := in_house(3, 0, 6)
-	check(not battle.nav.path_to(battle._reach, inside).is_empty(), "the front door is open")
+	check(not battle.nav.path_to(battle.walks.reach, inside).is_empty(), "the front door is open")
 	await place(other, in_house(3, 0, 8))
-	check(battle.nav.path_to(battle._reach, inside).is_empty(), "someone in the doorway blocks it")
+	check(battle.nav.path_to(battle.walks.reach, inside).is_empty(), "someone in the doorway blocks it")
 
 
 func test_walls_give_cover() -> void:

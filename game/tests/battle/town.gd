@@ -55,7 +55,7 @@ func test_town_view() -> void:
 	battle.rig.distance = 24.0
 	for i in 20:
 		await tree.process_frame
-	check(inn in battle._blocking, "the inn is in the way")
+	check(inn in battle.cutaway.blocking, "the inn is in the way")
 	var roof_hidden := true
 	for piece in battle.map.pieces:
 		if piece.building == inn and piece.level == 2:
@@ -66,7 +66,7 @@ func test_town_view() -> void:
 	battle.rig.tilt = 1.5
 	for i in 20:
 		await tree.process_frame
-	check(battle._blocking.is_empty(), "nothing is hidden when nothing is in the way")
+	check(battle.cutaway.blocking.is_empty(), "nothing is hidden when nothing is in the way")
 
 
 func test_town_horses() -> void:

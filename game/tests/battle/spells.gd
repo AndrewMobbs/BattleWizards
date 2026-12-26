@@ -50,13 +50,13 @@ func test_flames_are_avoided() -> void:
 	druid.mp = 40.0
 	battle.select(druid)
 	hot = 0
-	for p in battle._route(goal):
+	for p in battle.walks.route(goal):
 		hot += battle.lingering.flames_at(p).size()
 	check(hot == 0, "and so does a wizard with movement to spare")
 	druid.mp = 6.5
 	battle.refresh()
 	hot = 0
-	for p in battle._route(goal):
+	for p in battle.walks.route(goal):
 		hot += battle.lingering.flames_at(p).size()
 	check(hot > 0, "but the player can go through it when there is no other way")
 	# Boxed in by fire on every side, a bandit runs through.
@@ -192,7 +192,7 @@ func test_scrying_finds() -> void:
 	check(foe in battle.watch.spotted and foe.scried and foe.ghostly, "they find him, as a pale shape")
 	check(not foe.alert, "and he doesn't notice")
 	check(battle.target_problem(augur, "staff_bolt", foe.global_position, foe) != "", "he still can't be shot through the wall")
-	battle._show_units_by_level()
+	battle.cutaway.show_units()
 	check(foe.visible, "he is drawn")
 	battle.lingering.pass_turn()
 	battle.watch.look()
@@ -252,7 +252,7 @@ func test_augur_guides_warlock() -> void:
 	await tree.create_timer(0.5).timeout
 	await battle.physics_settled()
 	var pointed := battle.rig.camera.unproject_position(foe.global_position + Vector3.UP)
-	check(battle.pick(pointed).get("unit") == foe, "the player can point at him through the house")
+	check(battle.pointer.pick(pointed).get("unit") == foe, "the player can point at him through the house")
 	var near := augur.global_position
 	await place(augur, warlock.global_position + battle.map.house.basis.z * 7)
 	check("Augur" in battle.target_problem(warlock, "unsettle", foe.global_position, foe), "the augur has to stay close")
@@ -296,7 +296,7 @@ func test_swamp_slows() -> void:
 	druid.start_turn()
 	battle.select(druid)
 	var furthest := 0.0
-	for id: int in battle._reach.cost:
+	for id: int in battle.walks.reach.cost:
 		furthest = maxf(furthest, flat_gap(battle.nav.position_of(id), at))
 	check(furthest < 5.0, "from the middle of it nobody gets far: %.1f m" % furthest)
 	await battle.order_move(battle.nav.ground_below(at + Vector3.RIGHT * 2))

@@ -13,9 +13,9 @@ func test_fireball_opens_a_wall() -> void:
 	magus.mp = 30.0
 	var inside := in_house(1, 0, 6.5)
 	battle.refresh()
-	var before := NavField.length_of(battle.nav.path_to(battle._reach, inside))
+	var before := NavField.length_of(battle.nav.path_to(battle.walks.reach, inside))
 	check(await battle.use_ability(magus, "fireball", in_house(1, 0.8, 8.1), null), "the fireball is cast")
-	var after := NavField.length_of(battle.nav.path_to(battle._reach, inside))
+	var after := NavField.length_of(battle.nav.path_to(battle.walks.reach, inside))
 	check(before > 0.0 and after > 0.0 and after < before, "there is a shorter way in: %.1f then %.1f" % [before, after])
 	check(battle.nav.last_rebuild_ms > 0.0, "the rebuild was timed")
 	print("      rebuild after the wall fell: %.1f ms" % battle.nav.last_rebuild_ms)
@@ -46,8 +46,8 @@ func test_rubble_never_floats() -> void:
 		if battle.get_world_3d().direct_space_state.intersect_ray(ray).is_empty():
 			floating += 1
 	check(floating == 0, "%d of %d bits of rubble hang in the air" % [floating, bits.size()])
-	while battle.view_level > 0:
-		battle._step_view(-1)
+	while battle.cutaway.level > 0:
+		battle.cutaway.step(-1)
 	var left_showing := 0
 	for piece in battle.map.pieces:
 		for bit in piece.rubble:

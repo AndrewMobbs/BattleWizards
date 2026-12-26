@@ -82,10 +82,7 @@ func _add_square(cell: Vector2i, y: float, from_corner: int) -> void:
 	for i in range(1, shape.size() - 1):
 		inside.append_array([shape[0], shape[i], shape[i + 1]])
 	for i in range(0, crossings.size() - 1, 2):
-		var side := (crossings[i + 1] - crossings[i]).cross(Vector3.UP).normalized() * EDGE_WIDTH
-		var a := crossings[i]
-		var b := crossings[i + 1]
-		edge.append_array([a - side, a + side, b + side, a - side, b + side, b - side])
+		edge.append_array(Ribbon.strip(crossings[i], crossings[i + 1], EDGE_WIDTH))
 
 
 func _node(cell: Vector2i, y: float) -> int:

@@ -3,12 +3,6 @@ extends Node3D
 ## Runs a battle: turns, orders, spells and the previews shown before the
 ## player commits to anything.
 
-const BLAST_COLOUR := Color(1.0, 0.45, 0.15, 0.35)
-const CALM_COLOUR := Color(0.7, 0.85, 1.0, 0.3)
-const REFUSED_COLOUR := Color(0.9, 0.12, 0.1, 0.4)
-const RANGE_COLOUR := Color(1.0, 0.72, 0.25)
-const REACH_COLOUR := Color(0.35, 0.65, 1.0, 0.28)
-const REACH_EDGE_COLOUR := Color(0.65, 0.85, 1.0, 0.75)
 ## Metres walked between looks around.
 const STRIDE := 0.6
 
@@ -52,35 +46,13 @@ var busy := true
 var over := false
 ## How it ended, once it is over.
 var won := false
-var view_level := 2
-var auto_view := true
-## The building that the view cuts into, or null for all of them.
-var _viewed: Building
-## Buildings cut down because they stand between the camera and what it looks at.
-var _blocking: Array[Building] = []
-var _next_look := 0.0
-
-var _reach: NavField.Reach
-## The same without walking through fire, or null if nothing burns.
-var _safe_reach: NavField.Reach
+var overlays := Overlays.new()
+var pointer := Pointer.new(self)
+var walks := WalkPlan.new(self)
+var cutaway: Cutaway
 ## Where a wall of flame starts, once the player has chosen, or INF.
 var _line_from := Vector3.INF
-var _line_view := MeshInstance3D.new()
-var _reach_view := MeshInstance3D.new()
-## Goes up when a drawing of the walkable area is out of date.
-var _reach_drawing := 0
-var _drawings_at_work := 0
-var _reach_shape: ReachView
-## Drawings under way on other threads, which read the map.
-var _reach_tasks: Array[int] = []
-var _path_view := MeshInstance3D.new()
-var _area_view := MeshInstance3D.new()
-var _ring := MeshInstance3D.new()
-## How far the chosen ability reaches, and a mark on everyone it could hit.
-var _range_view := MeshInstance3D.new()
-var _target_marks: Array[Node3D] = []
-## The person whose floor is shown during an attack, in place of the selected one.
-var _subject: Unit
+var _area_at := Vector3.ZERO
 var _hover_key := ""
 var _hover_path := PackedVector3Array()
 
@@ -96,16 +68,16 @@ func _ready() -> void:
 	add_child(rig)
 	add_child(hud)
 	map.build()
-	_light()
+	add_child(Daylight.new(map))
 	if hundred:
 		hundred.restore_land(map)
-	view_level = map.highest_level
+	cutaway = Cutaway.new(self)
 	rig.limit = map.half_size + 2.0
 	await physics_settled()
 	nav = NavField.new(get_world_3d().direct_space_state, map.half_size, map.deepest)
 	for bog in map.bogs:
 		lingering.make_swamp(bog["at"], {"radius": bog["radius"]}, true)
-	_make_overlays()
+	add_child(overlays)
 	_spawn_all()
 	hud.ability_pressed.connect(choose_ability)
 	hud.task_pressed.connect(do_task)
@@ -139,68 +111,7 @@ func leave_marks() -> void:
 func _exit_tree() -> void:
 	if nav:
 		nav.close()
-	if _reach_shape:
-		_reach_shape.cancelled = true
-	for task in _reach_tasks:
-		WorkerThreadPool.wait_for_task_completion(task)
-	_reach_tasks.clear()
-
-
-func _light() -> void:
-	# Low, warm sun against a cool, clouded sky, so that shapes stand out and gold and silk catch the light.
-	var sun := DirectionalLight3D.new()
-	sun.rotation = Vector3(-0.72, 0.7, 0)
-	sun.light_color = Color("ffdfb0")
-	sun.light_energy = 1.35
-	sun.shadow_enabled = true
-	sun.directional_shadow_max_distance = 70.0
-	add_child(sun)
-	var look := ProceduralSkyMaterial.new()
-	look.sky_top_color = Color("6f8199")
-	look.sky_horizon_color = Color("c9c3b4")
-	look.ground_bottom_color = Color("3a352c")
-	look.ground_horizon_color = Color("8a8272")
-	var sky := Sky.new()
-	sky.sky_material = look
-	sky.radiance_size = Sky.RADIANCE_SIZE_128
-	var environment := Environment.new()
-	environment.background_mode = Environment.BG_COLOR
-	environment.background_color = Color("5c6670")
-	environment.sky = sky
-	environment.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	environment.ambient_light_energy = 0.7
-	environment.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
-	environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	environment.glow_enabled = true
-	environment.glow_intensity = 0.4
-	if map.gloomy:
-		# A low, cold light through mist, with the lit windows showing up against it.
-		sun.rotation = Vector3(-0.50, 0.85, 0)
-		sun.light_color = Color("c9cfe0")
-		sun.light_energy = 1.15
-		look.sky_top_color = Color("4a5058")
-		look.sky_horizon_color = Color("8d948c")
-		look.ground_horizon_color = Color("555a52")
-		environment.background_color = Color("434a4b")
-		environment.fog_enabled = true
-		environment.fog_light_color = Color("4b5350")
-		environment.fog_density = 0.0028
-		environment.fog_height = -2.5
-		environment.fog_height_density = 0.10
-	if map.sky:
-		sun.rotation.x = map.sky["tilt"]
-		sun.light_color = map.sky["sun"]
-		sun.light_energy = map.sky["energy"]
-		look.sky_top_color = map.sky["top"]
-		look.sky_horizon_color = map.sky["horizon"]
-		environment.background_color = map.sky["back"]
-		environment.fog_enabled = true
-		environment.fog_light_color = map.sky["mist"]
-		environment.fog_light_energy = 0.7
-		environment.fog_density = map.sky["thick"]
-	var world := WorldEnvironment.new()
-	world.environment = environment
-	add_child(world)
+	walks.close()
 
 
 ## Changes to scenery are only visible to queries after a physics step.
@@ -535,17 +446,9 @@ func toggle_sprint() -> void:
 func refresh() -> void:
 	_hover_key = ""
 	_hover_path = PackedVector3Array()
-	_path_view.mesh = null
-	_area_view.visible = false
-	_line_view.mesh = null
 	_line_from = Vector3.INF
-	_reach_view.mesh = null
-	_clear_range()
-	_reach_drawing += 1
-	if _reach_shape:
-		_reach_shape.cancelled = true
-	_reach = null
-	_safe_reach = null
+	overlays.clear()
+	walks.forget()
 	var names := "Turn %d: %s" % [turn, "your wizards" if player_turn else "the enemy"]
 	if not scripted and player_turn:
 		names += "    Enemies in sight: %d" % watch.spotted.size()
@@ -555,28 +458,33 @@ func refresh() -> void:
 	if active:
 		tasks = _tasks(active)
 	hud.show_unit(active, ability, sprint, tasks)
-	_ring.visible = active != null
-	_update_view_level()
+	overlays.ring.visible = active != null
+	cutaway.update()
 	if active == null:
 		return
-	_ring.global_position = active.global_position + Vector3.UP * 0.05
+	overlays.ring.global_position = active.global_position + Vector3.UP * 0.05
 	if not busy and ability == "":
-		var distance := Rules.max_distance(active.mp, active.energy, _is_sprinting(active)) / _pace(active)
-		_reach = nav.flood(active.global_position, distance, positions_except(active, true))
-		if not lingering.hot.is_empty():
-			_safe_reach = nav.flood(active.global_position, distance, positions_except(active, true), lingering.hot)
-		_draw_reach(active, distance)
+		walks.work_out(active, Rules.max_distance(active.mp, active.energy, _is_sprinting(active)) / _pace(active))
 	elif not busy:
-		_draw_range(active)
+		_show_range(active)
 
 
-## A path for the selected wizard, which avoids fire if it can.
-func _route(destination: Vector3) -> PackedVector3Array:
-	if _safe_reach:
-		var path := nav.path_to(_safe_reach, destination)
-		if not path.is_empty():
-			return path
-	return nav.path_to(_reach, destination) if _reach else PackedVector3Array()
+## Shows how far the chosen ability reaches, with a mark on everyone it could be
+## used on from here.
+func _show_range(unit: Unit) -> void:
+	var data: Dictionary = unit.ability(ability)
+	overlays.spell_range.mesh = RangeView.draw(map, unit, data)
+	for other in units:
+		if not other.alive or not other.spotted or data["kind"] in Rules.AT_GROUND or target_problem(unit, ability, other.global_position, other):
+			continue
+		if data["kind"] in ["heal", "hearten"]:
+			overlays.mark(other, Overlays.FRIEND_COLOUR)
+			continue
+		var there := Rules.faded(data, unit.global_position.distance_to(other.global_position))
+		var words := "%d%%" % roundi(chance_to_hit(unit, ability, other) * 100)
+		if there["damage"] > 0:
+			words += "  -%d" % Rules.through_armour(there, there["damage"], other.armour)
+		overlays.mark(other, Overlays.ENEMY_COLOUR, words)
 
 
 ## Everywhere someone not under orders might walk. They keep out of fire unless
@@ -586,15 +494,15 @@ func routes(unit: Unit, distance: float) -> NavField.Reach:
 
 
 func order_move(destination: Vector3) -> bool:
-	if busy or selected == null or _reach == null:
+	if busy or selected == null or walks.reach == null:
 		return false
-	var path := _route(destination)
+	var path := walks.route(destination)
 	if path.is_empty():
 		return false
 	busy = true
 	var unit := selected
 	refresh()
-	_ring.visible = false
+	overlays.ring.visible = false
 	await walk(unit, path, _is_sprinting(unit))
 	watch.look()
 	busy = false
@@ -717,15 +625,11 @@ func _react(watcher: Unit, mover: Unit, id: String, free := false) -> void:
 func _show_attack(attacker: Unit, target: Unit) -> void:
 	if scripted:
 		return
-	var mark := MeshInstance3D.new()
-	mark.mesh = _ring.mesh
-	_overlay(mark, Color("ff5a3c"), true)
-	mark.global_position = target.global_position + Vector3.UP * 0.05
-	_target_marks.append(mark)
+	overlays.mark(target, Overlays.ENEMY_COLOUR)
 	if player_turn and attacker.team == Unit.Team.WIZARDS and rig.shows(attacker.global_position) and rig.shows(target.global_position):
 		return
-	_subject = attacker if map.building_at(attacker.global_position) else target
-	_update_view_level()
+	cutaway.subject = attacker if map.building_at(attacker.global_position) else target
+	cutaway.update()
 	await rig.frame(attacker.global_position, target.global_position)
 
 
@@ -735,10 +639,10 @@ func _attack_shown() -> void:
 		await get_tree().create_timer(0.3).timeout
 		return
 	await get_tree().create_timer(0.7).timeout
-	_clear_range()
+	overlays.clear_range()
 	rig.unframe()
-	_subject = null
-	_update_view_level()
+	cutaway.subject = null
+	cutaway.update()
 
 
 ## Casts or attacks. Returns false if it isn't allowed. A wall of flame runs
@@ -1106,10 +1010,10 @@ func _near_splinters(point: Vector3, data: Dictionary) -> Array[Unit]:
 func _describe_breaking(data: Dictionary) -> String:
 	var lines := PackedStringArray()
 	var most := 0
-	for piece in map.stone_near(_area_view.global_position, data["radius"]):
+	for piece in map.stone_near(_area_at, data["radius"]):
 		most = maxi(most, ceili(float(piece.hp) / data["structure_damage"]))
 	lines.append("Breaks this stone now" if most <= 1 else "Breaks this stone in %d casts" % most)
-	for unit in _near_splinters(_area_view.global_position, data):
+	for unit in _near_splinters(_area_at, data):
 		if unit.spotted:
 			lines.append("%s%s: %d damage" % ["ALLY " if unit.team == Unit.Team.WIZARDS else "", unit.title, data["damage"]])
 	return "\n".join(lines)
@@ -1133,7 +1037,7 @@ func _bring_down(destroyed: Array[Piece], at: Vector3, radius: float) -> void:
 ## Rebuilds walkable ground near a change and lets units find their footing.
 func _world_changed(at: Vector3, extent: float) -> void:
 	await physics_settled()
-	await _drawings_finished()
+	await walks.finished()
 	nav.rebuild(at, extent)
 	lingering.find_hot_ground()
 	lingering.find_mire()
@@ -1433,7 +1337,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if (event is InputEventKey or event is InputEventMouseButton) and event.pressed:
 		_only_shift = false
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-		_click(pick(event.position))
+		_click(pointer.pick(event.position))
 	elif event is InputEventKey and event.pressed and not event.echo:
 		match event.keycode:
 			KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6, KEY_7, KEY_8, KEY_9:
@@ -1453,9 +1357,9 @@ func _unhandled_input(event: InputEvent) -> void:
 				ability = ""
 				refresh()
 			KEY_BRACKETLEFT:
-				_step_view(-1)
+				cutaway.step(-1)
 			KEY_BRACKETRIGHT:
-				_step_view(1)
+				cutaway.step(1)
 			KEY_C:
 				show_sheet()
 			KEY_H:
@@ -1597,420 +1501,19 @@ func _tend(unit: Unit) -> void:
 	hud.say("Bring a wizard next to %s first" % unit.title)
 
 
-## What is under the mouse, ignoring floors and walls hidden from view.
-func pick(screen: Vector2) -> Dictionary:
-	var from := rig.camera.project_ray_origin(screen)
-	var ray := PhysicsRayQueryParameters3D.create(from, from + rig.camera.project_ray_normal(screen) * 150.0, 3)
-	# Someone whom only the birds can see can be pointed at through a roof or wall.
-	if ability == "" or selected.ability(ability)["kind"] not in Rules.AT_GROUND:
-		var people := PhysicsRayQueryParameters3D.create(from, ray.to, 2)
-		var found := get_world_3d().direct_space_state.intersect_ray(people)
-		if not found.is_empty() and found.collider is Unit and found.collider.ghostly:
-			return {"unit": found.collider, "point": found.collider.global_position}
-	var skip: Array[RID] = []
-	var nearest := INF
-	var result := {}
-	for i in 40:
-		var hit := get_world_3d().direct_space_state.intersect_ray(ray)
-		if hit.is_empty() or from.distance_to(hit.position) > nearest:
-			break
-		if not (hit.collider is Piece and hit.collider.hidden_by_cutaway) and not (hit.collider is Unit and not hit.collider.visible):
-			var at := _where_drawn(hit, from, ray.to)
-			if at != Vector3.INF and from.distance_to(at) < nearest:
-				nearest = from.distance_to(at)
-				result = {"point": hit.collider.building.meant_by(at) if hit.collider is Piece and hit.collider.building else at}
-				if hit.collider is Unit:
-					result = {"unit": hit.collider, "point": hit.collider.global_position}
-		skip.append(hit.rid)
-		ray.exclude = skip
-	return result
-
-
-## Where a line that runs into something meets what is drawn of it, or INF. What
-## stops arrows is simpler than what is seen: the arch over a gateway is one
-## block, but people stand in plain view beneath it.
-func _where_drawn(hit: Dictionary, from: Vector3, to: Vector3) -> Vector3:
-	if not hit.collider is Piece:
-		return hit.position
-	var nearest := Vector3.INF
-	var looks := false
-	if hit.collider.building and hit.collider.building.opened:
-		return _where_open(hit.collider, from, to)
-	for look in hit.collider.get_children():
-		if look is MeshInstance3D and look.mesh is ArrayMesh:
-			looks = true
-			var there: Transform3D = look.global_transform
-			var met: Dictionary = look.mesh.generate_triangle_mesh().intersect_segment(there.affine_inverse() * from, there.affine_inverse() * to)
-			if not met.is_empty():
-				var at: Vector3 = there * met.position
-				if nearest == Vector3.INF or from.distance_to(at) < from.distance_to(nearest):
-					nearest = at
-	# Close enough to the block: people walk on that, not on what is drawn.
-	if not looks or nearest != Vector3.INF and nearest.distance_to(hit.position) < 0.5:
-		return hit.position
-	return nearest
-
-
-## The same for a building that is open to view: the first thing in the way that
-## hasn't been left out, and the step that it belongs to.
-func _where_open(piece: Piece, from: Vector3, to: Vector3) -> Vector3:
-	var way := from.direction_to(to)
-	for look in piece.get_children():
-		if not (look is MeshInstance3D and look.mesh is ArrayMesh):
-			continue
-		var back: Transform3D = look.global_transform.affine_inverse()
-		var solid: TriangleMesh = look.mesh.generate_triangle_mesh()
-		var start := from
-		for i in 60:
-			var met := solid.intersect_segment(back * start, back * to)
-			if met.is_empty():
-				break
-			var at: Vector3 = look.global_transform * met.position
-			if not piece.building.is_cut(at):
-				return at
-			start = at + way * 0.02
-	return Vector3.INF
-
-
-# --- Floors ---
-
-func _step_view(change: int) -> void:
-	var next := view_level + change
-	auto_view = next > map.highest_level
-	view_level = clampi(next, 0, map.highest_level)
-	_update_view_level()
-
-
-## With no manual choice, hides the floors above the selected unit, in its building.
-func _update_view_level() -> void:
-	_open_towers()
-	_open_houses()
-	if auto_view:
-		view_level = map.highest_level
-		_viewed = null
-		var subject := _subject if is_instance_valid(_subject) else selected
-		if is_instance_valid(subject) and subject.alive:
-			_viewed = map.building_at(subject.global_position)
-			if _viewed and not _is_open(_viewed):
-				view_level = map.level_at(subject.global_position)
-	else:
-		_viewed = null
-	map.set_view_level(view_level, _viewed, _blocking)
-	_show_units_by_level()
-
-
-func _is_open(building: Building) -> bool:
-	return building in map.opened or building.opened
-
-
-## Opens every house where an enemy can be seen, towards the camera, so that
-## nobody has to look for them floor by floor. Returns whether that has changed.
-func _open_houses() -> bool:
-	var views := {}
-	if auto_view:
-		var inside := {}
-		for unit in units:
-			if unit.spotted and (unit.alive or unit.is_down()):
-				var building := map.building_at(unit.global_position)
-				if building and building.has_rooms():
-					inside.get_or_add(building, []).append(unit)
-		for building: Building in inside:
-			var foes: Array = inside[building].filter(func(unit: Unit) -> bool: return unit.team == Unit.Team.FOE and unit.alive and not unit.scried)
-			if foes.is_empty():
-				continue
-			var people: Array[Vector3] = []
-			var highest := 0
-			for unit: Unit in inside[building]:
-				people.append(unit.global_position)
-				highest = maxi(highest, building.level_at(unit.global_position))
-			var storeys: Array[int] = []
-			storeys.assign(foes.map(func(unit: Unit) -> int: return building.level_at(unit.global_position)))
-			views[building] = {"level": highest, "cut": building.in_the_way(rig.camera.global_position, people, storeys)}
-	return map.open_view(views)
-
-
-## Opens a tower, or anything else that opens, to view while the selected wizard is in it or beside it, or
-## there is anyone to be seen on its stair. Returns whether that has changed.
-func _open_towers() -> bool:
-	var changed := false
-	for building in map.buildings:
-		if not building.opens():
-			continue
-		var people: Array[Vector3] = []
-		var wanted := false
-		var subject := _subject if is_instance_valid(_subject) else selected
-		if is_instance_valid(subject) and subject.alive:
-			people.append(subject.global_position)
-			wanted = building.distance_to(subject.global_position) < 2.0
-		for unit in units:
-			if unit.spotted and (unit.alive or unit.is_down()) and unit != subject and building.level_at(unit.global_position) != Piece.OUTSIDE:
-				people.append(unit.global_position)
-				wanted = wanted or building.has_within(unit.global_position)
-		changed = changed or wanted != building.opened
-		if wanted:
-			building.open(rig.camera.global_position, people)
-		elif building.opened:
-			building.close()
-	return changed
-
-
-func _show_units_by_level() -> void:
-	for unit in units + crowd:
-		unit.visible = unit.spotted and (unit.scried or in_view(unit.global_position))
-	lingering.show_by_level()
-
-
-## Whether the floor someone or something is on is being shown.
-func in_view(p: Vector3) -> bool:
-	return map.in_view(p, view_level, _viewed, _blocking)
-
-
 # --- Previews ---
 
-func _overlay(node: MeshInstance3D, colour: Color, on_top := false) -> void:
-	var material := StandardMaterial3D.new()
-	material.albedo_color = colour
-	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	material.cull_mode = BaseMaterial3D.CULL_DISABLED
-	material.no_depth_test = on_top
-	node.material_override = material
-	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(node)
-
-
-func _make_overlays() -> void:
-	_overlay(_reach_view, Color.WHITE)
-	_reach_view.material_override.vertex_color_use_as_albedo = true
-	_reach_view.material_override.vertex_color_is_srgb = true
-	_overlay(_path_view, Color(1.0, 0.95, 0.7, 0.9), true)
-	_overlay(_area_view, BLAST_COLOUR)
-	_overlay(_line_view, BLAST_COLOUR, true)
-	_overlay(_ring, Color(1.0, 0.9, 0.4, 0.9))
-	_overlay(_range_view, Color.WHITE, true)
-	_range_view.material_override.vertex_color_use_as_albedo = true
-	var sphere := SphereMesh.new()
-	sphere.radius = 1.0
-	sphere.height = 2.0
-	_area_view.mesh = sphere
-	_area_view.visible = false
-	var torus := TorusMesh.new()
-	torus.inner_radius = 0.45
-	torus.outer_radius = 0.55
-	_ring.mesh = torus
-
-
-## Shows where the selected wizard can walk. The work is done on another thread,
-## so that it doesn't hold up the picture.
-func _draw_reach(unit: Unit, distance: float) -> void:
-	var drawing := _reach_drawing
-	_drawings_at_work += 1
-	# A truer measure than the quick one that orders use until this is ready. It
-	# goes a little further than they can walk, to know how the edge runs.
-	var others := positions_except(unit, true)
-	var exact := await nav.flood_in_background(get_tree(), unit.global_position, distance + 1.0, others, {}, INF, true)
-	exact.limit = distance
-	var safe: NavField.Reach = null
-	if drawing == _reach_drawing and _safe_reach:
-		safe = await nav.flood_in_background(get_tree(), unit.global_position, distance, others, lingering.hot.duplicate(), INF, true)
-	if drawing == _reach_drawing:
-		_reach = exact
-		_safe_reach = safe
-		_reach_shape = ReachView.new(map, nav, exact, view_level, _viewed, _blocking.duplicate())
-		var shape := _reach_shape
-		var task := WorkerThreadPool.add_task(shape.build)
-		_reach_tasks.append(task)
-		while not WorkerThreadPool.is_task_completed(task):
-			await get_tree().process_frame
-		WorkerThreadPool.wait_for_task_completion(task)
-		_reach_tasks.erase(task)
-		if drawing == _reach_drawing:
-			var colours := PackedColorArray()
-			colours.resize(shape.inside.size() + shape.edge.size())
-			colours.fill(REACH_COLOUR)
-			for i in range(shape.inside.size(), colours.size()):
-				colours[i] = REACH_EDGE_COLOUR
-			_reach_view.mesh = _triangles(shape.inside + shape.edge, colours)
-	_drawings_at_work -= 1
-
-
-## The ground must not change while another thread is reading it.
-func _drawings_finished() -> void:
-	while _drawings_at_work > 0:
-		await get_tree().process_frame
-
-
-func _clear_range() -> void:
-	_range_view.mesh = null
-	for mark in _target_marks:
-		mark.queue_free()
-	_target_marks.clear()
-
-
-## A line on the ground where the chosen ability starts to weaken, a glow that
-## fades with it beyond, and a mark on everyone it could be used on from here.
-func _draw_range(unit: Unit) -> void:
-	const STEPS := 96
-	var data: Dictionary = unit.ability(ability)
-	# The line, then the glow beyond it, as strong as the ability is there.
-	var reaches: Array[float] = [data["range"] - minf(0.12, data["range"] * 0.05), data["range"]]
-	if not data.get("melee", false):
-		for share: float in [0.15, 0.3, 0.5, 0.7, 1.0]:
-			reaches.append(lerpf(data["range"], Rules.furthest(data), share))
-	var rows: Array[PackedVector3Array] = []
-	var level_with := _level_with(unit, reaches[-1])
-	for reach in reaches:
-		var row := PackedVector3Array()
-		for i in STEPS + 1:
-			var out := Vector3.FORWARD.rotated(Vector3.UP, TAU * i / STEPS)
-			row.append(_range_edge(unit, out, reach, level_with))
-		rows.append(row)
-	var vertices := PackedVector3Array()
-	var colours := PackedColorArray()
-	for band in rows.size() - 1:
-		var outer := rows[band + 1]
-		var inner := rows[band]
-		var strong := Color(RANGE_COLOUR, 0.95 if band == 0 else 0.3 * Rules.strength(data, reaches[band + 1]))
-		var weak := Color(RANGE_COLOUR, 0.95 if band == 0 else 0.3 * Rules.strength(data, reaches[band]))
-		for i in STEPS:
-			if not (_joins(inner[i], inner[i + 1]) and _joins(outer[i], outer[i + 1]) and _joins(inner[i], outer[i]) and _joins(inner[i + 1], outer[i + 1])):
-				continue
-			vertices.append_array([outer[i], outer[i + 1], inner[i + 1], outer[i], inner[i + 1], inner[i]])
-			colours.append_array([strong, strong, weak, strong, weak, weak])
-	_range_view.mesh = _triangles(vertices, colours)
-	for other in units:
-		if other.alive and other.spotted and data["kind"] not in Rules.AT_GROUND and target_problem(unit, ability, other.global_position, other) == "":
-			_mark_target(unit, other, data["kind"] in ["heal", "hearten"])
-
-
-## Whether a line on the ground can be drawn from one point to another, and
-## doesn't hang over the edge of a wall or a cliff.
-func _joins(a: Vector3, b: Vector3) -> bool:
-	return a != Vector3.INF and b != Vector3.INF and absf(a.y - b.y) < 0.5 + 1.2 * Vector2(a.x - b.x, a.z - b.z).length()
-
-
-## Where something that reaches this far comes down on the ground, or INF if the
-## ground falls away there out of its reach. Range is a straight line, so it goes
-## less far up or down a slope.
-func _range_edge(unit: Unit, out: Vector3, reach: float, level_with: Array[Building]) -> Vector3:
-	var edge := reach
-	for i in 6:
-		var p := unit.global_position + out * edge
-		var climb := _drawing_height(unit, p, level_with) - unit.global_position.y
-		var nearer := lerpf(edge, sqrt(maxf(0.0, reach * reach - climb * climb)), 0.7)
-		var settled := absf(nearer - edge) < 0.02
-		edge = nearer
-		if settled:
-			break
-	# Stop at the edge of the map.
-	for axis in [0, 2]:
-		if absf(out[axis]) > 0.001:
-			edge = minf(edge, (map.half_size * signf(out[axis]) - unit.global_position[axis]) / out[axis])
-	var p := unit.global_position + out * maxf(0.0, edge)
-	p.y = _drawing_height(unit, p, level_with)
-	return p if p.distance_to(unit.global_position) < reach + 0.4 else Vector3.INF
-
-
-## The building that a unit is in, or if it stands on the walls of a castle, all
-## of them within reach.
-func _level_with(unit: Unit, reach: float) -> Array[Building]:
-	var home := map.building_at(unit.global_position)
-	var found: Array[Building] = []
-	if home:
-		found.append(home)
-		if not home.has_rooms():
-			for other in map.buildings:
-				if other != home and not other.has_rooms() and other.distance_to(unit.global_position) < reach:
-					found.append(other)
-	return found
-
-
-## The floor that the unit stands on, in any of these buildings, or else the
-## ground.
-func _drawing_height(unit: Unit, p: Vector3, level_with: Array[Building]) -> float:
-	var level := Vector3(p.x, unit.global_position.y, p.z)
-	for building in level_with:
-		if building.level_at(level) != Piece.OUTSIDE:
-			return level.y + 0.08
-	return map.surface_height(p) + 0.08
-
-
-func _mark_target(unit: Unit, target: Unit, friendly: bool) -> void:
-	var mark := MeshInstance3D.new()
-	mark.mesh = _ring.mesh
-	_overlay(mark, Color("7ff0b0") if friendly else Color("ff5a3c"), true)
-	mark.global_position = target.global_position + Vector3.UP * 0.05
-	_target_marks.append(mark)
-	if friendly:
-		return
-	var label := Label3D.new()
-	var data := Rules.faded(unit.ability(ability), unit.global_position.distance_to(target.global_position))
-	label.text = "%d%%" % roundi(chance_to_hit(unit, ability, target) * 100)
-	if data["damage"] > 0:
-		label.text += "  -%d" % Rules.through_armour(data, data["damage"], target.armour)
-	label.modulate = Color("ffd9a0")
-	label.font = Chart.roman
-	label.font_size = 54
-	label.outline_size = 16
-	label.fixed_size = true
-	label.pixel_size = 0.0004
-	label.no_depth_test = true
-	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	label.position.y = 0.35
-	mark.add_child(label)
-
-
-func _triangles(vertices: PackedVector3Array, colours := PackedColorArray()) -> ArrayMesh:
-	var mesh := ArrayMesh.new()
-	if vertices.is_empty():
-		return mesh
-	var arrays := []
-	arrays.resize(Mesh.ARRAY_MAX)
-	arrays[Mesh.ARRAY_VERTEX] = vertices
-	if not colours.is_empty():
-		arrays[Mesh.ARRAY_COLOR] = colours
-	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-	return mesh
-
-
-## Checks a few times a second whether a building is in the camera's way.
-func _look_past_buildings(delta: float) -> void:
-	_next_look -= delta
-	if busy and nav == null or _next_look > 0.0:
-		return
-	_next_look = 0.15
-	var eye := rig.camera.global_position
-	var points: Array[Vector3] = [rig.focus + Vector3.UP]
-	for feet in rig.framed:
-		points.append(feet + Vector3.UP)
-	map.clear_leaves(eye, points)
-	var opening := _open_houses()
-	var blocking: Array[Building] = []
-	if auto_view:
-		for point in points:
-			for building in map.buildings_between(eye, point):
-				if building not in blocking:
-					blocking.append(building)
-		for point in points:
-			blocking.erase(map.building_at(point + Vector3.DOWN * 0.7))
-		blocking.assign(blocking.filter(func(building: Building) -> bool: return not _is_open(building)))
-	if opening or blocking != _blocking:
-		_blocking = blocking
-		map.set_view_level(view_level, _viewed, _blocking)
-		_show_units_by_level()
-
-
 func _process(delta: float) -> void:
-	_look_past_buildings(delta)
+	cutaway.look_past(delta)
 	hud.set_stats("%d frames per second\n%d draw calls\n%d units\nWalkable area rebuilt in %.0f ms" % [
 		Engine.get_frames_per_second(),
 		RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME),
 		living(Unit.Team.WIZARDS).size() + living(Unit.Team.FOE).size() + crowd.size(),
 		nav.last_rebuild_ms if nav else 0.0])
 	if nav:
-		if _open_towers():
-			_update_view_level()
-		_show_units_by_level()
+		if cutaway.open_towers():
+			cutaway.update()
+		cutaway.show_units()
 		lingering.sink_people(delta)
 		hover(get_viewport().get_mouse_position())
 
@@ -2019,12 +1522,10 @@ func hover(screen: Vector2) -> void:
 	if busy or over or not player_turn or selected == null:
 		hud.set_tooltip("")
 		return
-	var found := pick(screen)
+	var found := pointer.pick(screen)
 	if found.is_empty():
 		hud.set_tooltip("")
-		_path_view.mesh = null
-		_line_view.mesh = null
-		_area_view.visible = false
+		overlays.clear_preview()
 		return
 	var point: Vector3 = found["point"]
 	var target: Unit = found.get("unit")
@@ -2038,22 +1539,20 @@ func hover(screen: Vector2) -> void:
 
 ## Draws the preview for the hovered spot and returns its description.
 func _preview(point: Vector3, target: Unit) -> String:
-	_path_view.mesh = null
-	_line_view.mesh = null
-	_area_view.visible = false
+	overlays.clear_preview()
 	if ability:
 		return _preview_ability(point, target)
 	if target and target.is_down():
 		return "%s is in a coma. Drag them to the edge of the map, or win" % target.title if target.asleep else "%s is dying. Bring another wizard to use the sleep-thorn" % target.title
 	if target:
 		return "%s  %d/%d%s" % [target.title, target.hp, target.max_hp, "" if target.alert else "\nUnaware of you"] + ("\n" + lingering.crows_left(target) if target.mobbed else "")
-	_hover_path = _route(point)
+	_hover_path = walks.route(point)
 	var lasting := lingering.describe(point)
 	if lasting:
 		lasting = "\n" + lasting
 	if _hover_path.is_empty():
 		return "Out of reach" + lasting
-	_draw_path(_hover_path)
+	overlays.show_path(_hover_path)
 	var cost := Rules.move_cost(nav.effort_of(_hover_path) * _pace(selected), _is_sprinting(selected))
 	var text := "%.1f movement" % Rules.tenths(cost.x)
 	if cost.y > 0:
@@ -2095,20 +1594,17 @@ func _preview_ability(point: Vector3, target: Unit) -> String:
 	if kind == "push" and target == null:
 		var path := lingering.gust_path(selected.global_position, point)
 		if not lingering.fogs_across(path).is_empty():
-			_line_view.mesh = _band(_along_ground(path), Rules.GUST_WIDTH)
-			_line_view.material_override.albedo_color = CALM_COLOUR
+			overlays.show_band(map.along_ground(path), Rules.GUST_WIDTH, Overlays.CALM_COLOUR)
 			return "Blow a gap through the fog"
-	if kind in Rules.AT_GROUND:
-		var at := impact_point(selected.eye(), point) if kind == "blast" else point
-		_area_view.global_position = at
-		_area_view.scale = Vector3.ONE * Rules.faded(data, selected.global_position.distance_to(point))["radius"]
-		if kind == "swamp":
-			_area_view.scale.y = 0.6
-		if kind in ["fog", "scry"]:
-			_area_view.scale.y = Rules.FOG_HEIGHT
-		_area_view.visible = true
 	var problem := target_problem(selected, ability, point, target)
-	_area_view.material_override.albedo_color = REFUSED_COLOUR if problem else CALM_COLOUR if kind in ["fog", "scry", "swamp"] else BLAST_COLOUR
+	if kind in Rules.AT_GROUND:
+		_area_at = impact_point(selected.eye(), point) if kind == "blast" else point
+		var size: Vector3 = Vector3.ONE * Rules.faded(data, selected.global_position.distance_to(point))["radius"]
+		if kind == "swamp":
+			size.y = 0.6
+		if kind in ["fog", "scry"]:
+			size.y = Rules.FOG_HEIGHT
+		overlays.show_area(_area_at, size, Overlays.REFUSED_COLOUR if problem else Overlays.CALM_COLOUR if kind in ["fog", "scry", "swamp"] else Overlays.HARM_COLOUR)
 	if problem == "Out of range":
 		var away := selected.global_position.distance_to(target.global_position if target else point)
 		return "Out of range: %.0f m away, dies out at %.0f m" % [away, Rules.furthest(data)]
@@ -2126,7 +1622,7 @@ func _describe_ability(data: Dictionary, target: Unit) -> String:
 	var kind: String = data["kind"]
 	if kind == "blast":
 		var lines := PackedStringArray()
-		for victim in blast_victims(_area_view.global_position, data):
+		for victim in blast_victims(_area_at, data):
 			var who: Unit = victim["unit"]
 			if not who.spotted:
 				continue
@@ -2171,8 +1667,7 @@ func _preview_flame(point: Vector3) -> String:
 	var to := point if started else Vector3.INF
 	var points := lingering.flame_line(from, to) if started else PackedVector3Array([point])
 	var problem := target_problem(selected, ability, from, null, to)
-	_line_view.mesh = _band(points, Rules.FLAME_WIDTH)
-	_line_view.material_override.albedo_color = REFUSED_COLOUR if problem else Color(BLAST_COLOUR, 0.6)
+	overlays.show_band(points, Rules.FLAME_WIDTH, Overlays.REFUSED_COLOUR if problem else Color(Overlays.HARM_COLOUR, 0.6))
 	if problem:
 		return problem
 	if not started:
@@ -2187,48 +1682,6 @@ func _preview_flame(point: Vector3) -> String:
 	if left < 1.0:
 		lines.append("Beyond its range: %d%% strength" % roundi(left * 100))
 	return "\n".join(lines)
-
-
-## A straight line laid over the ground.
-func _along_ground(ends: PackedVector3Array) -> PackedVector3Array:
-	var points := PackedVector3Array()
-	var steps := ceili(ends[0].distance_to(ends[1]))
-	for i in steps + 1:
-		var p := ends[0].lerp(ends[1], float(i) / steps)
-		p.y = maxf(p.y, map.surface_height(p))
-		points.append(p)
-	return points
-
-
-## A strip along the ground, or a square around a single point.
-func _band(points: PackedVector3Array, half_width: float) -> ArrayMesh:
-	var vertices := PackedVector3Array()
-	var lift := Vector3.UP * 0.1
-	if points.size() == 1:
-		points = PackedVector3Array([points[0] + Vector3.LEFT * half_width, points[0] + Vector3.RIGHT * half_width])
-	for i in range(1, points.size()):
-		var side := (points[i] - points[i - 1]).cross(Vector3.UP).normalized() * half_width
-		var a := points[i - 1] + lift
-		var b := points[i] + lift
-		vertices.append_array([a - side, a + side, b + side, a - side, b + side, b - side])
-	return _triangles(vertices)
-
-
-func _draw_path(path: PackedVector3Array) -> void:
-	var vertices := PackedVector3Array()
-	for i in range(1, path.size()):
-		var along := path[i] - path[i - 1]
-		var side := along.cross(Vector3.UP).normalized() * 0.05
-		var lift := Vector3.UP * 0.1
-		var a := path[i - 1] + lift
-		var b := path[i] + lift
-		vertices.append_array([a - side, a + side, b + side, a - side, b + side, b - side])
-	var end := path[path.size() - 1] + Vector3.UP * 0.1
-	for i in 16:
-		var p := Vector3(cos(TAU * i / 16), 0, sin(TAU * i / 16)) * Unit.RADIUS
-		var q := Vector3(cos(TAU * (i + 1) / 16), 0, sin(TAU * (i + 1) / 16)) * Unit.RADIUS
-		vertices.append_array([end + p, end + q, end + q * 0.75, end + p, end + q * 0.75, end + p * 0.75])
-	_path_view.mesh = _triangles(vertices)
 
 
 # --- Performance test ---

@@ -444,7 +444,7 @@ func _call_off(crows: Mob) -> void:
 func _process(_delta: float) -> void:
 	for crows: Mob in mobs.duplicate():
 		if crows.target.alive:
-			crows.view.visible = crows.target.spotted and battle.in_view(crows.target.global_position)
+			crows.view.visible = crows.target.spotted and battle.cutaway.in_view(crows.target.global_position)
 		else:
 			_call_off(crows)
 
@@ -476,9 +476,9 @@ func pass_turn() -> void:
 ## Hides fire and fog on floors that are hidden.
 func show_by_level() -> void:
 	for flame in flames:
-		flame.view.visible = battle.in_view(flame.middle())
+		flame.view.visible = battle.cutaway.in_view(flame.middle())
 	for fog in fogs:
-		fog.view.visible = battle.in_view(fog.at)
+		fog.view.visible = battle.cutaway.in_view(fog.at)
 
 
 ## What there is at a spot, for the player.

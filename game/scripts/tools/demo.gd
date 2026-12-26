@@ -130,8 +130,8 @@ func _compare_figures() -> void:
 	battle.units.clear()
 	battle.set_process(false)
 	battle.busy = true
-	battle._reach_view.visible = false
-	battle._ring.visible = false
+	battle.overlays.reach.visible = false
+	battle.overlays.ring.visible = false
 	battle.hud.visible = false
 	_view(Vector3(0, battle.map.ground_height(Vector3(0, 0, 10)), 10), 0.35, 0.8, 22)
 	# Godot thins out distant models by default. Off here, to see the true cost.
@@ -192,8 +192,8 @@ func _seconds(duration: float) -> void:
 
 func walk(unit: Unit) -> void:
 	var furthest := -1
-	for id: int in battle._reach.cost:
-		if furthest < 0 or battle._reach.cost[id] > battle._reach.cost[furthest]:
+	for id: int in battle.walks.reach.cost:
+		if furthest < 0 or battle.walks.reach.cost[id] > battle.walks.reach.cost[furthest]:
 			furthest = id
 	await battle.order_move(battle.nav.position_of(furthest))
 
