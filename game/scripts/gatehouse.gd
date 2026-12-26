@@ -65,6 +65,10 @@ func lookouts() -> Array[Vector3]:
 	return places
 
 
+func has_rooms() -> bool:
+	return false
+
+
 func build(map: BattleMap) -> void:
 	_map = map
 	var below := {}

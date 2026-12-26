@@ -380,6 +380,7 @@ The legend of the Cueva de Salamanca is that the devil taught black magic to sev
 - Buildings and landscape share one sheet of 24 painted materials, such as lime plaster, oak, brick, rubble stone, clay tile, cobbles, grass, turf, thatch and snow. New building types should reuse it, and add a material only when a county needs one.
 - One building kit makes shops, inns, market halls, town houses, barns and churches from 2 m pieces. It varies their size, storeys, wall and roof materials, colours, doors, shop fronts and chimneys. The map generator can use the same kit.
 - Buildings and leaves between the camera and what it looks at are cut away, but keep their shadows.
+- A building opens like a doll's house around any enemy who can be seen inside it, so the player never has to look for them floor by floor. The roof and the walls towards the camera are left out, with whatever else is in the way. Choosing a floor by hand overrides this.
 - Horses are part of everyday life, for riding, carting and farm work. There are riding, draught and halter-led models. They rear when an explosion goes off nearby.
 - Low, warm sunlight against a cool, clouded sky, so shapes stand out and metal and silk catch the light.
 - Colour and light follow the setting: warm and solid in the towns, colder, mistier and stranger towards the edges.

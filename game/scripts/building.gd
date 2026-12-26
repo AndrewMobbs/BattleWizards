@@ -18,6 +18,8 @@ const VERGE := 0.35
 ## Depth of an oak frame, and of the plaster between its timbers.
 const FRAME := 0.24
 const FILL := 0.15
+## How wide a view of someone inside has to be cleared, to either side.
+const SIGHT_LINE := 0.45
 
 enum Side { BACK, FRONT, LEFT, RIGHT }
 ## What the walls are made of. FRAMED is an oak frame filled with plaster, on a
@@ -172,6 +174,42 @@ func _material() -> ShaderMaterial:
 	return Masonry.material("scenery")
 
 
+## Whether people can be inside it, under a floor or a roof.
+func has_rooms() -> bool:
+	return true
+
+
+## What to leave out to look in at `people` from `eye`, like a doll's house:
+## walls that face the eye on any storey in `storeys_shown`, and whatever else
+## is in the way. Floors that someone is standing on stay.
+func in_the_way(eye: Vector3, people: Array[Vector3], storeys_shown: Array[int]) -> Array[Piece]:
+	var found: Array[Piece] = []
+	for piece in _map.pieces:
+		if piece.building != self:
+			continue
+		var to_eye := eye - piece.global_position
+		if piece.outwards != Vector3.ZERO and piece.level in storeys_shown:
+			if piece.outwards.dot(Vector3(to_eye.x, 0, to_eye.z).normalized()) > 0.1:
+				found.append(piece)
+				continue
+		if people.any(func(feet: Vector3) -> bool: return _map.gap_to(piece, feet) < 0.3):
+			continue
+		if people.any(func(feet: Vector3) -> bool: return _hides(piece, feet + Vector3.UP * 0.9, eye)):
+			found.append(piece)
+	return found
+
+
+## Whether a piece comes between someone's middle and the eye.
+func _hides(piece: Piece, body: Vector3, eye: Vector3) -> bool:
+	if Geometry3D.get_closest_point_to_segment(piece.global_position, body, eye).distance_to(piece.global_position) > piece.reach + SIGHT_LINE:
+		return false
+	var way := body.direction_to(eye)
+	for i in range(1, ceili(size().length() / 0.4) + 1):
+		if _map.gap_to(piece, body + way * i * 0.4) < SIGHT_LINE:
+			return true
+	return false
+
+
 ## Whether a point that is drawn for others has been left out, to look inside.
 func is_cut(_p: Vector3) -> bool:
 	return false
@@ -190,6 +228,10 @@ func _show(piece: Piece, named: String, draw: Callable) -> void:
 	look.set_instance_shader_parameter("stonework", Vector3(stone.r, stone.g, stone.b))
 
 
+func _outwards(side: int) -> Vector3:
+	return place.basis * [Vector3.FORWARD, Vector3.BACK, Vector3.LEFT, Vector3.RIGHT][side]
+
+
 ## Sides: 0 back, 1 front, 2 left, 3 right. Each section is 2 m wide.
 func _section(side: int, i: int, y: float) -> Transform3D:
 	var along := i * 2.0 + 1.0
@@ -203,6 +245,7 @@ func _section(side: int, i: int, y: float) -> Transform3D:
 func _wall(side: int, i: int, level: int, kind: String) -> Piece:
 	var wall := _piece(level)
 	wall.transform = _section(side, i, level * STOREY)
+	wall.outwards = _outwards(side)
 	if level == 0:
 		wall.remains = "rubble"
 	var made := ground if level == 0 else upper

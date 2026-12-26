@@ -25,6 +25,8 @@ var building: Building
 ## The piece this one stands on. It falls if that piece is destroyed.
 var support: Piece
 var hidden_by_cutaway := false
+## The way that an outside wall faces, or nothing for anything else.
+var outwards := Vector3.ZERO
 ## Bits of other pieces lying on this one.
 var rubble: Array[MeshInstance3D] = []
 ## Everything solid in the piece is within this distance of its origin.

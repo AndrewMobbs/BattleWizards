@@ -85,6 +85,7 @@ func is_stone(level: int) -> bool:
 func _wall(side: int, i: int, _level: int, kind: String) -> Piece:
 	var made: Dictionary = MAKES[make]
 	var wall := _piece(0)
+	wall.outwards = _outwards(side)
 	wall.transform = _section(side, i, 0.0)
 	wall.hp = made["hp"]
 	wall.remains = made["remains"]

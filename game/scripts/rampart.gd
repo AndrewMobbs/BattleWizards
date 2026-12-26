@@ -41,6 +41,10 @@ func encloses(p: Vector3) -> bool:
 	return distance_to(p) == 0.0 and p.y > place.origin.y and p.y < place.origin.y + WALK * STOREY + 1.8
 
 
+func has_rooms() -> bool:
+	return false
+
+
 func build(map: BattleMap) -> void:
 	_map = map
 	for i in bays.x:
