@@ -11,6 +11,8 @@ static var _turbulence: ImageTexture3D
 static var _reed_mesh: ArrayMesh
 static var _reed_material: ShaderMaterial
 
+var bolts := Bolts.new(self)
+
 var _spark_mesh := SphereMesh.new()
 
 
@@ -19,6 +21,7 @@ func _init() -> void:
 	_spark_mesh.height = 1.0
 	_spark_mesh.radial_segments = 8
 	_spark_mesh.rings = 4
+	add_child(bolts)
 
 
 static func _glow(colour: Color, energy := 3.0) -> StandardMaterial3D:
@@ -523,6 +526,7 @@ func rehearse(at: Vector3) -> Array[Material]:
 	add_child(birds(at, 2.0))
 	add_child(reeds(PackedVector3Array([at])))
 	var materials: Array[Material] = []
+	materials.append_array(bolts.rehearse(at))
 	for child in find_children("*", "GeometryInstance3D", true, false):
 		if child.material_override:
 			materials.append(child.material_override)

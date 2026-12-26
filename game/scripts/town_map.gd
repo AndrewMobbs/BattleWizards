@@ -75,7 +75,10 @@ func _plan_buildings() -> void:
 
 	# North side.
 	_shop(Vector2(-9, -13), SOUTH, Vector2i(4, 3), 3, OCHRE, BROWN_OAK, Color.WHITE).ridge_chimney = 1
-	_shop(Vector2(-2, -13), SOUTH, Vector2i(4, 3), 2, WHITE, BLACK_OAK, OLD_TILE).chimney = Building.Side.LEFT
+	# Two of the shops have a neighbour close beside them, so their second door is at the back.
+	var narrow := _shop(Vector2(-2, -13), SOUTH, Vector2i(4, 3), 2, WHITE, BLACK_OAK, OLD_TILE)
+	narrow.chimney = Building.Side.LEFT
+	narrow.doors[-1] = Vector2i(Building.Side.LEFT, 2)
 	var merchant := _building(Vector2(8, -12), SOUTH, Vector2i(4, 3), false)
 	merchant.storeys = 3
 	merchant.ground = Building.Walls.BRICK
@@ -93,7 +96,9 @@ func _plan_buildings() -> void:
 	inn.wash = PINK
 	inn.timber = BROWN_OAK
 	inn.chimney = Building.Side.RIGHT
-	_shop(Vector2(4.5, 17), NORTH, Vector2i(4, 3), 3, CREAM, SILVER_OAK, OLD_TILE).ridge_chimney = 1
+	narrow = _shop(Vector2(4.5, 17), NORTH, Vector2i(4, 3), 3, CREAM, SILVER_OAK, OLD_TILE)
+	narrow.ridge_chimney = 1
+	narrow.doors[-1] = Vector2i(Building.Side.LEFT, 2)
 	_shop(Vector2(11.5, 17), NORTH, Vector2i(4, 3), 2, GREY_BLUE, BROWN_OAK, Color.WHITE).ridge_chimney = 2
 
 	# West side, either side of the high street.

@@ -2,7 +2,7 @@ extends SceneTree
 ## Checks the rules of the strategic game, without a window. Run with:
 ##   godot --headless --path game --script res://tests/run_realm_tests.gd
 
-const TESTS := ["the_land", "marching", "taking_a_county", "willing_hundreds", "losing_the_castle", "rebels", "wounds", "wizards_are_individuals", "belongings", "learning", "old_games", "attacks", "endings", "saving", "weeks_go_by"]
+const TESTS := ["the_land", "marching", "groups", "the_college_attacked", "groups_saved", "recruits", "taking_a_county", "willing_hundreds", "losing_the_castle", "rebels", "wounds", "wizards_are_individuals", "belongings", "learning", "old_games", "attacks", "endings", "saving", "weeks_go_by"]
 const YOU := Realm.Faction.PLAYER
 const FOE := Realm.Faction.FOE
 const HUNTERS := Realm.Faction.WITCHFINDERS
@@ -68,6 +68,92 @@ func test_marching() -> void:
 	for near in Atlas.borders[realm.squad_at]:
 		realm.hundreds[near].holder = FOE
 	check(realm.in_range().values().max() == 1, "enemies can be entered but not passed")
+
+
+func test_groups() -> void:
+	check(realm.wizards.size() == 6 and realm.bands.size() == 1 and realm.party.size() == 6, "six wizards start, in one group")
+	check(not realm.form_band(), "which leaves nobody for another")
+	realm = Realm.create(1, true)
+	check(realm.wizards.size() == Realm.everyone() and realm.at_college().size() == Realm.everyone() - 6, "a test game has everyone")
+	var first := realm.band
+	for wizard in realm.at_college():
+		realm.swap(wizard)
+	check(realm.party.size() == Realm.MOST_IN_PARTY, "no more than eight go together")
+	var near := Atlas.borders[realm.home][0]
+	var other: int = Atlas.borders[realm.home][1]
+	check(realm.march(near) and not realm.can_change_party(), "a group on the road stays as it is")
+	check(realm.form_band() and realm.band != first and realm.squad_at == realm.home, "while another is made")
+	check(not realm.party.any(func(wizard: Wizard) -> bool: return wizard in first.wizards), "of other people")
+	check(near not in realm.in_range() and not realm.march(near), "two groups never share a hundred")
+	check(other in realm.in_range() and realm.march(other), "but each goes its own way")
+	check(first.steps == Realm.STEPS - 1 and realm.steps == Realm.STEPS - 1, "with its own steps")
+	check(realm.band_at(near) == first and realm.band_at(other) == realm.band, "and can be found")
+	var count := realm.mission()["party"].size() as int
+	check(count == realm.party.size(), "everyone in a group fights")
+	realm.band = first
+	realm.march(realm.home)
+	realm.disband()
+	check(realm.bands.size() == 1 and first not in realm.bands, "a group ends where it began")
+	# A ruled castle has a door to the college.
+	realm.squad_at = Atlas.castle_of(0)
+	realm.steps = 1
+	check(realm.home in realm.in_range(), "a castle's door leads home")
+	realm.steps = 3
+	realm._give(6, YOU)
+	check(Atlas.castle_of(6) in realm.in_range(), "or to another castle")
+
+
+func test_the_college_attacked() -> void:
+	realm = Realm.create(1, true)
+	realm.threats.clear()
+	realm.march(Atlas.borders[realm.home][0])
+	realm.threats.append({"by": FOE, "at": realm.home})
+	check(realm.must_form_band() and not realm.end_week(), "those at home must defend it")
+	check(realm.form_band() and realm.must_defend() and realm.attacked_band() == realm.band, "in a group")
+	realm.finish_battle(true, {}, {})
+	check(not realm.must_form_band() and realm.end_week(), "and then the week can end")
+	# Losing everyone leaves no group, and the game goes on.
+	realm = Realm.create(1)
+	realm.squad_at = 14
+	var fates := {}
+	for wizard in realm.party:
+		fates[wizard] = Fallen.DEAD
+	realm.finish_battle(false, fates, {})
+	check(realm.bands.is_empty() and realm.band == null and realm.party.is_empty() and realm.in_range().is_empty(), "a group can be lost")
+	check(not realm.can_attack() and not realm.must_defend() and realm.end_week(), "and time goes on")
+
+
+func test_groups_saved() -> void:
+	const PATH := "user://test_groups.realm"
+	realm = Realm.create(1, true)
+	realm.march(Atlas.borders[realm.home][0])
+	realm.form_band()
+	realm.save(PATH)
+	var again := Realm.load_from(PATH)
+	check(again.bands.size() == 2 and again.band == again.bands[1] and again.bands[0].at == realm.bands[0].at and again.bands[0].steps == realm.bands[0].steps, "groups are saved")
+	check(again.bands[0].wizards[0] in again.wizards and again.bands[0].wizards[0].title == realm.bands[0].wizards[0].title, "with their wizards")
+	# As it was when there was only one.
+	var file := FileAccess.open(PATH, FileAccess.READ)
+	var data: Dictionary = file.get_var()
+	for what: String in ["bands", "band", "known"]:
+		data.erase(what)
+	data.merge({"party": [2, 3], "squad_at": 14, "steps": 1})
+	file = FileAccess.open(PATH, FileAccess.WRITE)
+	file.store_var(data)
+	file.close()
+	again = Realm.load_from(PATH)
+	DirAccess.remove_absolute(PATH)
+	check(again.bands.size() == 1 and again.squad_at == 14 and again.steps == 1 and again.party == [again.wizards[2], again.wizards[3]], "and older games have one")
+
+
+func test_recruits() -> void:
+	realm.riches = 100000
+	for i in 30:
+		realm.recruit()
+	var titles := realm.wizards.map(func(wizard: Wizard) -> String: return wizard.title)
+	check(realm.wizards.size() == 36 and "Oonagh" in titles and "Gudrun" in titles, "those who didn't start can be found")
+	for name: String in Wizard.PEOPLE:
+		check(titles.count(name) <= 1, "%s only once" % name)
 
 
 func test_taking_a_county() -> void:
@@ -137,7 +223,7 @@ func test_wounds() -> void:
 	var party := realm.party.duplicate()
 	realm.finish_battle(true, {party[0]: Fallen.WOUNDED, party[1]: Fallen.COMA, party[2]: Fallen.DEAD, party[3]: Fallen.UNHURT}, {party[0]: 0.5, party[1]: 0.0, party[2]: 0.0, party[3]: 1.0})
 	check(realm.holder(14) == YOU, "a won battle takes the hundred")
-	check(party[2] not in realm.wizards and realm.wizards.size() == 11, "the dead are gone")
+	check(party[2] not in realm.wizards and realm.wizards.size() == Realm.FIRST_WIZARDS.size() - 1, "the dead are gone")
 	check(party[0] in realm.party and not party[0].is_fit() and party[3].is_fit(), "the wounded stay with the squad")
 	for i in 4:
 		realm.threats.clear()
@@ -274,12 +360,18 @@ func test_saving() -> void:
 	realm.hundreds[9].ruined = {4: 7.0}
 	realm.hundreds[9].mounds.append({"at": Vector3(1, 2, 3), "radius": 1.5, "height": 2.0, "days": 0.0})
 	realm.wizards[3].recovery = 12.0
+	var palace: Hundred = realm.hundreds.filter(func(hundred: Hundred) -> bool: return hundred.style == "palace")[0]
+	palace.ruined = {5: 1.0}
 	const PATH := "user://test.realm"
 	check(realm.save(PATH), "a game can be saved")
 	var again := Realm.load_from(PATH)
 	DirAccess.remove_absolute(PATH)
 	check(again != null and again.week == realm.week and again.wizards[3].recovery == 12.0, "and read back")
 	check(again.hundreds[9].ruined == {4: 7.0} and again.hundreds[9].mounds == realm.hundreds[9].mounds, "with the state of the land")
+	check(again.hundreds[realm.hundreds.find(palace)].ruined == {5: 1.0}, "and of the palace")
+	var old := Realm._pack(palace)
+	old.erase("layout")
+	check(Realm._unpack_hundred(old).ruined.is_empty(), "but damage to its old plan is forgotten")
 	check(again.party.size() == realm.party.size() and again.party[0] in again.wizards, "and the squad")
 	# From there both must go the same way.
 	for each: Realm in [realm, again]:
@@ -298,15 +390,25 @@ func test_weeks_go_by() -> void:
 		var dice := RandomNumberGenerator.new()
 		dice.seed = game
 		while realm.ending == "" and realm.week < 150:
-			var near := realm.in_range().keys()
-			realm.march(near[dice.randi() % near.size()])
-			if realm.can_change_party():
-				realm.muster()
-			if realm.can_attack() and dice.randf() < 0.6:
-				realm.settle_battle()
-			# A squad that is driven back may land in another attack.
-			while realm.must_defend() and realm.ending == "":
-				realm.settle_battle()
+			realm.recruit()
+			realm.form_band()
+			for band in realm.bands.duplicate():
+				realm.band = band
+				if realm.can_change_party():
+					realm.muster()
+				var near := realm.in_range().keys()
+				realm.march(near[dice.randi() % near.size()])
+				if realm.can_attack() and dice.randf() < 0.6:
+					realm.settle_battle()
+			# A group that is driven back may land in another attack.
+			while (realm.attacked_band() or realm.must_form_band()) and realm.ending == "":
+				if realm.attacked_band():
+					realm.band = realm.attacked_band()
+					realm.settle_battle()
+				else:
+					realm.form_band()
+			for one in realm.bands:
+				check(one.wizards.size() <= Realm.MOST_IN_PARTY and (one.at == realm.home or realm.bands.all(func(two: Realm.Band) -> bool: return one == two or one.at != two.at)), "groups keep their distance")
 			while not realm.questions.is_empty():
 				var question := realm.questions[0]
 				if question["what"] == "rule":

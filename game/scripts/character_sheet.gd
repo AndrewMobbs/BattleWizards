@@ -315,7 +315,7 @@ func _list_store() -> void:
 		return
 	_store_title.text = "For sale, with %d riches" % realm.riches if _buying else "In the college's stores"
 	_shop.text = "Back to the stores" if _buying else "Buy something"
-	_shop.disabled = not _buying and not realm.can_change_party()
+	_shop.disabled = not _buying and not realm.can_buy()
 	if _shop.disabled:
 		_shop.text = "Buy at the college"
 	if _buying:

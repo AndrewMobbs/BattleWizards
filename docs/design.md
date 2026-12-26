@@ -146,6 +146,9 @@ These creatures are older than the Foe and owe it nothing. Some could become all
 - A college of magic is the squad's base and home. Its model is the Cueva de Salamanca, and emphatically not Hogwarts.
 - The wizards are characters who develop over the campaign. The player chooses a squad from them for each mission.
 - Injured wizards need time to recover after a mission, so the player rotates squads and needs depth on the bench.
+- Wizards travel in groups of up to eight, and everyone in a group joins its battles. Several groups can be out at once. They go back to the college to regroup and reorganise.
+- Two groups never fight in the same battle.
+- The game starts with six trained battle wizards, and the college builds up from there. A test game has a larger roster.
 - If the college falls, the game is lost.
 - The game is won by taking or freeing every county, including the Foe's base. That lies in a dark forest beside tall mountains, at the edge of civilization.
 - Learning new spells means staying at the college and missing missions.
@@ -158,14 +161,15 @@ These creatures are older than the Foe and owe it nothing. Some could become all
 - Buildings and landmarks are hand-designed templates placed by the generator, so interiors make tactical sense.
 - Major story battles use a hand-designed centrepiece inside generated surroundings.
 - Every generated map is checked before use: the goal can be reached, both sides have cover, and nobody starts exposed.
-- The world map is turn-based. One squad is out at a time, and the Foe's forces move and spread while it travels.
-- The roster is about 12 to 16 wizards, so that injuries and study force real choices about who goes.
+- The world map is turn-based. The Foe's forces move and spread while the groups travel.
+- The roster grows to about 12 to 16 wizards, so that injuries and study force real choices about who goes.
 - The first strategy version is playable. Its rules are below as a starting point to tune:
-  - A turn is a week. The squad crosses up to three hundreds, and takes at most one action.
+  - A turn is a week. Each group crosses up to three hundreds, and takes at most one action. Two groups can't stop in the same hundred, except at the college.
   - A ruled county pays 10 riches a week for each level of its people. Unwilling people pay half. Riches buy gifts, garrisons and new wizards.
   - Attacks by the Foe and the witchfinders are shown a week ahead, so the player chooses which to meet.
   - Hundreds with at least 60% consent join without a fight.
-  - The castles of ruled counties are doors to the college, where the squad can be changed.
+  - The castles of ruled counties are hidden doors to the college and to each other, one step apart. Groups are only made and changed at the college itself.
+  - If the college is attacked while fit wizards are idle there, they must form a group to defend it.
   - Rebellion has three answers: independence, gifts, or force. Force adds 30 to corruption, and at 75 the county goes to the Foe.
 - In simulated campaigns, doing nothing loses in about 70 weeks. Ruling only the counties that accept magic and freeing the rest won most often. Ruling everything by force hardly ever won, because it feeds the Foe. A win took about 90 weeks and 60 battles.
 - Castles are fought over on a map of their own: a moat, a causeway and gatehouse, a footbridge to a back gate, and walls that can be walked along or breached. The stone, roofs and banners change with the county and its holder.
@@ -195,7 +199,11 @@ These creatures are older than the Foe and owe it nothing. Some could become all
 - The castle stands in one of the county's hundreds.
 - Not every hundred needs a battle. Those that welcome magic, or that the player has protected, can declare for them.
 - The castle can be attacked at any time, but each hundred taken weakens its garrison.
-- The castle shows who rules: a plain keep at first, and a magical palace once the Foe has held it for long. The palace has a map of its own, after Corvin Castle: uneven towers with steep roofs, on a rock with a ravine round it. The ways in are a long bridge, the postern, and a goat path through the ravine.
+- The castle shows who rules: a plain keep at first, and a magical palace once the Foe has held it for long. The Foe's palace has a map of its own, after Corvin Castle: uneven towers with steep roofs, on a rock with a ravine round it.
+  - Its seven walls are all different lengths and none of its corners match, so that it doesn't play like a plain castle with another skin.
+  - The bridge goes to an outwork on a pinnacle and bends there before the gate, in view of the walls all the way. The other way in is a goat path through the ravine to the postern.
+  - The gate opens on a low yard, with a tower standing in the way. A ramp leads up to the upper ward, whose terrace overlooks the yard.
+  - The upper ward holds the school of dark magic: benches and a slate, chained books, specimens, a dissecting table and a summoning circle. It is the Foe's answer to the college.
 - Repairs go from the ground up, faster in a town than on a farm, and not at all in the wild or in an enslaved county. Raised earth wears away in about five months and swamp dries in two. Trees take two years to grow back.
 - Corruption has stages, which also set what the squad meets in battle there:
 
@@ -278,6 +286,7 @@ The legend of the Cueva de Salamanca is that the devil taught black magic to sev
 
 **Open**
 
+- Why no more than eight wizards travel together, and why two groups can't meet. Suggestions: a cord of eight knots that hides them and tangles with any other cord, a debt that claims one wherever nine gather, or a world that wears thin around too much magic.
 - The college's backstory, deliberately left for later. One idea is that it was founded on a bargain with the Foe, and the debt is now due.
 
 
@@ -561,6 +570,12 @@ The legend of the Cueva de Salamanca is that the devil taught black magic to sev
 | Water | Sea Witch | Mend a wound, douse | Healing mist, ice patch, fog bank | Flood, bring back a fallen ally | Weak attack |
 | Spirit | Warlock (leaning) | Summon an imp to spy, unsettle | Give or drain energy, dispel, summon a lesser demon | Summon a greater demon, possess an enemy | Demons drain energy and can break free |
 
+- Each class has its own basic ranged attack. They look nothing alike, but the numbers are the same for all but the Magus, whose attack hits harder and costs more:
+  - **Firebolt (Magus):** a ragged tongue of flame that clings for a moment to whoever it hits. It doesn't burst, so it can't be mistaken for a fireball.
+  - **Elf-shot (Druid):** old flints get up off the ground and fly. In Scotland and Ireland, prehistoric arrowheads found in the fields were said to have been shot by elves.
+  - **Brine lash (Sea Witch):** a rope of seawater, which soaks the ground where it lands.
+  - **Stoop (Augur):** a falcon made of wind climbs, folds its wings and drops on its mark.
+  - **Long shadow (Warlock):** a shadow reaches out over the ground as an arm, and the hand closes on its victim.
 - Schools interact through the world. Fire burns thickets, wind spreads fire, water on fire makes steam that blocks sight, and cold freezes standing water.
 - Similar effects have different jobs. An earth wall is solid and lasts, a fire barrier harms whoever crosses it and fades, and fog only blocks sight.
 

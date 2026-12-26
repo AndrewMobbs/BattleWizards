@@ -385,7 +385,12 @@ func _draw_marks() -> void:
 			_draw_reached(_marks, Atlas.middles[i] + (Vector2(27, 4) if Atlas.is_castle(i) else Vector2(21, 0)))
 	for threat in realm.threats:
 		_draw_threat(Atlas.middles[threat["at"]] + Vector2(26, -20), SIDES[threat["by"]])
-	_draw_squad(Atlas.middles[realm.squad_at] + Vector2(-28, -4))
+	# The group with the player's attention is drawn last, over any others at the college.
+	for band in realm.bands:
+		if band != realm.band and (realm.band == null or band.at != realm.band.at):
+			_draw_squad(Atlas.middles[band.at] + Vector2(-28, -4), SQUAD.lerp(PAPER, 0.55))
+	if realm.band:
+		_draw_squad(Atlas.middles[realm.squad_at] + Vector2(-28, -4), SQUAD)
 
 
 ## A gold seal.
@@ -413,9 +418,9 @@ func _draw_threat(at: Vector2, colour: Color) -> void:
 		_marks.draw_line(at + Vector2(-6.5 * side, 2), at + Vector2(-2 * side, 6.5), INK, 2.2, true)
 
 
-func _draw_squad(at: Vector2) -> void:
+func _draw_squad(at: Vector2, colour: Color) -> void:
 	_marks.draw_line(at + Vector2(0, 12), at + Vector2(0, -26), INK, 3.0, true)
 	var flag := PackedVector2Array([at + Vector2(1, -26), at + Vector2(25, -21), at + Vector2(17, -16), at + Vector2(25, -10), at + Vector2(1, -8)])
-	_marks.draw_colored_polygon(flag, SQUAD)
+	_marks.draw_colored_polygon(flag, colour)
 	_marks.draw_polyline(Chart.closed(flag), INK, 1.6, true)
 	_marks.draw_arc(at + Vector2(9, -17), 4, 0, TAU, 12, Color("2a5cb8"), 2.0, true)

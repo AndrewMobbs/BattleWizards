@@ -106,6 +106,7 @@ func _show_menu() -> void:
 	if FileAccess.file_exists(AUTOSAVE):
 		choices["Continue"] = func() -> void: _begin_saved(AUTOSAVE)
 	choices["New game"] = func() -> void: _begin(Realm.create(randi() % 1000000))
+	choices["Test game, with all %d wizards" % Realm.everyone()] = func() -> void: _begin(Realm.create(randi() % 1000000, true))
 	choices["A single battle"] = func() -> void: get_tree().change_scene_to_file("res://scenes/main.tscn")
 	_ask("Battle Wizards", choices)
 
@@ -127,9 +128,12 @@ func _begin(with: Realm) -> void:
 
 # --- Playing ---
 
+## Turns to a hundred, and to the group that is there if there is one.
 func select(hundred: int) -> void:
 	if realm == null or _dialog.visible:
 		return
+	if realm.band_at(hundred):
+		realm.band = realm.band_at(hundred)
 	map.selected = hundred
 	refresh()
 
@@ -149,11 +153,28 @@ func show_sheet() -> void:
 	_sheet.open(list, first, realm)
 
 
+## Ends the week, or turns to whoever has to fight first.
 func end_week() -> void:
-	if realm == null or _dialog.visible or _sheet.visible or not realm.end_week():
+	if realm == null or _dialog.visible or _sheet.visible:
+		return
+	if not realm.end_week():
+		if realm.attacked_band():
+			_turn_to(realm.attacked_band())
+		elif realm.must_form_band():
+			_form_group()
 		return
 	realm.save(AUTOSAVE)
 	refresh()
+
+
+func _turn_to(band: Realm.Band) -> void:
+	realm.band = band
+	select(band.at)
+
+
+func _form_group() -> void:
+	if realm.form_band():
+		select(realm.home)
 
 
 func refresh() -> void:
@@ -163,9 +184,10 @@ func refresh() -> void:
 	_describe(map.selected)
 	_list_squad()
 	_end.text = "End the week"
-	_end.disabled = realm.must_defend()
-	if _end.disabled:
-		_end.text = "The squad is under attack"
+	if realm.attacked_band():
+		_end.text = "%s is under attack" % realm.attacked_band().title()
+	elif realm.must_form_band():
+		_end.text = "The college is under attack: form a group"
 	if realm.ending:
 		_ask(realm.ending, {"New game": func() -> void: _begin(Realm.create(randi() % 1000000)), "Load the saved game (F9)": func() -> void: _begin_saved(SAVE)})
 	elif not realm.questions.is_empty():
@@ -207,10 +229,12 @@ func _holder(side: Realm.Faction) -> String:
 
 ## What the squad can do with a hundred.
 func _offer_orders(at: int) -> void:
+	if realm.band == null:
+		return
 	if at != realm.squad_at:
 		var reach := realm.in_range()
 		if at in reach:
-			_button(_actions, "March here", func() -> void:
+			_button(_actions, "March here with %s" % realm.band.title(), func() -> void:
 				realm.march(at)
 				refresh())
 		else:
@@ -251,23 +275,48 @@ func _offer_government(county: int) -> void:
 				"Keep it": refresh}))
 
 
+## The groups, then who is in the one with the player's attention, then who is
+## at the college.
 func _list_squad() -> void:
-	var can_change := realm.can_change_party()
-	_squad_title.text = "The squad: %d of %d, with %d steps left%s" % [realm.party.size(), Realm.MOST_IN_PARTY, realm.steps, "" if can_change else "\nChange it at the college or a castle you rule"]
 	_clear(_squad)
+	_squad_title.text = "Groups"
+	for band in realm.bands:
+		var hurt := band.wizards.size() - realm.fit(band.wizards).size()
+		var about := "%s: %d%s, %s" % [band.title(), band.wizards.size(), " (%d hurt)" % hurt if hurt else "", "at the college" if band.at == realm.home else Atlas.name_of(band.at)]
+		if band.steps > 0:
+			about += ", %d %s left" % [band.steps, "step" if band.steps == 1 else "steps"]
+		var button := _button(_squad, ("▶ " if band == realm.band else "    ") + about, _turn_to.bind(band))
+		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	var idle := realm.at_college()
+	if not realm.fit(idle).is_empty():
+		_button(_squad, "Form a new group at the college", _form_group)
 	var learning := realm.wizards.filter(func(wizard: Wizard) -> bool: return wizard.has_choices()).size()
 	_button(_squad, "Character sheets (C)%s" % (": %d with something to learn" % learning if learning else ""), show_sheet)
-	for wizard in realm.wizards:
-		var here := wizard in realm.party
-		var button := _button(_squad, "%s %s" % ["●" if here else "○", wizard.describe()], func() -> void:
-			realm.swap(wizard)
-			refresh())
-		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		button.disabled = not can_change or (not here and not wizard.is_fit())
+	var changing := realm.can_change_party()
+	if realm.band:
+		_note(_squad, "%s, %d of %d%s" % [realm.band.title(), realm.party.size(), Realm.MOST_IN_PARTY, "" if changing else ". Change it at the college"])
+		for wizard in realm.party:
+			_wizard_button(wizard, true, changing)
+		if changing and not realm.party.is_empty():
+			_button(_squad, "Disband this group", func() -> void:
+				realm.disband()
+				refresh())
+	if not idle.is_empty():
+		_note(_squad, "At the college")
+		for wizard in idle:
+			_wizard_button(wizard, false, changing and wizard.is_fit() and realm.party.size() < Realm.MOST_IN_PARTY)
 	var recruit := _button(_squad, "Find another wizard: %d riches" % Realm.RECRUIT_COST, func() -> void:
 		realm.recruit()
 		refresh())
 	recruit.disabled = realm.riches < Realm.RECRUIT_COST
+
+
+func _wizard_button(wizard: Wizard, here: bool, enabled: bool) -> void:
+	var button := _button(_squad, "%s %s" % ["●" if here else "○", wizard.describe()], func() -> void:
+		realm.swap(wizard)
+		refresh())
+	button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	button.disabled = not enabled
 
 
 func _put_question(question: Dictionary) -> void:
@@ -332,6 +381,14 @@ func _ask(text: String, choices: Dictionary) -> void:
 	_dialog.reset_size()
 	_dialog.set_anchors_and_offsets_preset(PRESET_CENTER)
 	_dialog.position.x -= PANEL_WIDTH / 2.0
+
+
+func _note(into: Container, text: String) -> void:
+	var label := Label.new()
+	label.text = text
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	label.add_theme_color_override("font_color", Color("d9c48f"))
+	into.add_child(label)
 
 
 func _button(into: Container, text: String, act: Callable) -> Button:

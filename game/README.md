@@ -10,15 +10,16 @@ A strategic map and the battles fought on it, which test the riskiest ideas in t
 
 On Windows, `play.cmd` in the top folder does all of this: it gets the latest version, prepares it and starts the game. It needs Git and Godot 4.8 on the path. After updating by hand, let Godot import the project again before playing, or new scripts won't be found.
 
-The game opens on the county map. Click a hundred to see who holds it, then march the squad there, attack, or ask its people to join. End the week with the button or Space. F5 saves and F9 loads, and the game also saves itself every week. Choose "A single battle" on the first screen to fight without the map.
+The game opens on the county map. Click a hundred to see who holds it, then march a group of wizards there, attack, or ask its people to join. End the week with the button or Space. F5 saves and F9 loads, and the game also saves itself every week. Choose "Test game" on the first screen to start with all 20 wizards and 1,000 riches, or "A single battle" to fight without the map.
 
 On the map:
 
 - **Your aim** is to drive the Foe out of every hundred. If the hundred with the star falls, the college is lost.
 - **Taking a county** needs its castle and two more of its six hundreds. Then you choose to rule it, for riches, or set it free, for its people's trust.
 - **Consent** falls in counties that dislike magic. At nothing they rebel, and crushing them brings them closer to the Foe.
-- **Crossed swords** mark where an attack will fall this week. Put the squad there to meet it.
-- **The squad** can only be changed at the college or in a castle you rule. The wounded need up to seven weeks, and a coma takes twelve. It goes by the lowest their health fell in the battle, and losing 30 or less needs no rest, so there is no need to heal everyone before the last enemy falls.
+- **Crossed swords** mark where an attack will fall this week. Put a group there to meet it.
+- **Groups** of up to eight wizards travel and fight together. Make and change them at the college. Click a group in the panel, or its flag on the map, to give it orders. Two groups can't stop in the same hundred, except at the college. Castles you rule have hidden doors, one step from the college and from each other.
+- **The wounded** stay with their group and don't fight until they are well. They need up to seven weeks, and a coma takes twelve. It goes by the lowest their health fell in the battle, and losing 30 or less needs no rest, so there is no need to heal everyone before the last enemy falls.
 - **Battles** can be fought or settled at the odds shown.
 
 In a battle:
@@ -35,12 +36,14 @@ Controls are shown at the top of the screen. Six wizards face ten bandits, two o
 - **Morale:** wounded and outnumbered bandits get shaken, then run for the edge of the map. Wizards can panic too. The Warlock can frighten enemies or steady allies.
 - **The chief:** the one in red, with a helmet and a great blade. He calms and directs the others from behind. Bring him down and they lose heart.
 - **Range:** choose a spell or attack. The gold line is where it starts to weaken, and the glow shows it dying away. Each target shows the chance to hit and the damage.
+- **Basic attacks:** each class has its own. The Magus throws a tongue of flame, the Druid flints, the Sea Witch a lash of seawater, the Augur a falcon made of wind, and the Warlock a reaching shadow.
 - **Wall of flame (Magus):** click one end and then the other. It burns anyone who crosses it or stays in it. Your wizards walk round it unless there is no other way.
-- **Fog (Sea Witch):** nobody can see through it, and it puts out fire.
+- **Fog (Sea Witch):** nobody can see through it, and it puts out fire. An enemy you can't see doesn't show as a gap in the movement area, so a wizard who walks into one stops short.
 - **Scry (Augur):** birds show you every bandit in an area, even indoors, until the end of your next turn.
 - **Swamp (Druid):** grass and soil turn to bog, which takes four times the movement to cross but doesn't block sight. Fire boils it away in a cloud of steam.
-- **Hundreds:** press M to go on to the next of nineteen places: a farmhouse, a market town, two farms, two wild places, a castle, four villages of the north and west, and eight lairs. Each looks the same whenever you return, but the enemy are placed differently every time. When a battle is over, R brings you back to the same place four weeks later, with the damage still there and some of it repaired. R during a battle starts it again. In a game on the county map, damage is saved with the game.
+- **Hundreds:** press M to go on to the next of twenty places: a farmhouse, a market town, two farms, two wild places, a castle, the Foe's palace, four villages of the north and west, and eight lairs. Each looks the same whenever you return, but the enemy are placed differently every time. When a battle is over, R brings you back to the same place four weeks later, with the damage still there and some of it repaired. R during a battle starts it again. In a game on the county map, damage is saved with the game.
 - **Villages of the north and west:** turf longhouses in the snow, and thatched cottages by the sea and on the moor. Their people fight as bandits do. Walls of turf can be broken.
+- **The Foe's palace:** cross the bridge and turn at the outwork to reach the gate, or take the goat path through the ravine to the back gate. A ramp leads from the yard up to the school of dark magic. It is the eighth place in turn when you press M, and stands in Blackwold on the county map.
 - **Monsters:** each of the eight lairs has one kind. Big ones act twice a turn and can't be pushed. Only vargs can be frightened.
 - **Character sheets:** press C on the county map to see each wizard's attributes, spells, talents and belongings, and to change them. Click or drag things to put them on. Someone with a level to spend is marked in red. C in a battle shows the sheet, but nothing can be changed there. Draughts on the belt appear beside the spells.
 - **Castles:** get in by the gate, by the footbridge and back gate on the west side, or through the wall: two fireballs on one spot bring it down. Steps on the east and west sides lead up to the wall walk. If you hold the castle, you start inside it.

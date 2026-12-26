@@ -9,7 +9,7 @@ const TESTS := [
 	"units_fall_when_floor_goes", "cooldown_and_energy", "gust_pushes", "foe_turn_finishes", "foes_come_downstairs", "battle_can_be_won", "mouse_and_keys",
 	"hidden_until_seen", "guard_notices", "guard_can_be_passed", "shout_carries", "stops_when_spotting",
 	"shows_range", "shows_long_shots", "foe_reacts", "surprised_foe_cannot_react", "wizard_reacts", "parting_blow", "bandits_search",
-	"fright_and_shaking", "broken_foe_flees", "wizard_panics", "warlock_works_on_nerve", "cover_is_no_help_against_unsettle", "last_few_wake", "chief_steadies", "chief_shouts", "chief_describes", "chief_keeps_back", "chief_falls", "flames_burn", "flames_are_avoided", "gust_into_fire", "fog_blocks_sight", "fog_puts_out_fire", "scrying_finds", "scried_then_seen", "augur_guides_warlock", "gust_parts_fog", "swamp_slows", "swamp_and_paths", "fire_boils_swamp", "gust_into_swamp", "swamp_needs_soil", "crows_mob", "crows_driven_off", "augur_guides_crows", "spells_fade_away", "flame_takes_two_clicks", "dying_wizard_saved", "dying_wizard_dies", "dragged_off_the_map", "withdrawing", "winning_saves_the_fallen", "land_is_the_same", "damage_lasts", "repairs_go_upwards", "land_recovers", "mission", "wizards_differ", "enemies_vary", "creatures_move", "outland_villages", "lairs", "creatures_fight", "bogs_belong", "turf_wall_breached", "castle_ways_in", "palace_ravine", "castle_wall_breached", "castle_defended", "pick_in_gateway", "boats_stay_dry", "real_battle_runs",
+	"fright_and_shaking", "broken_foe_flees", "wizard_panics", "warlock_works_on_nerve", "cover_is_no_help_against_unsettle", "last_few_wake", "chief_steadies", "chief_shouts", "chief_describes", "chief_keeps_back", "chief_falls", "flames_burn", "flames_are_avoided", "gust_into_fire", "fog_blocks_sight", "fog_puts_out_fire", "scrying_finds", "scried_then_seen", "augur_guides_warlock", "gust_parts_fog", "swamp_slows", "swamp_and_paths", "fire_boils_swamp", "gust_into_swamp", "swamp_needs_soil", "crows_mob", "crows_driven_off", "augur_guides_crows", "spells_fade_away", "flame_takes_two_clicks", "dying_wizard_saved", "dying_wizard_dies", "dragged_off_the_map", "withdrawing", "winning_saves_the_fallen", "land_is_the_same", "damage_lasts", "repairs_go_upwards", "land_recovers", "mission", "wizards_differ", "enemies_vary", "creatures_move", "outland_villages", "lairs", "creatures_fight", "bogs_belong", "turf_wall_breached", "castle_ways_in", "palace_ways_in", "ways_are_clear", "palace_ravine", "castle_wall_breached", "castle_defended", "pick_in_gateway", "boats_stay_dry", "hidden_enemies_leave_no_gap", "own_attacks", "real_battle_runs",
 	"town_stairs", "town_doors", "town_view", "town_swamp", "town_horses",
 ]
 
@@ -1693,36 +1693,117 @@ func reaches(from: Vector3, to: Vector3, within: float) -> bool:
 
 
 func test_castle_ways_in() -> void:
-	for style: String in ["lowland", "palace"]:
-		var castle := Hundred.create("Castle", Hundred.Kind.CASTLE)
-		castle.style = style
-		await go_to(castle)
-		var outside := Vector3(0, 0, 26)
-		check(reaches(outside, Vector3(0, 0, 2), 26.0), "in through the gate")
-		for x: float in [-1.0, 1.0]:
-			check(reaches(outside, Vector3(14.2 * x, 6.0, -8), 75.0), "up the steps to the walls on side %d" % x)
-			check(reaches(Vector3(14.2 * x, 6.0, -1), Vector3(8 * x, 6.0, 9.6), 24.0), "round the corner tower on side %d" % x)
-		check(reaches(outside, Vector3(-2, 0, -14), 60.0), "into the great hall")
-		check(reaches(Vector3(-28.5, 0, -16.5), Vector3(-11.5, 0, -16.5), 19.0), "over the footbridge and in at the postern")
-		if style == "lowland":
-			check(battle.nav.node_at(Vector3(23.5, battle.map.bed, -4)) < 0 or not reaches(outside, Vector3(23.5, battle.map.bed, -4), 90.0), "nobody walks through the moat")
-		check(not battle.map.is_soft(Vector3(23.5, 0, -4)), "and nothing grows in it")
+	await go_to(Hundred.create("Castle", Hundred.Kind.CASTLE))
+	var outside := Vector3(0, 0, 26)
+	check(reaches(outside, Vector3(0, 0, 2), 26.0), "in through the gate")
+	for x: float in [-1.0, 1.0]:
+		check(reaches(outside, Vector3(14.2 * x, 6.0, -8), 75.0), "up the steps to the walls on side %d" % x)
+		check(reaches(Vector3(14.2 * x, 6.0, -1), Vector3(8 * x, 6.0, 9.6), 24.0), "round the corner tower on side %d" % x)
+	check(reaches(outside, Vector3(-2, 0, -14), 60.0), "into the great hall")
+	check(reaches(Vector3(-28.5, 0, -16.5), Vector3(-11.5, 0, -16.5), 19.0), "over the footbridge and in at the postern")
+	check(battle.nav.node_at(Vector3(23.5, battle.map.bed, -4)) < 0 or not reaches(outside, Vector3(23.5, battle.map.bed, -4), 90.0), "nobody walks through the moat")
+	check(not battle.map.is_soft(Vector3(23.5, 0, -4)), "and nothing grows in it")
+
+
+func go_to_palace() -> PalaceMap:
+	var castle := Hundred.create("Castle", Hundred.Kind.CASTLE)
+	castle.style = "palace"
+	castle.holder = Realm.Faction.FOE
+	await go_to(castle)
+	return battle.map as PalaceMap
+
+
+func test_palace_ways_in() -> void:
+	var palace: PalaceMap = await go_to_palace()
+	var bank := palace.squad_start()[3]
+	var on_wall := func(side: int, metres: float, height: float) -> Vector3:
+		return palace._along(PalaceMap.OUTLINE[side], PalaceMap.OUTLINE[(side + 1) % 7], metres, 1.2, height).origin
+	var yard := Vector3(4, 0, 0.5)
+	var plaza := Vector3(-4.2, 3, -9)
+	check(reaches(bank, Vector3(24.5, 0, 9.5), 32.0), "over the first bridge to the outwork")
+	check(not reaches(bank, yard, 32.0) and reaches(bank, yard, 60.0), "round the bend and in at the gate")
+	check(reaches(yard, plaza, 22.0), "up the ramp to the upper ward")
+	check(reaches(plaza, palace._school.place * Vector3(8.6, 0, 3.7), 16.0), "into the school, and across the circle")
+	check(reaches(yard, on_wall.call(1, 10.0, 6.0), 32.0) and reaches(yard, on_wall.call(0, 5.0, 6.0), 45.0), "up to the south walls and round the corner")
+	check(reaches(yard, on_wall.call(4, 8.0, 6.0), 55.0) and reaches(yard, on_wall.call(3, 6.0, 6.0), 85.0), "up to the east walls and round the corner")
+	check(reaches(plaza, on_wall.call(6, 12.0, 9.0), 45.0) and reaches(plaza, on_wall.call(5, 10.0, 9.0), 60.0), "up to the high walls and round the corner")
+	check(reaches(plaza, Vector3(-6.5, 3, -19.9), 24.0) and reaches(yard, Vector3(11.7, 0, -12.8), 30.0), "into the other two houses")
+	check(palace.whereabouts(palace._school.place * Vector3(8.6, 0, 3.7)) == "in the school of dark magic", "which has a name")
+	for foe in battle.living(Unit.Team.FOE):
+		check(reaches(bank, foe.global_position, 200.0), "everyone can be got at")
+
+
+## Goes through each door and up each flight of steps, and looks for floors that
+## nobody could get to.
+func check_ways(where: String) -> void:
+	var map := battle.map
+	var nav := battle.nav
+	var all := nav.flood(battle.living(Unit.Team.WIZARDS)[0].global_position, 500.0, [] as Array[Vector3])
+	for building in map.buildings:
+		var level := building.place.origin.y
+		for door in building.doors:
+			var way := building._section(door.x, door.y, 0.0)
+			var out := 1.0 if door.x % 2 == 1 else -1.0
+			check(reaches(way * Vector3(0, 0, out * 1.2), way * Vector3(0, 0, -out * 1.2), 3.2), "%s: a way through door %s of the %s" % [where, door, building.called])
+		var wall := building as Rampart
+		if wall and wall.postern >= 0:
+			var way := wall._place_for(wall.postern, 0)
+			check(reaches(way * Vector3(0, 0, 2.2), way * Vector3(0, 0, -2.2), 5.5), "%s: through the postern" % where)
+		if wall and wall.steps >= 0.0:
+			var foot := wall.place * Vector3(wall.steps - 0.9, 0, -0.9)
+			var head := wall.place * Vector3(wall.steps + Rampart.FLIGHT + 0.6, wall.top() * Building.STOREY, 0.4)
+			check(reaches(foot, head, 14.5), "%s: straight up the steps to the wall from %s" % [where, foot.snappedf(0.1)])
+		if building.floors and building.get_script() == Building:
+			for above in range(1, building.storeys):
+				var foot := building.place * Vector3(building.stairs.x - 0.8, (above - 1) * Building.STOREY, 1.05)
+				var head := building.place * Vector3(building.stairs.x + building.stairs.y + 0.8, above * Building.STOREY, 1.05)
+				check(reaches(foot, head, 9.0), "%s: straight up the stairs of the %s" % [where, building.called])
+		# Nowhere on a floor or a wall walk is cut off.
+		var cut_off := 0
+		var wide := building.size()
+		var storeys := [wall.top()] if wall else range(building.storeys if building.get_script() == Building else 0)
+		for storey: int in storeys:
+			for x in range(1, int(wide.x)):
+				for z in range(1, int(wide.y)):
+					var p := building.place * Vector3(x, storey * Building.STOREY, z)
+					var id := nav.node_at(p, 0.15)
+					cut_off += int(id >= 0 and not all.cost.has(id) and (building.floors or storey == 0 or wall != null))
+		check(cut_off == 0, "%s: %d places in the %s are cut off" % [where, cut_off, building.called])
+
+
+func test_ways_are_clear() -> void:
+	var palace: PalaceMap = await go_to_palace()
+	check_ways("palace")
+	# Nor is any of the ground within its walls.
+	var all := battle.nav.flood(palace.squad_start()[0], 500.0, [] as Array[Vector3])
+	var cut_off := PackedStringArray()
+	for x in range(-24, 21):
+		for z in range(-28, 13):
+			var p := Vector3(x, 0, z)
+			p.y = palace.surface_height(p)
+			var id := battle.nav.node_at(p, 0.3)
+			if PalaceMap._outside(PalaceMap.OUTLINE, Vector2(x, z)) < -0.5 and id >= 0 and not all.cost.has(id):
+				cut_off.append("%d,%d" % [x, z])
+	check(cut_off.is_empty(), "palace: the ground is cut off at %s" % " ".join(cut_off))
+	check(reaches(Vector3(-10, 0, 12), palace._along(PalaceMap.OUTLINE[2], PalaceMap.OUTLINE[3], 7.5, 6.0, 0.0).origin, 60.0), "palace: the ledge leads round to the gate")
+	for hundred in Hundred.examples():
+		# The floors of the redcap's tower have fallen in, and are meant to have.
+		if hundred.style != "palace" and hundred.lair != "redcap":
+			await go_to(hundred)
+			check_ways(hundred.title)
 
 
 func test_palace_ravine() -> void:
-	var castle := Hundred.create("Castle", Hundred.Kind.CASTLE)
-	castle.style = "palace"
-	await go_to(castle)
-	var far_bank := Vector3(5.5, 0, 25)
-	var foot := Vector3(20.5, battle.map.bed, 20.4)
-	check(reaches(far_bank, Vector3(5.5, 0, 17.0), 70.0), "down the goat path and up to the ledge")
-	check(reaches(Vector3(0, 0, 26), Vector3(-17, 0, -16.5), 90.0), "the ledge leads round to the postern")
-	check(absf(battle.map.surface_height(foot) - battle.map.bed) < 1.5, "the ravine is deep")
-	for piece: Piece in battle.map.pieces.duplicate():
+	var palace: PalaceMap = await go_to_palace()
+	var ledge := Vector3(-11.6, 0, 11.6)
+	check(reaches(Vector3(-1, 0, 25), ledge, 50.0), "down the goat path and up to the ledge")
+	check(reaches(ledge, Vector3(-9.4, 0, 6.6), 9.0), "and in at the postern")
+	check(absf(palace.surface_height(Vector3(5, 0, 16)) - palace.bed) < 1.5, "the ravine is deep")
+	for piece: Piece in palace.pieces.duplicate():
 		if piece.called == "bridge":
 			await battle._blast(battle.units[0], Rules.ABILITIES["fireball"], piece.global_position)
 			break
-	check(battle.map.pieces.any(func(piece: Piece) -> bool: return piece.called == "bridge"), "one fireball doesn't bring down the bridge")
+	check(palace.pieces.any(func(piece: Piece) -> bool: return piece.called == "bridge"), "one fireball doesn't bring down the bridge")
 
 
 func test_castle_wall_breached() -> void:
@@ -1740,6 +1821,51 @@ func test_castle_wall_breached() -> void:
 		await battle._blast(battle.units[0], Rules.ABILITIES["fireball"], Vector3(16.4, 1.5, -17.0))
 	check(not battle.map.pieces.any(func(piece: Piece) -> bool: return piece.building is RoundTower and piece.position.x > 0.0 and piece.position.z < 0.0), "a corner tower comes down whole")
 	check(not battle.map.pieces.any(func(piece: Piece) -> bool: return piece.support != null and not is_instance_valid(piece.support)), "nothing is left in mid air")
+
+
+func test_hidden_enemies_leave_no_gap() -> void:
+	var foe := lone_foe()
+	var witch := wizard("sea_witch")
+	alone(witch)
+	foe.alert = false
+	var at := clearing(4.0)
+	await place(witch, at + Vector3(0, 0, 3.8))
+	await place(foe, at + Vector3(0, 0, -1.0))
+	battle.lingering.spread_fog(at + Vector3(0, 0, -1.0), {"radius": 3.5, "turns": 3})
+	battle.watch.look()
+	battle.select(witch)
+	witch.mp = 12.0
+	battle.refresh()
+	check(not foe.spotted, "fog hides a bandit")
+	var spot := battle.nav.node_at(foe.global_position)
+	check(battle._reach.cost.has(spot) and not battle._reach.blocked.has(spot), "and nothing in the movement area shows where he is")
+	while battle._drawings_at_work > 0:
+		await process_frame
+	check(battle._reach.cost.has(spot) and not battle._reach.blocked.has(spot), "even once it is drawn exactly")
+	await battle.order_move(foe.global_position)
+	check(flat_gap(witch.global_position, foe.global_position) > 0.7, "she stops short of him, at %.2f m" % flat_gap(witch.global_position, foe.global_position))
+	check(foe.spotted, "having found him")
+	battle.refresh()
+	check(battle._reach.blocked.has(spot), "and then he is in the way")
+
+
+func test_own_attacks() -> void:
+	var names := {}
+	for id: String in ["magus", "druid", "sea_witch", "augur", "warlock"]:
+		var who := wizard(id)
+		var attack := who.ability("firebolt" if id == "magus" else "staff_bolt")
+		check(attack["bolt"] in Bolts.KINDS and attack["name"] not in names, "%s has an attack of their own" % id)
+		names[attack["name"]] = true
+		if id != "magus":
+			for what: String in ["mp", "energy", "range", "damage", "cooldown"]:
+				check(attack[what] == Rules.ABILITIES["staff_bolt"][what], "which works as before")
+	var before := battle.fx.bolts.get_child_count()
+	for kind: String in Bolts.KINDS:
+		for hit: bool in [true, false]:
+			var from := battle.selected.global_position
+			await battle.fx.bolts.loose(kind, from + Vector3.UP * 1.4, from + Vector3(5, 1, 3), from, hit)
+	await create_timer(1.6).timeout
+	check(battle.fx.bolts.get_child_count() == before, "and nothing is left of any in the air")
 
 
 func test_boats_stay_dry() -> void:

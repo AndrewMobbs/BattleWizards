@@ -36,7 +36,6 @@ var moat := Vector2(21.0, 26.3)
 var bed := -1.9
 var water := -0.75
 var causeway := true
-var hall_storeys := 2
 
 var style := "lowland"
 var holder := Realm.Faction.NOBODY
@@ -53,13 +52,10 @@ func _init(of_style := "lowland", held_by := Realm.Faction.NOBODY) -> void:
 
 
 func _plan_buildings() -> void:
-	var look: Dictionary = STYLES[style]
-	var glow := Color("a9c955") if style == "palace" else Color.BLACK
 	var hall := _building(Vector2(-2, -14.2), SOUTH, Vector2i(7, 3), false)
 	hall.called = "great hall"
 	hall.church = true
 	hall.floors = false
-	hall.storeys = hall_storeys
 	hall.ground = Building.Walls.ASHLAR
 	hall.upper = Building.Walls.ASHLAR
 	hall.doors = [Vector2i(Building.Side.FRONT, 1), Vector2i(Building.Side.RIGHT, 1)]
@@ -69,14 +65,14 @@ func _plan_buildings() -> void:
 	lodging.ground = Building.Walls.ASHLAR
 	lodging.doors = [Vector2i(Building.Side.FRONT, 1), Vector2i(Building.Side.FRONT, 4)]
 	lodging.timber = BLACK_OAK
-	lodging.wash = Color("8f8a94") if style == "palace" else CREAM
+	lodging.wash = CREAM
 	lodging.ridge_chimney = 3
-	var stable := _building(Vector2(-10.4, -5.5), EAST, Vector2i(4, 2), false)
+	var stable := _building(Vector2(-9.1, -5.5), EAST, Vector2i(4, 2), false)
 	stable.called = "stable"
 	stable.storeys = 1
 	stable.floors = false
 	stable.doors = [Vector2i(Building.Side.FRONT, 0), Vector2i(Building.Side.FRONT, 2), Vector2i(Building.Side.FRONT, 3)]
-	stable.wash = Color("7d7884") if style == "palace" else OCHRE
+	stable.wash = OCHRE
 	stable.timber = SILVER_OAK
 
 	# The walls, clockwise from the north. Those at the north and south reach into the corner towers.
@@ -89,29 +85,27 @@ func _plan_buildings() -> void:
 	west.postern = int((POSTERN_Z - MIDDLE.z + COURT) / 2.0)
 	east.steps = 2.0
 
-	var gate := _gate()
+	var gate := Gatehouse.new()
 	gate.settle_at(Transform3D(Basis(), MIDDLE + Vector3(-Gatehouse.WIDE / 2, 0, COURT - 0.8)))
-	gate.colours.assign(BANNERS[holder])
-	gate.glow = glow
 	buildings.append(gate)
-	_towers()
-	for building in buildings:
-		building.stone = look["stone"]
-		building.roof_tint = look["roof"]
-		if building is RoundTower:
-			building.glow = glow
-
-
-func _gate() -> Gatehouse:
-	return Gatehouse.new()
-
-
-func _towers() -> void:
 	for corner: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
 		var tower := RoundTower.new()
 		tower.capped = STYLES[style]["capped"]
 		tower.settle_at(Transform3D(Basis(), MIDDLE + Vector3(corner.x, 0, corner.y) * TOWER_AT))
 		buildings.append(tower)
+	_dress(Color.BLACK)
+
+
+## Gives every building the stone and roofs of this kind of land, the holder's
+## colours, and lights of one colour in the windows, or none if it's black.
+func _dress(glow: Color) -> void:
+	for building in buildings:
+		building.stone = STYLES[style]["stone"]
+		building.roof_tint = STYLES[style]["roof"]
+		if building is Gatehouse:
+			building.colours.assign(BANNERS[holder])
+		if building is Gatehouse or building is RoundTower:
+			building.glow = glow
 
 
 ## `from` is the start of its inner edge, seen from the courtyard's middle.
@@ -212,13 +206,13 @@ func _scatter_props() -> void:
 	_water()
 	_well(Vector3(1.5, 0, -3.5))
 	_footbridge()
-	_cart(Vector3(-5.6, 0, -4.2), 0.5)
-	_horse("draught", Vector3(-6.7, 0, -5.2), -PI / 2, "graze")
+	_cart(Vector3(-3.6, 0, -5.0), 0.5)
+	_horse("draught", Vector3(-4.7, 0, -6.0), -PI / 2, "graze")
 	_horse("riding", Vector3(4.6, 0, 3.6), 0.4, "idle")
 	_rail(Vector3(4.9, 0, 5.0))
-	_hay(Vector3(-7.4, 0, -1.2))
-	_trough(Vector3(-7.7, 0, -8.6), PI / 2)
-	for at: Vector3 in [Vector3(5.6, 0, -8.0), Vector3(5.8, 0, -10.4), Vector3(6.0, 0, -7.2), Vector3(-4.4, 0, 0.6), Vector3(9.8, 0, 7.0), Vector3(-9.6, 0, 7.2)]:
+	_hay(Vector3(-6.2, 0, 2.2))
+	_trough(Vector3(3.6, 0, -3.4), PI / 2)
+	for at: Vector3 in [Vector3(6.3, 0, -5.6), Vector3(5.8, 0, -10.4), Vector3(5.5, 0, -5.3), Vector3(-4.4, 0, 0.6), Vector3(9.8, 0, 7.0), Vector3(-9.6, 0, 7.2)]:
 		_barrel(at)
 	for at: Vector3 in [Vector3(3.9, 0, -9.8), Vector3(-6.0, 0, 6.4), Vector3(8.4, 0, -4.4), Vector3(6.6, 0, 6.9), Vector3(-3.4, 0, -9.6)]:
 		_crates(at, at.x * 1.7)
@@ -227,13 +221,20 @@ func _scatter_props() -> void:
 		_low_wall(at[0], at[1])
 	_barrel(Vector3(-2.9, 0, 14.6))
 	_crates(Vector3(3.2, 0, 15.2), 0.5)
-	for piece in pieces:
-		if piece.building is Gatehouse and piece.level == 2 and piece.position.z > MIDDLE.z + COURT + 2.0 and absf(piece.position.x) > 1.0:
-			_banner(piece)
+	_hang_banners()
 	for at: Array in [[Vector3(-29.5, 0, 28.5), 1.2], [Vector3(29, 0, 27.5), 1.15], [Vector3(-29.6, 0, 9), 1.0], [Vector3(29.8, 0, -12), 1.1], [Vector3(29.6, 0, 6), 0.95], [Vector3(20.5, 0, 29.5), 1.0], [Vector3(-19, 0, 29.8), 1.05]]:
 		var p: Vector3 = at[0]
 		p.y = ground_height(p)
 		_tree(p, at[1])
+
+
+## One down the front of each of the gatehouse's towers.
+func _hang_banners() -> void:
+	for piece in pieces:
+		if piece.building is Gatehouse and piece.level == 2:
+			var at := piece.building.place.affine_inverse() * piece.position
+			if at.z > Gatehouse.DEEP / 2 and absf(at.x - Gatehouse.WIDE / 2) > 1.0:
+				_banner(piece)
 
 
 func _water() -> void:

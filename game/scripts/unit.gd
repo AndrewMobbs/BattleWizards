@@ -185,7 +185,7 @@ func _take_after(who: Wizard) -> void:
 ## One of Rules.ABILITIES as this unit does it.
 func ability(id: String) -> Dictionary:
 	if id not in _own:
-		_own[id] = Rules.ABILITIES[id].duplicate()
+		_own[id] = Rules.ability_of(id, class_id)
 		var skill: int = Rules.being(class_id).get("skill", Rules.AVERAGE)
 		if _own[id].get("melee", false):
 			_own[id]["aim"] = (skill - Rules.AVERAGE) * Rules.AIM_PER_SKILL
@@ -275,6 +275,11 @@ func melee() -> String:
 		if ability(id).get("melee", false):
 			return id
 	return ""
+
+
+## Where a spell leaves it from: whichever hand is held out furthest to a point.
+func palm(towards: Vector3) -> Vector3:
+	return figure.palm(towards) if figure is Figure else eye()
 
 
 ## Plays an attack or spell, returning at the moment it takes effect.
