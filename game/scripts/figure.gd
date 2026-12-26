@@ -26,6 +26,15 @@ const LOOKS := {
 	"witchfinder": {"weapon": "pricker", "height": 1.05, "seems": "male"},
 	"gunner": {"weapon": "arquebus", "height": 1.0, "seems": "male"},
 	"zealot": {"weapon": "war_hammer", "height": 1.02, "seems": "male"},
+	# The Foe's wizards: those of its school, and the five it has chosen.
+	"acolyte": {"weapon": "", "height": 0.98},
+	"sworn": {"weapon": "longsword", "height": 1.06},
+	"adept": {"weapon": "staff", "height": 1.03, "seems": "male"},
+	"pyre_lady": {"weapon": "rapier", "height": 1.02, "seems": "female"},
+	"dean": {"weapon": "dagger", "height": 1.01, "seems": "male", "shadow": false},
+	"gardener": {"weapon": "shillelagh", "height": 1.08, "seems": "male"},
+	"wrecker": {"weapon": "boathook", "height": 0.98, "seems": "female"},
+	"astrologer": {"weapon": "seeing_staff", "height": 1.10, "seems": "male"},
 	# Creatures of the old stories that are shaped like people.
 	"draugr": {"weapon": "barrow_sword", "height": 1.14, "seems": "male"},
 	"cailleach": {"weapon": "frost_staff", "height": 1.80, "seems": "female"},

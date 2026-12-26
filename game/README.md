@@ -14,7 +14,10 @@ The game opens on the county map. Click a hundred to see who holds it, then marc
 
 On the map:
 
-- **Your aim** is to drive the Foe out of every hundred. If the hundred with the star falls, the college is lost.
+- **Your aim** is to drive the Foe out of every hundred and kill its five named wizards. If the hundred with the star falls, the college is lost.
+- **The Foe's chosen** are those five. Press F to see what is known of them. They guard Blackwold, lead attacks and corrupt counties, and a black seal marks any you can see. Leave an augur at the college to see them all. When a group stands where one is hiding, it can hunt them down.
+- **The lamp** at the college shelters a group from the Foe. It shelters eight near the college and fewer further away, down to four, unless you rule a castle nearby. The panel shows how many it shelters in each hundred.
+- **Hostile country** takes two steps to enter instead of one: land held by the Foe or the witchfinders, or where people have less than 40% consent.
 - **Taking a county** needs its castle and two more of its six hundreds. Then you choose to rule it, for riches, or set it free, for its people's trust.
 - **Consent** falls in counties that dislike magic. At nothing they rebel, and crushing them brings them closer to the Foe.
 - **Crossed swords** mark where an attack will fall this week. Put a group there to meet it.
@@ -43,6 +46,7 @@ Controls are shown at the top of the screen. Six wizards face ten bandits, two o
 - **Swamp (Druid):** grass and soil turn to bog, which takes four times the movement to cross but doesn't block sight. Fire boils it away in a cloud of steam.
 - **Hundreds:** press M to go on to the next of twenty places: a farmhouse, a market town, two farms, two wild places, a castle, the Foe's palace, four villages of the north and west, and eight lairs. Each looks the same whenever you return, but the enemy are placed differently every time. When a battle is over, R brings you back to the same place four weeks later, with the damage still there and some of it repaired. R during a battle starts it again. In a game on the county map, damage is saved with the game.
 - **Villages of the north and west:** turf longhouses in the snow, and thatched cottages by the sea and on the moor. Their people fight as bandits do. Walls of turf can be broken.
+- **The Foe's wizards:** sworn blades fight hand to hand and drain life, acolytes throw a cold green light, and an adept leads them. Meet them at the Foe's palace, with one of the five named ones, who act twice a turn, cast your own spells at you, and leave when badly hurt.
 - **The Foe's palace:** cross the bridge and turn at the outwork to reach the gate, or take the goat path through the ravine to the back gate. A ramp leads from the yard up to the school of dark magic. It is the eighth place in turn when you press M, and stands in Blackwold on the county map.
 - **Monsters:** each of the eight lairs has one kind. Big ones act twice a turn and can't be pushed. Only vargs can be frightened.
 - **Character sheets:** press C on the county map to see each wizard's attributes, spells, talents and belongings, and to change them. Click or drag things to put them on. Someone with a level to spend is marked in red. C in a battle shows the sheet, but nothing can be changed there. Draughts on the belt appear beside the spells.
@@ -96,9 +100,10 @@ Add `-- test_name` to run only some of them, using the names at the top of `test
 | `nav_field.gd` | Hidden fine grid for finding paths |
 | `watch.gd` | Who has seen whom, alarms and who can react |
 | `morale.gd` | Nerve, fleeing and panic |
-| `foe_ai.gd` | Bandit decisions |
+| `foe_ai.gd` | What enemies do, and which spells the Foe's wizards cast |
 | `demo.gd` | The scripted performance demo |
 | `wizard.gd`, `items.gd`, `talents.gd` | Who each wizard is, everything they can carry, and what they can learn |
+| `chosen.gd` | The Foe's five named wizards |
 | `character_sheet.gd`, `item_slot.gd` | The page about each wizard, and the squares that hold belongings |
 | `figure.gd` | The animated people, and how detailed they are |
 | `beast.gd` | The animated creatures |

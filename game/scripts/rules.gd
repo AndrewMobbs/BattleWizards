@@ -54,7 +54,8 @@ const LEAST_THROUGH_ARMOUR := 0.35
 const EXPERIENCE_PER_LEVEL := 60
 const HIGHEST_LEVEL := 10
 ## Experience shared out for each enemy beaten, for a squad of the usual size.
-const WORTH := {"brute": 4.0, "archer": 4.0, "chief": 10.0}
+const WORTH := {"brute": 4.0, "archer": 4.0, "chief": 10.0, "sworn": 5.0, "acolyte": 5.0, "adept": 12.0}
+const WORTH_OF_CHOSEN := 24.0
 const WORTH_OF_WINNING := 10
 ## Experience for a wizard's own deeds, and the most there can be in a battle.
 const DEED_KILL := 3.0
@@ -192,6 +193,10 @@ const ABILITIES := {
 	"hurl": {"name": "Hurled rock", "kind": "attack", "mp": 7.0, "energy": 0.0, "cooldown": 1, "range": 14.0, "damage": 38, "thrown": true, "shot": Color(0.42, 0.40, 0.37)},
 	"pike": {"name": "Pike", "kind": "attack", "melee": true, "mp": 4.0, "energy": 0.0, "cooldown": 0, "range": 2.3, "damage": 36},
 	"barrow_blade": {"name": "Barrow sword", "kind": "attack", "melee": true, "mp": 5.0, "energy": 0.0, "cooldown": 0, "range": 1.9, "damage": 46},
+	"black_blade": {"name": "Black blade", "kind": "attack", "melee": true, "mp": 4.0, "energy": 0.0, "cooldown": 0, "range": 1.8, "damage": 42},
+	"wither": {"name": "Wither", "kind": "drain", "mp": 4.0, "energy": 2.0, "cooldown": 2, "range": 7.0, "damage": 18, "gain": 0.0, "life": 18},
+	"grave_light": {"name": "Grave light", "kind": "attack", "mp": 5.0, "energy": 0.5, "cooldown": 0, "range": 18.0, "damage": 27, "bolt": "witch"},
+	"whisper": {"name": "Whisper", "kind": "fright", "mp": 5.0, "energy": 2.0, "cooldown": 2, "range": 14.0, "damage": 0, "fright": 3.5, "past_cover": true},
 	"bow": {"name": "Bow", "kind": "attack", "mp": 6.0, "energy": 0.0, "cooldown": 0, "range": 20.0, "damage": 30, "thrown": true, "shot": Color("d8d2c0")},
 }
 
@@ -215,7 +220,19 @@ const CLASSES := {
 	"brute": {"title": "Bandit", "weapon": "sword", "hp": 90, "colour": Color("5a4636"), "abilities": ["sword"]},
 	"chief": {"title": "Bandit chief", "weapon": "headsman", "hp": 140, "skill": 7, "armour": 4, "colour": Color("6d1f1c"), "abilities": ["great_axe"], "chief": true},
 	"archer": {"title": "Archer", "weapon": "bow", "hp": 70, "skill": 3, "colour": Color("6e6248"), "abilities": ["bow"]},
+	"sworn": {"title": "Sworn blade", "look": "sworn", "weapon": "longsword", "hp": 95, "skill": 6, "armour": 5, "colour": Color("2a2830"), "abilities": ["black_blade", "wither"]},
+	"acolyte": {"title": "Acolyte", "look": "acolyte", "weapon": "", "hp": 75, "skill": 3, "colour": Color("3a3640"), "abilities": ["grave_light", "whisper"]},
+	"adept": {"title": "Adept", "look": "adept", "weapon": "staff", "hp": 130, "colour": Color("46324f"), "abilities": ["grave_light", "crows", "mend"], "chief": true},
 }
+
+## Who takes the place of each kind of bandit once the Foe sends wizards.
+const INITIATES := {"brute": "sworn", "archer": "acolyte", "chief": "adept"}
+## How much an enemy wizard prefers someone it has a grudge against.
+const GRUDGE := 1.3
+## The least a spell must be worth, in health, for an enemy to cast it rather
+## than attack, and how many times worse it is to hit their own side.
+const WORTH_A_SPELL := 34.0
+const OWN_SIDE := 1.5
 
 ## Creatures of the old stories. `model` is one of Beast.KINDS or Figure.LOOKS.
 ## `mp` is how far they go in a turn, and `turns` how many times they act in one.

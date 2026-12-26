@@ -33,7 +33,7 @@ func felt(unit: Unit, amount: float) -> float:
 	amount *= 1.0 - unit.calm
 	if unit.team == Unit.Team.FOE and not unit.is_chief:
 		for foe in battle.living(Unit.Team.FOE):
-			if foe.is_chief and not foe.broken and foe.global_position.distance_to(unit.global_position) < Rules.CHIEF_REACH:
+			if foe.is_chief and not foe.broken and not foe.leaving and foe.global_position.distance_to(unit.global_position) < Rules.CHIEF_REACH:
 				return amount * Rules.CHIEF_COVER
 	return amount
 

@@ -8,6 +8,8 @@ uniform sampler3D turbulence : filter_linear, repeat_enable;
 instance uniform float reach = 1.0;
 instance uniform float fade = 1.0;
 instance uniform float seed = 0.0;
+// 1 for the cold green light of the Foe's school.
+instance uniform float witch = 0.0;
 
 const float HALF = 0.42;
 const float NOSE = 0.22;
@@ -16,6 +18,12 @@ vec3 glow(float heat) {
 	vec3 colour = mix(vec3(0.16, 0.008, 0.0), vec3(0.85, 0.09, 0.003), smoothstep(0.0, 0.35, heat));
 	colour = mix(colour, vec3(1.7, 0.42, 0.015), smoothstep(0.3, 0.65, heat));
 	return mix(colour, vec3(2.6, 1.55, 0.35), smoothstep(0.65, 1.0, heat));
+}
+
+vec3 grave_light(float heat) {
+	vec3 colour = mix(vec3(0.005, 0.02, 0.012), vec3(0.03, 0.16, 0.05), smoothstep(0.0, 0.35, heat));
+	colour = mix(colour, vec3(0.22, 0.62, 0.12), smoothstep(0.3, 0.7, heat));
+	return mix(colour, vec3(1.0, 1.5, 0.62), smoothstep(0.7, 1.0, heat));
 }
 
 void vertex() {
@@ -41,6 +49,6 @@ void fragment() {
 	float thick = 1.05 - out_by * 0.75 - share * share * 0.85 + (n - 0.5) * 3.6 * (0.5 + share) + (fine - 0.5) * 2.8 * (0.55 + share);
 	thick = smoothstep(0.05, 0.75, thick) * step(0.001, round_nose);
 	float heat = clamp(0.98 - share * 0.80 - out_by * 0.42 + (fine - 0.5) * 2.4, 0.0, 1.0);
-	ALBEDO = glow(heat) * thick * fade;
+	ALBEDO = mix(glow(heat), grave_light(heat), witch) * thick * fade;
 	ALPHA = thick * fade * mix(0.85, 0.5, share);
 }

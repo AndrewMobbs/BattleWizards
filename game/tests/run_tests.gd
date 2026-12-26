@@ -9,7 +9,7 @@ const TESTS := [
 	"units_fall_when_floor_goes", "cooldown_and_energy", "gust_pushes", "foe_turn_finishes", "foes_come_downstairs", "battle_can_be_won", "mouse_and_keys",
 	"hidden_until_seen", "guard_notices", "guard_can_be_passed", "shout_carries", "stops_when_spotting",
 	"shows_range", "shows_long_shots", "foe_reacts", "surprised_foe_cannot_react", "wizard_reacts", "parting_blow", "bandits_search",
-	"fright_and_shaking", "broken_foe_flees", "wizard_panics", "warlock_works_on_nerve", "cover_is_no_help_against_unsettle", "last_few_wake", "chief_steadies", "chief_shouts", "chief_describes", "chief_keeps_back", "chief_falls", "flames_burn", "flames_are_avoided", "gust_into_fire", "fog_blocks_sight", "fog_puts_out_fire", "scrying_finds", "scried_then_seen", "augur_guides_warlock", "gust_parts_fog", "swamp_slows", "swamp_and_paths", "fire_boils_swamp", "gust_into_swamp", "swamp_needs_soil", "crows_mob", "crows_driven_off", "augur_guides_crows", "spells_fade_away", "flame_takes_two_clicks", "dying_wizard_saved", "dying_wizard_dies", "dragged_off_the_map", "withdrawing", "winning_saves_the_fallen", "land_is_the_same", "damage_lasts", "repairs_go_upwards", "land_recovers", "mission", "wizards_differ", "enemies_vary", "creatures_move", "outland_villages", "lairs", "creatures_fight", "bogs_belong", "turf_wall_breached", "castle_ways_in", "palace_ways_in", "ways_are_clear", "palace_ravine", "castle_wall_breached", "castle_defended", "pick_in_gateway", "boats_stay_dry", "hidden_enemies_leave_no_gap", "own_attacks", "real_battle_runs",
+	"fright_and_shaking", "broken_foe_flees", "wizard_panics", "warlock_works_on_nerve", "cover_is_no_help_against_unsettle", "last_few_wake", "chief_steadies", "chief_shouts", "chief_describes", "chief_keeps_back", "chief_falls", "flames_burn", "flames_are_avoided", "gust_into_fire", "fog_blocks_sight", "fog_puts_out_fire", "scrying_finds", "scried_then_seen", "augur_guides_warlock", "gust_parts_fog", "swamp_slows", "swamp_and_paths", "fire_boils_swamp", "gust_into_swamp", "swamp_needs_soil", "crows_mob", "crows_driven_off", "augur_guides_crows", "spells_fade_away", "flame_takes_two_clicks", "dying_wizard_saved", "dying_wizard_dies", "dragged_off_the_map", "withdrawing", "winning_saves_the_fallen", "land_is_the_same", "damage_lasts", "repairs_go_upwards", "land_recovers", "mission", "wizards_differ", "enemies_vary", "creatures_move", "outland_villages", "lairs", "creatures_fight", "bogs_belong", "turf_wall_breached", "castle_ways_in", "palace_ways_in", "ways_are_clear", "palace_ravine", "castle_wall_breached", "castle_defended", "pick_in_gateway", "boats_stay_dry", "hidden_enemies_leave_no_gap", "own_attacks", "chosen_cast", "chosen_help_their_side", "chosen_leave", "crows_on_a_wizard", "enemy_birds", "wither_heals", "school_of_the_foe", "real_battle_runs",
 	"town_stairs", "town_doors", "town_view", "town_swamp", "town_horses",
 ]
 
@@ -1866,6 +1866,189 @@ func test_own_attacks() -> void:
 			await battle.fx.bolts.loose(kind, from + Vector3.UP * 1.4, from + Vector3(5, 1, 3), from, hit)
 	await create_timer(1.6).timeout
 	check(battle.fx.bolts.get_child_count() == before, "and nothing is left of any in the air")
+
+
+## One of the Foe's chosen, awake, in the battle.
+func bring(name: String, at: Vector3) -> Unit:
+	var who: Chosen = Chosen.every().filter(func(each: Chosen) -> bool: return each.title == name)[0]
+	var unit := battle._spawn(who.class_id, Unit.Team.FOE, at, true, who.look, who)
+	unit.alert = true
+	unit.spotted = true
+	await place(unit, Vector3(at.x, battle.map.ground_height(at) + 0.1, at.z))
+	unit.start_turn()
+	return unit
+
+
+## Puts some of the squad close together, and takes the rest and all but one
+## bandit out of it. Returns the middle of the ground they are on.
+func huddle(count: int) -> Vector3:
+	lone_foe()
+	for i in range(count, 6):
+		battle.units[i].alive = false
+		battle.units[i].collision_layer = 0
+	var at := await bare_ground()
+	for i in count:
+		await place(battle.units[i], at + Vector3((i - 1) * 1.1, 0, 3))
+	return at
+
+
+func test_chosen_cast() -> void:
+	var at := await huddle(3)
+	await place(lone_foe(), at + Vector3(9, 0, -9))
+	for each: Array in [["Lady Rohese", ["fireball", "wall_of_flame"]], ["Brother Fenn", ["swamp", "crows"]], ["The Widow Carrow", ["fog"]]]:
+		var who := await bring(each[0], at + Vector3(0, 0, -6))
+		battle.watch.look()
+		check(who.turns == 2 and who.max_hp > Rules.CLASSES[who.class_id]["hp"], "%s is a hard one to beat" % who.title)
+		var spell := FoeAi.spell(battle, who)
+		check(spell != null and spell.ability in each[1], "%s casts what they are known for" % who.title)
+		if spell:
+			battle.player_turn = false
+			check(await battle.use_ability(who, spell.ability, spell.point, spell.target, spell.line_end), "and it can be cast")
+			battle.player_turn = true
+			check(who.energy < who.max_energy, "at a cost")
+		who.alive = false
+		who.collision_layer = 0
+		for spells: Array in [battle.lingering.fogs, battle.lingering.swamps, battle.lingering.flames]:
+			spells.clear()
+		for i in 3:
+			battle.units[i].alive = true
+			battle.units[i].hp = battle.units[i].max_hp
+	# They don't burn their own people to get at the squad.
+	var lady := await bring("Lady Rohese", at + Vector3(0, 0, -6))
+	var men: Array[Unit] = battle.units.filter(func(unit: Unit) -> bool: return unit.class_id in ["brute", "archer"]).slice(0, 4)
+	for i in 4:
+		men[i].alive = true
+		men[i].hp = men[i].max_hp
+		await place(men[i], at + Vector3((i - 1.5) * 1.1, 0, 2.0))
+	battle.watch.look()
+	var spell := FoeAi.spell(battle, lady)
+	check(spell == null or spell.ability != "fireball", "nobody throws fire among their own")
+
+
+func test_chosen_help_their_side() -> void:
+	var at := await huddle(1)
+	var man := lone_foe()
+	man.alert = true
+	await place(man, at + Vector3(2, 0, -8))
+	man.hp = 10
+	var widow := await bring("The Widow Carrow", at + Vector3(0, 0, -8))
+	battle.watch.look()
+	var spell := FoeAi.spell(battle, widow)
+	check(spell != null and spell.ability == "mend" and spell.target == man, "the hurt are mended")
+	widow.alive = false
+	man.hp = man.max_hp
+	man.nerve = 0.0
+	man.broken = true
+	var master := await bring("Master Crake", at + Vector3(0, 0, -8))
+	battle.watch.look()
+	spell = FoeAi.spell(battle, master)
+	check(spell != null and spell.ability == "hearten" and spell.target == man, "and the frightened steadied")
+	check(not FoeAi._score(battle, master, master.global_position, 0.0, battle.watch.targets(), FoeAi.Plan.new()) == INF, "and they can weigh a place to stand")
+
+
+func test_chosen_leave() -> void:
+	var at := await huddle(2)
+	lone_foe().alive = true
+	var who := await bring("Piers Gaunt", at + Vector3(0, 0, -7))
+	battle.watch.look()
+	check(not battle._has_had_enough(who), "one who is unhurt fights on")
+	who.hp = 20
+	check(battle._has_had_enough(who), "but not once badly hurt")
+	Battle.mission = {"cornered": true}
+	check(not battle._has_had_enough(who), "unless there is nowhere to go")
+	Battle.mission = {}
+	for i in 2:
+		battle.units[i].abilities = []
+	for turn in 8:
+		if who.alive:
+			await battle.end_turn()
+	check(who.fled and who.leaving, "and so they get away")
+
+
+func test_crows_on_a_wizard() -> void:
+	var at := await huddle(1)
+	var who := await bring("Brother Fenn", at + Vector3(0, 0, -8))
+	battle.watch.look()
+	var target := battle.units[0]
+	battle.player_turn = false
+	check(await battle.use_ability(who, "crows", target.global_position, target), "the enemy can send crows")
+	battle.player_turn = true
+	check(target.mobbed and battle.watch.reaction(target, who) == "", "whoever they mob can't react")
+	var before := target.hp
+	battle.lingering.peck(target)
+	check(target.hp < before, "and is pecked")
+
+
+func test_enemy_birds() -> void:
+	await huddle(1)
+	var target := battle.units[0]
+	await place(target, in_house(1, 0, 6))
+	var who := await bring("Piers Gaunt", in_house(1, 0, 16))
+	battle.watch.look()
+	check(battle.watch.targets().is_empty(), "a wizard indoors can't be seen from outside")
+	battle.lingering.scry(who, target.global_position, who.ability("scry"))
+	battle.watch.look()
+	check(target in battle.watch.targets(), "until the enemy's birds are over the roof")
+	check(not battle.lingering.scried(target.global_position), "which show the squad nothing")
+
+
+func test_wither_heals() -> void:
+	var at := await huddle(1)
+	var blade := battle._spawn("sworn", Unit.Team.FOE, at, true)
+	blade.alert = true
+	await place(blade, at + Vector3(0, 0, -1))
+	blade.start_turn()
+	blade.change_hp(-50)
+	var before := blade.hp
+	var target := battle.units[0]
+	battle.watch.look()
+	for i in 12:
+		await battle._attack(blade, blade.ability("wither"), target)
+		if target.hp < target.max_hp:
+			break
+	check(target.hp < target.max_hp and blade.hp == before + Rules.ABILITIES["wither"]["life"], "what it takes from one it gives to the other")
+
+
+func test_school_of_the_foe() -> void:
+	Realm.current = Realm.create(5)
+	var realm := Realm.current
+	var palace := Atlas.castle_of(8)
+	realm.squad_at = palace
+	for i in 5:
+		realm._send(realm.chosen[i], Chosen.Errand.GUARD if i < 2 else Chosen.Errand.HIDE, palace)
+	var about := realm.mission()
+	battle.queue_free()
+	await process_frame
+	Battle.mission = about
+	Battle.hundred = about["hundred"]
+	battle = load("res://scenes/main.tscn").instantiate()
+	root.add_child(battle)
+	while battle.busy:
+		await process_frame
+	var foes := battle.living(Unit.Team.FOE)
+	check(foes.size() == about["count"], "everyone has a place")
+	check(foes.filter(func(foe: Unit) -> bool: return foe.chosen != null).size() == 2, "with the chosen who are there")
+	check(foes.all(func(foe: Unit) -> bool: return foe.chosen or foe.class_id in ["sworn", "acolyte", "adept"]), "and nobody at the palace is a mere bandit")
+	check(foes.any(func(foe: Unit) -> bool: return foe.class_id == "adept"), "someone teaches them")
+	check(battle.units[0].is_shaken() == (Realm.IN_THE_DARK < Rules.SHAKEN) and battle.units[0].nerve < battle.units[0].max_nerve, "six are too many for the light this far away")
+	var first := foes[0].chosen
+	var second := foes[1].chosen
+	battle.hurt(foes[0], 999)
+	battle.hurt(foes[1], 30)
+	battle._credit(battle.units[0], foes[1])
+	foes[1].leave()
+	for foe in foes.slice(2):
+		battle.hurt(foe, 999)
+	battle._check_over()
+	battle._go_home()
+	check(first.dead and realm.living_chosen().size() == 4, "one who falls is dead for good")
+	check(not second.dead and second.at == -1 and not second.is_fit(), "one who gets away is hurt, and hides")
+	check(second.grudge == realm.wizards[0].title and second.met and second.greeting([second.grudge]).contains(second.grudge), "and remembers who did it")
+	await process_frame
+	await process_frame
+	if current_scene:
+		current_scene.queue_free()
+	Realm.current = null
 
 
 func test_boats_stay_dry() -> void:

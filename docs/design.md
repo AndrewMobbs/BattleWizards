@@ -94,6 +94,32 @@ Each point is marked by how settled it is:
 - The Foe learns. It has watched the squad through its servants, so later enemies respond to the tactics the player relies on.
 - The demons that Warlocks summon come from the same darkness as the Foe, so using them has a story cost as well as an energy cost.
 
+### The Foe's wizards
+
+**Decided**
+
+- Some of the Foe's wizards are named characters. The game plays them on the county map as well as in battle, and they last from one battle to the next.
+- The rest are ordinary wizards who take the place of bandits and archers.
+
+**Proposed.** Built in the prototype, as a starting point to tune.
+
+There are five named servants, called the Foe's chosen: one for each school of magic. Each lost something real to the enlightenment and joined willingly, so they can carry the truth about the Foe's reason.
+
+| Name | School | What the enlightenment took |
+|---|---|---|
+| Lady Rohese | Magus | Her family judged the guilty by fire, until the town bought a fire engine |
+| Brother Fenn | Druid | The abbey garden he kept, sold for the lead on the roof |
+| The Widow Carrow | Sea Witch | The ships she sang ashore, once somebody built a lighthouse |
+| Piers Gaunt | Augur | His place as a king's astrologer, once a telescope found mountains on the moon |
+| Master Crake | Warlock | His place at the college, when it began to say that some things are better not known |
+
+- **On the map**, each of them guards the Foe's land, leads an attack, corrupts a county from inside, or hides. When a group nears Blackwold, up to three hurry home to meet it.
+- One who is left to work in a county adds to its corruption every week, and in the end raises a hundred there for the Foe. A group can hunt them down.
+- The player knows where one is if they lead an attack, if a group is close, if they are in a county where the college holds land, or if an augur is resting at the college.
+- **In battle**, they use the same spells as the player's wizards, act twice a turn, and leave when badly hurt. They come back after some weeks. They remember who hurt them, call that wizard by name, and go for them first.
+- They can only be killed by being brought down before they get away. Each that dies leaves an artefact. If the hundred they are in is the last the Foe has, they fight to the death.
+- **The ordinary ones** are sworn blades, who fight hand to hand and can drain life, acolytes, who throw a cold green light, and adepts, who lead them. Everyone at the Black Palace is one of these. Elsewhere, the more corrupt the county, the more of them there are among the bandits.
+
 ### Creatures of the wild lands
 
 **Decided**
@@ -148,6 +174,7 @@ These creatures are older than the Foe and owe it nothing. Some could become all
 - Injured wizards need time to recover after a mission, so the player rotates squads and needs depth on the bench.
 - Wizards travel in groups of up to eight, and everyone in a group joins its battles. Several groups can be out at once. They go back to the college to regroup and reorganise.
 - Two groups never fight in the same battle.
+- Hostile country slows a group down, and fighting in Blackwold is hard. Marching straight there, taking the Black Palace and tidying up afterwards shouldn't be an easy win.
 - The game starts with six trained battle wizards, and the college builds up from there. A test game has a larger roster.
 - If the college falls, the game is lost.
 - The game is won by taking or freeing every county, including the Foe's base. That lies in a dark forest beside tall mountains, at the edge of civilization.
@@ -164,16 +191,18 @@ These creatures are older than the Foe and owe it nothing. Some could become all
 - The world map is turn-based. The Foe's forces move and spread while the groups travel.
 - The roster grows to about 12 to 16 wizards, so that injuries and study force real choices about who goes.
 - The first strategy version is playable. Its rules are below as a starting point to tune:
-  - A turn is a week. Each group crosses up to three hundreds, and takes at most one action. Two groups can't stop in the same hundred, except at the college.
+  - A turn is a week. Each group has three steps, and takes at most one action. A hundred takes one step to enter, or two if the Foe or the witchfinders hold it or if its people have less than 40% consent to magic. Two groups can't stop in the same hundred, except at the college.
   - A ruled county pays 10 riches a week for each level of its people. Unwilling people pay half. Riches buy gifts, garrisons and new wizards.
   - Attacks by the Foe and the witchfinders are shown a week ahead, so the player chooses which to meet.
   - Hundreds with at least 60% consent join without a fight.
   - The castles of ruled counties are hidden doors to the college and to each other, one step apart. Groups are only made and changed at the college itself.
   - If the college is attacked while fit wizards are idle there, they must form a group to defend it.
   - Rebellion has three answers: independence, gifts, or force. Force adds 30 to corruption, and at 75 the county goes to the Foe.
-- In simulated campaigns, doing nothing loses in about 70 weeks. Ruling only the counties that accept magic and freeing the rest won most often. Ruling everything by force hardly ever won, because it feeds the Foe. A win took about 90 weeks and 60 battles.
+- In simulated campaigns, doing nothing loses in about 70 weeks. Ruling only the counties that accept magic and freeing the rest won most often. Ruling everything by force hardly ever won, because it feeds the Foe. A win took about 90 weeks and 60 battles. These figures are from before the Foe had wizards, and the long game is harder now.
+- To win, the player must also kill all five of the Foe's chosen. If the Foe loses all its land they hide, heal, and come back somewhere together. Once all five are dead and the Foe rules no county, the hundreds it still holds go free.
+- A simulated good player who marched straight on Blackwold won 16 games in 16 before the Foe's wizards and the lamp, usually by week 12. Now they win 5 in 16, none before week 25.
 - Castles are fought over on a map of their own: a moat, a causeway and gatehouse, a footbridge to a back gate, and walls that can be walked along or breached. The stone, roofs and banners change with the county and its holder.
-- Still to come: varied towns, study, and enemies other than bandits.
+- Still to come: varied towns and study.
 
 ### Counties and hundreds
 
@@ -283,10 +312,15 @@ The legend of the Cueva de Salamanca is that the devil taught black magic to sev
 
 - The college is hidden, old and underground. It is a place of bargains and secrets, not a cheerful school.
 - Power has a price. Wizards can take a dangerous shortcut to a spell and be marked by it, for example by losing their shadow.
+- **The lamp.** The college has a lamp whose light keeps the Foe out of people's minds. Each group carries one candle lit from it, and the candle weakens with distance. This is why groups are small, and why they are smaller near Blackwold.
+  - It shelters eight wizards up to three hundreds from the college, then one fewer for every two hundreds beyond that, down to four.
+  - A castle the player rules has a door to the college, so distance is counted from there too. Winning castles on the way is what makes a full group possible in Blackwold.
+  - A group can't march to a place where the light is too weak for all of them. If it weakens behind them, because a castle is lost, they fight with less nerve until they come back into the light.
 
 **Open**
 
-- Why no more than eight wizards travel together, and why two groups can't meet. Suggestions: a cord of eight knots that hides them and tangles with any other cord, a debt that claims one wherever nine gather, or a world that wears thin around too much magic.
+- Why two groups can't meet away from the college. One idea is that two candles from the same lamp draw on the same light, so side by side each shelters half as many.
+- What the lamp is, who lit it, and what it burns.
 - The college's backstory, deliberately left for later. One idea is that it was founded on a bargain with the Foe, and the debt is now due.
 
 
@@ -393,6 +427,7 @@ The legend of the Cueva de Salamanca is that the devil taught black magic to sev
 | Warlock | A gentlewoman nobody has seen unmasked | Pale, mouthless travelling mask of old kid leather, deep black hood, ruff, violet and black gown | A black mirror |
 
 - The witchfinders have a look of their own. **Proposed**: a leader in a tall hat and falling collar with a pricking staff, gunners in morions with arquebuses, and shaven zealots in buff coats with hammers. They carry only a little iron each: a horseshoe, or a nail on a cord. For now they fight by the bandits' rules.
+- **The Foe's wizards** share black cloth and a cold green mark, and otherwise look like people with a former life. **Proposed**: hooded acolytes with veiled mouths, sworn blades in blackened armour, and a shaven adept with a silver circlet. Lady Rohese wears red velvet with a burning hem, Brother Fenn a habit grown over with moss and ivy, the Widow Carrow a widow's barbe and a wrecker's lantern, Piers Gaunt a star-strewn blue mantle, and Master Crake the fur-trimmed gown and spectacles of a scholar.
 - Both warlocks cast no shadow, after the legend of the Marquis of Villena. The game never explains it, and leaves the player to notice.
 
 ### Character sheets

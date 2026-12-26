@@ -44,6 +44,17 @@ var alive := true
 var alert := true
 ## Whether it leads the bandits.
 var is_chief := false
+## Who it is in the strategic game, if it is one of the Foe's chosen.
+var chosen: Chosen
+## Whether it has had enough, and is making for the edge of the map.
+var leaving := false:
+	set(value):
+		leaving = value
+		refresh_label()
+## The name of whoever hurt it last, if it is one of the chosen.
+var hurt_by := ""
+## Whether it has said something on seeing the squad.
+var has_spoken := false
 ## Whether it's one of the creatures of the wild lands. See Rules.CREATURES.
 var is_creature := false
 ## Half its width, and its height as a share of a person's.
@@ -128,11 +139,12 @@ func setup(id: String, unit_team: Team, unit_title := "", look := "", variety :=
 	parry = (data.get("skill", Rules.AVERAGE) - Rules.AVERAGE) * Rules.AIM_PER_SKILL
 	armour = data.get("armour", 0)
 	wizard = who
+	chosen = wizard as Chosen
 	if wizard:
 		title = wizard.title
 		_take_after(wizard)
 	mp = max_mp
-	named = is_chief or is_creature
+	named = is_chief or is_creature or chosen != null
 	collision_layer = 2
 	collision_mask = 0
 	var capsule := CapsuleShape3D.new()
@@ -152,8 +164,12 @@ func setup(id: String, unit_team: Team, unit_title := "", look := "", variety :=
 		figure.setup(_look, data["colour"], data["weapon"], -1 if is_chief else variety, wizard.held() if wizard else null)
 		if wizard and "offhand" in wizard.worn and "wear" in Items.of(wizard.worn["offhand"]):
 			figure.wear(Items.of(wizard.worn["offhand"])["wear"])
-	if is_chief:
+	if is_chief and _look == "bandit":
 		figure.wear_as_chief()
+	if chosen:
+		# They lead whoever they are with, but aren't bandit chiefs.
+		is_chief = true
+		turns = 2
 	_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	_label.position.y = 2.3 if team == Team.WIZARDS else 2.0 * maxf(1.0, stature) + 0.15 * float(is_creature)
 	_label.font_size = 40
@@ -349,6 +365,8 @@ func refresh_label() -> void:
 	_label.text = "%s %d/%d" % [title, hp, max_hp] if named else "%d/%d" % [hp, max_hp]
 	if not alert:
 		_label.text += "\nunaware"
+	elif leaving:
+		_label.text += "\nleaving"
 	elif broken:
 		_label.text += "\n%s" % ("fleeing" if team == Team.FOE else "panicking")
 	elif is_shaken():

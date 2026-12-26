@@ -4,7 +4,7 @@ extends Node3D
 ## the rules each is a plain attack: see "bolt" in Rules.
 
 ## The kinds, by the name that Rules gives them.
-const KINDS := ["fire", "flint", "water", "falcon", "shadow"]
+const KINDS := ["fire", "flint", "water", "falcon", "shadow", "witch"]
 
 static var _materials := {}
 static var _flint: ArrayMesh
@@ -21,6 +21,7 @@ func _init(effects: Effects) -> void:
 func loose(kind: String, from: Vector3, to: Vector3, feet: Vector3, hit: bool) -> void:
 	match kind:
 		"fire": await _fire(from, to, hit)
+		"witch": await _fire(from, to, hit, true)
 		"flint": await _flints(feet, to, hit)
 		"water": await _water(from, to, hit)
 		"falcon": await _falcon(from, to, hit)
@@ -114,9 +115,10 @@ func _puff(at: Vector3, colour: Color, amount: int, size: float, speed: float, l
 	process.color_ramp = fade
 
 
-# --- Magus: a ragged tongue of flame, which clings to whoever it hits ---
+# --- Magus: a ragged tongue of flame, which clings to whoever it hits. The Foe's
+# pupils throw a cold green one ---
 
-func _tongue(length: float) -> MeshInstance3D:
+func _tongue(length: float, witch := false) -> MeshInstance3D:
 	var flame := MeshInstance3D.new()
 	var tool := SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -130,19 +132,21 @@ func _tongue(length: float) -> MeshInstance3D:
 	flame.custom_aabb = AABB(Vector3.ZERO, Vector3.ZERO).grow(length + 1.0)
 	flame.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	flame.set_instance_shader_parameter("seed", randf())
+	flame.set_instance_shader_parameter("witch", float(witch))
 	return flame
 
 
-func _fire(from: Vector3, to: Vector3, hit: bool) -> void:
+func _fire(from: Vector3, to: Vector3, hit: bool, witch := false) -> void:
 	const LENGTH := 2.1
-	var flame := _tongue(LENGTH)
+	var spark := Color(0.10, 0.62, 0.16) if witch else Color(1.0, 0.33, 0.045)
+	var flame := _tongue(LENGTH, witch)
 	add_child(flame)
 	if absf((to - from).normalized().y) < 0.99:
 		flame.look_at_from_position(from, to)
 	else:
 		flame.global_position = from
-	var light := _light(flame, Color(1.0, 0.55, 0.22), 2.2, 6.0)
-	var embers := fx._rising(PackedVector3Array([Vector3.ZERO, Vector3.ZERO]), 26, 0.7, 0.045, 0.7, Effects._glow(Color(1.0, 0.30, 0.04), 3.0), false)
+	var light := _light(flame, DarkSchool.WITCHLIGHT if witch else Color(1.0, 0.55, 0.22), 1.6 if witch else 2.2, 6.0)
+	var embers := fx._rising(PackedVector3Array([Vector3.ZERO, Vector3.ZERO]), 26, 0.7, 0.045, 0.7, Effects._glow(spark, 1.5 if witch else 3.0), false)
 	embers.position = Vector3.ZERO
 	embers.preprocess = 0.0
 	flame.add_child(embers)
@@ -163,16 +167,16 @@ func _fire(from: Vector3, to: Vector3, hit: bool) -> void:
 	end.parallel().tween_property(light, "light_energy", 0.0, 0.5)
 	end.tween_interval(0.6)
 	end.tween_callback(flame.queue_free)
-	_scatter(to, fx._spark_mesh, Effects._glow(Color(1.0, 0.36, 0.05), 3.0), 22, 3.6, 0.05, 0.6)
+	_scatter(to, fx._spark_mesh, Effects._glow(spark, 1.5 if witch else 3.0), 22, 3.6, 0.05, 0.6)
 	_puff(to + Vector3.UP * 0.3, Color(0.20, 0.17, 0.15, 0.35), 5, 0.8, 0.5, 1.1, 1.2)
 	if hit:
-		_cling(to)
+		_cling(to, witch)
 
 
 ## A few licks that run up somebody's clothes and go out.
-func _cling(at: Vector3) -> void:
+func _cling(at: Vector3, witch := false) -> void:
 	for i in 5:
-		var lick := _tongue(1.0)
+		var lick := _tongue(1.0, witch)
 		add_child(lick)
 		var turn := i * TAU / 5
 		var place := at + Vector3(cos(turn) * 0.17, -0.45 + 0.13 * i, sin(turn) * 0.17)

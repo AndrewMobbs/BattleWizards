@@ -370,8 +370,9 @@ func scry(caster: Unit, at: Vector3, data: Dictionary) -> void:
 	sights.append(sight)
 
 
-func scried(p: Vector3) -> bool:
-	return sights.any(func(sight: Sight) -> bool: return sight.covers(p))
+## Whether that side's birds are watching a spot.
+func scried(p: Vector3, by := Unit.Team.WIZARDS) -> bool:
+	return sights.any(func(sight: Sight) -> bool: return sight.caster.team == by and sight.covers(p))
 
 
 ## Whether an Augur close to `unit` can guide its spell to someone that the
@@ -481,7 +482,7 @@ func describe(p: Vector3) -> String:
 		lines.append("Swamp: %d times the movement to cross" % roundi(Rules.MIRE_COST))
 	for sight in sights:
 		if sight.covers(p):
-			lines.append("Watched by birds: %s" % _left(sight.turns))
+			lines.append("Watched by %s: %s" % ["birds" if sight.caster.team == Unit.Team.WIZARDS else "the enemy's birds", _left(sight.turns)])
 	return "\n".join(lines)
 
 

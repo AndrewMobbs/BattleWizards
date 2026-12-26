@@ -50,7 +50,7 @@ func look() -> void:
 		_set_spotted(foe, _found(foe, wizards))
 		if foe.alert:
 			for wizard in wizards:
-				if wizard not in exposed and sees(foe, wizard):
+				if wizard not in exposed and (sees(foe, wizard) or battle.lingering.scried(wizard.global_position, Unit.Team.FOE)):
 					_expose(wizard)
 	_forget_the_dead()
 	for foe: Unit in last_seen.keys():
@@ -71,6 +71,8 @@ func notice(mover: Unit) -> Array[Unit]:
 			if sees(foe, mover):
 				alarm(foe, mover.global_position, true)
 				_expose(mover)
+		if battle.lingering.scried(mover.global_position, Unit.Team.FOE):
+			_expose(mover)
 	else:
 		var wizards := battle.living(Unit.Team.WIZARDS)
 		var was_spotted := mover in spotted
