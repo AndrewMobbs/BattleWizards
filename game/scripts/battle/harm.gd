@@ -1,0 +1,149 @@
+class_name Harm
+extends RefCounted
+## What happens to people who are struck, thrown or dropped, and to walls that
+## are broken.
+
+var battle: Battle
+
+
+func _init(for_battle: Battle) -> void:
+	battle = for_battle
+
+
+## Takes health from someone, with everything that follows from it.
+func hurt(target: Unit, damage: int) -> void:
+	if damage <= 0 or not target.alive:
+		return
+	battle.fx.floating_text(target.eye(), "-%d" % damage, Color("ff8d70"))
+	target.change_hp(-damage)
+	if not target.alive and target.team == Unit.Team.WIZARDS:
+		battle.fallen.go_down(target)
+	if target.alive:
+		battle.morale.frighten(target, damage * Rules.FRIGHT_PER_DAMAGE)
+	else:
+		battle.morale.fallen(target)
+
+
+## The same when somebody did it, who gets the credit if that beat an enemy.
+func strike(by: Unit, target: Unit, damage: int) -> void:
+	hurt(target, damage)
+	if target.chosen and target.team != by.team:
+		target.hurt_by = by.title
+	if target.alive or target.team == by.team:
+		return
+	by.kills += 1
+	by.deeds += Rules.DEED_KILL
+	if by.wizard:
+		by.energy = minf(by.max_energy, by.energy + by.wizard.boon("reaping"))
+
+
+## Slides a unit away in a straight line. It can go over an edge. If something
+## stops it, it takes `dash` damage for every metre it had left to go.
+func push(target: Unit, from: Vector3, distance: float, dash := 0.0) -> void:
+	var direction := target.global_position - from
+	direction.y = 0.0
+	direction = direction.normalized()
+	var blocked := battle.nav.blocked_by(battle.positions_except(target))
+	var end := target.global_position
+	var stopped := 0.0
+	for i in ceili(distance / 0.25):
+		var next := end + direction * 0.25
+		var landing := battle.nav.ground_below(next, 0.6)
+		var id := battle.nav.node_at(landing)
+		var into_water := end.y - landing.y > 0.5 and battle.map.is_deep(landing)
+		if landing.y - end.y > 0.35 or (id < 0 and not into_water) or blocked.has(id):
+			stopped = distance - i * 0.25
+			break
+		end = Vector3(next.x, maxf(landing.y, end.y - 0.2) if end.y - landing.y < 0.5 else end.y, next.z)
+		if end.y - landing.y > 0.5:
+			break
+	var tween := battle.create_tween()
+	tween.tween_property(target, "global_position", end, 0.25).set_ease(Tween.EASE_OUT)
+	await tween.finished
+	if stopped * dash >= 1.0:
+		# Thrown against a wall, a rock or somebody else.
+		battle.fx.floating_text(target.eye() + Vector3.UP * 0.4, "Dashed against it", Color("ffd34d"))
+		hurt(target, roundi(stopped * dash))
+	await settle()
+	battle.lingering.burn(target)
+	if target.alive and battle.nav.is_mired(target.global_position):
+		target.stuck = true
+		battle.fx.floating_text(target.eye(), "Stuck in the mire", Color("b9c27a"))
+
+
+## Clears away pieces that have been destroyed.
+func bring_down(destroyed: Array[Piece], at: Vector3, radius: float) -> void:
+	if destroyed.is_empty():
+		return
+	var gone: Array[RID] = []
+	var extent := radius
+	for piece in destroyed:
+		gone.append(piece.get_rid())
+		extent = maxf(extent, Vector2(piece.global_position.x - at.x, piece.global_position.z - at.z).length() + piece.reach)
+	for piece in destroyed:
+		battle.fx.debris(piece, gone)
+		piece.queue_free()
+	await ground_changed(at, minf(extent, radius + 12.0) + 3.0)
+
+
+## Rebuilds walkable ground near a change and lets units find their footing.
+func ground_changed(at: Vector3, extent: float) -> void:
+	await battle.physics_settled()
+	await battle.walks.finished()
+	battle.nav.rebuild(at, extent)
+	battle.lingering.find_hot_ground()
+	battle.lingering.find_mire()
+	await settle()
+
+
+func settle() -> void:
+	var tween: Tween
+	var falls := {}
+	for unit in battle.units:
+		if unit.fled:
+			continue
+		# Look from well above, in case the ground has risen past the unit.
+		var here := unit.global_position
+		var ground := battle.nav.ground_below(here, 0.6)
+		if battle.map.level_at(here) == Piece.OUTSIDE:
+			ground = battle.nav.ground_below(here, 2.5)
+		if absf(ground.y - here.y) > 0.02:
+			if tween == null:
+				tween = battle.create_tween().set_parallel()
+			tween.tween_property(unit, "global_position", ground, 0.35).set_ease(Tween.EASE_IN)
+			falls[unit] = here.y - ground.y
+	if tween:
+		await tween.finished
+		for unit: Unit in falls:
+			var wet := battle.map.is_deep(unit.global_position)
+			# Water breaks a fall, though not kindly.
+			hurt(unit, Rules.fall_damage(falls[unit]) / (2 if wet else 1))
+			if wet and (unit.alive or unit.team == Unit.Team.WIZARDS):
+				await _climb_out(unit)
+
+
+## Nobody stays in deep water. They come out on the nearest bank that can be
+## walked to from where the squad began, and spend their next turn getting dry.
+func _climb_out(unit: Unit) -> void:
+	var here := unit.global_position
+	var land := battle.nav.flood(battle.map.squad_start()[0], 500.0, battle.positions_except(unit))
+	var best := Vector3.INF
+	for id: int in land.cost:
+		var p := battle.nav.position_of(id)
+		# A steep climb counts for more than a swim.
+		if not land.blocked.has(id) and _swim(here, p) < _swim(here, best):
+			best = p
+	if best == Vector3.INF:
+		return
+	battle.fx.burst(Vector3(here.x, battle.map.deepest + 0.4, here.z), Color("9fc4cf"), 30, 3.5, 0.2, 0.8)
+	var tween := battle.create_tween()
+	tween.tween_property(unit, "global_position", battle.nav.ground_below(best), 0.8).set_ease(Tween.EASE_IN_OUT)
+	await tween.finished
+	unit.stuck = true
+	if unit.alive:
+		battle.fx.floating_text(unit.eye(), "Climbs out, soaked", Color("9fc4cf"))
+		battle.hud.say("%s climbs out of the water" % unit.title)
+
+
+static func _swim(from: Vector3, to: Vector3) -> float:
+	return Vector2(to.x - from.x, to.z - from.z).length() + absf(to.y - from.y) * 0.5

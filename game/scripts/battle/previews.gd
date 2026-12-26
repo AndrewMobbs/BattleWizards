@@ -1,0 +1,94 @@
+class_name Previews
+extends RefCounted
+## Says what would happen at the place under the mouse, and draws it.
+
+var battle: Battle
+## What was pointed at last, so that nothing is worked out twice.
+var _key := ""
+var _words := ""
+
+
+func _init(for_battle: Battle) -> void:
+	battle = for_battle
+
+
+## Works everything out again, even if the mouse hasn't moved.
+func forget() -> void:
+	_key = ""
+
+
+func hover(screen: Vector2) -> void:
+	if battle.busy or battle.over or not battle.player_turn or battle.selected == null:
+		battle.hud.set_tooltip("")
+		return
+	var found := battle.pointer.pick(screen)
+	if found.is_empty():
+		battle.hud.set_tooltip("")
+		battle.overlays.clear_preview()
+		return
+	var point: Vector3 = found["point"]
+	var target: Unit = found.get("unit")
+	var key := "%s %s %s" % [point.snapped(Vector3.ONE * 0.1), target, battle.ability]
+	if key != _key:
+		_key = key
+		_words = at(point, target)
+	battle.hud.set_tooltip(_words, screen)
+
+
+## Draws the preview for the hovered spot and returns its description.
+func at(point: Vector3, target: Unit) -> String:
+	battle.overlays.clear_preview()
+	if battle.ability:
+		return _of_ability(point, target)
+	if target and target.is_down():
+		return "%s is in a coma. Drag them to the edge of the map, or win" % target.title if target.asleep else "%s is dying. Bring another wizard to use the sleep-thorn" % target.title
+	if target:
+		return "%s  %d/%d%s" % [target.title, target.hp, target.max_hp, "" if target.alert else "\nUnaware of you"] + ("\n" + battle.lingering.crows_left(target) if target.mobbed else "")
+	var path := battle.walks.route(point)
+	var lasting := battle.lingering.describe(point)
+	if lasting:
+		lasting = "\n" + lasting
+	if path.is_empty():
+		return "Out of reach" + lasting
+	battle.overlays.show_path(path)
+	var cost := Rules.move_cost(battle.nav.effort_of(path) * battle.pace(battle.selected), battle.is_sprinting(battle.selected))
+	var text := "%.1f movement" % Rules.tenths(cost.x)
+	if cost.y > 0:
+		text += ", %.1f energy" % Rules.tenths(cost.y)
+	for spot in path:
+		if not battle.lingering.flames_at(spot).is_empty():
+			text += "\nTHROUGH THE FIRE"
+			break
+	if Array(path).any(battle.nav.is_mired):
+		text += "\nWading through swamp"
+	return text + lasting + "\n" + cover(path[path.size() - 1])
+
+
+## Who could see someone standing there, and who would strike at them.
+func cover(there: Vector3) -> String:
+	var watchers := 0
+	var worst := 0.0
+	var ready := 0
+	for foe in battle.living(Unit.Team.FOE):
+		if not foe.spotted:
+			continue
+		var seen := battle.aim.exposure(foe.eye(), there)
+		if seen > 0.0:
+			watchers += 1
+			var id := foe.usual_attack()
+			var shot := Rules.hit_chance(foe.ability(id), foe.global_position.distance_to(there), seen)
+			if foe.alert and not foe.mobbed and not foe.is_shaken() and foe.why_not(id) == "" and shot * Rules.REACTION_AIM >= Rules.REACTION_MIN_CHANCE:
+				ready += 1
+			worst = maxf(worst, seen)
+	if watchers == 0:
+		return "Out of sight of known enemies"
+	return "In view of %d, at most %d%% exposed\n%d could react" % [watchers, roundi(worst * 100), ready]
+
+
+## What the chosen ability would do there. A line has its first end where the
+## player clicked, and until then this shows where that would be.
+func _of_ability(point: Vector3, target: Unit) -> String:
+	var cast := Cast.new(battle, battle.selected, battle.ability, point, target)
+	if battle.line_from != Vector3.INF:
+		cast = cast.at(battle.line_from, null, point)
+	return cast.spell.preview(cast)

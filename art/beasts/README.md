@@ -1,6 +1,6 @@
 # Creatures of the old stories
 
-These are the creatures of Celtic and Norse folklore that live in the wild lands around the edge of the map. Eight can be fought: the varg, cù-sìth, kelpie, nuckelavee, lindworm, troll, redcap and draugr. Their rules are in `CREATURES` in `game/scripts/rules.gd`. The others are models only.
+These are the creatures of Celtic and Norse folklore that live in the wild lands around the edge of the map. Eight can be fought: the varg, cù-sìth, kelpie, nuckelavee, lindworm, troll, redcap and draugr. Their rules are in `CREATURES` in `game/scripts/rules/rules.gd`. The others are models only.
 
 `build_beast.py` builds the ones that aren't shaped like people, into `game/models/beasts`. The draugr, the Cailleach, the washer and the huldra wear clothes over a person's skeleton, so they are in [`art/human/otherfolk.py`](../human/otherfolk.py) and are built with the people.
 
@@ -20,7 +20,7 @@ Set `PAINT_SIZE=512` for a quick, rough look.
 | `bipeds.py` | The troll and the redcap, which borrow a person's movements |
 | `build_beast.py` | Meshing, thinning, skinning and export |
 
-Each has between 20,000 and 30,000 triangles and 2048-pixel textures. All of them can idle, walk, run, strike, be hit and fall. Those in this folder also have a `call`: a howl, a bellow or a breath. Sizes are set in `game/scripts/beast.gd` and `game/scripts/figure.gd`.
+Each has between 20,000 and 30,000 triangles and 2048-pixel textures. All of them can idle, walk, run, strike, be hit and fall. Those in this folder also have a `call`: a howl, a bellow or a breath. Sizes are set in `game/scripts/figures/beast.gd` and `game/scripts/figures/figure.gd`.
 
 ## What the stories say, and what we made of it
 

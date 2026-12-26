@@ -1,0 +1,59 @@
+class_name Spell
+extends RefCounted
+## What one kind of ability does: when it is allowed, what happens, what the
+## player is told and shown beforehand, and when an enemy would choose it.
+##
+## There is one of each kind, which remembers nothing. All that it needs is in
+## the Cast. To add a kind, extend this or a class nearer to it, and name it in
+## Rules.KINDS and in Spells.
+
+const OUT_OF_RANGE := "Out of range"
+
+
+## Why this can't be aimed as it is, or empty if it can.
+func problem(_cast: Cast) -> String:
+	return ""
+
+
+## How far it has to reach.
+func gap(cast: Cast) -> float:
+	return cast.unit.global_position.distance_to(cast.where())
+
+
+## Does it. The cast has already been weakened by the distance and paid for.
+func happen(_cast: Cast) -> void:
+	pass
+
+
+## What it would do, at the strength it has left.
+func describe(_cast: Cast) -> String:
+	return ""
+
+
+## Draws where it would take effect.
+func show(_cast: Cast, _refused: bool) -> void:
+	pass
+
+
+## The ways in which an enemy might use this now, each with its worth in health.
+## `cast` isn't aimed at anything yet. Plain attacks aren't among them.
+func options(_cast: Cast, _wizards: Array[Unit]) -> Array[Cast]:
+	return []
+
+
+## Shows what would happen, and returns the words for it.
+func preview(cast: Cast) -> String:
+	var refused := cast.problem()
+	show(cast, refused != "")
+	if refused == OUT_OF_RANGE:
+		return "%s: %.0f m away, dies out at %.0f m" % [refused, gap(cast), Rules.furthest(cast.data)]
+	if refused:
+		return refused
+	var text := describe(cast.faded())
+	var left := cast.strength()
+	return text if left >= 1.0 else text + "\nBeyond its range: %d%% strength" % roundi(left * 100)
+
+
+## A line about someone who would be hurt, with a warning if they are a friend.
+static func toll(unit: Unit, damage: int, when := "") -> String:
+	return "%s%s: %d damage%s" % ["ALLY " if unit.team == Unit.Team.WIZARDS else "", unit.title, damage, when]

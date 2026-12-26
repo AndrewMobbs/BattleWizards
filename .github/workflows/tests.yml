@@ -1,0 +1,38 @@
+name: Tests
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+env:
+  GODOT: 4.8-stable
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Keep Godot between runs
+        id: godot
+        uses: actions/cache@v4
+        with:
+          path: ~/godot
+          key: godot-${{ env.GODOT }}
+      - name: Download Godot
+        if: steps.godot.outputs.cache-hit != 'true'
+        run: |
+          curl -sSfL -o godot.zip "https://github.com/godotengine/godot/releases/download/${GODOT}/Godot_v${GODOT}_linux.x86_64.zip"
+          unzip -q godot.zip -d ~/godot
+      - name: Prepare the project
+        run: ~/godot/Godot_v${GODOT}_linux.x86_64 --headless --path game --import
+      - name: Run the tests
+        run: ~/godot/Godot_v${GODOT}_linux.x86_64 --headless --path game --script res://tests/run.gd -- --part=${{ matrix.part }}/4

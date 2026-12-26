@@ -2,7 +2,7 @@
 
 Each material is a square that repeats without a visible join. They are laid
 out in one sheet, which Godot cuts into the layers of a texture array, so that
-all scenery can share one material. LAYERS here and in game/scripts/masonry.gd
+all scenery can share one material. LAYERS here and in game/scripts/maps/masonry.gd
 must be in the same order.
 """
 

@@ -1,0 +1,77 @@
+extends CampaignTest
+## Whether the tables of the game agree with each other. A new spell, creature,
+## class or item that is missing from one of them fails here, and not in play.
+
+
+func test_abilities_are_whole() -> void:
+	for id: String in Rules.ABILITIES:
+		for what: String in ["name", "kind", "mp", "energy", "cooldown", "range"]:
+			check(what in Rules.ABILITIES[id], "%s has its %s" % [id, what])
+		if "bolt" in Rules.ABILITIES[id]:
+			check(Rules.ABILITIES[id]["bolt"] in Bolts.KINDS, "%s has a bolt that can be drawn" % id)
+
+
+func test_everyone_has_abilities() -> void:
+	for beings: Dictionary in [Rules.CLASSES, Rules.FOLK, Rules.CREATURES]:
+		for id: String in beings:
+			check(beings[id]["abilities"].size() > 0 and beings[id]["abilities"].all(func(ability: String) -> bool: return ability in Rules.ABILITIES), "%s can use what it has" % id)
+			check("title" in beings[id] and "hp" in beings[id] and "colour" in beings[id], "%s has a name, health and a colour" % id)
+
+
+func test_classes_are_everywhere() -> void:
+	for id: String in Wizard.LOOKS:
+		check(id in Rules.CLASSES, "%s is a class" % id)
+		check(id in Reports.RISEN, "%s has words for reaching a level" % id)
+		check(id in Wizard.NAMES and Wizard.NAMES[id].size() > 0, "%s has names" % id)
+		for name: String in Wizard.NAMES.get(id, []):
+			check(name in Wizard.PEOPLE, "%s is somebody" % name)
+		for look: String in Wizard.LOOKS[id]:
+			check(look in Figure.LOOKS, "%s can be drawn as %s" % [id, look])
+		check(Rules.CLASSES[id]["melee"] in Rules.CLASSES[id]["abilities"] and Rules.ability_of(Rules.CLASSES[id]["ranged"], id)["bolt"] in Bolts.KINDS, "%s has a ranged attack of its own" % id)
+	for title: String in Chosen.FIVE:
+		check(Chosen.FIVE[title]["class"] in Reports.SIGNS and Chosen.FIVE[title]["look"] in Figure.LOOKS, "%s leaves signs, and can be drawn" % title)
+
+
+func test_folk_are_whole() -> void:
+	for id: String in Rules.FOLK:
+		check(Rules.worth(id) > 0.0, "%s is worth something to beat" % id)
+	for role: String in ["brute", "archer", "chief"]:
+		check(Rules.FOLK[role]["initiate"] in Rules.FOLK, "a wizard can take the place of a %s" % role)
+		for names: Dictionary in Rules.FOLLOWERS.values() + Rules.FREE_FOLK.values():
+			check(role in names, "everyone has a name for a %s" % role)
+
+
+func test_creatures_are_everywhere() -> void:
+	for id: String in Rules.CREATURES:
+		check(Rules.CREATURES[id]["model"] in Beast.KINDS or Rules.CREATURES[id]["model"] in Figure.LOOKS, "%s can be drawn" % id)
+		check(Rules.pack_size(id, 10) > 0 and Rules.worth(id) > 0.0, "%s comes in some number, and is worth something" % id)
+		check(id in OutlandMap.LAIRS, "%s has a lair" % id)
+		check(id in Items.HOARDS and Items.HOARDS[id] in Items.KINDS, "%s hides something" % id)
+		check(id in Reports.SIGHTINGS and Reports.SIGHTINGS[id].size() > 0, "%s is talked about" % id)
+	for place: String in Atlas.LAIRS:
+		check(Atlas.LAIRS[place] in Rules.CREATURES, "%s has a creature that exists" % place)
+
+
+func test_items_and_talents_change_real_things() -> void:
+	for tables: Dictionary in [Items.KINDS, Talents.ALL]:
+		for id: String in tables:
+			for spell: String in tables[id].get("boons", {}).get("spells", {}):
+				check(spell in Rules.ABILITIES or spell == "ranged", "%s changes %s, which exists" % [id, spell])
+				for what: String in tables[id]["boons"]["spells"][spell]:
+					check(spell == "ranged" or what in Rules.ABILITIES[spell], "%s changes the %s of %s, which it has" % [id, what, spell])
+
+
+func test_weapons_can_be_held() -> void:
+	for id: String in Items.KINDS:
+		var model: String = Items.KINDS[id].get("model", "")
+		check(model == "" or model in Figure.WEAPONS, "%s can be held" % id)
+	for beings: Dictionary in [Figure.LOOKS, Rules.CLASSES, Rules.FOLK, Rules.CREATURES]:
+		for id: String in beings:
+			check(beings[id]["weapon"] in ["", "arquebus"] or beings[id]["weapon"] in Figure.WEAPONS, "%s can hold their weapon" % id)
+
+
+func test_every_kind_of_spell() -> void:
+	check(Spells.names() == Array(Rules.KINDS.keys(), TYPE_STRING, "", null), "every kind of ability has a class that does it")
+	for id: String in Rules.ABILITIES:
+		check(Rules.ABILITIES[id]["kind"] in Rules.KINDS, "%s is of a known kind" % id)
+		check(not Rules.is_at(Rules.ABILITIES[id], Rules.At.GROUND) or "radius" in Rules.ABILITIES[id] or Rules.is_kind(Rules.ABILITIES[id], "line"), "and if it is aimed at the ground, there is a size to it")
