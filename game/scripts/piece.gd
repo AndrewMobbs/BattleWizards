@@ -4,10 +4,16 @@ extends StaticBody3D
 ## or stone. Building pieces have a level, so upper floors can be hidden.
 
 const OUTSIDE := -1
+## Blows nearer to each other than this, in metres, leave one mark.
+const SAME_MARK := 1.2
+## How many marks the masonry shader can draw.
+const MOST_MARKS := 2
 
 var hp := 30
 ## Its health when undamaged.
 var whole := 30
+## Where it has been struck, if it still stands.
+var blows: Array[Vector3] = []
 ## Its number on the map, which is the same whenever the map is built.
 var index := -1
 ## What is left where it stood: rubble, stones, a stump, or nothing.
@@ -73,6 +79,27 @@ func add_look(mesh: Mesh, material: Material) -> MeshInstance3D:
 	node.material_override = material
 	add_child(node)
 	return node
+
+
+## Marks where it has been struck. Blows close together deepen the same mark.
+func strike(at: Vector3) -> void:
+	if blows.all(func(blow: Vector3) -> bool: return blow.distance_to(at) > SAME_MARK):
+		blows.append(at)
+		if blows.size() > MOST_MARKS:
+			blows.pop_front()
+	show_damage()
+
+
+## Cracks spread over stone as it weakens, from wherever it was struck.
+func show_damage() -> void:
+	if not is_stone():
+		return
+	var weak := clampf(1.0 - float(hp) / whole, 0.0, 1.0)
+	for child in get_children():
+		if child is MeshInstance3D and child not in rubble:
+			for i in blows.size():
+				var at := blows[i]
+				child.set_instance_shader_parameter("struck" if i == 0 else "struck_too", Vector4(at.x, at.y, at.z, weak))
 
 
 ## Takes in a bit of rubble that lands here, so it's hidden whenever this is.

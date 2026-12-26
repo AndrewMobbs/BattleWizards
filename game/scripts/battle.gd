@@ -1065,6 +1065,9 @@ func _break_stone(unit: Unit, data: Dictionary, point: Vector3) -> void:
 		hurt(victim, data["damage"])
 		_credit(unit, victim)
 	var destroyed := map.blast(point, data["radius"], data["structure_damage"], true)
+	var standing := map.stone_near(point, data["radius"])
+	if not standing.is_empty():
+		fx.chips(standing[0], point, unit.global_position)
 	hud.say("The stone cracks" if destroyed.is_empty() else "The stone breaks apart")
 	await _bring_down(destroyed, point, data["radius"])
 	await get_tree().create_timer(0.4).timeout

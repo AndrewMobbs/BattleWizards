@@ -5,7 +5,7 @@ extends SceneTree
 const TESTS := [
 	"rules", "walks_exactly_where_told", "costs_are_as_shown", "cannot_exceed_movement", "leaving_ends_searches", "reach_is_round", "sprint_spends_energy",
 	"climbs_the_stairs", "units_block_doorways", "walls_give_cover", "fireball_opens_a_wall", "rubble_never_floats",
-	"upper_wall_falls", "fireball_hits_allies", "stone_breaks", "stone_breaks_castles", "only_stone_breaks",
+	"upper_wall_falls", "fireball_hits_allies", "stone_breaks", "stone_breaks_castles", "struck_stone_cracks", "only_stone_breaks",
 	"units_fall_when_floor_goes", "cooldown_and_energy", "gust_pushes", "foe_turn_finishes", "foes_come_downstairs", "battle_can_be_won", "mouse_and_keys", "freshest_wizard", "end_turn_lights_up", "hud_panels",
 	"hidden_until_seen", "guard_notices", "guard_can_be_passed", "shout_carries", "stops_when_spotting",
 	"shows_range", "shows_long_shots", "foe_reacts", "surprised_foe_cannot_react", "wizard_reacts", "parting_blow", "bandits_search",
@@ -377,6 +377,41 @@ func test_stone_breaks_castles() -> void:
 	var top: Piece = map.pieces.filter(func(piece: Piece) -> bool: return piece.building == tower.building and piece.level == tower.building.storeys)[0]
 	check(await casts_to_break(tower, tower.global_position + Vector3(tower.building.size().x / 2, 1.2, 0)) == 3, "and three a tower")
 	check(not is_instance_valid(top) or top.is_queued_for_deletion(), "from top to bottom")
+
+
+func strikes_shown(piece: Piece) -> Array:
+	var look: MeshInstance3D = piece.get_children().filter(func(child: Node) -> bool: return child is MeshInstance3D)[0]
+	return ["struck", "struck_too"].map(func(mark: String) -> Vector4:
+		var at: Variant = look.get_instance_shader_parameter(mark)
+		return at if at != null else Vector4.ZERO)
+
+
+func test_struck_stone_cracks() -> void:
+	var hundred := Hundred.create("Castle", Hundred.Kind.CASTLE)
+	await go_to(hundred)
+	var tower: Piece = battle.map.pieces.filter(func(piece: Piece) -> bool: return piece.building is RoundTower and piece.level == 0)[0]
+	var index := tower.index
+	var numbered := func(number: int) -> Piece:
+		return battle.map.pieces.filter(func(piece: Piece) -> bool: return piece.index == number)[0]
+	check(strikes_shown(tower)[0].w == 0.0, "whole stone has no cracks")
+	var side := Vector3(tower.building.size().x / 2, 1.2, 0)
+	var at := tower.global_position + side
+	await battle._break_stone(wizard("druid"), Rules.ABILITIES["break_stone"], at)
+	var once: Vector4 = strikes_shown(tower)[0]
+	check(once.w > 0.3 and Vector3(once.x, once.y, once.z).is_equal_approx(at), "a blow cracks it, where it fell")
+	await battle._break_stone(wizard("druid"), Rules.ABILITIES["break_stone"], at + Vector3(0, 0.3, 0))
+	check(strikes_shown(tower)[0].w > once.w and strikes_shown(tower)[1].w == 0.0, "another at the same place makes that worse")
+	tower.strike(tower.global_position + side * Vector3(-1, 1, 1))
+	check(strikes_shown(tower)[0].w > 0.0 and strikes_shown(tower)[1].w > 0.0, "and one on the far side leaves its own mark")
+	var shown := strikes_shown(tower)
+	hundred.remember(battle)
+	hundred = Realm._unpack_hundred(Realm._pack(hundred))
+	await go_to(hundred)
+	check(strikes_shown(numbered.call(index)) == shown, "it's still cracked when you come back")
+	# What has fallen is put back before cracks are filled.
+	hundred.labour = 100.0
+	await go_to(hundred)
+	check(strikes_shown(numbered.call(index))[0].w == 0.0, "until it's mended")
 
 
 func test_only_stone_breaks() -> void:

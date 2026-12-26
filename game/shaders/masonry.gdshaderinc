@@ -8,6 +8,9 @@ instance uniform vec3 timber : source_color = vec3(1.0);
 instance uniform vec3 roofing = vec3(1.0);
 // Which quarry the stone came from. Can be above 1.
 instance uniform vec3 stonework = vec3(1.0);
+// Where it was last struck, and how near it is to breaking, from 0 to 1.
+instance uniform vec4 struck = vec4(0.0);
+instance uniform vec4 struck_too = vec4(0.0);
 
 // How much snow has settled on whatever faces the sky.
 uniform float snowfall = 0.0;
@@ -16,11 +19,15 @@ varying flat float layer;
 varying vec3 place;
 varying float skyward;
 
+#include "speck.gdshaderinc"
+#include "cracks.gdshaderinc"
+
 const float PLASTER = 0.0;
 const float OAK = 1.0;
 const float RUBBLE = 2.0;
 const float TILES = 4.0;
 const float ASHLAR = 14.0;
+const float CANVAS = 15.0;
 const float BOARDS = 3.0;
 const float FLAGS = 10.0;
 const float EARTH = 6.0;
@@ -77,7 +84,21 @@ void fragment() {
 	float far_y = stretch(step_y, texels);
 	float rise_x = (texture(surface_map, vec3(UV + step_x * far_x, layer)).r - surface.r) / far_x;
 	float rise_y = (texture(surface_map, vec3(UV + step_y * far_y, layer)).r - surface.r) / far_y;
-	NORMAL = bumped(NORMAL, VERTEX, rise_x * RELIEF / lift, rise_y * RELIEF / lift);
+	rise_x *= RELIEF / lift;
+	rise_y *= RELIEF / lift;
+	if (struck.w > 0.0 && layer != PLASTER && layer != OAK && layer != BOARDS && layer != CANVAS) {
+		vec3 broken = cracks(place, struck);
+		if (struck_too.w > 0.0) {
+			broken = max(broken, cracks(place, struck_too));
+		}
+		// Freshly broken stone is paler than its weathered face.
+		ALBEDO = mix(ALBEDO, ALBEDO * 1.25 + 0.05, broken.y);
+		ALBEDO *= mix(1.0, 0.1, broken.x) * mix(1.0, 0.62, smoothstep(0.05, 0.13, broken.z));
+		AO *= 1.0 - 0.8 * broken.x;
+		rise_x -= dFdx(broken.z);
+		rise_y -= dFdy(broken.z);
+	}
+	NORMAL = bumped(NORMAL, VERTEX, rise_x, rise_y);
 #ifdef OPENS
 	// The inside of a wall or step that has been cut through.
 	if (!FRONT_FACING) {
