@@ -126,52 +126,84 @@ func _top_blocks(part: Piece) -> void:
 			_add_tilted(part, [Vector3(0.95, 0.9, 0.36), _around(angle, rim - 0.18, PARAPET + 0.45)])
 
 
+## A length of a ring, from one distance and height to another. Lengths meet
+## edge to edge. If they overlapped, two faces at one height would flicker.
+static func _wedge(m: Masonry, i: int, sides: int, far: Vector2, high: Vector2, layer: int) -> void:
+	var turn := TAU / sides
+	# The flat of each side is as far out as the blocks that people bump into.
+	var stretch := 1.0 / cos(turn / 2)
+	var ways: Array[Vector3] = [_out(i * turn), _out((i + 1) * turn)]
+	var across := _out((i + 0.5) * turn)
+	for y: float in [high.x, high.y]:
+		var corners: Array[Vector3] = []
+		var uvs: Array[Vector2] = []
+		for at: Vector3 in [ways[0] * far.x, ways[1] * far.x, ways[1] * far.y, ways[0] * far.y]:
+			corners.append(at * stretch + Vector3.UP * y)
+			uvs.append(Vector2(at.x, at.z) * stretch / Masonry.METRES)
+		m.face(corners, uvs, Vector3.UP if y == high.y else Vector3.DOWN, layer)
+	for r: float in [far.x, far.y]:
+		if r > 0.0:
+			var half := r * tan(turn / 2)
+			var along := (i + 0.5) * 2.0 * half
+			_side(m, ways[0] * r * stretch, ways[1] * r * stretch, Vector2(along - half, along + half), high, across if r == far.y else -across, layer)
+	_side(m, ways[0] * far.x * stretch, ways[0] * far.y * stretch, far, high, _out(i * turn - PI / 2), layer)
+	_side(m, ways[1] * far.x * stretch, ways[1] * far.y * stretch, far, high, _out((i + 1) * turn + PI / 2), layer)
+
+
+static func _side(m: Masonry, from: Vector3, to: Vector3, along: Vector2, high: Vector2, normal: Vector3, layer: int) -> void:
+	var corners: Array[Vector3] = [from + Vector3.UP * high.x, to + Vector3.UP * high.x, to + Vector3.UP * high.y, from + Vector3.UP * high.y]
+	var uvs: Array[Vector2] = [Vector2(along.x, -high.x), Vector2(along.y, -high.x), Vector2(along.y, -high.y), Vector2(along.x, -high.y)]
+	for k in 4:
+		uvs[k] /= Masonry.METRES
+	m.face(corners, uvs, normal, layer)
+
+
 func _draw_storey(m: Masonry, level: int) -> void:
-	var thick := radius - ROOM
-	var long := 2.0 * radius * tan(PI / SIDES)
+	const LINING := 0.3
 	var low := -0.5 if level == 0 else 0.0
+	# The floor at the top lies on the wall, and not level with it.
+	var tall := STOREY if level < storeys - 1 else STOREY - TREAD + 0.01
 	for i in SIDES:
 		var angle := i * TAU / SIDES + PI / SIDES
-		var from := low
-		if level == 0 and _is_door(angle):
-			from = DOOR_HEAD
-		m.block(Vector3(long, STOREY - from, thick - 0.3), _around(angle, radius - (thick - 0.3) / 2, (STOREY + from) / 2), Masonry.ASHLAR)
-		m.block(Vector3(2.0 * (ROOM + 0.3) * tan(PI / SIDES), STOREY - from, 0.3), _around(angle, ROOM + 0.15, (STOREY + from) / 2), Masonry.RUBBLE)
+		var from := DOOR_HEAD if level == 0 and _is_door(angle) else low
+		_wedge(m, i, SIDES, Vector2(ROOM + LINING, radius), Vector2(from, tall), Masonry.ASHLAR)
+		_wedge(m, i, SIDES, Vector2(ROOM, ROOM + LINING), Vector2(from, tall), Masonry.RUBBLE)
 		if level == 0 and not _is_door(angle):
 			# The foot spreads, as that of the castle does.
-			m.block(Vector3(long + 0.10, 1.0, 0.26), _around(angle, radius + 0.08, 0.0), Masonry.ASHLAR)
-			m.block(Vector3(long + 0.06, 0.12, 0.20), _around(angle, radius + 0.04, 0.55), Masonry.ASHLAR)
+			_wedge(m, i, SIDES, Vector2(radius - 0.05, radius + 0.20), Vector2(-0.5, 0.5), Masonry.ASHLAR)
+			_wedge(m, i, SIDES, Vector2(radius - 0.05, radius + 0.13), Vector2(0.5, 0.62), Masonry.ASHLAR)
 		if level == 1:
-			m.block(Vector3(long + 0.04, 0.16, 0.16), _around(angle, radius + 0.03, 0.05), Masonry.ASHLAR)
+			_wedge(m, i, SIDES, Vector2(radius - 0.05, radius + 0.11), Vector2(-0.03, 0.13), Masonry.ASHLAR)
 		if i % 4 == 1 + level * 2:
 			Rampart.draw_loop(m, _around(angle, radius, 1.5))
 	if level == 0:
-		# Jambs, a lintel and a worn step, and the door standing open.
-		for x: float in [-1.0, 1.0]:
-			m.block(Vector3(0.26, DOOR_HEAD + 0.3, 0.55), _around(DOOR, radius - 0.18, DOOR_HEAD / 2) * Transform3D(Basis(), Vector3(x * (DOOR_HALF + 0.07), -0.1, 0)), Masonry.ASHLAR)
-		m.block(Vector3(DOOR_HALF * 2 + 0.5, 0.34, 0.5), _around(DOOR, radius - 0.13, DOOR_HEAD + 0.12), Masonry.ASHLAR)
-		m.block(Vector3(DOOR_HALF * 2, 0.3, thick + 0.5), _around(DOOR, ROOM + thick / 2 + 0.2, -0.16), Masonry.FLAGS)
-		m.block(Vector3(0.08, 2.1, 1.1), _around(DOOR, radius + 0.6, 1.08) * Transform3D(Basis(Vector3.UP, 0.35), Vector3(DOOR_HALF + 0.36, 0, 0)), Masonry.BOARDS)
-		m.disc(ROOM + 0.05, Transform3D(Basis(Vector3.RIGHT, -PI / 2), Vector3.UP * -0.02), Masonry.FLAGS)
-	m.drum(NEWEL, NEWEL, 0.0, STOREY, Masonry.ASHLAR, Color.WHITE, 10)
-	# Wedge-shaped steps, two for each length of the slope that people walk on.
+		_draw_door(m)
+	m.drum(NEWEL, NEWEL, 0.0, tall, Masonry.ASHLAR, Color.WHITE, 10)
+	# Two steps for each length of the slope that people walk on.
 	const STEPS := SIDES * 2
 	for i in STEPS:
-		var angle := (i + 0.5) * TAU / STEPS
-		var y := (i + 0.5) * STOREY / STEPS
-		m.block(Vector3(2.0 * ROOM * tan(PI / STEPS) + 0.05, 0.20, ROOM), _around(angle, ROOM / 2, y - 0.15), Masonry.FLAGS)
+		var y := (i + 0.5) * STOREY / STEPS - 0.05
+		_wedge(m, i, STEPS, Vector2(0.05, ROOM + 0.02), Vector2(y - 0.2, y), Masonry.FLAGS)
+
+
+## Jambs, a lintel and a worn step, and the door standing open.
+func _draw_door(m: Masonry) -> void:
+	var thick := radius - ROOM
+	for x: float in [-1.0, 1.0]:
+		m.block(Vector3(0.26, DOOR_HEAD + 0.25, 0.55), _around(DOOR, radius - 0.18, DOOR_HEAD / 2) * Transform3D(Basis(), Vector3(x * (DOOR_HALF + 0.07), -0.12, 0)), Masonry.ASHLAR)
+	m.block(Vector3(DOOR_HALF * 2 + 0.5, 0.34, 0.5), _around(DOOR, radius - 0.13, DOOR_HEAD + 0.12), Masonry.ASHLAR)
+	m.block(Vector3(DOOR_HALF * 2 - 0.1, 0.3, thick + 0.5), _around(DOOR, ROOM + thick / 2 + 0.2, -0.16), Masonry.FLAGS)
+	m.block(Vector3(0.08, 2.1, 1.1), _around(DOOR, radius + 0.6, 1.08) * Transform3D(Basis(Vector3.UP, 0.35), Vector3(DOOR_HALF + 0.36, 0, 0)), Masonry.BOARDS)
+	m.disc(ROOM + 0.05, Transform3D(Basis(Vector3.RIGHT, -PI / 2), Vector3.UP * -0.03), Masonry.FLAGS)
 
 
 func _draw_top(m: Masonry) -> void:
+	const WALL_THICK := 0.36
 	_draw_corbels(m)
 	var rim := radius + RIM
-	var long := 2.0 * rim * tan(PI / SIDES)
 	for i in SIDES:
 		var angle := i * TAU / SIDES + PI / SIDES
-		m.block(Vector3(long, TREAD, rim - ROOM), _around(angle, (rim + ROOM) / 2, -TREAD / 2), Masonry.FLAGS)
-		m.block(Vector3(long + 0.02, TREAD + 0.04, 0.12), _around(angle, rim - 0.04, -TREAD / 2), Masonry.ASHLAR)
-		if angle < LANDING:
-			m.block(Vector3(2.0 * ROOM * tan(PI / SIDES), TREAD, ROOM), _around(angle, ROOM / 2, -TREAD / 2), Masonry.FLAGS)
-		m.block(Vector3(long, PARAPET, 0.36), _around(angle, rim - 0.18, PARAPET / 2), Masonry.ASHLAR)
+		_wedge(m, i, SIDES, Vector2(0.0 if angle < LANDING else ROOM, rim - WALL_THICK), Vector2(-TREAD, 0.0), Masonry.FLAGS)
+		_wedge(m, i, SIDES, Vector2(rim - WALL_THICK, rim), Vector2(-TREAD - 0.02, PARAPET), Masonry.ASHLAR)
 		if i % 2 == 0:
-			Rampart.draw_merlon(m, _around(angle, rim - 0.18, PARAPET), Vector2(0.95, 0.9), 0.36)
+			Rampart.draw_merlon(m, _around(angle, rim - WALL_THICK / 2, PARAPET), Vector2(0.95, 0.9), WALL_THICK)
