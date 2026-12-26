@@ -13,12 +13,23 @@ const RECESS := 1.0
 ## The height of the closed gallery under a steep roof, and how far it stands out.
 const GALLERY := 2.0
 const OUT := 0.6
+## The storey with the balcony, how far it stands out from the towers, and the
+## thickness of the walls round the room behind it.
+const BALCONY := 2
+const BEYOND := 1.5
+const SKIN := 0.5
+## Its doors, to the walk and the balcony: half the width of each, and the height.
+const DOORS := [0.62, 0.8]
+const DOOR_HEAD := 2.2
 
 ## The colours of whoever holds the castle.
 var colours: Array[Color] = [Color("8a2f2a"), Color("d8b55a")]
 var glow := Color.BLACK
 ## The height of a steep roof over the whole of it, or 0 for open battlements.
 var spire := 0.0
+## Whether there is a balcony over the gate, with battlements. It's reached from
+## the walk on the wall to the left, through a room in the tower between them.
+var balcony := false
 
 
 func _init() -> void:
@@ -38,6 +49,22 @@ func encloses(p: Vector3) -> bool:
 	return distance_to(p) < 0.4 and p.y > place.origin.y and p.y < place.origin.y + storeys * STOREY + 1.8 + spire * 0.8
 
 
+## The balcony stands out beyond the walls, but is part of the gatehouse.
+func level_at(p: Vector3) -> int:
+	var local := _inverse * p
+	if balcony and local.z >= DEEP and local.z < DEEP + BEYOND and absf(local.x - WIDE / 2) < HALF + 0.5 and local.y > STOREY:
+		return BALCONY
+	return super(p)
+
+
+## Where two people stand on the balcony to cover the way in.
+func lookouts() -> Array[Vector3]:
+	var places: Array[Vector3] = []
+	for x: float in [-0.87, 0.87]:
+		places.append(place * Vector3(WIDE / 2 + x, BALCONY * STOREY, DEEP + BEYOND - 0.85))
+	return places
+
+
 func build(map: BattleMap) -> void:
 	_map = map
 	var below := {}
@@ -50,10 +77,15 @@ func build(map: BattleMap) -> void:
 				if level == 0:
 					block.remains = "rubble"
 				var wide := WIDE / 2 - HALF
-				block.add_block(Vector3(wide, STOREY, DEEP / 2), Vector3(0, STOREY / 2, 0))
+				var hollow := balcony and level == BALCONY and side < 0.0
+				for box: AABB in _room(front, wide) if hollow else [AABB(Vector3(-wide / 2, 0, -DEEP / 4), Vector3(wide, STOREY, DEEP / 2))]:
+					block.add_block(box.size, box.get_center())
 				block.support = below.get(Vector2(side, front))
 				below[Vector2(side, front)] = block
-				_show(block, "gate tower %d %d %d" % [level, front, side], _draw_tower.bind(level, front, side, wide))
+				if hollow:
+					_show(block, "gate room %d %s" % [front, glow], _draw_room.bind(front, wide))
+				else:
+					_show(block, "gate tower %d %d %d" % [level, front, side], _draw_tower.bind(level, front, side, wide))
 		for front in 2:
 			var over := _piece(maxi(level, 0))
 			over.transform = _at(0, level * STOREY, front)
@@ -63,6 +95,10 @@ func build(map: BattleMap) -> void:
 				over.add_block(Vector3(HALF * 2, STOREY - HEAD + 0.15, DEEP / 2), Vector3(0, (STOREY + HEAD - 0.15) / 2, 0))
 				over.called = "gate"
 				_show(over, "gate arch %d" % front, _draw_arch.bind(front))
+			elif balcony and level == BALCONY and front:
+				for box: AABB in _balcony():
+					over.add_block(box.size, box.get_center())
+				_show(over, "gate balcony", _draw_balcony)
 			else:
 				over.add_block(Vector3(HALF * 2, STOREY, DEEP / 2 - RECESS), Vector3(0, STOREY / 2, -RECESS / 2 if front else RECESS / 2))
 				_show(over, "over gate %d %d %s %s" % [level, front, glow, colours], _draw_over.bind(level, front))
@@ -86,6 +122,77 @@ func build(map: BattleMap) -> void:
 			roof.hp = 60
 			roof.support = below[Vector2(0, front)]
 			_show(roof, "gate roof %d %.1f" % [front, spire], _draw_roof_half.bind(1.0 if front else -1.0))
+
+
+## The walls of the back or front half of the room, about the middle of it. The
+## back has a door to the walk on the wall, and the front one to the balcony.
+func _room(front: int, wide: float) -> Array:
+	var x := wide / 2
+	var z := DEEP / 4
+	var outer := z - SKIN if front else -z
+	var boxes := [AABB(Vector3(-x, 0, outer), Vector3(wide, STOREY, SKIN))]
+	var from := -z if front else -z + SKIN
+	var to := z - SKIN if front else z
+	var door_side := 1.0 if front else -1.0
+	var door := -0.2 if front else 0.3
+	var half: float = DOORS[front]
+	for side: float in [-1.0, 1.0]:
+		var left := -x if side < 0.0 else x - SKIN
+		if side != door_side:
+			boxes.append(AABB(Vector3(left, 0, from), Vector3(SKIN, STOREY, to - from)))
+			continue
+		boxes.append(AABB(Vector3(left, 0, from), Vector3(SKIN, STOREY, door - half - from)))
+		boxes.append(AABB(Vector3(left, 0, door + half), Vector3(SKIN, STOREY, to - door - half)))
+		boxes.append(AABB(Vector3(left, DOOR_HEAD, door - half), Vector3(SKIN, STOREY - DOOR_HEAD, half * 2)))
+	return boxes
+
+
+func _draw_room(m: Masonry, front: int, wide: float) -> void:
+	for box: AABB in _room(front, wide):
+		m.box(box.size, box.get_center(), Masonry.ASHLAR)
+	m.box(Vector3(wide - 0.1, 0.04, DEEP / 2), Vector3.ZERO, Masonry.FLAGS)
+	if front:
+		_draw_light(m, Transform3D(Basis(), Vector3(0, 1.5, DEEP / 4)))
+		_draw_light(m, Transform3D(Basis(Vector3.UP, -PI / 2), Vector3(-wide / 2, 1.5, 0)))
+	else:
+		_draw_light(m, Transform3D(Basis(Vector3.UP, PI), Vector3(0, 1.5, -DEEP / 4)))
+
+
+## What is solid there: the wall at the back, the floor, and the parapet with
+## three teeth. People stand in the gaps between them.
+func _balcony() -> Array:
+	const THICK := 0.35
+	# Low enough to shoot over at whoever is on the outwork.
+	const PARAPET := 0.75
+	var half := HALF + 0.5
+	var face := DEEP / 4
+	var edge := face + BEYOND
+	var boxes := [
+		AABB(Vector3(-HALF, 0, -face), Vector3(HALF * 2, STOREY, 0.4)),
+		AABB(Vector3(-HALF, -0.3, face - RECESS), Vector3(HALF * 2, 0.3, RECESS)),
+		AABB(Vector3(-half, -0.3, face), Vector3(half * 2, 0.3, BEYOND)),
+		AABB(Vector3(-half, 0, edge - THICK), Vector3(half * 2, PARAPET, THICK))]
+	for side: float in [-1.0, 1.0]:
+		boxes.append(AABB(Vector3(-half if side < 0.0 else half - THICK, 0, face), Vector3(THICK, PARAPET, BEYOND - THICK)))
+	const TOOTH := 0.5
+	for x: float in [(TOOTH - half * 2) / 2, 0.0, (half * 2 - TOOTH) / 2]:
+		boxes.append(AABB(Vector3(x - TOOTH / 2, PARAPET, edge - THICK), Vector3(TOOTH, 0.85, THICK)))
+	return boxes
+
+
+func _draw_balcony(m: Masonry) -> void:
+	var boxes := _balcony()
+	for i in boxes.size() - 3:
+		m.box(boxes[i].size, boxes[i].get_center(), Masonry.ASHLAR)
+	for tooth: AABB in boxes.slice(-3):
+		Rampart.draw_merlon(m, Transform3D(Basis(), tooth.get_center() + Vector3.DOWN * tooth.size.y / 2), Vector2(tooth.size.x, tooth.size.y), tooth.size.z)
+	m.box(Vector3(HALF * 2 - 0.02, 0.04, DEEP / 2 - 0.42), Vector3(0, 0, 0.2), Masonry.FLAGS)
+	# Great stepped corbels carry it, as they do the gallery above.
+	for x: float in [-1.75, -0.6, 0.6, 1.75]:
+		for step in 4:
+			var out := 0.32 + step * 0.27
+			var back := DEEP / 4 - (0.0 if absf(x) > HALF else RECESS)
+			m.box(Vector3(0.34, 0.30, out + DEEP / 4 - back), Vector3(x, -1.32 + step * 0.29, (back + DEEP / 4 + out) / 2), Masonry.ASHLAR)
 
 
 func _at(x: float, y: float, front: int) -> Transform3D:

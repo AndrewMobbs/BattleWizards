@@ -224,6 +224,7 @@ func _spawn_all() -> void:
 		return
 	for foe in _enemies(places, Rules.USUAL_ENEMIES):
 		var unit := _spawn(foe["class"], Unit.Team.FOE, foe["at"], foe.get("exact", false))
+		_keep_watch(unit, foe)
 		if hundred and hundred.land:
 			unit.title = Rules.followers(Realm.Faction.NOBODY, hundred.land)[foe["class"]]
 			unit.refresh_label()
@@ -247,6 +248,7 @@ func _spawn_for_mission(places: Array[Vector3]) -> void:
 	# Their leader always comes, and then as many as there are.
 	for foe in _enemies(places, mission["count"]):
 		var unit := _spawn(foe["class"], Unit.Team.FOE, foe["at"], foe.get("exact", false), Rules.LIVERY.get(mission["enemy"], {}).get(foe["class"], ""))
+		_keep_watch(unit, foe)
 		unit.title = Rules.followers(mission["enemy"], hundred.land)[foe["class"]]
 		unit.refresh_label()
 
@@ -268,7 +270,17 @@ func _spawn_followers(squad: Array[Vector3], count: int, chosen: Array, initiate
 				# With so many, someone is there to look after them.
 				id = "adept"
 		led = led or id in ["chief", "adept"]
-		_spawn(id, Unit.Team.FOE, post["at"], post.get("exact", false))
+		_keep_watch(_spawn(id, Unit.Team.FOE, post["at"], post.get("exact", false)), post)
+
+
+## Turns a lookout towards what they were told to watch.
+func _keep_watch(unit: Unit, post: Dictionary) -> void:
+	if "watching" in post:
+		# Just here, and not at the nearest point of the grid: a step back from
+		# the battlements, they would see nothing.
+		unit.global_position = post["at"]
+		unit.watching = post["watching"]
+		unit.face(unit.watching)
 
 
 ## `men` is how many people would have been as hard to beat.
@@ -292,7 +304,7 @@ func _enemies(squad: Array[Vector3], count: int) -> Array[Dictionary]:
 	var watching := map.lookouts().slice(0, count - 2)
 	var posts := muster.arrange(count - watching.size(), hundred.last_plan if hundred else last_plan)
 	for at in watching:
-		posts.append({"class": "archer", "at": at, "exact": true})
+		posts.append({"class": "archer", "at": at, "exact": true, "watching": squad[squad.size() / 2]})
 	if hundred:
 		hundred.last_plan = muster.plan
 	else:
@@ -1350,8 +1362,10 @@ func _shoot_blind(foe: Unit, id: String, aim: Vector3) -> void:
 ## An unaware bandit looks about, or wanders a few steps if it isn't upstairs.
 func _stand_guard(foe: Unit) -> void:
 	var ahead := foe.facing().rotated(Vector3.UP, rng.randf_range(-1.6, 1.6))
+	if foe.watching != Vector3.INF:
+		ahead = (foe.watching - foe.global_position).rotated(Vector3.UP, rng.randf_range(-0.5, 0.5))
 	var path := PackedVector3Array()
-	if units.find(foe) % 2 == 0 and map.level_at(foe.global_position) <= 0:
+	if units.find(foe) % 2 == 0 and foe.watching == Vector3.INF and map.level_at(foe.global_position) <= 0:
 		var reach: NavField.Reach = await routes(foe, 5.0)
 		path = nav.path_to(reach, nav.position_of(reach.cost.keys()[rng.randi() % reach.cost.size()]))
 	if path.size() > 1:

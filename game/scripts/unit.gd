@@ -101,6 +101,8 @@ var ghostly := false:
 			figure.show_through(value)
 ## Where a bandit means to look for trouble, or INF.
 var suspicion := Vector3.INF
+## Where a lookout keeps their eyes until something happens, or INF.
+var watching := Vector3.INF
 var moving := false
 ## Whether the name is shown with the health. Off for most, to avoid clutter.
 var named := false:

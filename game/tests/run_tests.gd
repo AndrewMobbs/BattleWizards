@@ -9,7 +9,7 @@ const TESTS := [
 	"units_fall_when_floor_goes", "cooldown_and_energy", "gust_pushes", "foe_turn_finishes", "foes_come_downstairs", "battle_can_be_won", "mouse_and_keys", "freshest_wizard", "end_turn_lights_up", "hud_panels",
 	"hidden_until_seen", "guard_notices", "guard_can_be_passed", "shout_carries", "stops_when_spotting",
 	"shows_range", "shows_long_shots", "foe_reacts", "surprised_foe_cannot_react", "wizard_reacts", "parting_blow", "bandits_search",
-	"fright_and_shaking", "broken_foe_flees", "wizard_panics", "warlock_works_on_nerve", "cover_is_no_help_against_unsettle", "last_few_wake", "chief_steadies", "chief_shouts", "chief_describes", "chief_keeps_back", "chief_falls", "flames_burn", "flames_are_avoided", "gust_into_fire", "fog_blocks_sight", "fog_puts_out_fire", "fog_is_suspicious", "blind_shots", "scrying_finds", "scried_then_seen", "augur_guides_warlock", "gust_parts_fog", "swamp_slows", "swamp_and_paths", "fire_boils_swamp", "gust_into_swamp", "swamp_needs_soil", "crows_mob", "crows_driven_off", "augur_guides_crows", "spells_fade_away", "flame_takes_two_clicks", "dying_wizard_saved", "dying_wizard_dies", "dragged_off_the_map", "withdrawing", "winning_saves_the_fallen", "land_is_the_same", "damage_lasts", "repairs_go_upwards", "land_recovers", "mission", "wizards_differ", "enemies_vary", "creatures_move", "outland_villages", "lairs", "creatures_fight", "bogs_belong", "turf_wall_breached", "castle_ways_in", "palace_ways_in", "ways_are_clear", "palace_ravine", "bridges_hold", "out_of_the_water", "watchtower", "tower_opens", "tower_clicks", "reach_on_bridges", "gust_takes_several", "gust_dashes", "drain_gives", "castle_wall_breached", "castle_defended", "strongholds_hold", "pick_in_gateway", "boats_stay_dry", "hidden_enemies_leave_no_gap", "own_attacks", "chosen_cast", "chosen_help_their_side", "chosen_leave", "crows_on_a_wizard", "enemy_birds", "wither_heals", "school_of_the_foe", "real_battle_runs",
+	"fright_and_shaking", "broken_foe_flees", "wizard_panics", "warlock_works_on_nerve", "cover_is_no_help_against_unsettle", "last_few_wake", "chief_steadies", "chief_shouts", "chief_describes", "chief_keeps_back", "chief_falls", "flames_burn", "flames_are_avoided", "gust_into_fire", "fog_blocks_sight", "fog_puts_out_fire", "fog_is_suspicious", "blind_shots", "scrying_finds", "scried_then_seen", "augur_guides_warlock", "gust_parts_fog", "swamp_slows", "swamp_and_paths", "fire_boils_swamp", "gust_into_swamp", "swamp_needs_soil", "crows_mob", "crows_driven_off", "augur_guides_crows", "spells_fade_away", "flame_takes_two_clicks", "dying_wizard_saved", "dying_wizard_dies", "dragged_off_the_map", "withdrawing", "winning_saves_the_fallen", "land_is_the_same", "damage_lasts", "repairs_go_upwards", "land_recovers", "mission", "wizards_differ", "enemies_vary", "creatures_move", "outland_villages", "lairs", "creatures_fight", "bogs_belong", "turf_wall_breached", "castle_ways_in", "palace_ways_in", "ways_are_clear", "palace_ravine", "bridges_hold", "out_of_the_water", "watchtower", "gate_balcony", "tower_opens", "tower_clicks", "reach_on_bridges", "gust_takes_several", "gust_dashes", "drain_gives", "castle_wall_breached", "castle_defended", "strongholds_hold", "pick_in_gateway", "boats_stay_dry", "hidden_enemies_leave_no_gap", "own_attacks", "chosen_cast", "chosen_help_their_side", "chosen_leave", "crows_on_a_wizard", "enemy_birds", "wither_heals", "school_of_the_foe", "real_battle_runs",
 	"town_stairs", "town_doors", "town_view", "town_swamp", "town_horses",
 ]
 
@@ -2001,6 +2001,7 @@ func test_watchtower() -> void:
 	var tower := palace._watch
 	var outwork := Vector3(24.5, 0, 9.5)
 	var top := palace.lookouts()
+	top = top.slice(0, 2)
 	for at in top:
 		check(battle.nav.node_at(at) >= 0, "there is room to stand on top")
 		check(reaches(outwork, at, 40.0), "and a stair to it")
@@ -2012,6 +2013,22 @@ func test_watchtower() -> void:
 	var foot: Piece = palace.pieces.filter(func(piece: Piece) -> bool: return piece.building == tower and piece.level == 0)[0]
 	check(await casts_to_break(foot, tower.place * Vector3(0, 1.2, -tower.radius)) == 3, "three casts bring it down")
 	check(up.all(func(foe: Unit) -> bool: return foe.hp < foe.max_hp and foe.global_position.y < 3.0), "and them with it")
+
+
+func test_gate_balcony() -> void:
+	var palace: PalaceMap = await go_to_palace()
+	var gate: Gatehouse = palace.buildings.filter(func(building: Building) -> bool: return building is Gatehouse)[0]
+	var guards := battle.living(Unit.Team.FOE).filter(func(foe: Unit) -> bool: return gate.lookouts().any(func(at: Vector3) -> bool: return at.distance_to(foe.global_position) < 0.6))
+	check(guards.size() == 2, "two of the enemy stand over the gate, not %d" % guards.size())
+	var bank := palace.squad_start()[4]
+	for foe: Unit in guards:
+		check(not foe.ability(foe.abilities[0]).get("melee", false), "who fight from a distance")
+		check(foe.facing().dot(foe.global_position.direction_to(bank)) > 0.7, "and look towards the bridge")
+		check(reaches(Vector3(4, 0, 0.5), foe.global_position, 60.0), "and can be reached from the yard")
+		for at: Vector3 in [Vector3(25.4, 0, 17), Vector3(25, 0, 9.5)]:
+			check(battle.exposure(foe.eye(), battle.nav.ground_below(at + Vector3.UP)) > 0.3, "and can see the first bridge and the outwork")
+	await battle.end_turn()
+	check(guards.all(func(foe: Unit) -> bool: return foe.alert or foe.facing().dot(foe.global_position.direction_to(bank)) > 0.6), "and go on looking")
 
 
 ## A place on the stair, so many times round from its foot.
