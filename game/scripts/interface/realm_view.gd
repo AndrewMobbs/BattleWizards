@@ -23,6 +23,9 @@ var _dialog_text := Label.new()
 var _dialog_buttons := VBoxContainer.new()
 var _sheet := CharacterSheet.new()
 var _events := EventsPage.new()
+var _treaty := TreatyPage.new()
+## Whether the player has put the treaty away to look at the map.
+var _treaty_read := false
 
 
 func _ready() -> void:
@@ -41,6 +44,7 @@ func _ready() -> void:
 	_events.position.x -= PANEL_WIDTH / 2.0
 	_events.pointed_at.connect(select)
 	_events.asked_about.connect(show_sheet)
+	add_child(_treaty)
 	if Realm.current:
 		_begin(Realm.current)
 	else:
@@ -136,6 +140,7 @@ func _begin(with: Realm) -> void:
 	realm = with
 	Realm.current = with
 	map.realm = with
+	_treaty_read = false
 	select(realm.squad_at)
 
 
@@ -176,12 +181,29 @@ func show_events() -> void:
 
 ## Whether something is open in front of the map.
 func _is_reading() -> bool:
-	return _dialog.visible or _sheet.visible or _events.visible
+	return _dialog.visible or _sheet.visible or _events.visible or _treaty.visible
 
 
-## Ends the week, or turns to whoever has to fight first.
+## Shows how the war was won, and what became of the land.
+func show_treaty() -> void:
+	_treaty_read = true
+	_treaty.open(Treaty.of(realm), {
+		"Look at the map": refresh,
+		"New game": _start_again,
+		"Load the saved game (F9)": _begin_saved.bind(SAVE) if FileAccess.file_exists(SAVE) else Callable()})
+
+
+func _start_again() -> void:
+	_begin(Realm.create(randi() % 1000000))
+
+
+## Ends the week, or turns to whoever has to fight first. Once the war is won,
+## goes back to the treaty.
 func end_week() -> void:
 	if realm == null or _is_reading():
+		return
+	if realm.won:
+		show_treaty()
 		return
 	if not realm.end_week():
 		if realm.attacked_band():
@@ -210,14 +232,19 @@ func refresh() -> void:
 	_describe(map.selected)
 	_list_squad()
 	_end.text = "End the week"
-	if realm.attacked_band():
+	if realm.won:
+		_end.text = "Read the treaty again"
+	elif realm.attacked_band():
 		_end.text = "%s is under attack" % realm.attacked_band().title()
 	elif realm.must_form_band():
 		_end.text = "The college is under attack: form a group"
 	_rim.visible = realm.is_week_done()
 	Trim.light_up(_end, _rim.visible)
-	if realm.ending:
-		_ask(realm.ending, {"New game": func() -> void: _begin(Realm.create(randi() % 1000000)), "Load the saved game (F9)": func() -> void: _begin_saved(SAVE)})
+	if realm.won:
+		if not _treaty_read:
+			show_treaty()
+	elif realm.ending:
+		_ask(realm.ending, {"New game": _start_again, "Load the saved game (F9)": func() -> void: _begin_saved(SAVE)})
 	elif not realm.questions.is_empty():
 		_put_question(realm.questions[0])
 
@@ -321,7 +348,7 @@ func _offer_orders(at: int) -> void:
 
 
 func _offer_government(county: int) -> void:
-	if realm.counties[county].ruler != Faction.PLAYER:
+	if realm.counties[county].ruler != Faction.PLAYER or realm.ending:
 		return
 	var gift := _button(_actions, "Send gifts: %d riches for 20%% consent" % realm.gift_cost(county), func() -> void:
 		realm.give_gift(county)
@@ -368,7 +395,7 @@ func _list_squad() -> void:
 		for wizard in realm.party:
 			_wizard_button(wizard, true, changing)
 		if not realm.band.carried().is_empty():
-			_note(_squad, "Nobody wakes from a coma on the road. Carry them to the college. It is one step from any castle you hold")
+			_note(_squad, "Only the college's healers can wake those in a death coma. Carry them there. It is one step from any castle you hold")
 		if changing and not realm.party.is_empty():
 			_button(_squad, "Disband this group", func() -> void:
 				realm.disband()
@@ -452,6 +479,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			if FileAccess.file_exists(SAVE):
 				_dialog.visible = false
 				_events.visible = false
+				_treaty.close()
 				_begin_saved(SAVE)
 
 

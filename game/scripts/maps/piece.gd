@@ -17,6 +17,8 @@ var blows: Array[Vector3] = []
 ## Whether it is of stone, for those that aren't part of a building.
 var stone := false
 var unbreakable := false
+## Whether it is always back by the next visit, because there is no other way in.
+var kept_up := false
 ## Its number on the map, which is the same whenever the map is built.
 var index := -1
 ## What is left where it stood: rubble, stones, a stump, or nothing.

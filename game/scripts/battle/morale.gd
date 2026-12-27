@@ -14,8 +14,9 @@ func _init(for_battle: Battle) -> void:
 	battle = for_battle
 
 
-func frighten(unit: Unit, amount: float) -> void:
-	if battle.scripted or not unit.alive or unit.fearless:
+## `as_animal` is for what reaches animals that fear nothing else.
+func frighten(unit: Unit, amount: float, as_animal := false) -> void:
+	if battle.scripted or not unit.alive or (unit.fearless and not (as_animal and unit.animal)):
 		return
 	var was_shaken := unit.is_shaken()
 	unit.nerve = maxf(0.0, unit.nerve - felt(unit, amount))

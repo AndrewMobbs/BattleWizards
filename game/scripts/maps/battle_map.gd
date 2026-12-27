@@ -189,7 +189,12 @@ func heart() -> Vector3:
 	return Vector3.ZERO
 
 
-## Whether an enemy might wait here before the battle.
+## Where people meet out of doors.
+func gathering_places() -> Array[Vector3]:
+	return [heart()]
+
+
+## Whether anyone might be standing here before the battle.
 func is_post(_p: Vector3) -> bool:
 	return true
 

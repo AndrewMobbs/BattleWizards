@@ -74,7 +74,8 @@ func settle_in() -> void:
 			if person.home in company:
 				place = _outside(company[person.home], TOGETHER)
 			elif Battle.hundred.kind == Hundred.Kind.TOWN and _rng.randf() < AT_MARKET:
-				place = _outside(battle.map.heart(), FROM_HOME)
+				var places := battle.map.gathering_places()
+				place = _outside(places[_rng.randi() % places.size()], FROM_HOME)
 			if place == Vector3.INF:
 				place = _outside(person.home._section(person.home.doors[0].x, person.home.doors[0].y, 0.0).origin, FROM_HOME)
 		if place == Vector3.INF:
@@ -107,7 +108,7 @@ func _outside(near: Vector3, far: Vector2) -> Vector3:
 		if maxf(absf(at.x), absf(at.z)) > battle.map.half_size - 3.0:
 			continue
 		at.y = battle.map.surface_height(at)
-		if battle.map.building_at(at) == null and _is_room(at) and squad.all(func(wizard: Unit) -> bool: return wizard.global_position.distance_to(at) > FROM_SQUAD):
+		if battle.map.building_at(at) == null and battle.map.is_post(at) and _is_room(at) and squad.all(func(wizard: Unit) -> bool: return wizard.global_position.distance_to(at) > FROM_SQUAD):
 			return battle.nav.ground_below(at)
 	return Vector3.INF
 

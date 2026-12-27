@@ -20,7 +20,7 @@ const VERSION := 1
 
 ## The variables of a Realm that are saved as they are. Bands and the rest below
 ## need more care.
-const FIELDS := ["week", "riches", "threats", "plots", "questions", "news", "ending", "won", "recruited", "store", "found", "known", "events", "unread", "keys_hidden"]
+const FIELDS := ["week", "riches", "threats", "plots", "questions", "news", "ending", "won", "recruited", "store", "found", "known", "events", "unread", "keys_hidden", "chronicle"]
 const LISTS := ["hundreds", "counties", "wizards", "chosen"]
 
 ## What variables of each class were called in older games: {"old": "new"}, or
@@ -31,6 +31,10 @@ const RENAMED := {
 	"wizards": {},
 	"chosen": {},
 }
+
+## Spells that came after wizards began to be saved with those they know. Nobody
+## in an older game has learned them.
+const SPELLS_SINCE := ["panic_beasts"]
 
 ## Why the last game couldn't be read, to tell the player, or empty.
 static var trouble := ""
@@ -104,7 +108,10 @@ static func _unpack_hundred(packed: Dictionary) -> Hundred:
 	if hundred.kind == Hundred.Kind.FARM and hundred.land == "" and packed.get("layout", 1) < 2:
 		# So have the farms, which used to be larger.
 		hundred.forget_damage()
-	hundred.layout = 2
+	if hundred.kind == Hundred.Kind.TOWN and hundred.title != Hundred.OLD_TOWN and packed.get("layout", 1) < 3:
+		# And the towns, which were all copies of one.
+		hundred.forget_damage()
+	hundred.layout = Hundred.new().layout
 	return hundred
 
 
@@ -116,6 +123,9 @@ static func _unpack_wizard(packed: Dictionary) -> Wizard:
 	if "spells" not in packed and wizard.level > 1:
 		# From when everyone knew every spell. Beginners no longer do.
 		wizard.know_everything()
+		for id: String in SPELLS_SINCE:
+			wizard.spells.erase(id)
+			wizard.memorised.erase(id)
 	return wizard
 
 

@@ -127,7 +127,7 @@ func spawn(id: String, team: Unit.Team, at: Vector3, exact_height := false, look
 			unit.max_nerve = battle.rng.randf_range(Rules.FOE_NERVE.x, Rules.FOE_NERVE.y)
 		if unit.is_chief and unit.max_nerve < Rules.CHIEF_NERVE:
 			unit.max_nerve = Rules.CHIEF_NERVE
-		unit.max_nerve *= battle.map.enemy_nerve()
+		unit.max_nerve *= battle.map.enemy_nerve() * Rules.being(id).get("courage", 1.0)
 		unit.nerve = unit.max_nerve
 		unit.face(at + Vector3.FORWARD.rotated(Vector3.UP, battle.rng.randf() * TAU))
 		unit.refresh_label()

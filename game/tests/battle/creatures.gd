@@ -75,6 +75,76 @@ func test_creatures_fight() -> void:
 		check(battle.nav.blocked_by(battle.positions_except(magus)).size() > 0, kind + " takes up room")
 
 
+## Puts a druid in a creature's lair, with that many of the creatures a metre
+## apart in the open, starting at the place returned.
+func _druid_among(kind: String, count: int) -> Vector3:
+	await go_to(Hundred.outland("L", "moor", 5, kind))
+	var druid := wizard("druid")
+	alone(druid)
+	var at := clearing(5.0)
+	await place(druid, at + Vector3(0, 0, 9))
+	var foes := battle.living(Unit.Team.FOE)
+	for i in foes.size():
+		if i < count:
+			await place(foes[i], at + Vector3(i, 0, 0))
+			foes[i].max_nerve = 12.0
+			foes[i].nerve = 12.0
+		else:
+			foes[i].alive = false
+			foes[i].collision_layer = 0
+	battle.watch.look()
+	return at
+
+
+func test_animals_can_be_panicked() -> void:
+	var at := await _druid_among("varg", 3)
+	var druid := wizard("druid")
+	var pack := battle.living(Unit.Team.FOE)
+	await place(pack[2], at + Vector3(6, 0, 0))
+	pack[0].nerve = 5.0
+	var cast := Cast.new(battle, druid, "panic_beasts", at)
+	check("enough to break" in cast.spell.preview(cast), "the player is told what it would do")
+	var before := druid.nerve
+	check(await battle.use_ability(druid, "panic_beasts", at, null), "it is cast")
+	check(pack[0].broken, "a nervous varg breaks")
+	check(pack[1].nerve < 7.0 and pack[1].nerve > 3.0 and pack[1].is_shaken() and not pack[1].broken, "a bold one is shaken: %.1f" % pack[1].nerve)
+	check(pack[2].nerve == 12.0, "and one outside it feels nothing")
+	check(pack.all(func(foe: Unit) -> bool: return foe.hp == foe.max_hp), "nobody is hurt")
+	check(pack[0].alert and pack[1].alert, "they know there is a fight")
+	check(druid.deeds >= Rules.DEED_ROUT, "the druid gets the credit")
+	await cast_at("panic_beasts", druid.global_position, druid)
+	check(druid.nerve == before and druid.hp == druid.max_hp, "it does nothing to people")
+
+
+func test_walls_keep_panic_out() -> void:
+	check(Rules.blast_fright(8.0, 0.0, 4.0, 1.0) == 8.0 and Rules.blast_fright(8.0, 0.0, 4.0, 0.2) == 8.0, "cover is no help")
+	check(Rules.blast_fright(8.0, 1.0, 4.0, 0.0) == 0.0 and Rules.blast_fright(8.0, 4.0, 4.0, 1.0) == 0.0, "but a wall is, and distance")
+	check(Rules.blast_fright(8.0, 3.0, 4.0, 1.0) < Rules.blast_fright(8.0, 1.0, 4.0, 1.0), "it is worst in the middle")
+
+
+## The big ones fear nothing else, but this can drive them off.
+func test_great_beasts_can_be_panicked() -> void:
+	for kind: String in Rules.CREATURES:
+		var at := await _druid_among(kind, 1)
+		var druid := wizard("druid")
+		var foe := battle.living(Unit.Team.FOE)[0]
+		await cast_at("panic_beasts", at, druid)
+		check((foe.nerve < 12.0) == Rules.CREATURES[kind].get("animal", false), "%s: %.1f nerve left" % [kind, foe.nerve])
+		if not foe.animal or not foe.fearless:
+			continue
+		check(foe.is_shaken() and not foe.broken, kind + " is shaken by the first")
+		await cast_at("panic_beasts", at, druid)
+		check(foe.broken, kind + " is broken by the second")
+		druid.mp = 0.0
+		for i in 8:
+			if battle.over:
+				break
+			foe.nerve = 0.0
+			await battle.end_turn()
+			druid.mp = 0.0
+		check(foe.fled and battle.over, kind + " runs off the map, which wins the battle")
+
+
 func test_bogs_belong() -> void:
 	var hundred := Hundred.outland("M", "moor", 6)
 	await go_to(hundred)
