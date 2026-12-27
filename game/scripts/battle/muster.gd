@@ -11,6 +11,9 @@ enum Plan { CAMP, PATROLS, GARRISON, PICKETS }
 ## Nobody starts nearer to the squad than this, or closer to the edge.
 const CLEAR_OF_SQUAD := 16.0
 const CLEAR_OF_EDGE := 3.0
+## Creatures start further off, so that nobody shoots them in their sleep before
+## they have taken a step.
+const CLEAR_OF_LAIR := 30.0
 ## Room between any two, and the most of them at windows and inside at the start.
 const APART := 2.5
 const MOST_UPSTAIRS := 3
@@ -23,6 +26,7 @@ const TRIES := 60
 var plan := Plan.CAMP
 var _map: BattleMap
 var _rng: RandomNumberGenerator
+var _squad: Array[Vector3] = []
 ## Where someone could wait and still walk to the squad.
 var _outside: Array[Vector3] = []
 var _inside: Array[Vector3] = []
@@ -35,6 +39,7 @@ var _posts: Array[Dictionary] = []
 func _init(map: BattleMap, nav: NavField, squad: Array[Vector3], rng: RandomNumberGenerator) -> void:
 	_map = map
 	_rng = rng
+	_squad = squad
 	var edge := map.half_size - CLEAR_OF_EDGE
 	for id: int in nav.flood(squad[0], map.half_size * 8.0, []).cost:
 		var p := nav.position_of(id)
@@ -101,6 +106,9 @@ func arrange(count: int, last := -1) -> Array[Dictionary]:
 ## may be split in two.
 func prowl(creature: String, count: int, lair: Vector3) -> Array[Dictionary]:
 	_posts.clear()
+	var further := _outside.filter(func(p: Vector3) -> bool: return _squad.all(func(other: Vector3) -> bool: return other.distance_to(p) > CLEAR_OF_LAIR))
+	if not further.is_empty():
+		_outside.assign(further)
 	var home := _pick(_outside) if _rng.randf() < 0.35 else _near(lair, 6.0)
 	var away := _far_out(12.0) if count >= 4 and _rng.randf() < 0.5 else home
 	for i in count:

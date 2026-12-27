@@ -5,6 +5,8 @@ extends RefCounted
 const SAMPLES := 40
 ## How much worse a place is for being on fire.
 const IN_FLAMES := 12.0
+## And for a creature that is creeping up, for each wizard who can see it there.
+const IN_THE_OPEN := 5.0
 
 
 ## How far the Foe's chosen like to stay from the squad, at the least and most.
@@ -24,9 +26,13 @@ static func plan(battle: Battle, unit: Unit) -> Plan:
 	if unit.is_chief and unit.chosen == null and not battle.scripted and not battle.morale.must_fight(unit):
 		best.path = await _command(battle, unit)
 		return best
-	var wizards := battle.watch.targets()
+	var hunts := unit.is_creature and not battle.scripted
+	var wizards := battle.pack.quarry() if hunts else battle.watch.targets()
 	if wizards.is_empty():
 		best.path = await _search(battle, unit)
+		return best
+	if hunts and battle.pack.stalking:
+		best.path = await _stalk(battle, unit, wizards)
 		return best
 	var reach: NavField.Reach = await battle.routes(unit, unit.mp)
 
@@ -57,7 +63,12 @@ static func plan(battle: Battle, unit: Unit) -> Plan:
 			trial.path = path
 			best_score = score
 			best = trial
-	if best.target == null:
+	if best.target == null and hunts and battle.pack.prey and not battle.pack.rushing and not Pack.is_slow(unit) and not Pack.can_reach(unit, battle.pack.prey):
+		# It would only be shot at if it stopped halfway.
+		best.path = await _stalk(battle, unit, wizards)
+	elif best.target == null and hunts:
+		best.path = await _approach(battle, unit, [(battle.pack.prey if battle.pack.prey and battle.pack.prey.alive else wizards[0]).global_position], unit.mp)
+	elif best.target == null:
 		best.path = await _search(battle, unit)
 	return best
 
@@ -94,6 +105,41 @@ static func spell(battle: Battle, unit: Unit) -> Cast:
 				best = cast
 				most = worth
 	return best
+
+
+## Creeps closer to the pack's prey, by ways that no wizard can see, and stays
+## near the rest of the pack.
+static func _stalk(battle: Battle, unit: Unit, wizards: Array[Unit]) -> PackedVector3Array:
+	var reach: NavField.Reach = await battle.routes(unit, unit.mp)
+	var pack := battle.pack.hunters()
+	var ids := reach.cost.keys()
+	var goal := -1
+	var best := -INF
+	var pacer := Pacer.new(battle.get_tree())
+	for i in mini(SAMPLES * 2, ids.size()) + 1:
+		if pacer.is_due():
+			await pacer.rest()
+		# Staying put is always a choice.
+		var id: int = -1 if i == 0 else ids[battle.rng.randi_range(0, ids.size() - 1)]
+		var p := unit.global_position if i == 0 else battle.nav.position_of(id)
+		var score := -maxf(0.0, p.distance_to(battle.pack.prey.global_position) - Pack.spring(unit) * 0.8)
+		for other in pack:
+			var gap := p.distance_to(other.global_position)
+			score -= maxf(0.0, gap - Rules.PACK_SPREAD) * 0.5 / pack.size()
+			# One fireball shouldn't catch them all.
+			if other != unit and gap < Rules.PACK_ROOM:
+				score -= 1.0
+		for wizard in wizards:
+			score -= battle.aim.exposure(wizard.eye(), p, false, unit.stature, unit.girth) * IN_THE_OPEN
+		if not battle.lingering.flames_at(p).is_empty():
+			score -= IN_FLAMES
+		if score > best:
+			best = score
+			goal = id
+	if goal < 0:
+		return PackedVector3Array()
+	var path := battle.nav.path_to(reach, battle.nav.position_of(goal))
+	return path if path.size() > 1 else PackedVector3Array()
 
 
 ## The chief keeps close to as many of his men as he can, out of the wizards'
@@ -265,6 +311,8 @@ static func _score(battle: Battle, unit: Unit, at: Vector3, cost: float, wizards
 				value *= Rules.GRUDGE
 			if wizard == battle.morale.pointed_out:
 				value *= Rules.POINTED_OUT
+			if unit.is_creature and wizard == battle.pack.prey:
+				value *= Rules.PACK_PREY
 			if wizard.hp <= data["damage"]:
 				value *= 1.6
 			if value > best_attack:

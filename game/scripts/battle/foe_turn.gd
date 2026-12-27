@@ -14,6 +14,7 @@ func play() -> void:
 	for foe in battle.living(Unit.Team.FOE):
 		foe.start_turn()
 	battle.watch.beware_of_fog()
+	battle.pack.confer()
 	var order := battle.living(Unit.Team.FOE)
 	var led := false
 	# The chief gives his orders before anyone else moves.
