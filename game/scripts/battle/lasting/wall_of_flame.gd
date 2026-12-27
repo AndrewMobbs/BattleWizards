@@ -3,6 +3,8 @@ extends LastingSpell
 
 var points: PackedVector3Array
 var damage := 0
+## The side that lit it.
+var by := Unit.Team.WIZARDS
 
 
 func _init(in_battle: Battle, along: PackedVector3Array, data: Dictionary) -> void:

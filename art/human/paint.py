@@ -339,7 +339,7 @@ def to_srgb(v):
 
 
 def paint(uv, corners, distances, palette, look, arm, path):
-    """Writes <path>_colour.webp and <path>_surface.webp."""
+    """Writes <path>_colour.webp and <path>_surface.webp, and <path>_dyes.webp if anything is dyed."""
     place, filled = rasterise(uv, corners)
     p = place[filled]
     nearest = lambda q: np.minimum.reduce(list(distances(q.astype(np.float32)).values()))
@@ -357,6 +357,8 @@ def paint(uv, corners, distances, palette, look, arm, path):
         d = distances(q.astype(np.float32))
         return np.argmin(np.stack(list(d.values())), 0)
 
+    # Beasts have looks of their own kind, with neither of these.
+    dyes, face = getattr(look, "dyes", {}), getattr(look, "face", lambda q: q)
     names = list(distances(p[:2].astype(np.float32)))
     region = in_batches(which, p)
 
@@ -375,7 +377,7 @@ def paint(uv, corners, distances, palette, look, arm, path):
         here = np.flatnonzero(region == i)
         if not len(here):
             continue
-        q, base = p[here], np.tile(np.asarray(palette[name][:3], np.float32), (len(here), 1))
+        q, base = p[here] if name not in ("skin", "eye", "iris") else face(p[here]), np.tile(np.asarray(palette[name][:3], np.float32), (len(here), 1))
         if name in look.smoked:
             top, bottom, end = look.smoked[name]
             ragged = q[:, 2] + 0.05 * clouds(q, 0.12, 40)
@@ -396,6 +398,10 @@ def paint(uv, corners, distances, palette, look, arm, path):
         colour[here, 3] = opaque
         surface[here] = np.stack(np.broadcast_arrays(0.5 + np.asarray(height) / 0.008, rough, 0.5 + 0.5 * np.asarray(metal),
                                                      shade[here]), -1)
+    if dyes:
+        # The nearest pixel spreads into the gaps here too, so that no edge shows.
+        takes = np.zeros((SIZE, SIZE, 4), np.float32)
+        takes[filled] = np.stack([sum((region == names.index(name)).astype(np.float32) for name, channel in dyes.items() if channel == i) for i in range(4)], -1)
     images = []
     _, (row, column) = distance_transform_edt(~filled, return_indices=True)
     for values, is_colour in ((colour, True), (surface, False)):
@@ -407,3 +413,6 @@ def paint(uv, corners, distances, palette, look, arm, path):
         images.append(Image.fromarray((np.clip(sheet, 0, 1) * 255 + 0.5).astype(np.uint8)))
     images[0].save(f"{path}_colour.webp", quality=88, method=4, exact=True)
     images[1].save(f"{path}_surface.webp", quality=88, method=4, exact=True)
+    if dyes:
+        sheet = takes[row, column].reshape(SIZE // 2, 2, SIZE // 2, 2, 4).mean((1, 3))
+        Image.fromarray((sheet * 255 + 0.5).astype(np.uint8)).save(f"{path}_dyes.webp", lossless=True, exact=True)

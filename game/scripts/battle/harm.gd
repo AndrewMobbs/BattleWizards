@@ -4,14 +4,18 @@ extends RefCounted
 ## are broken.
 
 var battle: Battle
+## Whose doing it is when nobody in particular strikes the blow, such as when a
+## roof comes down. It is the side that last did anything.
+var culprit := Unit.Team.WIZARDS
 
 
 func _init(for_battle: Battle) -> void:
 	battle = for_battle
 
 
-## Takes health from someone, with everything that follows from it.
-func hurt(target: Unit, damage: int) -> void:
+## Takes health from someone, with everything that follows from it. `by` is the
+## side to blame, if it isn't the one that is acting.
+func hurt(target: Unit, damage: int, by := culprit) -> void:
 	if damage <= 0 or not target.alive:
 		return
 	battle.fx.floating_text(target.eye(), "-%d" % damage, Color("ff8d70"))
@@ -22,14 +26,16 @@ func hurt(target: Unit, damage: int) -> void:
 		battle.morale.frighten(target, damage * Rules.FRIGHT_PER_DAMAGE)
 	else:
 		battle.morale.fallen(target)
+		if target.team == Unit.Team.COMMONS:
+			battle.commons.mourn(target, by)
 
 
 ## The same when somebody did it, who gets the credit if that beat an enemy.
 func strike(by: Unit, target: Unit, damage: int) -> void:
-	hurt(target, damage)
+	hurt(target, damage, by.team)
 	if target.chosen and target.team != by.team:
 		target.hurt_by = by.title
-	if target.alive or target.team == by.team:
+	if target.alive or target.team in [by.team, Unit.Team.COMMONS]:
 		return
 	by.kills += 1
 	by.deeds += Rules.DEED_KILL
@@ -80,10 +86,53 @@ func bring_down(destroyed: Array[Piece], at: Vector3, radius: float) -> void:
 	for piece in destroyed:
 		gone.append(piece.get_rid())
 		extent = maxf(extent, Vector2(piece.global_position.x - at.x, piece.global_position.z - at.z).length() + piece.reach)
+	var crushed := beneath(destroyed)
 	for piece in destroyed:
 		battle.fx.debris(piece, gone)
 		piece.queue_free()
+	battle.commons.wreck(destroyed)
+	for unit in crushed:
+		hurt(unit, crushed[unit])
 	await ground_changed(at, minf(extent, radius + 12.0) + 3.0)
+
+
+## Everyone that these pieces would fall on, and the harm it would do them. A
+## floor that still stands keeps off whatever is above it.
+func beneath(falling: Array[Piece]) -> Dictionary[Unit, int]:
+	var caught: Dictionary[Unit, int] = {}
+	var rids: Array[RID] = []
+	for piece in falling:
+		rids.append(piece.get_rid())
+	for unit in battle.units:
+		if not unit.alive:
+			continue
+		var head := unit.global_position + Vector3.UP * Unit.HEIGHT * unit.stature
+		for piece in falling:
+			if piece.building == null:
+				continue
+			var above := _where_over(piece, head)
+			if above == Vector3.INF:
+				continue
+			var ray := PhysicsRayQueryParameters3D.create(head, above, 1, rids)
+			if battle.get_world_3d().direct_space_state.intersect_ray(ray).is_empty():
+				caught[unit] = mini(caught.get(unit, 0) + Rules.RUBBLE, Rules.MOST_RUBBLE)
+	return caught
+
+
+## Where a piece is straight above somebody's head, or INF if it isn't. Roofs
+## slope, so it looks all the way up.
+func _where_over(piece: Piece, head: Vector3) -> Vector3:
+	var aside := Vector2(piece.global_position.x - head.x, piece.global_position.z - head.z).length()
+	var top := piece.global_position.y + piece.reach
+	if aside > piece.reach or top < head.y:
+		return Vector3.INF
+	var y := maxf(head.y, piece.global_position.y - piece.reach)
+	while y <= top:
+		var p := Vector3(head.x, y, head.z)
+		if battle.map.gap_to(piece, p) < 0.25:
+			return p
+		y += 0.4
+	return Vector3.INF
 
 
 ## Rebuilds walkable ground near a change and lets units find their footing.

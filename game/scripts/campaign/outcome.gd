@@ -24,6 +24,8 @@ var beaten := 0.0
 var deeds := {}
 ## The Parting of each of the Foe's chosen who was there.
 var servants := {}
+## How many villagers each side killed, by faction. A creature's count as nobody's.
+var wronged := {}
 
 
 static func of(won: bool, with_fates := {}, with_health := {}, worth := 0.0, with_deeds := {}, with_servants := {}) -> Outcome:

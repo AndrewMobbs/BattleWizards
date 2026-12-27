@@ -35,6 +35,23 @@ func show(_cast: Cast, _refused: bool) -> void:
 	pass
 
 
+## Every villager that it might hit by mistake, whether or not the caster knows
+## that they are there.
+func bystanders(_cast: Cast) -> Array[Unit]:
+	return []
+
+
+## What it would bring down.
+func falling(_cast: Cast) -> Array[Piece]:
+	return []
+
+
+static func villagers_among(units: Array) -> Array[Unit]:
+	var found: Array[Unit] = []
+	found.assign(units.filter(func(unit: Unit) -> bool: return unit.team == Unit.Team.COMMONS))
+	return found
+
+
 ## The ways in which an enemy might use this now, each with its worth in health.
 ## `cast` isn't aimed at anything yet. Plain attacks aren't among them.
 func options(_cast: Cast, _wizards: Array[Unit]) -> Array[Cast]:
@@ -49,7 +66,7 @@ func preview(cast: Cast) -> String:
 		return "%s: %.0f m away, dies out at %.0f m" % [refused, gap(cast), Rules.furthest(cast.data)]
 	if refused:
 		return refused
-	var text := describe(cast.faded())
+	var text := describe(cast.faded()) + cast.battle.commons.warn(cast.faded())
 	var left := cast.strength()
 	return text if left >= 1.0 else text + "\nBeyond its range: %d%% strength" % roundi(left * 100)
 

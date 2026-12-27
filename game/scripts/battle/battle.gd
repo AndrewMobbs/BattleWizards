@@ -32,6 +32,7 @@ var lingering := Lingering.new(self)
 var walking := Walking.new(self)
 var spawner := Spawner.new(self)
 var foe_turn := FoeTurn.new(self)
+var commons := Commons.new(self)
 
 # What the player sees and points at.
 var fx := Effects.new()
@@ -83,6 +84,7 @@ func _ready() -> void:
 		lingering.make_swamp(bog["at"], bog["radius"], true)
 	add_child(overlays)
 	spawner.everyone()
+	commons.settle_in()
 	hud.ability_pressed.connect(choose_ability)
 	hud.task_pressed.connect(do_task)
 	hud.end_turn_pressed.connect(end_turn)
@@ -111,6 +113,7 @@ func _restore_marks() -> void:
 ## Has the place remember what this battle did to it.
 func leave_marks() -> void:
 	hundred.remember(map, fx.scorches, lingering.made_swamps())
+	commons.leave_marks()
 
 
 ## The map goes too, so nothing may still be reading it.
@@ -344,6 +347,7 @@ func perform(cast: Cast) -> bool:
 	var is_enemy := unit.team == Unit.Team.FOE
 	cast = cast.faded()
 	busy = true
+	harm.culprit = unit.team
 	unit.pay(cast.id)
 	unit.face(cast.where())
 	refresh()
@@ -357,6 +361,8 @@ func perform(cast: Cast) -> bool:
 	await unit.perform(cast.id)
 	if not is_enemy and not scripted and Rules.is_kind(cast.data, "loud"):
 		watch.noise(unit.global_position, Rules.FIGHT_NOISE, unit.global_position)
+	elif cast.is_attack():
+		commons.hear(unit.global_position, Rules.FIGHT_NOISE)
 	await cast.spell.happen(cast)
 	if watched:
 		await get_tree().create_timer(0.5).timeout
@@ -372,6 +378,7 @@ func perform(cast: Cast) -> bool:
 
 ## One quick blow or shot at someone, outside of the usual order.
 func strike(unit: Unit, id: String, target: Unit, aim_factor := 1.0) -> void:
+	harm.culprit = unit.team
 	var cast := Cast.new(self, unit, id, target.global_position, target).faded()
 	await cast.spell.strike(cast, aim_factor)
 
@@ -412,6 +419,8 @@ func end_turn() -> void:
 	fallen.pass_turn()
 	refresh()
 	await foe_turn.play()
+	if not over:
+		await commons.play()
 	for wizard in living(Unit.Team.WIZARDS):
 		if over:
 			break
@@ -443,13 +452,13 @@ func check_over() -> void:
 		over = true
 		won = true
 		fallen.settle(true)
-		var gone := units.filter(func(u: Unit) -> bool: return u.fled).size()
-		hud.set_banner("The enemy is beaten", fallen.report() + ("\n%d of them ran for it" % gone if gone else "") + _after())
+		var gone := units.filter(func(u: Unit) -> bool: return u.fled and u.team != Unit.Team.COMMONS).size()
+		hud.set_banner("The enemy is beaten", fallen.report() + ("\n%d of them ran for it" % gone if gone else "") + commons.report() + _after())
 	elif living(Unit.Team.WIZARDS).is_empty():
 		over = true
 		fallen.settle(false)
 		var escaped := units.any(func(u: Unit) -> bool: return u.fled and u.team == Unit.Team.WIZARDS)
-		hud.set_banner("Your squad has withdrawn" if escaped else "Your squad has fallen", fallen.report() + _after())
+		hud.set_banner("Your squad has withdrawn" if escaped else "Your squad has fallen", fallen.report() + commons.report() + _after())
 
 
 # --- Input ---
@@ -549,6 +558,7 @@ func _go_home() -> void:
 			outcome.servants[unit.chosen] = Outcome.Parting.of(not unit.alive and not unit.fled, float(unit.hp) / unit.max_hp)
 			if unit.hurt_by:
 				unit.chosen.grudge = unit.hurt_by
+	outcome.wronged = {Faction.PLAYER: commons.deaths.get(Unit.Team.WIZARDS, 0), mission.enemy: commons.deaths.get(Unit.Team.FOE, 0)}
 	Realm.current.finish_battle(mission, outcome)
 	mission = null
 	hundred = null
@@ -613,6 +623,8 @@ func _click(found: Dictionary) -> void:
 		_tend(unit)
 	elif unit and unit.team == Unit.Team.WIZARDS:
 		select(unit)
+	elif unit and unit.team == Unit.Team.COMMONS:
+		hud.say("%s has no part in this" % unit.title)
 	elif unit:
 		hud.say("Choose an attack first")
 	elif selected and not await order_move(found["point"]):

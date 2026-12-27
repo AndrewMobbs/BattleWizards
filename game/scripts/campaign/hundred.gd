@@ -44,6 +44,8 @@ var labour := 0.0
 ## How many pieces the last visit found mended, and still broken.
 var mended := 0
 var broken := 0
+## The numbers of the people who lived here and were killed. See Households.
+var mourned: Array[int] = []
 ## How the enemy were placed last time. See Muster.Plan.
 var last_plan := -1
 ## Which plan of its map the damage was done to. The Foe's palace and the farms of
@@ -121,12 +123,22 @@ func restore_land(map: BattleMap) -> void:
 			piece.hp = worn[piece.index]
 			piece.blows.assign(blows.get(piece.index, []))
 			piece.show_damage()
+	_find_ruins(map, gone)
 	map.remove(gone)
 	broken = gone.size()
 	for mound in mounds:
 		map.raise_ground(mound["at"], mound["radius"], mound["height"] * (1.0 - mound["days"] / MOUND_DAYS))
 	# Raising them again made a second list of the same mounds.
 	map.mounds.clear()
+
+
+## Works out how much of each house has fallen in.
+func _find_ruins(map: BattleMap, gone: Array[Piece]) -> void:
+	for piece in gone:
+		if piece.building:
+			map.ruin[piece.building] = map.ruin.get(piece.building, 0.0) + 1.0
+	for building: Building in map.ruin:
+		map.ruin[building] /= map.pieces.filter(func(piece: Piece) -> bool: return piece.building == building).size()
 
 
 ## Builds from the bottom up: nothing goes back before what it stands on.

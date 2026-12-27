@@ -4,7 +4,32 @@ extends Spell
 
 
 func problem(cast: Cast) -> String:
-	return OUT_OF_RANGE if cast.strength() <= 0.0 else unfit(cast)
+	if cast.strength() <= 0.0:
+		return OUT_OF_RANGE
+	var refused := unfit(cast)
+	return refused if refused or cast.unit.team != Unit.Team.WIZARDS else _only_bystanders(cast.faded())
+
+
+## Everyone that it is sure to hurt, for those that are meant to hurt people.
+func meant_for(_cast: Cast) -> Array[Unit]:
+	return []
+
+
+## A wizard won't turn a spell on villagers when there is no enemy among them.
+func _only_bystanders(cast: Cast) -> String:
+	var known := cast.battle.commons.known_among(meant_for(cast))
+	if known.is_empty() or meant_for(cast).any(func(unit: Unit) -> bool: return unit.team == Unit.Team.FOE and unit.spotted):
+		return ""
+	return "There is no enemy there, only bystanders: " + Commons.names(known)
+
+
+## What harm to somebody is worth to whoever casts this, in health.
+static func gain_from(cast: Cast, unit: Unit, harm: float) -> float:
+	if unit.team == cast.unit.team:
+		return -harm * Rules.OWN_SIDE
+	if unit.team == Unit.Team.COMMONS:
+		return -harm * Rules.CARE.get(Battle.mission.enemy if Battle.mission else Faction.FOE, 0.0)
+	return harm
 
 
 ## What is wrong with the place, or empty if nothing is.

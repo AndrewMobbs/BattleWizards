@@ -30,12 +30,29 @@ func happen(cast: Cast) -> void:
 func describe(cast: Cast) -> String:
 	var lines := PackedStringArray()
 	var caught := victims(cast.battle, landing(cast), cast.data)
-	for unit in caught:
-		if unit.spotted:
-			lines.append(toll(unit, caught[unit]))
+	var crushed := cast.battle.harm.beneath(falling(cast))
+	for each: Dictionary[Unit, int] in [caught, crushed]:
+		for unit in each:
+			if unit.spotted and unit.team != Unit.Team.COMMONS:
+				lines.append(toll(unit, each[unit], " from what falls" if each == crushed else ""))
 	if cast.data.get("scatter", 0.0) > 0.3:
 		lines.append("May land up to %.1f m away" % cast.data["scatter"])
-	return "\n".join(lines) if lines.size() else "Hits nobody"
+	return "\n".join(lines) if lines.size() else "Hits no enemy"
+
+
+func meant_for(cast: Cast) -> Array[Unit]:
+	return victims(cast.battle, landing(cast), cast.data).keys()
+
+
+## Allows for its landing a little to one side.
+func bystanders(cast: Cast) -> Array[Unit]:
+	var wider := cast.data.duplicate()
+	wider["radius"] += cast.data.get("scatter", 0.0)
+	return villagers_among(victims(cast.battle, landing(cast), wider).keys() + cast.battle.harm.beneath(falling(cast)).keys())
+
+
+func falling(cast: Cast) -> Array[Piece]:
+	return cast.battle.map.would_fall(landing(cast), cast.data["radius"], cast.data["structure_damage"])
 
 
 func options(cast: Cast, wizards: Array[Unit]) -> Array[Cast]:
@@ -45,7 +62,7 @@ func options(cast: Cast, wizards: Array[Unit]) -> Array[Cast]:
 		var caught := victims(cast.battle, landing(aimed), cast.data)
 		var harm := 0.0
 		for unit in caught:
-			harm += minf(caught[unit], unit.hp) * (1.0 if unit.team != cast.unit.team else -Rules.OWN_SIDE)
+			harm += gain_from(cast, unit, minf(caught[unit], unit.hp))
 		found.append(aimed.valued(harm))
 	return found
 

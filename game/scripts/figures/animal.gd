@@ -69,15 +69,6 @@ func setup(of_kind: String, resting: String, on: BattleMap, seed: int) -> void:
 	_rest_when_out_of_view()
 
 
-## Nobody sees it graze off the screen, and there can be a dozen of them.
-func _rest_when_out_of_view() -> void:
-	var view := VisibleOnScreenNotifier3D.new()
-	view.aabb = AABB(Vector3(-1.5, -0.5, -1.5), Vector3(3, 3.5, 3))
-	add_child(view)
-	view.screen_exited.connect(func() -> void: _player.active = false)
-	view.screen_entered.connect(_freeze_if_hidden)
-
-
 func is_wild() -> bool:
 	return "wary" in KINDS[kind] and kind not in FOWLS
 

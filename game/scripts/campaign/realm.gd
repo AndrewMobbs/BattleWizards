@@ -53,6 +53,14 @@ const COMA_DAYS := 84.0
 const RID_OF_A_MONSTER := 5.0
 const CONQUEST := {Faction.FOE: 8.0, Faction.NOBODY: -10.0, Faction.WITCHFINDERS: -5.0}
 const THANKS := 10.0
+## Goodwill that the college loses in a county for each villager its squad kills
+## there, and in every other county, where they only hear of it. When an enemy
+## did it, the people hate that side and look to the college.
+const BLOOD_PRICE := 15.0
+const ILL_REPUTE := 3.0
+const HATED := 25.0
+const TURNED_TO := 6.0
+const FORGETTING := 1.0
 const GRATITUDE := 25.0
 const GOODWILL_OF_GIFT := 20.0
 ## Consent of a county that has rebelled, once it is let go or put down.
@@ -777,6 +785,7 @@ func finish_battle(about: Mission, outcome: Outcome) -> void:
 		take(squad_at, Faction.PLAYER)
 	else:
 		tell("The squad is driven out of %s" % where)
+	_answer_for(county, outcome.wronged)
 	if not victory and band:
 		_fall_back()
 	_put_to_bed()
@@ -785,6 +794,26 @@ func finish_battle(about: Mission, outcome: Outcome) -> void:
 		if wizard in wizards:
 			Reports.praise(self, wizard)
 	_check_ending()
+
+
+## The people turn against whoever killed their neighbours, whether or not it was
+## meant.
+func _answer_for(county: County, wronged: Dictionary) -> void:
+	var where: String = Atlas.COUNTIES[counties.find(county)]["name"]
+	for side: Faction.Side in wronged:
+		var dead: int = wronged[side]
+		if dead == 0:
+			continue
+		var who := Words.count(dead, "villager")
+		match side:
+			Faction.PLAYER:
+				for other in counties:
+					other.please(-(BLOOD_PRICE if other == county else ILL_REPUTE) * dead)
+				tell("Your squad killed %s. %s turns against the college" % [who, where])
+			Faction.FOE, Faction.WITCHFINDERS:
+				county.resent(side, HATED * dead)
+				county.please(TURNED_TO * dead)
+				tell("%s killed %s. %s turns against them" % [Faction.NAMES[side], who, where])
 
 
 ## Everyone who comes home has learned something. A small squad learns more.
@@ -1044,6 +1073,8 @@ func end_week() -> bool:
 
 func _change_county(i: int) -> void:
 	var county := counties[i]
+	for side: Faction.Side in county.hatred.keys():
+		county.resent(side, -FORGETTING)
 	if county.ruler == Faction.FOE:
 		county.darken(DARKENING)
 	else:

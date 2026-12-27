@@ -22,7 +22,7 @@ func happen(cast: Cast) -> void:
 	if cast.target == null:
 		await _blow_through_fog(cast)
 		return
-	for other in in_the_way(cast):
+	for other in in_the_way(cast) + bystanders(cast):
 		var also := cast.at(other.global_position, other)
 		also.data = cast.data
 		await strike(also)
@@ -65,15 +65,28 @@ func options(cast: Cast, wizards: Array[Unit]) -> Array[Cast]:
 	return found
 
 
+## The wind goes where it is sent, but takes everyone who is there.
+func can_stray(_cast: Cast) -> bool:
+	return false
+
+
+func bystanders(cast: Cast) -> Array[Unit]:
+	return [] if cast.target == null else _swept(cast, cast.battle.living(Unit.Team.COMMONS))
+
+
 ## Other enemies that it would catch on the way, the furthest first.
 func in_the_way(cast: Cast) -> Array[Unit]:
+	return _swept(cast, cast.battle.enemies_of(cast.unit).filter(func(other: Unit) -> bool: return other.spotted or cast.unit.team == Unit.Team.FOE))
+
+
+func _swept(cast: Cast, people: Array[Unit]) -> Array[Unit]:
 	var battle := cast.battle
 	var unit := cast.unit
 	var path := _path(cast)
-	var caught := battle.enemies_of(unit).filter(func(other: Unit) -> bool:
+	var caught := people.filter(func(other: Unit) -> bool:
 		var there := other.global_position
 		var nearest := Geometry3D.get_closest_point_to_segment(there, path[0], path[1])
-		return other != cast.target and (other.spotted or unit.team == Unit.Team.FOE) and absf(there.y - path[0].y) < 2.0 \
+		return other != cast.target and absf(there.y - path[0].y) < 2.0 \
 				and Vector2(there.x - nearest.x, there.z - nearest.z).length() < Rules.GUST_WIDTH and battle.aim.exposure_of(unit.eye(), other) > 0.0)
 	caught.sort_custom(func(a: Unit, b: Unit) -> bool: return a.global_position.distance_to(path[0]) > b.global_position.distance_to(path[0]))
 	return caught

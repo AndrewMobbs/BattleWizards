@@ -76,3 +76,27 @@ func test_endings() -> void:
 	realm.hundreds[60].holder = FOE
 	realm._check_ending()
 	check(realm.won and realm.holder(60) == NOBODY, "but losing its five wizards does, and what it still holds falls away")
+
+
+func test_people_turn_against_whoever_kills_them() -> void:
+	realm.threats = [{"by": HUNTERS, "at": realm.squad_at}] as Array[Dictionary]
+	var here := realm.counties[Atlas.county_of(realm.squad_at)]
+	var elsewhere := realm.counties[(Atlas.county_of(realm.squad_at) + 1) % realm.counties.size()]
+	var before := [here.consent, elsewhere.consent]
+	var outcome := Outcome.of(true)
+	outcome.wronged = {YOU: 2, HUNTERS: 0}
+	realm.finish_battle(realm.mission(), outcome)
+	check(here.consent < before[0] and elsewhere.consent == maxf(0.0, before[1] - Realm.ILL_REPUTE * 2), "the college loses goodwill where it killed them, and some elsewhere")
+	check(here.hatred.is_empty(), "nobody else is blamed for it")
+	realm.threats = [{"by": HUNTERS, "at": realm.squad_at}] as Array[Dictionary]
+	here.consent = 50.0
+	var odds := Attacks.chance_to_fall(realm, realm.squad_at, HUNTERS)
+	outcome = Outcome.of(true)
+	outcome.wronged = {YOU: 0, HUNTERS: 2}
+	realm.finish_battle(realm.mission(), outcome)
+	check(here.hatred == {HUNTERS: Realm.HATED * 2} and here.consent > 50.0, "and an enemy who did it is hated")
+	here.consent = 50.0
+	check(Attacks.chance_to_fall(realm, realm.squad_at, HUNTERS) < odds, "so the people resist them")
+	for week in 60:
+		realm._change_county(Atlas.county_of(realm.squad_at))
+	check(here.hatred.is_empty(), "until they forget")
