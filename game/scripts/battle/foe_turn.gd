@@ -161,7 +161,7 @@ func shoot_blind(foe: Unit, id: String, mark: Vector3) -> void:
 				and (struck == null or foe.global_position.distance_to(wizard.global_position) < foe.global_position.distance_to(struck.global_position)):
 			struck = wizard
 	var data := foe.ability(id)
-	var end := struck.global_position + Vector3.UP * 1.1 if struck else mark
+	var end := battle.aim.mark(foe.eye(), struck) if struck else mark
 	var shot := Cast.new(battle, foe, id)
 	await (shot.spell as StrikeSpell).loose(shot, end, struck != null)
 	if struck:

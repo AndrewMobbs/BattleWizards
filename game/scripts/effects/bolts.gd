@@ -18,12 +18,13 @@ func _init(effects: Effects) -> void:
 
 
 ## Sends one off, and returns as it arrives. What is left of it fades by itself.
-func loose(kind: String, from: Vector3, to: Vector3, feet: Vector3, hit: bool) -> void:
+## `lifted` is how far it rises on the way: see Effects.lift.
+func loose(kind: String, from: Vector3, to: Vector3, feet: Vector3, hit: bool, lifted := 0.0) -> void:
 	match kind:
-		"fire": await _fire(from, to, hit)
-		"witch": await _fire(from, to, hit, true)
-		"flint": await _flints(feet, to, hit)
-		"water": await _water(from, to, hit)
+		"fire": await _fire(from, to, hit, lifted)
+		"witch": await _fire(from, to, hit, lifted, true)
+		"flint": await _flints(feet, to, hit, lifted)
+		"water": await _water(from, to, hit, lifted)
 		"falcon": await _falcon(from, to, hit)
 		"shadow": await _shadow(feet, to, hit)
 
@@ -40,6 +41,12 @@ static func _material(named: String, own := false) -> ShaderMaterial:
 
 func _time(from: Vector3, to: Vector3, speed: float) -> float:
 	return maxf(from.distance_to(to) / speed, 0.12)
+
+
+## Which way something faces at a moment of its flight.
+static func _heading(from: Vector3, to: Vector3, lifted: float, t: float) -> Basis:
+	var way := (to - from + Vector3.UP * lifted * 4.0 * (1.0 - 2.0 * t)).normalized()
+	return Basis.looking_at(way, Vector3.UP if absf(way.y) < 0.99 else Vector3.BACK)
 
 
 func _light(on: Node3D, colour: Color, energy: float, reach: float) -> OmniLight3D:
@@ -136,15 +143,11 @@ func _tongue(length: float, witch := false) -> MeshInstance3D:
 	return flame
 
 
-func _fire(from: Vector3, to: Vector3, hit: bool, witch := false) -> void:
+func _fire(from: Vector3, to: Vector3, hit: bool, lifted: float, witch := false) -> void:
 	const LENGTH := 2.1
 	var spark := Color(0.10, 0.62, 0.16) if witch else Color(1.0, 0.33, 0.045)
 	var flame := _tongue(LENGTH, witch)
 	add_child(flame)
-	if absf((to - from).normalized().y) < 0.99:
-		flame.look_at_from_position(from, to)
-	else:
-		flame.global_position = from
 	var light := _light(flame, DarkSchool.WITCHLIGHT if witch else Color(1.0, 0.55, 0.22), 1.6 if witch else 2.2, 6.0)
 	var embers := fx.rising(PackedVector3Array([Vector3.ZERO, Vector3.ZERO]), 26, 0.7, 0.045, 0.7, Effects.glow(spark, 1.5 if witch else 3.0), false)
 	embers.position = Vector3.ZERO
@@ -152,7 +155,7 @@ func _fire(from: Vector3, to: Vector3, hit: bool, witch := false) -> void:
 	flame.add_child(embers)
 	var distance := from.distance_to(to)
 	var fly := func(share: float) -> void:
-		flame.global_position = from.lerp(to, share)
+		flame.global_transform = Transform3D(_heading(from, to, lifted, share), Effects.in_flight(from, to, lifted, share))
 		flame.set_instance_shader_parameter("reach", clampf(distance * share, 0.25, LENGTH))
 	fly.call(0.0)
 	var flight := create_tween()
@@ -238,7 +241,7 @@ static func _stone() -> StandardMaterial3D:
 	return _materials["stone"]
 
 
-func _flints(feet: Vector3, to: Vector3, hit: bool) -> void:
+func _flints(feet: Vector3, to: Vector3, hit: bool, lifted: float) -> void:
 	const COUNT := 6
 	var way := (to - feet) * Vector3(1, 0, 1)
 	way = way.normalized() if way.length() > 0.01 else Vector3.FORWARD
@@ -267,9 +270,9 @@ func _flints(feet: Vector3, to: Vector3, hit: bool) -> void:
 		tween.tween_method(func(t: float) -> void:
 			stone.global_position = low.lerp(high, ease(t, 0.4))
 			stone.rotation = Vector3(t * 5.0, t * 9.0 + i, t * 3.0), 0.0, 1.0, 0.24 + i * 0.018)
-		var aimed := Basis.looking_at(goal - high)
 		tween.tween_method(func(t: float) -> void:
-			var at := high.lerp(goal, t)
+			var at := Effects.in_flight(high, goal, lifted, t)
+			var aimed := _heading(high, goal, lifted, t)
 			stone.global_transform = Transform3D(aimed * Basis(Vector3.BACK, t * spin) * Basis.from_scale(stone.scale), at)
 			trail.visible = t > 0.03
 			trail.global_transform = Transform3D(aimed, at)
@@ -302,13 +305,13 @@ func _streak(colour: Color, length: float, width: float) -> MeshInstance3D:
 
 # --- Sea witch: a lash of brine, which soaks the ground where it falls ---
 
-func _water(from: Vector3, to: Vector3, hit: bool) -> void:
-	var arc := 0.10 * from.distance_to(to) + 0.15
+func _water(from: Vector3, to: Vector3, hit: bool, lifted: float) -> void:
+	var arc := maxf(0.10 * from.distance_to(to) + 0.15, lifted)
 	var points := PackedVector3Array()
 	const PARTS := 40
 	for i in PARTS + 1:
 		var t := float(i) / PARTS
-		points.append(from.lerp(to, t) + Vector3.UP * arc * 4.0 * t * (1.0 - t))
+		points.append(Effects.in_flight(from, to, arc, t))
 	var tool := SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var marks := PackedFloat32Array([0.0])

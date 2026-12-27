@@ -543,6 +543,32 @@ func test_own_attacks() -> void:
 	check(battle.fx.bolts.get_child_count() == before, "and nothing is left of any in the air")
 
 
+## Someone whose head shows over a rise can be hit, but not through the rise.
+func test_nothing_flies_through_a_rise() -> void:
+	var pair := await duel(9.0)
+	var from := pair[0].eye()
+	var chest := StrikeSpell.chest(pair[1])
+	var middle := (pair[0].global_position + pair[1].global_position) / 2.0
+	for i in 60:
+		if battle.aim.first_met(from, chest) != chest:
+			break
+		battle.map.raise_ground(middle, 1.2, 0.05)
+		await battle.physics_settled()
+	var showing := battle.aim.exposure_of(from, pair[1])
+	check(showing > 0.0 and showing < 1.0, "a rise hides part of him")
+	var mark := battle.aim.mark(from, pair[1])
+	check(battle.aim.first_met(from, mark) == mark, "a shot goes for a part that shows")
+	var low := from + Vector3.DOWN * 0.3
+	var lifted := battle.fx.lift(from, mark, low)
+	var nearest := INF
+	for i in range(1, 20):
+		var at := Effects.in_flight(low, mark, lifted, i / 20.0)
+		if flat_gap(at, middle) < 1.2:
+			nearest = minf(nearest, at.y - battle.map.surface_height(at))
+	check(nearest > 0.3, "and well over the rise, even from the hand")
+	check(flat_gap(battle.aim.first_met(from, chest), middle) < 2.2, "a miss that is too low strikes the rise")
+
+
 func test_spells_fade_away() -> void:
 	lone_foe()
 	fire_at(await bare_ground())

@@ -54,9 +54,11 @@ func strike(cast: Cast, aim_factor := 1.0) -> void:
 		battle.watch.alarm(target, target.global_position if unseen else unit.global_position)
 	var hit := battle.rng.randf() < likely
 	if not cast.data.get("melee", false):
-		var to := chest(target)
+		var to := battle.aim.mark(unit.eye(), target)
 		if not hit:
 			to += Vector3(battle.rng.randf_range(-1, 1), battle.rng.randf_range(0.4, 1.0), battle.rng.randf_range(-1, 1))
+			if not unseen:
+				to = battle.aim.first_met(unit.eye(), to)
 		if unseen:
 			battle.fx.burst(unit.eye(), colour(cast.data), 16, 2.0, 0.15, 0.6)
 			await battle.get_tree().create_timer(0.4).timeout
@@ -74,7 +76,8 @@ func strike(cast: Cast, aim_factor := 1.0) -> void:
 func loose(cast: Cast, to: Vector3, hit: bool) -> void:
 	var fx := cast.battle.fx
 	if "bolt" in cast.data:
-		await fx.bolts.loose(cast.data["bolt"], cast.unit.palm(to), to, cast.unit.global_position, hit)
+		var palm := cast.unit.palm(to)
+		await fx.bolts.loose(cast.data["bolt"], palm, to, cast.unit.global_position, hit, fx.lift(cast.unit.eye(), to, palm))
 	else:
 		await fx.projectile(cast.unit.eye(), to, colour(cast.data), 0.16, 26.0, 1.5)
 
