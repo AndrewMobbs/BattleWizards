@@ -102,6 +102,7 @@ func haul(unit: Unit, point: Vector3) -> void:
 	var to := battle.nav.ground_below(point + behind.normalized() * TRAIL)
 	var tween := body.create_tween()
 	tween.tween_property(body, "global_position", to, unit.time_to(point, Rules.DRAGGING, battle.nav.is_mired(point)))
+	tween.tween_callback(body.lie)
 
 
 ## Walks off the map with anyone they are dragging. It takes two presses.

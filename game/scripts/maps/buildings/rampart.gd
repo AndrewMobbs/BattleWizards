@@ -154,6 +154,11 @@ func _steps() -> void:
 	var length := Vector2(FLIGHT, rise).length()
 	flight.add_block(Vector3(length, 0.3, WIDE), Vector3(FLIGHT / 2, rise / 2, 0) - Vector3(-sin(angle), cos(angle), 0) * 0.15, angle)
 	flight.add_block(Vector3(LANDING, rise, WIDE), Vector3(FLIGHT + LANDING / 2, rise / 2, 0))
+	# It is solid underneath, so nobody can walk in there or fall into it.
+	const FILLING := 8
+	for i in range(1, FILLING):
+		var tall := i * rise / FILLING - 0.05
+		flight.add_block(Vector3(FLIGHT / FILLING, tall, WIDE), Vector3((i + 0.5) * FLIGHT / FILLING, tall / 2, 0))
 	give_look(flight, "wall steps", func(m: Masonry) -> void:
 		const COUNT := 24
 		var tread := FLIGHT / COUNT
