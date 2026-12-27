@@ -26,6 +26,7 @@ On the map:
 - **The wounded** stay with their group and don't fight until they are well. They need up to seven weeks. It goes by the lowest their health fell in the battle, and losing 30 or less needs no rest, so there is no need to heal everyone before the last enemy falls.
 - **Wizards in a coma** have to be carried to the college by their group, and take twelve weeks to recover once they are there. They get no better on the road, and still take up a place under the lamp. From a castle you hold, its hidden door gets them there in one week. If nobody in the group is left awake after a defeat, the enemy takes them.
 - **Battles** can be fought or settled at the odds shown.
+- **Winning** brings out a treaty, which tells how the war went and how the land is divided. It reads differently if magic rules nine counties or more, or no more than one. You can put it away to look at the map, and come back to it with the button that ends the week.
 
 In a battle:
 

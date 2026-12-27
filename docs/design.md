@@ -221,6 +221,10 @@ These creatures are older than the Foe and owe it nothing. Some could become all
   - Rebellion has three answers: independence, gifts, or force. Force adds 30 to corruption, and at 75 the county goes to the Foe.
 - In simulated campaigns, doing nothing loses in about 70 weeks. Ruling only the counties that accept magic and freeing the rest won most often. Ruling everything by force hardly ever won, because it feeds the Foe. A win took about 90 weeks and 60 battles. These figures are from before the Foe had wizards, and the long game is harder now.
 - To win, the player must also kill all five of the Foe's chosen. If the Foe loses all its land they hide, heal, and come back somewhere together. Once all five are dead and the Foe rules no county, the hundreds it still holds go free.
+- A won campaign ends with a parchment treaty: two verses, how the war was won, what is agreed, and signatures under seal. The game keeps a chronicle of counties won, hundreds that joined willingly and where each of the Foe's chosen died, so that no two are alike. There are three kinds:
+  - A truce, which the witchfinders or the free counties sign as well.
+  - The peace of the college, if it rules nine counties or more. Nobody else signs, and it sounds a little like the Foe.
+  - The last treaty, if it rules one or none, when magic is nearly gone.
 - A simulated good player who marched straight on Blackwold won 16 games in 16 before the Foe's wizards and the lamp, usually by week 12. Now they win 5 in 16, none before week 25.
 - **Decided:** difficulty goes up in small steps, each one played before the next.
   - Step 1: half as many enemies again when attacking hostile country, up to 16. That is land held by the Foe or the witchfinders, or where consent is under 40%, as it is after a rebellion. The simulated march on Blackwold then wins 0 in 16.
