@@ -145,6 +145,9 @@ func _find_ruins(map: BattleMap, gone: Array[Piece]) -> void:
 func _mend(map: BattleMap) -> void:
 	var before := ruined.size()
 	for piece in map.pieces:
+		if piece.kept_up:
+			for marks: Dictionary in [ruined, worn, blows]:
+				marks.erase(piece.index)
 		if piece.index not in ruined:
 			continue
 		if piece.remains == "stump":
