@@ -73,7 +73,7 @@ func test_saving() -> void:
 ## make these files again: they are here to stay as they were written.
 func test_games_from_older_versions() -> void:
 	var now := {}
-	for name: String in ["pr10", "pr12", "pr14", "pr16", "pr20_start", "pr20"]:
+	for name: String in ["pr10", "pr12", "pr14", "pr16", "pr20_start", "pr20", "pr28_won"]:
 		var game := Realm.load_from("res://tests/saves/%s.realm" % name)
 		check(game != null, "a game from %s can be loaded" % name)
 		now[name] = _digest(game)

@@ -132,6 +132,9 @@ var won := false
 var recruited := 0
 ## The names of everyone who has ever joined, so that nobody comes twice.
 var known: Array[String] = []
+## What the treaty will tell of if the college wins, in order: what was done, in
+## which week, in which hundred, and to whom. See Treaty.
+var chronicle: Array[Dictionary] = []
 ## Items that nobody is carrying, and the artefacts found so far.
 var store: Array[String] = []
 var found: Array[String] = []
@@ -548,6 +551,7 @@ func ask_allegiance() -> bool:
 	if not is_willing(squad_at) or steps <= 0 or not questions.is_empty() or ending:
 		return false
 	steps = 0
+	chronicle_deed("joined", squad_at)
 	tell("%s declares for the college" % Atlas.name_of(squad_at))
 	take(squad_at, Faction.PLAYER)
 	return true
@@ -562,6 +566,8 @@ func take(hundred: int, side: Faction.Side) -> void:
 	var ruler := counties[county].ruler
 	if ruler != Faction.NOBODY and not _is_enough(ruler, county):
 		counties[county].ruler = Faction.NOBODY
+		if ruler == Faction.FOE:
+			chronicle_deed("broken", hundred)
 		tell("%s no longer rules %s" % [Faction.NAMES[ruler], Atlas.COUNTIES[county]["name"]] if ruler != Faction.WITCHFINDERS else "The witchfinders no longer rule %s" % Atlas.COUNTIES[county]["name"])
 		if side == Faction.NOBODY:
 			# Set free: the last of the old ruler's people leave too.
@@ -601,6 +607,8 @@ func ask(what: String, county: int) -> void:
 ## Whether to rule a county that has been taken, or leave it to itself.
 func settle_county(county: int, rule: bool) -> void:
 	_answered(county)
+	if counties[county].ruler != Faction.PLAYER:
+		chronicle_deed("won", Atlas.castle_of(county))
 	var where: String = Atlas.COUNTIES[county]["name"]
 	if rule:
 		_give(county, Faction.PLAYER)
@@ -1117,16 +1125,21 @@ func can_hunt() -> bool:
 
 ## The land's future depends on how it is divided.
 func _truce() -> String:
-	var magical := ruled_by(Faction.PLAYER).size()
-	if magical >= 9:
-		return "But magic rules nearly everywhere, and people wonder what has changed."
-	if magical <= 1:
-		return "But little is left of magic, and before long there will be none."
+	match Treaty.peace_of(self):
+		Treaty.Peace.RULED:
+			return "But magic rules nearly everywhere, and people wonder what has changed."
+		Treaty.Peace.FADED:
+			return "But little is left of magic, and before long there will be none."
 	return "The land is divided between magic and science, and the truce holds."
 
 
 func tell(what: String) -> void:
 	news.append(what)
+
+
+## Writes down something worth remembering once the war is over.
+func chronicle_deed(what: String, at: int, who := "") -> void:
+	chronicle.append({"what": what, "week": week, "at": at, "who": who})
 
 
 # --- Saving ---

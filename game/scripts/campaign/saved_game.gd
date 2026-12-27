@@ -20,7 +20,7 @@ const VERSION := 1
 
 ## The variables of a Realm that are saved as they are. Bands and the rest below
 ## need more care.
-const FIELDS := ["week", "riches", "threats", "plots", "questions", "news", "ending", "won", "recruited", "store", "found", "known", "events", "unread", "keys_hidden"]
+const FIELDS := ["week", "riches", "threats", "plots", "questions", "news", "ending", "won", "recruited", "store", "found", "known", "events", "unread", "keys_hidden", "chronicle"]
 const LISTS := ["hundreds", "counties", "wizards", "chosen"]
 
 ## What variables of each class were called in older games: {"old": "new"}, or

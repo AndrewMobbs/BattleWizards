@@ -74,6 +74,7 @@ static func judge(realm: Realm, who_came: Array[Chosen], victory: bool, servants
 			Reports.record(realm, "The college library", "%s. %s" % [who.title, who.story], -1, "story", who.title)
 		if after.dead:
 			who.dead = true
+			realm.chronicle_deed("slain", realm.squad_at, who.title)
 			who.at = -1
 			realm.tell("%s is dead" % who.title)
 			var treasure := realm.unfound() if victory else ""
