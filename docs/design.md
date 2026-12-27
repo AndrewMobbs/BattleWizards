@@ -168,7 +168,7 @@ How they fight in the prototype. The numbers are first guesses and haven't been 
 
 | Creature | Health | How it fights now |
 |---|---|---|
-| Varg | 75 | Fast, in packs of about ten, and the only one that can be frightened away |
+| Varg | 75 | Fast, in packs of about ten, and the only one that any fright can drive away |
 | Redcap | 100 | A gang with pikes, in and around a ruined tower |
 | Draugr | 130 | Slow, fearless and heavy, with an old sword |
 | Cù-sìth | 210 | Fast. It worries at whoever is close, and its howl takes nerve from one victim at a distance |
@@ -177,7 +177,7 @@ How they fight in the prototype. The numbers are first guesses and haven't been 
 | Lindworm | 480 | Bites, and spits venom from a distance |
 | Nuckelavee | 560 | A long reach, and foul breath that hurts from a distance |
 
-- All but the varg know no fear, so a Warlock can't break them. The big ones act twice in a turn, and are too heavy to be pushed.
+- All but the varg know no fear, so a Warlock can't break them. A Druid's Panic beasts works on those that are animals: the varg, cù-sìth, kelpie and lindworm. The cù-sìth and kelpie have 1.6 times a bandit's nerve and the lindworm 2.2 times, so one casting shakes most of them, and two or three drive them off. The big ones act twice in a turn, and are too heavy to be pushed.
 - Fifteen named hundreds are lairs. People hold the rest of the north and west. Clearing a lair pleases the county, but a lair doesn't take a side.
 - The special ideas in the first table, such as sunlight on trolls and fresh water against the nuckelavee, are still to be built.
 
@@ -680,6 +680,7 @@ The legend of the Cueva de Salamanca is that the devil taught black magic to sev
 - **Scry (Augur):** birds show every bandit within 9 m of a spot up to 30 m away, through roofs and walls, for this turn and the next. Bandits don't notice. It gives no line of sight for spells that need one, but the Augur's own falcon can go wherever the birds can see.
 - **Swamp (Druid):** grass or soil within 4 m of a spot turns to bog and stays that way. It takes four times the movement to cross, and people in it can be seen and shot as usual. Bandits go round if that is quicker. It can't be made on paving or floors, so the Druid is strongest in open country.
 - **Crows (Druid):** mob one person within 18 m for two of the bandits' turns. He keeps about a third of his aim, can't react or strike people who break away, and loses 5 health and 2 nerve each turn. They silence an archer rather than kill him, and there is a turn's gap before the Druid can send them again.
+- **Panic beasts (Druid):** a burst 4 m in radius, up to 18 m away, that takes 8 nerve from every animal at its middle and half as much at its edge. It does no damage, walls stop it, and cover is no help. It does nothing to people, or to creatures that aren't animals. It can be heard, and has to wait three turns between castings.
 - Fog, scrying, swamp and crows are quiet, and don't give away where the squad is. Fire does.
 - Gust takes every enemy in its way, throws them 5 m, and can blow them into a fire, off a wall or into a moat. Whoever is stopped short by a wall, a rock or another person takes 8 damage for each metre they had left to go.
 - **Break stone (Druid)** replaces Raise earth, which nobody had a reason to cast. It strikes stone, brick and the walls of houses within 16 m: one casting knocks a hole in a house, two castings breach a castle wall, and three bring down a tower or part of a gatehouse. It takes away the cover of walls and boulders, and the splinters do 25 damage to anyone beside them. It does nothing to roofs, fences or people in the open. Damaged stone cracks where it was struck, more widely the nearer it is to breaking, and stays cracked between battles until it is mended. Each piece keeps its last two marks.

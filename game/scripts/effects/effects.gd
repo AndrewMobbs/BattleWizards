@@ -145,6 +145,35 @@ func explosion(at: Vector3, radius: float) -> void:
 	scorch(at, radius)
 
 
+## A green ring that rushes out over the ground, with bits of leaf in it.
+func panic(at: Vector3, radius: float) -> void:
+	const LASTS := 0.7
+	burst(at + Vector3.UP * 0.4, Color(0.45, 0.8, 0.25), 70, radius * 3.0, 0.3, 1.0)
+	burst(at + Vector3.UP * 0.4, Color(0.85, 0.95, 0.5), 25, radius * 1.8, 0.2, 0.6)
+	var light := OmniLight3D.new()
+	light.light_color = Color(0.6, 1.0, 0.4)
+	light.light_energy = 5.0
+	light.omni_range = radius * 2.0
+	add_child(light)
+	light.global_position = at + Vector3.UP
+	var ring := MeshInstance3D.new()
+	var torus := TorusMesh.new()
+	torus.inner_radius = 0.9
+	torus.outer_radius = 1.0
+	ring.mesh = torus
+	ring.material_override = _plain(Color(0.65, 0.95, 0.4, 0.8))
+	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(ring)
+	ring.global_position = at + Vector3.UP * 0.3
+	ring.scale = Vector3.ONE * 0.2
+	var tween := create_tween().set_parallel()
+	tween.tween_property(light, "light_energy", 0.0, LASTS)
+	tween.tween_property(ring, "scale", Vector3(radius, 1.0, radius), LASTS).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+	tween.tween_property(ring.material_override, "albedo_color:a", 0.0, LASTS)
+	tween.chain().tween_callback(light.queue_free)
+	tween.tween_callback(ring.queue_free)
+
+
 func scorch(at: Vector3, radius: float, strength := 1.0) -> void:
 	scorches.append({"at": at, "radius": radius, "days": 0.0})
 	var decal := Decal.new()
@@ -588,6 +617,7 @@ static func _around(points: PackedVector3Array) -> AABB:
 func rehearse(at: Vector3) -> Array[Material]:
 	projectile(at, at + Vector3.UP, Color.WHITE, 0.3, 10.0)
 	explosion(at, 3.0)
+	panic(at, 3.0)
 	floating_text(at, "-0123456789", Color.WHITE)
 	add_child(flames(PackedVector3Array([at, at + Vector3.RIGHT])))
 	add_child(fog(at, 2.0))

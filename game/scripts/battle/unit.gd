@@ -62,6 +62,8 @@ var is_creature := false
 var girth := RADIUS
 var stature := 1.0
 var fearless := false
+## Whether it is a beast, that a Druid can panic even if nothing else would.
+var animal := false
 var heavy := false
 var nerve := Rules.WIZARD_NERVE
 var max_nerve := Rules.WIZARD_NERVE
@@ -136,6 +138,7 @@ func setup(id: String, unit_team: Team, unit_title := "", look := "", variety :=
 	girth = data.get("girth", RADIUS)
 	stature = data.get("stature", 1.0)
 	fearless = data.get("fearless", false)
+	animal = data.get("animal", false)
 	heavy = data.get("heavy", false)
 	turns = data.get("turns", 1)
 	max_mp = data.get("mp", Rules.MOVE_POINTS)
@@ -282,7 +285,7 @@ func step_to(point: Vector3, slower := 1.0, wading := false) -> void:
 
 
 func is_shaken() -> bool:
-	return not fearless and nerve < max_nerve * Rules.SHAKEN
+	return nerve < max_nerve * Rules.SHAKEN
 
 
 ## Whether it lies on the ground but could still be saved.

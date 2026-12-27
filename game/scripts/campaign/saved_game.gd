@@ -32,6 +32,10 @@ const RENAMED := {
 	"chosen": {},
 }
 
+## Spells that came after wizards began to be saved with those they know. Nobody
+## in an older game has learned them.
+const SPELLS_SINCE := ["panic_beasts"]
+
 ## Why the last game couldn't be read, to tell the player, or empty.
 static var trouble := ""
 
@@ -116,6 +120,9 @@ static func _unpack_wizard(packed: Dictionary) -> Wizard:
 	if "spells" not in packed and wizard.level > 1:
 		# From when everyone knew every spell. Beginners no longer do.
 		wizard.know_everything()
+		for id: String in SPELLS_SINCE:
+			wizard.spells.erase(id)
+			wizard.memorised.erase(id)
 	return wizard
 
 
