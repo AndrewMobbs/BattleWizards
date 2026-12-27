@@ -6,8 +6,8 @@ extends CastleMap
 ##
 ## A timber bridge leads to an outwork on a pinnacle in the ravine, bends there
 ## and goes on to the gate. Inside is a low, crooked yard. A ramp climbs from it
-## to the upper ward, where the school of dark magic stands. A goat path goes
-## down into the ravine and up to a ledge below the postern.
+## to the upper ward, where the school of dark magic stands. The bridges are the
+## only way over the ravine, and the gate the only way through the walls.
 
 ## The inside of the walls, anticlockwise from the south-west corner.
 const OUTLINE: Array[Vector2] = [Vector2(-17, 5), Vector2(-6, 9), Vector2(8, 5), Vector2(17, -7), Vector2(13, -22), Vector2(1, -26), Vector2(-18, -20)]
@@ -35,10 +35,6 @@ const PINNACLE_TOP := 4.7
 ## Where the bridges start and end.
 const BRIDGES: Array[Vector2] = [Vector2(25.4, 21.4), Vector2(25.4, 12.4), Vector2(22.5, 6.6), Vector2(17.2, 2.6)]
 const DECK := 1.9
-
-## The goat path, with its height at each bend, and half its width.
-const PATH: Array[Vector3] = [Vector3(-1, 0, 24.4), Vector3(-20, -3.8, 18.6), Vector3(-13, 0, 13)]
-const PATH_WIDE := 1.75
 
 ## The middle and radius of whatever stands out from the walls and needs rock under it.
 var _footings: Array[Vector3] = []
@@ -96,7 +92,6 @@ func _plan_buildings() -> void:
 		var bays := ceili(from.distance_to(to) / 2 + 0.3)
 		var wall := _wall(from, to, from.distance_to(to) / 2 - bays, bays, TERRACE if i >= 5 else 0.0)
 		match i:
-			0: wall.postern = 3
 			1: wall.steps = 3.4
 			4: wall.steps = 2.6
 			6: wall.steps = 2.0
@@ -271,34 +266,14 @@ func _shape_ground() -> void:
 			if cut > 0.02:
 				# Broken rock, not a dug ditch.
 				height += (sin(p.x * 1.9 + p.z * 0.7) * 0.35 + sin(p.z * 2.3 - p.x * 1.1) * 0.30) * sin(cut * PI)
-			var way := _path(p)
-			if way.y < 1.0:
-				height = lerpf(way.x, height, smoothstep(0.62, 1.0, way.y))
 			heights[z * points + x] = height
-
-
-## The height of the goat path here, and how far from its middle this is, where 1 is its edge.
-func _path(p: Vector3) -> Vector2:
-	var best := Vector2(0, INF)
-	for i in PATH.size() - 1:
-		var from := _flat(PATH[i])
-		var to := _flat(PATH[i + 1])
-		var near := Geometry2D.get_closest_point_to_segment(_flat(p), from, to)
-		var off := near.distance_to(_flat(p)) / PATH_WIDE
-		if off < best.y:
-			best = Vector2(lerpf(PATH[i].y, PATH[i + 1].y, from.distance_to(near) / from.distance_to(to)) - 0.05, off)
-	return best
-
-
-func is_soft(p: Vector3) -> bool:
-	return _path(p).y > 1.0 and super(p)
 
 
 func _ground_cover(p: Vector3, _normal: Vector3) -> Color:
 	# Little grows here: bare earth shows through everywhere.
 	var bare := 0.45 + 0.35 * sin(p.x * 0.7 + sin(p.z * 0.5) * 2.0) * cos(p.z * 0.6)
 	var at := _flat(p)
-	if _path(p).y < 1.0 or _in_moat(p) > 0.4:
+	if _in_moat(p) > 0.4:
 		return Color(1.0, 1.0, 0.0)
 	# Cobbles from the gate, round the foot of the ramp and up it, and before the school.
 	const WAY: Array[Vector2] = [Vector2(17, 2.4), Vector2(9.5, -3.2), Vector2(5.5, 0.8), Vector2(2.4, -1.5), Vector2(3.1, -13.5), Vector2(-3.5, -14.0), Vector2(-3.8, -3.0)]
@@ -546,6 +521,7 @@ func _bridge(from: Vector2, to: Vector2, spans: int) -> void:
 		var at := from + step * (i + 0.5)
 		var span := _prop(Vector3(at.x, 0, at.y), turn, 90)
 		span.called = "bridge"
+		span.kept_up = true
 		span.add_block(Vector3(DECK * 2, 0.24, length), Vector3(0, -0.08, 0))
 		for x: float in [-1.0, 1.0]:
 			span.add_block(Vector3(0.16, 1.0, length), Vector3(x * (DECK - 0.08), 0.5, 0))
@@ -625,7 +601,7 @@ func _crags() -> void:
 			while out < 40.0 and (out < 2.0 or _past_bank(at) < 0.4):
 				out += 0.25
 				at = Vector3(from[0].x + way.x * out, 0, from[0].y + way.y * out)
-			if maxf(absf(at.x), absf(at.z)) > half_size - 1.0 or _path(at).y < 1.9 or _near_bridge(at) < DECK + 1.3:
+			if maxf(absf(at.x), absf(at.z)) > half_size - 1.0 or _near_bridge(at) < DECK + 1.3:
 				continue
 			var crag := MeshInstance3D.new()
 			crag.mesh = Masonry.shape("crag %d" % (i % 5), _draw_crag)

@@ -24,6 +24,8 @@ const COUNTIES := [
 	{"name": "Saltmarch", "at": Vector2(760, 890), "land": "lowland", "people": 3, "welcome": 20, "hundreds": ["Marshal's Tower", "Saltry", "Eelbridge", "Gunfleet", "Staithe", "Reedham St Loy"]},
 ]
 const HUNDREDS := 6
+## The Foe's own county.
+const BLACKWOLD := 8
 ## Hundreds in the north and west that belong to a creature. People live in the
 ## rest of those counties.
 const LAIRS := {

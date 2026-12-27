@@ -198,6 +198,7 @@ const KINDS := {
 	"heal": {"at": At.FRIEND, "heals": true},
 	"hearten": {"at": At.FRIEND},
 	"blast": {"at": At.GROUND, "loud": true},
+	"panic": {"at": At.GROUND, "loud": true},
 	"break": {"at": At.GROUND, "loud": true},
 	"flame": {"at": At.GROUND, "loud": true, "line": true},
 	"fog": {"at": At.GROUND, "shrinks": true},
@@ -220,6 +221,7 @@ const ABILITIES := {
 	"break_stone": {"name": "Break stone", "kind": "break", "mp": 5.0, "energy": 3.0, "cooldown": 0, "range": 16.0, "radius": 1.6, "damage": 25, "structure_damage": 60},
 	"swamp": {"name": "Swamp", "kind": "swamp", "mp": 5.0, "energy": 4.0, "cooldown": 2, "range": 18.0, "radius": 4.0},
 	"crows": {"name": "Crows", "kind": "crows", "mp": 4.0, "energy": 3.0, "cooldown": 3, "range": 18.0, "damage": 5, "fright": 2.0, "turns": 2, "guided": true},
+	"panic_beasts": {"name": "Panic beasts", "kind": "panic", "mp": 5.0, "energy": 4.0, "cooldown": 3, "range": 18.0, "radius": 4.0, "damage": 0, "fright": 8.0},
 	"mend": {"name": "Mend", "kind": "heal", "mp": 4.0, "energy": 3.0, "cooldown": 0, "range": 8.0, "damage": 25},
 	"gust": {"name": "Gust", "kind": "push", "mp": 4.0, "energy": 2.0, "cooldown": 1, "range": 12.0, "damage": 10, "distance": 5.0, "dash": 8.0, "bolt": "wind"},
 	"drain": {"name": "Drain", "kind": "drain", "mp": 4.0, "energy": 0.0, "cooldown": 1, "range": 12.0, "damage": 36, "gain": 3.0, "life": 24, "guided": true, "bolt": "drain"},
@@ -253,7 +255,7 @@ const ABILITIES := {
 ## of `abilities`.
 const CLASSES := {
 	"magus": {"title": "Magus", "look": "mercenary", "weapon": "staff", "hp": 120, "colour": Color("b5402e"), "melee": "strike", "ranged": "firebolt", "abilities": ["strike", "firebolt", "fireball", "wall_of_flame"]},
-	"druid": {"title": "Druid", "look": "herdsman", "weapon": "staff", "hp": 140, "colour": Color("5c7a3a"), "melee": "strike", "ranged": "staff_bolt", "ranged_as": {"name": "Elf-shot", "bolt": "flint"}, "abilities": ["strike", "staff_bolt", "break_stone", "swamp", "crows"]},
+	"druid": {"title": "Druid", "look": "herdsman", "weapon": "staff", "hp": 140, "colour": Color("5c7a3a"), "melee": "strike", "ranged": "staff_bolt", "ranged_as": {"name": "Elf-shot", "bolt": "flint"}, "abilities": ["strike", "staff_bolt", "break_stone", "swamp", "crows", "panic_beasts"]},
 	"sea_witch": {"title": "Sea Witch", "look": "fishwife", "weapon": "staff", "hp": 120, "colour": Color("2f6f82"), "melee": "strike", "ranged": "staff_bolt", "ranged_as": {"name": "Brine lash", "bolt": "water"}, "abilities": ["strike", "staff_bolt", "mend", "fog"]},
 	"augur": {"title": "Augur", "look": "falconer", "weapon": "staff", "hp": 100, "colour": Color("b9b48f"), "melee": "strike", "ranged": "staff_bolt", "ranged_as": {"name": "Stoop", "bolt": "falcon", "guided": true}, "abilities": ["strike", "staff_bolt", "gust", "scry"]},
 	"warlock": {"title": "Warlock", "look": "scholar", "weapon": "staff", "hp": 120, "colour": Color("5b3a73"), "melee": "strike", "ranged": "staff_bolt", "ranged_as": {"name": "Long shadow", "bolt": "shadow"}, "abilities": ["strike", "staff_bolt", "drain", "unsettle", "hearten"]},
@@ -318,15 +320,17 @@ const PACK_PREY := 1.4
 ## `mp` is how far they go in a turn, and `turns` how many times they act in one.
 ## `girth` is half their width, and `stature` their height as a share of a
 ## person's, and `pack` how many there are for each man who would have held the
-## place. Those that are `fearless` have no nerve to lose, and those that are
-## `heavy` can't be blown about. `skill` is as in ATTRIBUTES, and `armour` is
+## place. Those that are `fearless` lose no nerve, whatever happens, unless they
+## are an `animal` and a Druid sets out to panic them. `courage` is how much more
+## nerve they have than a bandit. Those that are `heavy` can't be blown about.
+## `skill` is as in ATTRIBUTES, and `armour` is
 ## taken off every blow and arrow. People can have those too.
 const CREATURES := {
-	"varg": {"title": "Varg", "model": "varg", "weapon": "", "hp": 75, "skill": 6, "mp": 24.0, "colour": Color("7b7f86"), "abilities": ["bite"], "girth": 0.45, "stature": 0.65, "courage": 1.8, "pack": 0.9},
-	"cu_sith": {"title": "Cù-sìth", "model": "cu_sith", "weapon": "", "hp": 210, "skill": 7, "mp": 18.0, "turns": 2, "colour": Color("3f5a3c"), "abilities": ["worry", "dread_howl"], "girth": 0.6, "stature": 0.85, "fearless": true, "pack": 0.32},
-	"kelpie": {"title": "Kelpie", "model": "kelpie", "weapon": "", "hp": 240, "mp": 20.0, "turns": 2, "colour": Color("2f3a38"), "abilities": ["kick"], "girth": 0.65, "stature": 1.05, "fearless": true, "heavy": true, "pack": 0.32},
+	"varg": {"title": "Varg", "model": "varg", "weapon": "", "hp": 75, "skill": 6, "mp": 24.0, "colour": Color("7b7f86"), "abilities": ["bite"], "girth": 0.45, "stature": 0.65, "courage": 1.8, "animal": true, "pack": 0.9},
+	"cu_sith": {"title": "Cù-sìth", "model": "cu_sith", "weapon": "", "hp": 210, "skill": 7, "mp": 18.0, "turns": 2, "colour": Color("3f5a3c"), "abilities": ["worry", "dread_howl"], "girth": 0.6, "stature": 0.85, "fearless": true, "animal": true, "courage": 1.6, "pack": 0.32},
+	"kelpie": {"title": "Kelpie", "model": "kelpie", "weapon": "", "hp": 240, "mp": 20.0, "turns": 2, "colour": Color("2f3a38"), "abilities": ["kick"], "girth": 0.65, "stature": 1.05, "fearless": true, "heavy": true, "animal": true, "courage": 1.6, "pack": 0.32},
 	"nuckelavee": {"title": "Nuckelavee", "model": "nuckelavee", "weapon": "", "hp": 850, "mp": 15.0, "turns": 3, "colour": Color("7a2f28"), "abilities": ["long_arm", "foul_breath"], "girth": 0.8, "stature": 1.4, "fearless": true, "heavy": true, "pack": 0.12},
-	"lindworm": {"title": "Lindworm", "model": "lindworm", "weapon": "", "hp": 740, "armour": 10, "mp": 15.0, "turns": 3, "colour": Color("5c6a45"), "abilities": ["fangs", "venom"], "girth": 0.8, "stature": 1.0, "fearless": true, "heavy": true, "pack": 0.12},
+	"lindworm": {"title": "Lindworm", "model": "lindworm", "weapon": "", "hp": 740, "armour": 10, "mp": 15.0, "turns": 3, "colour": Color("5c6a45"), "abilities": ["fangs", "venom"], "girth": 0.8, "stature": 1.0, "fearless": true, "heavy": true, "animal": true, "courage": 2.2, "pack": 0.12},
 	"troll": {"title": "Troll", "model": "troll", "weapon": "", "hp": 520, "skill": 3, "armour": 8, "mp": 11.0, "turns": 2, "colour": Color("6d6a5f"), "abilities": ["club", "hurl"], "girth": 0.8, "stature": 1.7, "fearless": true, "heavy": true, "pack": 0.22},
 	"redcap": {"title": "Redcap", "model": "redcap", "weapon": "", "hp": 100, "skill": 7, "mp": 15.0, "colour": Color("7d1f1a"), "abilities": ["pike"], "girth": 0.3, "stature": 0.7, "fearless": true, "pack": 1.1},
 	"draugr": {"title": "Draugr", "model": "draugr", "weapon": "", "hp": 130, "skill": 4, "armour": 8, "mp": 11.0, "colour": Color("4c5a66"), "abilities": ["barrow_blade", "dead_stare"], "stature": 1.1, "fearless": true, "heavy": true, "pack": 1.25},
@@ -457,6 +461,14 @@ static func blast_damage(base: float, distance: float, radius: float, exposure: 
 	if distance >= radius or exposure <= 0.0:
 		return 0
 	return maxi(1, roundi(base * lerpf(1.0, 0.4, distance / radius) * lerpf(0.4, 1.0, exposure)))
+
+
+## Nerve taken by a fright that spreads from a point. Cover doesn't lessen it, but
+## it doesn't pass through walls.
+static func blast_fright(base: float, distance: float, radius: float, exposure: float) -> float:
+	if distance >= radius or exposure <= 0.0:
+		return 0.0
+	return base * lerpf(1.0, 0.5, distance / radius)
 
 
 static func fall_damage(drop: float) -> int:

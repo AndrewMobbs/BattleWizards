@@ -105,6 +105,14 @@ void fragment() {
 		rise_y -= dFdy(broken.z);
 	}
 	NORMAL = bumped(NORMAL, VERTEX, rise_x, rise_y);
+	// The edge of a face that is seen edge on can come out as no number at all, and
+	// one such pixel blooms into a great white ball.
+	if (any(isnan(NORMAL)) || any(isnan(ALBEDO))) {
+		ALBEDO = vec3(0.05);
+		NORMAL = vec3(0.0, 0.0, 1.0);
+		ROUGHNESS = 1.0;
+		AO = 1.0;
+	}
 #ifdef OPENS
 	// The inside of a wall or step that has been cut through.
 	if (!FRONT_FACING) {

@@ -168,7 +168,7 @@ How they fight in the prototype. The numbers were set by simulated battles, so t
 
 | Creature | Health | How it fights now |
 |---|---|---|
-| Varg | 75 | Very fast, in packs of seven to nine, and the only one that can be frightened away |
+| Varg | 75 | Very fast, in packs of seven to nine, and the only one that any fright can drive away |
 | Redcap | 100 | A gang of nine to eleven with pikes, in and around a ruined tower |
 | Draugr | 130 | Slow, fearless and heavy, with an old sword. Ten to thirteen rise together, and their dead stare takes nerve |
 | Cù-sìth | 210 | Fast. It worries at whoever is close, and its howl takes nerve from one victim at a distance |
@@ -177,7 +177,7 @@ How they fight in the prototype. The numbers were set by simulated battles, so t
 | Lindworm | 740 | Bites, and spits venom from a distance |
 | Nuckelavee | 850 | A long reach, and foul breath that hurts from a distance |
 
-- All but the varg know no fear, so a Warlock can't break them. The big ones act twice in a turn, or three times if there is only ever one of them, and are too heavy to be pushed.
+- All but the varg know no fear, so a Warlock can't break them. A Druid's Panic beasts works on those that are animals: the varg, cù-sìth, kelpie and lindworm. The cù-sìth and kelpie have 1.6 times a bandit's nerve, the varg 1.8 times and the lindworm 2.2 times, so one casting shakes most of them, and two or three drive them off. The big ones act twice in a turn, or three times if there is only ever one of them, and are too heavy to be pushed.
 - Creatures hunt together. One cry wakes the whole lair. They know where people are by scent, creep up out of sight until most of them can strike at once, and then all go for one wizard, preferring anyone hurt or alone. After two turns of waiting they come on anyway.
 - A lair has as many creatures as would match eight people, and one more for every eight weeks up to ten, however few people live in the county.
 - Fifteen named hundreds are lairs. People hold the rest of the north and west. Clearing a lair pleases the county, but a lair doesn't take a side.
@@ -223,6 +223,10 @@ These creatures are older than the Foe and owe it nothing. Some could become all
   - Rebellion has three answers: independence, gifts, or force. Force adds 30 to corruption, and at 75 the county goes to the Foe.
 - In simulated campaigns, doing nothing loses in about 70 weeks. Ruling only the counties that accept magic and freeing the rest won most often. Ruling everything by force hardly ever won, because it feeds the Foe. A win took about 90 weeks and 60 battles. These figures are from before the Foe had wizards, and the long game is harder now.
 - To win, the player must also kill all five of the Foe's chosen. If the Foe loses all its land they hide, heal, and come back somewhere together. Once all five are dead and the Foe rules no county, the hundreds it still holds go free.
+- A won campaign ends with a parchment treaty: two verses, how the war was won, what is agreed, and signatures under seal. The game keeps a chronicle of counties won, hundreds that joined willingly and where each of the Foe's chosen died, so that no two are alike. There are three kinds:
+  - A truce, which the witchfinders or the free counties sign as well.
+  - The peace of the college, if it rules nine counties or more. Nobody else signs, and it sounds a little like the Foe.
+  - The last treaty, if it rules one or none, when magic is nearly gone.
 - A simulated good player who marched straight on Blackwold won 16 games in 16 before the Foe's wizards and the lamp, usually by week 12. Now they win 5 in 16, none before week 25.
 - **Decided:** difficulty goes up in small steps, each one played before the next.
   - Step 1: half as many enemies again when attacking hostile country, up to 16. That is land held by the Foe or the witchfinders, or where consent is under 40%, as it is after a rebellion. The simulated march on Blackwold then wins 0 in 16.
@@ -256,7 +260,7 @@ These creatures are older than the Foe and owe it nothing. Some could become all
 - The castle can be attacked at any time, but each hundred taken weakens its garrison.
 - The castle shows who rules: a plain keep at first, and a magical palace once the Foe has held it for long. The Foe's palace has a map of its own, after Corvin Castle: uneven towers with steep roofs, on a rock with a ravine round it.
   - Its seven walls are all different lengths and none of its corners match, so that it doesn't play like a plain castle with another skin.
-  - The bridge goes to an outwork on a pinnacle and bends there before the gate, in view of the walls all the way. A watchtower stands over the bend, with a winding stair inside and two of the enemy on top, so the outwork has to be fought for first. The other way in is a goat path through the ravine to the postern. Two more stand on a balcony over the gate and cover the first bridge and the outwork, but not the second bridge, which is too close beneath them.
+  - The bridge goes to an outwork on a pinnacle and bends there before the gate, in view of the walls all the way. A watchtower stands over the bend, with a winding stair inside and two of the enemy on top, so the outwork has to be fought for first. There is no other way in, so the bridges are always rebuilt between battles, even where nothing else is. Two more stand on a balcony over the gate and cover the first bridge and the outwork, but not the second bridge, which is too close beneath them.
   - The gate opens on a low yard, with a tower standing in the way. A ramp leads up to the upper ward, whose terrace overlooks the yard.
   - The upper ward holds the school of dark magic: benches and a slate, chained books, specimens, a dissecting table and a summoning circle. It is the Foe's answer to the college.
 - Repairs go from the ground up, faster in a town than on a farm, and not at all in the wild or in an enslaved county. Raised earth wears away in about five months and swamp dries in two. Trees take two years to grow back.
@@ -561,6 +565,28 @@ The legend of the Cueva de Salamanca is that the devil taught black magic to sev
 - One that sees a wizard shouts to those within 10 m. A fight is heard 8 m away and an explosion 30 m, so a fireball is powerful but wakes everyone.
 - Alert bandits share what they see too. They go to where a wizard was last seen or heard, and then search. This is what puts pressure on a squad that rests.
 
+## Towns
+
+**Decided**
+
+- Every town is centred on a market place, and no two have the same layout. Some also have an animal market.
+
+**Proposed, and playable in the prototype**
+
+- Each town has a kind of plan that suits it. Its streets, houses and yards are laid out afresh for each new game, and then stay the same.
+
+| Town | Plan | Animal market |
+|---|---|---|
+| Market Averel | A square with the high street through it, laid out by hand | No |
+| Thornwick | A wedge where three roads meet, with a small timber hall. A poor farming town | Yes |
+| Oldminster | A square with a stone hall and a large church. Rich, with more brick, slate and third storeys | No |
+| Saltry | One long, wide street with stalls along it and no hall | Yes |
+
+- Open ground comes first, as it did in real towns: the market place, two to five bent streets, and the animal market beside a road out of town. Houses stand in rows of up to three along the edges, with alleys at least 2.3 m wide between the rows. Stables, stores and more homes fill the land behind.
+- The best houses are on the market place, and thatched cottages are on the roads out. The squad arrives along one of the streets.
+- The animal market has two or three pens of hurdles with cows, sheep and pigs. Some of the townspeople gather there.
+- Tests check that every door, upper floor and street can be reached, that the way to the market is direct, and that no yard is cut off.
+
 ## The people who live there
 
 **Decided**
@@ -682,6 +708,7 @@ The legend of the Cueva de Salamanca is that the devil taught black magic to sev
 - **Scry (Augur):** birds show every bandit within 9 m of a spot up to 30 m away, through roofs and walls, for this turn and the next. Bandits don't notice. It gives no line of sight for spells that need one, but the Augur's own falcon can go wherever the birds can see.
 - **Swamp (Druid):** grass or soil within 4 m of a spot turns to bog and stays that way. It takes four times the movement to cross, and people in it can be seen and shot as usual. Bandits go round if that is quicker. It can't be made on paving or floors, so the Druid is strongest in open country.
 - **Crows (Druid):** mob one person within 18 m for two of the bandits' turns. He keeps about a third of his aim, can't react or strike people who break away, and loses 5 health and 2 nerve each turn. They silence an archer rather than kill him, and there is a turn's gap before the Druid can send them again.
+- **Panic beasts (Druid):** a burst 4 m in radius, up to 18 m away, that takes 8 nerve from every animal at its middle and half as much at its edge. It does no damage, walls stop it, and cover is no help. It does nothing to people, or to creatures that aren't animals. It can be heard, and has to wait three turns between castings.
 - Fog, scrying, swamp and crows are quiet, and don't give away where the squad is. Fire does.
 - Gust takes every enemy in its way, throws them 5 m, and can blow them into a fire, off a wall or into a moat. Whoever is stopped short by a wall, a rock or another person takes 8 damage for each metre they had left to go.
 - **Break stone (Druid)** replaces Raise earth, which nobody had a reason to cast. It strikes stone, brick and the walls of houses within 16 m: one casting knocks a hole in a house, two castings breach a castle wall, and three bring down a tower or part of a gatehouse. It takes away the cover of walls and boulders, and the splinters do 25 damage to anyone beside them. It does nothing to roofs, fences or people in the open. Damaged stone cracks where it was struck, more widely the nearer it is to breaking, and stays cracked between battles until it is mended. Each piece keeps its last two marks.

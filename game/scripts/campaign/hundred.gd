@@ -14,6 +14,8 @@ const REPAIRS := {Kind.HOUSE: 0.25, Kind.FARM: 0.25, Kind.TOWN: 0.5, Kind.WILD: 
 const MOUND_DAYS := 160.0
 const SWAMP_DAYS := 60.0
 const SCORCH_DAYS := 45.0
+## The one town that was laid out by hand, before there were others.
+const OLD_TOWN := "Market Averel"
 ## Days for a tree to grow again from its stump.
 const TREE_DAYS := 700.0
 
@@ -48,9 +50,9 @@ var broken := 0
 var mourned: Array[int] = []
 ## How the enemy were placed last time. See Muster.Plan.
 var last_plan := -1
-## Which plan of its map the damage was done to. The Foe's palace and the farms of
-## the tamer counties have each had two.
-var layout := 2
+## Which plan of its map the damage was done to. The Foe's palace, the farms of the
+## tamer counties and most towns have each had two.
+var layout := 3
 
 
 static func create(called: String, of_kind: Kind, from_seed := 0) -> Hundred:
@@ -85,7 +87,7 @@ func make_map() -> BattleMap:
 	if land and kind in [Kind.FARM, Kind.WILD]:
 		return OutlandMap.new(seed, land, lair)
 	match kind:
-		Kind.TOWN: return TownMap.new()
+		Kind.TOWN: return TownMap.new() if title == OLD_TOWN else MarketTown.new(title, seed)
 		Kind.FARM: return CountryMap.new(seed, false, style)
 		Kind.WILD: return CountryMap.new(seed, true, style)
 		Kind.CASTLE: return PalaceMap.new(holder) if style == "palace" else CastleMap.new(style, holder)
@@ -145,6 +147,9 @@ func _find_ruins(map: BattleMap, gone: Array[Piece]) -> void:
 func _mend(map: BattleMap) -> void:
 	var before := ruined.size()
 	for piece in map.pieces:
+		if piece.kept_up:
+			for marks: Dictionary in [ruined, worn, blows]:
+				marks.erase(piece.index)
 		if piece.index not in ruined:
 			continue
 		if piece.remains == "stump":
