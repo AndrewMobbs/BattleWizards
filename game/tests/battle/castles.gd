@@ -98,7 +98,6 @@ func test_ways_are_clear() -> void:
 			if PalaceMap._outside(PalaceMap.OUTLINE, Vector2(x, z)) < -0.5 and id >= 0 and not all.cost.has(id):
 				cut_off.append("%d,%d" % [x, z])
 	check(cut_off.is_empty(), "palace: the ground is cut off at %s" % " ".join(cut_off))
-	check(reaches(Vector3(-10, 0, 12), palace._along(PalaceMap.OUTLINE[2], PalaceMap.OUTLINE[3], 7.5, 6.0, 0.0).origin, 60.0), "palace: the ledge leads round to the gate")
 	for hundred in Hundred.examples():
 		# The floors of the redcap's tower have fallen in, and are meant to have.
 		if hundred.style != "palace" and hundred.lair != "redcap":
@@ -108,15 +107,26 @@ func test_ways_are_clear() -> void:
 
 func test_palace_ravine() -> void:
 	var palace: PalaceMap = await go_to_palace()
+	var bank := palace.squad_start()[3]
 	var ledge := Vector3(-11.6, 0, 11.6)
-	check(reaches(Vector3(-1, 0, 25), ledge, 50.0), "down the goat path and up to the ledge")
-	check(reaches(ledge, Vector3(-9.4, 0, 6.6), 9.0), "and in at the postern")
+	check(battle.nav.node_at(ledge) >= 0 and not reaches(bank, ledge, 500.0), "nobody gets across the ravine to the ledge below the walls")
+	check(not reaches(ledge, Vector3(-9.4, 0, 6.6), 500.0), "nor in from there")
 	check(absf(palace.surface_height(Vector3(5, 0, 16)) - palace.bed) < 1.5, "the ravine is deep")
 	for piece: Piece in palace.pieces.duplicate():
 		if piece.called == "bridge":
 			await cast_at("fireball", piece.global_position)
 			break
 	check(palace.pieces.any(func(piece: Piece) -> bool: return piece.called == "bridge"), "one fireball doesn't bring down the bridge")
+	var spans := palace.pieces.filter(func(piece: Piece) -> bool: return piece.called == "bridge")
+	var first := spans.filter(func(piece: Piece) -> bool: return piece.global_position.z > PalaceMap.BRIDGES[1].y)
+	palace.remove(Array(first, TYPE_OBJECT, "StaticBody3D", Piece))
+	await battle.harm.ground_changed(Vector3(25.4, 0, 17), 8.0)
+	for within: Vector3 in [Vector3(24.5, 0, 9.5), Vector3(4, 0, 0.5)]:
+		check(not reaches(bank, within, 500.0), "without the first bridge there is no way to %s" % within)
+	battle.leave_marks()
+	check(not battle.hundred.ruined.is_empty(), "the bridge is down when they leave")
+	await go_to(battle.hundred)
+	check(battle.map.pieces.filter(func(piece: Piece) -> bool: return piece.called == "bridge").size() == spans.size(), "and rebuilt by the next visit")
 
 
 func test_bridges_hold() -> void:
