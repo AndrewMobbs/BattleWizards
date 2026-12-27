@@ -211,24 +211,6 @@ func _natural_height(p: Vector3) -> float:
 	return maxf(lerpf(beach, height, smoothstep(BEACH * 0.45, BEACH * 1.6, inland)), -2.6)
 
 
-## Houses stand close together here, at different heights. The nearest counts
-## for most, so that no doorstep is tilted by the house next door.
-func _levelled(p: Vector3, height: float) -> float:
-	var level := 0.0
-	var total := 0.0
-	var most := 0.0
-	for building in buildings:
-		var gap := building.distance_to(p)
-		var pull := 1.0 - smoothstep(1.5, 6.0, gap)
-		if pull <= 0.0:
-			continue
-		var weight := pull / pow(maxf(gap - 1.4, 0.05), 2.0)
-		level += (building.place.origin.y - 0.05) * weight
-		total += weight
-		most = maxf(most, pull)
-	return height if total == 0.0 else lerpf(height, level / total, most)
-
-
 ## Four great steps up to the north. Each is a cliff for most of its length,
 ## with a slope here and there that people can climb.
 func _stairs(p: Vector3) -> float:

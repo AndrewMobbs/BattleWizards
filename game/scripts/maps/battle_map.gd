@@ -55,12 +55,18 @@ var _chunk_meshes: Array[MeshInstance3D] = []
 var _chunk_shapes: Array[CollisionShape3D] = []
 
 
-func build() -> void:
+## Works out where the buildings go and the shape of the ground, without making
+## anything of it yet.
+func lay_ground() -> void:
 	half_size = chunks * CHUNK_CELLS * CELL / 2.0
 	points = chunks * CHUNK_CELLS + 1
 	_plan_buildings()
 	_lay_out_plots()
 	_shape_ground()
+
+
+func build() -> void:
+	lay_ground()
 	# Materials outlive a map, so each sets these afresh.
 	Masonry.material("ground").set_shader_parameter("tide", tide)
 	for kind: String in ["scenery", "foliage"]:
@@ -232,12 +238,23 @@ func _shape_ground() -> void:
 			heights[i] = _levelled(p, _natural_height(p))
 
 
-## Level ground for each building to stand on.
+## Level ground for each building to stand on. Houses can be close together at
+## different heights. The nearest counts for most, so that the house next door
+## doesn't tilt a doorstep or push earth up through a floor.
 func _levelled(p: Vector3, height: float) -> float:
-	for building in _buildings_near(p):
-		var blend := smoothstep(1.5, 6.0, building.distance_to(p))
-		height = lerpf(building.place.origin.y - 0.05, height, blend)
-	return height
+	var level := 0.0
+	var total := 0.0
+	var most := 0.0
+	for building: Building in _buildings_near(p):
+		var gap := building.distance_to(p)
+		var pull := 1.0 - smoothstep(1.5, 6.0, gap)
+		if pull <= 0.0:
+			continue
+		var weight := pull / pow(maxf(gap - 1.4, 0.05), 2.0)
+		level += (building.place.origin.y - 0.05) * weight
+		total += weight
+		most = maxf(most, pull)
+	return height if total == 0.0 else lerpf(height, level / total, most)
 
 
 ## Metres to the nearest building, or 0 inside one.
