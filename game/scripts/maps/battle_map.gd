@@ -25,6 +25,7 @@ var pieces: Array[Piece] = []
 var opened := {}
 var buildings: Array[Building] = []
 var horses: Array[Horse] = []
+var animals: Array[Animal] = []
 ## The buildings near each square of the map, row by row. See PLOT.
 var _plots: Array[Array] = []
 var _crowns: Array[MeshInstance3D] = []
@@ -689,11 +690,20 @@ func crackable_near(centre: Vector3, radius: float) -> Array[Piece]:
 		return piece.can_crack() and piece.global_position.distance_to(centre) <= piece.reach + radius and gap_to(piece, centre) < radius * 0.75)
 
 
-## Horses near a blast rear in fright.
+## Horses near a blast rear in fright, and other animals start or run.
 func startle(centre: Vector3, reach: float) -> void:
 	for horse in horses:
 		if horse.global_position.distance_to(centre) < reach:
 			horse.take_fright()
+	for animal in animals:
+		if animal.global_position.distance_to(centre) < reach * (2.0 if animal.is_wild() else 1.0):
+			animal.take_fright(centre)
+
+
+## Tells the animals that someone is walking here.
+func disturb(someone: Vector3) -> void:
+	for animal in animals:
+		animal.notice(someone)
 
 
 func gap_to(piece: Piece, p: Vector3) -> float:

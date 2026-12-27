@@ -4,7 +4,7 @@ extends Building
 ## with thick walls of turf, dry stone or planks. Like any building it is made
 ## of 2 m pieces that can each be destroyed. Models for them are the longhouses
 ## of Iceland, the blackhouses of the Hebrides, the roped thatch of the west of
-## Ireland, and Norwegian boathouses.
+## Ireland, Norwegian boathouses, and the boarded barns of eastern England.
 
 ## `foot` and `head` are how far the outside of the wall stands from its line at
 ## the bottom and the top. `over` is how far the roof reaches beyond that line,
@@ -14,7 +14,10 @@ const MAKES := {
 	"stone": {"layer": Masonry.RUBBLE, "foot": 0.72, "head": 0.58, "over": 0.30, "verge": 0.50, "thick": 0.28, "roof": Masonry.THATCH, "gable": Masonry.RUBBLE, "hp": 60, "remains": "rubble"},
 	"limed": {"layer": Masonry.PLASTER, "foot": 0.46, "head": 0.38, "over": 0.60, "verge": 0.44, "thick": 0.26, "roof": Masonry.THATCH, "gable": Masonry.PLASTER, "hp": 60, "remains": "rubble"},
 	"plank": {"layer": Masonry.BOARDS, "foot": 0.05, "head": 0.05, "over": 0.45, "verge": 0.40, "thick": 0.16, "roof": Masonry.GRASS, "gable": Masonry.BOARDS, "hp": 25, "remains": "timbers"},
+	"barn": {"layer": Masonry.BOARDS, "foot": 0.05, "head": 0.05, "over": 0.50, "verge": 0.40, "thick": 0.24, "roof": Masonry.THATCH, "gable": Masonry.BOARDS, "hp": 25, "remains": "timbers"},
 }
+## Those with walls of boards on a timber frame.
+const WOODEN := ["plank", "barn"]
 ## Height of the walls and of the doors in them.
 const LOW := 2.05
 const DOOR := 1.86
@@ -28,6 +31,8 @@ var slated := false
 var carved := false
 ## Whether one end is open, as in a boathouse.
 var open_end := false
+## Whether ropes and stones hold down its thatch, as they must by the sea.
+var roped := true
 
 
 func _init(of_make := "turf") -> void:
@@ -120,7 +125,7 @@ func _wall(side: int, i: int, _level: int, kind: String) -> Piece:
 func _draw_wall(m: Masonry, kind: String, out: float, from: float, to: float) -> void:
 	var made: Dictionary = MAKES[make]
 	var part := func(x0: float, x1: float, y0: float, y1: float) -> void:
-		if make == "plank":
+		if make in WOODEN:
 			_draw_planks(m, x0, x1, y0, y1, out)
 			return
 		if make == "turf" and y0 < 0.0:
@@ -134,7 +139,7 @@ func _draw_wall(m: Masonry, kind: String, out: float, from: float, to: float) ->
 		"door":
 			part.call(from, -0.80, -0.4, LOW)
 			part.call(0.80, to, -0.4, LOW)
-			if make != "plank":
+			if make not in WOODEN:
 				part.call(-0.80, 0.80, DOOR, LOW)
 			# A frame at the outside of the wall, and planks lining the way through.
 			var face: float = out * made["head"]
@@ -197,7 +202,7 @@ func _roof(side: int, i: int) -> Piece:
 	roof.add_block(slope, Vector3(0, 0.1, 0))
 	var low := (left if side == 1 else right) > 0.0
 	var high := (right if side == 1 else left) > 0.0
-	give_look(roof, "croft roof %s %s %s %d %s %s %d" % [make, slated, carved, bays.y, low, high, i % 2], _draw_heavy_roof.bind(slope, low, high))
+	give_look(roof, "croft roof %s %s %s %s %d %s %s %d" % [make, slated, carved, roped, bays.y, low, high, i % 2], _draw_heavy_roof.bind(slope, low, high))
 	return roof
 
 
@@ -211,7 +216,7 @@ func _draw_heavy_roof(m: Masonry, size: Vector3, low: bool, high: bool) -> void:
 	# A little uneven, but level at the joins between lengths.
 	var top := func(x: float, z: float) -> float:
 		var t := (z + hz) / size.z
-		var wave := sin(PI * x) * sin(t * 7.0 + 1.0) * 0.035 - sin(PI * t) * 0.03
+		var wave := sin(TAU * (x + hx) / size.x) * sin(t * 7.0 + 1.0) * 0.035 - sin(PI * t) * 0.03
 		var rounding := 0.0 if slated else -pow(maxf(0.0, t - 0.86) / 0.14, 2.0) * thick * 0.55
 		return thick + (0.0 if slated else wave) + rounding
 	var rows: Array = []
@@ -263,7 +268,7 @@ func _draw_heavy_roof(m: Masonry, size: Vector3, low: bool, high: bool) -> void:
 			var x := m.random(-hx, hx)
 			var z := m.random(-hz, hz)
 			m.tuft(Vector3(x, top.call(x, z) - 0.03, z), m.random(0.12, 0.30), 0.14, Masonry.DRY_GRASS if m.random(0, 1) < 0.55 else Masonry.GRASS, Color.WHITE, 5)
-	elif layer == Masonry.THATCH:
+	elif layer == Masonry.THATCH and roped and make not in WOODEN:
 		_draw_ropes(m, size, top)
 
 

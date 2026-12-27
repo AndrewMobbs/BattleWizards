@@ -296,6 +296,15 @@ func _show_fallen() -> void:
 	refresh_label()
 
 
+## Settles a body on whatever is under it, which may be stairs or a hillside.
+func lie() -> void:
+	if alive or fled:
+		return
+	var way := Lying.find(get_world_3d().direct_space_state, Transform3D(figure.global_basis.orthonormalized(), global_position), figure.lying)
+	figure.rotate_y(way.turn)
+	figure.settle_on(way.lean)
+
+
 ## Runs off the map, out of the battle.
 func leave() -> void:
 	alive = false
@@ -375,6 +384,7 @@ func change_hp(amount: int) -> void:
 		collision_layer = 0
 		_label.visible = false
 		figure.act("fall")
+		lie()
 	elif amount < 0 and alive:
 		figure.act("hit")
 

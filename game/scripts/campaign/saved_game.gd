@@ -101,6 +101,10 @@ static func _unpack_hundred(packed: Dictionary) -> Hundred:
 	if hundred.style == "palace" and "layout" not in packed:
 		# The palace has been rebuilt to another plan since then.
 		hundred.forget_damage()
+	if hundred.kind == Hundred.Kind.FARM and hundred.land == "" and packed.get("layout", 1) < 2:
+		# So have the farms, which used to be larger.
+		hundred.forget_damage()
+	hundred.layout = 2
 	return hundred
 
 

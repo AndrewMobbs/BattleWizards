@@ -48,7 +48,7 @@ var _cut := 0.0
 
 
 func _init(from_seed: int, of_land: String, of_lair := "") -> void:
-	super(from_seed, of_lair != "")
+	super(from_seed, of_lair != "", of_land)
 	chunks = 4
 	craggy = true
 	land = of_land
@@ -68,7 +68,7 @@ func squad_start() -> Array[Vector3]:
 
 
 func is_post(p: Vector3) -> bool:
-	return _inland(p) > 1.0 and not bogs.any(func(bog: Dictionary) -> bool: return bog["at"].distance_to(p) < bog["radius"] + 0.5)
+	return super(p) and _inland(p) > 1.0 and not bogs.any(func(bog: Dictionary) -> bool: return bog["at"].distance_to(p) < bog["radius"] + 0.5)
 
 
 # --- Layout ---
@@ -290,6 +290,12 @@ func _scatter_props() -> void:
 		for i in 3:
 			_strew(placed, 1, false)
 	_undergrowth()
+	# These came later, so they come last. The pieces of older games keep their numbers.
+	var beasts := Livestock.new(self, _seed, placed)
+	if wild:
+		beasts.roam(land, lair)
+	else:
+		beasts.stock(land, buildings[main_building])
 	if snowfall > 0.0:
 		add_child(_falling_snow())
 
@@ -329,18 +335,6 @@ func _on_beach(placed: Array[Vector3], inland: float, gap: float) -> Vector3:
 		if _is_free(placed, p, gap):
 			return _on_ground(placed, p)
 	return Vector3.INF
-
-
-## A prop with one block to shelter behind. The name says how it is drawn.
-func _thing(at: Vector3, turn: float, named: String, called: String, hp: int, size: Vector3, draw: Callable, remains := "", kinds := 2) -> Piece:
-	if at == Vector3.INF:
-		return null
-	var thing := _prop(at, turn, hp)
-	thing.called = called
-	thing.remains = remains
-	thing.add_block(size, Vector3(0, size.y / 2 - 0.15, 0))
-	thing.add_look(Masonry.shape("%s %d" % [named, pieces.size() % kinds], draw), Masonry.material("scenery"))
-	return thing
 
 
 func _village_props(placed: Array[Vector3]) -> void:

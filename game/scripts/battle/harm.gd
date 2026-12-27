@@ -116,6 +116,9 @@ func settle() -> void:
 			falls[unit] = here.y - ground.y
 	if tween:
 		await tween.finished
+	for unit in battle.units:
+		unit.lie()
+	if tween:
 		for unit: Unit in falls:
 			var wet := battle.map.is_deep(unit.global_position)
 			# Water breaks a fall, though not kindly.

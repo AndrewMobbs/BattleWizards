@@ -106,3 +106,45 @@ func test_winning_saves_the_fallen() -> void:
 	battle.harm.hurt(battle.living(Unit.Team.FOE)[0], 500)
 	battle.check_over()
 	check(battle.over and battle.fallen.fates[two[1]] == Fate.COMA, "winning saves the dying")
+
+
+## How far every part of a body is from the ground straight below or above it,
+## as the lowest and the highest.
+func clearance(body: Unit) -> Vector2:
+	var skeleton: Skeleton3D = body.figure.find_children("*", "Skeleton3D", true, false)[0]
+	var found := Vector2(INF, -INF)
+	for bone in skeleton.get_bone_count():
+		var at := skeleton.global_transform * skeleton.get_bone_global_pose(bone).origin
+		var gap := at.y - battle.nav.ground_below(at + Vector3.UP * 1.2).y
+		found = Vector2(minf(found.x, gap), maxf(found.y, gap))
+	return found
+
+
+## Kills someone at a spot, and checks that none of them ends up under the
+## ground or in the air.
+func check_body(at: Vector3, facing: float, where: String) -> void:
+	var body := battle.units[0]
+	body.alive = true
+	body.hp = body.max_hp
+	body.figure.rotation = Vector3(0, facing, 0)
+	await place(body, at)
+	battle.harm.hurt(body, 500)
+	await tree.create_timer(1.3).timeout
+	var gap := clearance(body)
+	check(gap.x > -0.05 and gap.y < 0.55, "%s: parts of the body are %.2f to %.2f m above the ground" % [where, gap.x, gap.y])
+
+
+func test_bodies_lie_on_the_ground() -> void:
+	await go_to(Hundred.create("Castle", Hundred.Kind.CASTLE))
+	lone_foe()
+	var wall: Rampart
+	for building in battle.map.buildings:
+		if building is Rampart and (building as Rampart).steps >= 0.0:
+			wall = building
+	var up := wall.place.basis.get_euler().y
+	for i in 4:
+		await check_body(wall.place * Vector3(wall.steps + Rampart.FLIGHT / 2, 3.2, -0.9), up + i * PI / 2, "on the steps, facing %d degrees round" % (i * 90))
+	for facing: float in [0.0, PI]:
+		await check_body(wall.place * Vector3(wall.steps + Rampart.FLIGHT - 1.0, 0.7, -2.7), up + facing, "beside the steps, facing %d degrees round" % rad_to_deg(facing))
+	await check_body(battle.map.squad_start()[0] + Vector3.UP, 0.0, "outside")
+	check(battle.nav.node_at(wall.place * Vector3(wall.steps + Rampart.FLIGHT - 1.0, 0, -0.9)) < 0, "nobody can stand inside the stonework of the steps")

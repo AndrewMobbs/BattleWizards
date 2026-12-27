@@ -46,8 +46,9 @@ var mended := 0
 var broken := 0
 ## How the enemy were placed last time. See Muster.Plan.
 var last_plan := -1
-## Which plan of its map the damage was done to. The Foe's palace has had two.
-var layout := 1
+## Which plan of its map the damage was done to. The Foe's palace and the farms of
+## the tamer counties have each had two.
+var layout := 2
 
 
 static func create(called: String, of_kind: Kind, from_seed := 0) -> Hundred:
@@ -83,8 +84,8 @@ func make_map() -> BattleMap:
 		return OutlandMap.new(seed, land, lair)
 	match kind:
 		Kind.TOWN: return TownMap.new()
-		Kind.FARM: return CountryMap.new(seed, false)
-		Kind.WILD: return CountryMap.new(seed, true)
+		Kind.FARM: return CountryMap.new(seed, false, style)
+		Kind.WILD: return CountryMap.new(seed, true, style)
 		Kind.CASTLE: return PalaceMap.new(holder) if style == "palace" else CastleMap.new(style, holder)
 	return BattleMap.new()
 

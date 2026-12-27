@@ -7,6 +7,10 @@ extends Node3D
 ## Seconds to go from one animation to the next.
 var blend := 0.15
 var body: MeshInstance3D
+## The ground that it covers once it has fallen, as x and z from where it stood.
+## People fall on their backs.
+var lying := Rect2(-0.7, -0.6, 1.3, 1.8)
+var _model: Node3D
 var _player: AnimationPlayer
 var _resting := "idle"
 
@@ -20,6 +24,7 @@ func _load_model(path: String, bigger := 1.0) -> Node3D:
 	model.scale = Vector3.ONE * bigger
 	model.rotation.y = PI
 	add_child(model)
+	_model = model
 	body = model.find_children("*", "MeshInstance3D", true, false)[0]
 	_player = model.find_children("*", "AnimationPlayer", true, false)[0]
 	return model
@@ -68,6 +73,14 @@ func rest(action: String) -> void:
 func act(action: String) -> void:
 	_player.play(action, blend)
 	_freeze_if_hidden()
+
+
+## Leans it to match the ground that it has fallen on, in the time that the fall
+## takes.
+func settle_on(lean: Transform3D) -> void:
+	var to := lean * Transform3D(Basis(Vector3.UP, PI).scaled(_model.scale), Vector3.ZERO)
+	if not _model.transform.is_equal_approx(to):
+		create_tween().tween_property(_model, "transform", to, 0.5).set_ease(Tween.EASE_IN)
 
 
 func can(action: String) -> bool:

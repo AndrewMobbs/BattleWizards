@@ -30,8 +30,11 @@ func test_damage_lasts() -> void:
 	var hundred := Hundred.create("Farm", Hundred.Kind.FARM, 3)
 	await go_to(hundred)
 	var whole := battle.map.pieces.size()
-	var walls := battle.map.pieces.filter(func(piece: Piece) -> bool: return piece.remains == "rubble")
+	# The boards of a barn give way to one fireball. Stone doesn't.
+	var walls := battle.map.pieces.filter(func(piece: Piece) -> bool: return piece.building != null and piece.remains == "timbers")
 	var at: Vector3 = walls[0].global_position
+	# From close by, with nothing in between for it to hit first.
+	await place(battle.units[0], at + walls[0].outwards * 4.0)
 	await cast_at("fireball", at)
 	var gone := battle.map.lost.duplicate()
 	check(not gone.is_empty(), "the fireball breaks something: %d" % gone.size())
@@ -235,7 +238,7 @@ func test_no_earth_indoors() -> void:
 
 ## A window would look out on the back of the stack.
 func test_hearth_under_a_chimney() -> void:
-	await go_to(Hundred.examples()[2])
+	await go_to(Hundred.create("Farm", Hundred.Kind.FARM, 3))
 	var found := 0
 	for building in battle.map.buildings:
 		if building.chimney < 0 or building is Croft:
