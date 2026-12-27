@@ -483,7 +483,9 @@ func _note(into: Container, text: String) -> void:
 
 
 func _button(into: Container, text: String, act: Callable) -> Button:
-	var button := Trim.choice(text, act)
+	# The words come last, so that they are only laid out once.
+	var button := Trim.choice("", act)
 	button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	into.add_child(button)
+	button.text = text
 	return button

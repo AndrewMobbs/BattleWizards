@@ -89,8 +89,10 @@ func bring_down(destroyed: Array[Piece], at: Vector3, radius: float) -> void:
 ## Rebuilds walkable ground near a change and lets units find their footing.
 func ground_changed(at: Vector3, extent: float) -> void:
 	await battle.physics_settled()
+	var cells := battle.nav.square(at, extent)
+	var found := await battle.nav.scan_slowly(battle.get_tree(), cells)
 	await battle.walks.finished()
-	battle.nav.rebuild(at, extent)
+	battle.nav.use_scan(cells, found)
 	battle.lingering.find_hot_ground()
 	battle.lingering.find_mire()
 	await settle()

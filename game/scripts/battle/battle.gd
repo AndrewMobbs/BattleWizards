@@ -89,6 +89,8 @@ func _ready() -> void:
 	hud.sprint_toggled.connect(toggle_sprint)
 	await physics_settled()
 	await _prepare_effects()
+	if not rehearsed and not scripted:
+		add_child(Fineness.new())
 	watch.look()
 	busy = false
 	select(units[0])

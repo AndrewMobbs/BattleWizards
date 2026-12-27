@@ -9,6 +9,8 @@ var _colour: Color
 var _text := ""
 var _share := 0.0
 
+static var _glass := _tube()
+
 
 func _init(what: String, colour: Color) -> void:
 	_what = what
@@ -17,8 +19,21 @@ func _init(what: String, colour: Color) -> void:
 	mouse_filter = MOUSE_FILTER_IGNORE
 
 
+static func _tube() -> Plate:
+	var glass := Plate.new()
+	glass.corner = 6.0
+	glass.fill = Color("17100b")
+	glass.fall = 0.0
+	glass.rim = Color("8f7038")
+	glass.rim_width = 2.0
+	return glass
+
+
 func show_amount(amount: float, most: float, text: String) -> void:
-	_share = clampf(amount / most, 0.0, 1.0) if most > 0.0 else 0.0
+	var share := clampf(amount / most, 0.0, 1.0) if most > 0.0 else 0.0
+	if share == _share and text == _text:
+		return
+	_share = share
 	_text = text
 	queue_redraw()
 
@@ -27,13 +42,7 @@ func _draw() -> void:
 	draw_string(Chart.roman, Vector2(1, 14), _what, HORIZONTAL_ALIGNMENT_LEFT, size.x, 16, Trim.DIM)
 	draw_string(Chart.roman, Vector2(0, 14), _text, HORIZONTAL_ALIGNMENT_RIGHT, size.x - 1, 18, Trim.PALE)
 	var tube := Rect2(0, size.y - HEIGHT - 1, size.x, HEIGHT)
-	var glass := Plate.new()
-	glass.corner = 6.0
-	glass.fill = Color("17100b")
-	glass.fall = 0.0
-	glass.rim = Color("8f7038")
-	glass.rim_width = 2.0
-	glass.draw(get_canvas_item(), tube)
+	_glass.draw(get_canvas_item(), tube)
 	var inside := tube.grow(-2.5)
 	inside.size.x *= _share
 	if inside.size.x < 1.0:

@@ -25,6 +25,18 @@ func _load_model(path: String, bigger := 1.0) -> Node3D:
 	return model
 
 
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_VISIBILITY_CHANGED or what == NOTIFICATION_ENTER_TREE:
+		_freeze_if_hidden()
+
+
+## Nobody sees a hidden figure breathe, so it stands still until it is shown.
+## A fall or a spell that it has begun is still finished.
+func _freeze_if_hidden() -> void:
+	if _player:
+		_player.active = not is_inside_tree() or is_visible_in_tree() or _player.current_animation != _resting
+
+
 ## Goes back to the resting animation after each action, except a fall.
 func _rest_after_actions() -> void:
 	_player.animation_finished.connect(func(action: String) -> void:
@@ -49,11 +61,13 @@ func rest(action: String) -> void:
 	_resting = action
 	if _player.current_animation != action:
 		_player.play(action, blend)
+	_freeze_if_hidden()
 
 
 ## Plays an action once, then goes back to the resting animation.
 func act(action: String) -> void:
 	_player.play(action, blend)
+	_freeze_if_hidden()
 
 
 func can(action: String) -> bool:

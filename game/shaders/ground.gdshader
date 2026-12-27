@@ -28,6 +28,8 @@ varying vec3 spot;
 varying vec3 facing;
 
 const float ROCK = 7.0;
+// The highest that cobbles are in their picture, from 0 to 1.
+const float HIGHEST_COBBLE = 0.76;
 // Whether steep banks are bare rock, and how dark the land is.
 instance uniform float cliffs = 0.0;
 instance uniform vec3 blight = vec3(1.0);
@@ -48,25 +50,37 @@ void vertex() {
 }
 
 // Spreads another material over what is there. `rise` is how much its height
-// changes from one pixel to the next, across and down.
-void lay(float layer, float metres, float amount, float ragged, vec2 reach, inout vec3 colour, inout vec3 surface, inout vec2 rise) {
+// changes from one pixel to the next, across and down, which are how far `uv` in
+// fragment() goes from one to the next.
+void lay(float layer, float metres, float amount, float ragged, vec2 reach, vec2 across, vec2 down, inout vec3 colour, inout vec3 surface, inout vec2 rise) {
+	vec2 at = place / metres;
+	vec2 at_x = at + across * METRES / metres * reach.x;
+	vec2 at_y = at + down * METRES / metres * reach.y;
 	if (amount < 0.02) {
 		return;
 	}
-	vec2 at = place / metres;
 	vec3 over = texture(surface_map, vec3(at, layer)).rgb;
 	float share = smoothstep(0.38, 0.62, amount + (over.r - 0.5) * ragged - (surface.r - 0.4) * ragged);
+	if (share <= 0.0) {
+		return;
+	}
 	colour = mix(colour, texture(colour_map, vec3(at, layer)).rgb, share);
-	vec2 step_x = dFdx(at) * reach.x;
-	vec2 step_y = dFdy(at) * reach.y;
-	vec2 bump = vec2(texture(surface_map, vec3(at + step_x, layer)).r, texture(surface_map, vec3(at + step_y, layer)).r) - over.r;
+	vec2 bump = vec2(texture(surface_map, vec3(at_x, layer)).r,
+			texture(surface_map, vec3(at_y, layer)).r) - over.r;
 	rise = mix(rise, bump / reach / LIFT[int(layer)], share);
 	surface = mix(surface, over, share);
 }
 
-float height_at(vec2 uv, vec3 share) {
-	return dot(share, vec3(texture(surface_map, vec3(uv, GRASS)).r, texture(surface_map, vec3(uv, EARTH)).r,
-			texture(surface_map, vec3(uv, DRY)).r));
+// Adds a share of one material to the ground. Most ground is made of only one or
+// two, so the pictures of the others needn't be looked up. `at_x` and `at_y` are
+// a step across and down from `uv`, for the slope. All three have to be worked
+// out before the choice, so that the graphics card can tell how sharp to be.
+void add(float layer, float share, vec2 uv, vec2 at_x, vec2 at_y, inout vec3 colour, inout vec3 surface, inout vec2 beside) {
+	if (share > 0.0) {
+		surface += share * texture(surface_map, vec3(uv, layer)).rgb;
+		colour += share * texture(colour_map, vec3(uv, layer)).rgb;
+		beside += share * vec2(texture(surface_map, vec3(at_x, layer)).r, texture(surface_map, vec3(at_y, layer)).r);
+	}
 }
 
 void fragment() {
@@ -81,28 +95,39 @@ void fragment() {
 	float earth = smoothstep(0.38, 0.62, COLOR.r - edge * 0.5);
 	float dry = smoothstep(0.30, 0.70, COLOR.g + edge * 0.6) * (1.0 - earth);
 	vec3 share = vec3(1.0 - earth - dry, earth, dry);
-	vec3 earth_surface = texture(surface_map, vec3(uv, EARTH)).rgb;
-	vec3 dry_surface = texture(surface_map, vec3(uv, DRY)).rgb;
-	vec3 surface = grass_surface * share.x + earth_surface * share.y + dry_surface * share.z;
-	vec3 colour = texture(colour_map, vec3(uv, GRASS)).rgb * share.x + texture(colour_map, vec3(uv, EARTH)).rgb * share.y
-			+ texture(colour_map, vec3(uv, DRY)).rgb * share.z;
-	vec3 stones = texture(surface_map, vec3(uv, COBBLES)).rgb;
-	// Dirt lies between the stones, and covers them towards the edge.
-	float paved = smoothstep(0.35, 0.60, COLOR.b + (stones.r - 0.35) * 0.5 - broad * 0.12);
-	colour = mix(colour, texture(colour_map, vec3(uv, COBBLES)).rgb, paved);
-	surface = mix(surface, stones, paved);
-	float here = dot(share, vec3(grass_surface.r, earth_surface.r, dry_surface.r));
-	float far_x = stretch(dFdx(uv), 3.0);
-	float far_y = stretch(dFdy(uv), 3.0);
-	vec2 at_x = uv + dFdx(uv) * far_x;
-	vec2 at_y = uv + dFdy(uv) * far_y;
-	vec2 rise = vec2(mix(height_at(at_x, share) - here, texture(surface_map, vec3(at_x, COBBLES)).r - stones.r, paved) / far_x,
-			mix(height_at(at_y, share) - here, texture(surface_map, vec3(at_y, COBBLES)).r - stones.r, paved) / far_y);
+	vec2 across = dFdx(uv);
+	vec2 down = dFdy(uv);
+	float far_x = stretch(across, 3.0);
+	float far_y = stretch(down, 3.0);
+	vec2 at_x = uv + across * far_x;
+	vec2 at_y = uv + down * far_y;
+	vec3 colour = vec3(0.0);
+	vec3 surface = vec3(0.0);
+	// The height one step across and one step down.
+	vec2 beside = vec2(0.0);
+	float unpaved = 1.0;
+	add(GRASS, share.x, uv, at_x, at_y, colour, surface, beside);
+	add(EARTH, share.y, uv, at_x, at_y, colour, surface, beside);
+	add(DRY, share.z, uv, at_x, at_y, colour, surface, beside);
+	// Dirt lies between the stones, and covers them towards the edge. Even the
+	// highest stone wouldn't show through where the first of these is too low.
+	float laid = COLOR.b - broad * 0.12;
+	if (laid + (HIGHEST_COBBLE - 0.35) * 0.5 > 0.35) {
+		vec3 stones = texture(surface_map, vec3(uv, COBBLES)).rgb;
+		float paved = smoothstep(0.35, 0.60, laid + (stones.r - 0.35) * 0.5);
+		if (paved > 0.0) {
+			colour = mix(colour, texture(colour_map, vec3(uv, COBBLES)).rgb, paved);
+			surface = mix(surface, stones, paved);
+			beside = mix(beside, vec2(texture(surface_map, vec3(at_x, COBBLES)).r, texture(surface_map, vec3(at_y, COBBLES)).r), paved);
+		}
+		unpaved = 1.0 - paved;
+	}
+	vec2 rise = (beside - surface.r) / vec2(far_x, far_y);
 	vec2 reach = vec2(far_x, far_y);
-	lay(HEATHER, 4.0, cover.w * (1.0 - earth) + broad * 0.10 * step(0.02, cover.w), 0.35, reach, colour, surface, rise);
-	lay(SAND, 4.0, cover.y + broad * 0.12 * step(0.02, cover.y), 0.25, reach, colour, surface, rise);
-	lay(SHINGLE, 3.0, cover.z + broad * 0.15 * step(0.02, cover.z), 0.18, reach, colour, surface, rise);
-	lay(SNOW, 6.0, cover.x - broad * 0.12 * step(0.02, cover.x), 0.30, reach, colour, surface, rise);
+	lay(HEATHER, 4.0, cover.w * (1.0 - earth) + broad * 0.10 * step(0.02, cover.w), 0.35, reach, across, down, colour, surface, rise);
+	lay(SAND, 4.0, cover.y + broad * 0.12 * step(0.02, cover.y), 0.25, reach, across, down, colour, surface, rise);
+	lay(SHINGLE, 3.0, cover.z + broad * 0.15 * step(0.02, cover.z), 0.18, reach, across, down, colour, surface, rise);
+	lay(SNOW, 6.0, cover.x - broad * 0.12 * step(0.02, cover.x), 0.30, reach, across, down, colour, surface, rise);
 	float snowy = smoothstep(0.38, 0.62, cover.x);
 	ALBEDO = colour * (1.0 + 0.22 * broad * (1.0 - snowy * 0.8));
 	ALBEDO *= 1.0 - 0.22 * snowy;
@@ -122,7 +147,7 @@ void fragment() {
 	if (wet > 0.0) {
 		float broad_lumps = noise(place * 0.9 + 4.0);
 		float lumps = broad_lumps * 0.55 + noise(place * 2.3) * 0.45;
-		wet = smoothstep(0.0, 0.16, wet + (lumps - 0.5) * 0.30) * (1.0 - paved);
+		wet = smoothstep(0.0, 0.16, wet + (lumps - 0.5) * 0.30) * unpaved;
 		// Cushions of moss and sedge stand out of the water, with mud round them.
 		float tussock = smoothstep(0.52, 0.60, lumps + (grass_surface.r - 0.35) * 0.35);
 		float shore = smoothstep(0.42, 0.52, lumps + (grass_surface.r - 0.35) * 0.35);
@@ -145,14 +170,20 @@ void fragment() {
 		float steep = smoothstep(0.80, 0.62, normalize(facing).y + (grass_surface.r - 0.35) * 0.25) * cliffs;
 		vec2 side = abs(facing.x) > abs(facing.z) ? spot.zy : spot.xy;
 		vec2 crag = side * vec2(1.0, -1.0) / 3.1 + vec2(sin(spot.y * 0.8) * 0.06, 0.0);
-		vec3 crag_surface = texture(surface_map, vec3(crag, ROCK)).rgb;
-		vec3 bare = texture(colour_map, vec3(crag, ROCK)).rgb * (0.40 + 0.16 * broad);
-		// Beds of stone, some darker than others.
-		bare *= 0.80 + 0.30 * noise(vec2(spot.y * 2.6 + sin(place.x * 0.3 + place.y * 0.2) * 0.8, 3.0));
-		ALBEDO = mix(ALBEDO, bare, steep);
-		ROUGHNESS = mix(ROUGHNESS, crag_surface.g, steep);
-		float crag_x = (texture(surface_map, vec3(crag + dFdx(crag) * far_x, ROCK)).r - crag_surface.r) / far_x;
-		float crag_y = (texture(surface_map, vec3(crag + dFdy(crag) * far_y, ROCK)).r - crag_surface.r) / far_y;
-		NORMAL = normalize(mix(NORMAL, bumped(level_normal, VERTEX, crag_x * RELIEF * 2.0, crag_y * RELIEF * 2.0), steep));
+		vec2 crag_x = crag + dFdx(crag) * far_x;
+		vec2 crag_y = crag + dFdy(crag) * far_y;
+		vec2 crag_rise = vec2(0.0);
+		if (steep > 0.0) {
+			vec3 crag_surface = texture(surface_map, vec3(crag, ROCK)).rgb;
+			vec3 bare = texture(colour_map, vec3(crag, ROCK)).rgb * (0.40 + 0.16 * broad);
+			// Beds of stone, some darker than others.
+			bare *= 0.80 + 0.30 * noise(vec2(spot.y * 2.6 + sin(place.x * 0.3 + place.y * 0.2) * 0.8, 3.0));
+			ALBEDO = mix(ALBEDO, bare, steep);
+			ROUGHNESS = mix(ROUGHNESS, crag_surface.g, steep);
+			crag_rise = vec2(texture(surface_map, vec3(crag_x, ROCK)).r,
+					texture(surface_map, vec3(crag_y, ROCK)).r) - crag_surface.r;
+			crag_rise *= RELIEF * 2.0 / vec2(far_x, far_y);
+		}
+		NORMAL = normalize(mix(NORMAL, bumped(level_normal, VERTEX, crag_rise.x, crag_rise.y), steep));
 	}
 }

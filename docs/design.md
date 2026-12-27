@@ -731,6 +731,24 @@ The grey-box battle was measured on the reference machine on 2026-12-23. With 30
 
 With the painted squad and scenery, on the same day and on mains power, 30 people averaged 156 to 181 frames per second in the fields and 154 to 156 in the market town. Four explosions at once gave 103 to 122. The graphics card needed at most 9.1 ms on average, and video memory was about 430 MB. Every scene averaged well above the target, but single slow frames of up to 51 ms followed a fireball. Drawing the walkable area over several frames then cut the worst frame after a fireball in the town from 30 to 34 ms down to 18 to 21 ms, with one or two slow frames each time. One valid run in the fields gave a single slow frame of 18 ms.
 
+[Performance lessons](performance-lessons.md) lists the general kinds of problem found so far, and what to ask of every new feature.
+
+On 2026-12-26 bots played every sort of battlefield, every spell and the county map, on a slower computer without a graphics card, to find the costliest work. These changes followed, and none of them shows:
+
+- **Finding routes** takes about a quarter of the time, because the steps between places are worked out once, whenever the ground changes, on other threads.
+- **Broken walls and houses** are scanned for new ways a little in each frame. The longest frame after Break stone fell from 78 to 20 ms with the profiler running.
+- **The ground** looks up only the materials that are there, out of eight. It uses ordinary lookups, because those with given slopes blurred the grass close to the camera.
+- **Figures' pictures** are compressed and have smaller copies for distance. Fifty of them had neither.
+- **Buildings** have about half as many corners, and plain outlines for their shadows.
+- **The interface** rebuilds only the buttons, panels and washes that have changed.
+- **Hidden enemies** stand still until they are seen.
+- **On large screens** the 3D scene is drawn at 85, 77 or 67% of the size and sharpened, but only while the graphics card can't keep up with 60 frames a second. At 3840 x 2160 the reference machine needed 13 to 24 ms a frame at full size, and drawing at 77% saved about 5. Words and buttons stay at full size.
+- **Vsync** is of the "mailbox" kind, with a limit at the screen's own rate. Ordinary vsync kept falling to 30 frames a second on the reference machine, in a window and in full screen, even when frames were ready in time.
+- **The county map** is printed on a picture of its own, and printed again only when something in it changes. It had taken about 14,000 draw calls in every frame, and now takes under 200.
+- **The first Stoop** no longer waits for the graphics driver to prepare its feathers.
+
+On the reference machine at 3840 x 2160, battles, spells and enemy turns then ran at 55 to 61 frames a second as they are played, on 2026-12-27. Before, ordinary vsync often held it at 30. The worst frame while casting fell from 690 to 49 ms, though part of that is fairer bots, and the next wizard's reach is drawn in 173 ms instead of 334.
+
 The expected limits are:
 
 - **Draw calls**: use shared materials, a texture atlas and instanced terrain, split into chunks by area and floor.

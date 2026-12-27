@@ -34,8 +34,29 @@ var _closing := false
 ## other threads read it.
 var mire := {}
 var _columns: Array[PackedFloat32Array] = []
+## Where each node leads, by number, or null where there is no node. See Ways.
+var _ways: Array[Ways] = []
+## Those still being worked out on other threads, row by row, for which part of
+## the grid, and the task, or -1.
+var _new_ways: Array[Array] = []
+var _new_cells := Rect2i()
+var _ways_task := -1
 var _space: PhysicsDirectSpaceState3D
-var _capsule := CapsuleShape3D.new()
+## Shared by every column that is scanned, as there are thousands.
+var _ray := PhysicsRayQueryParameters3D.new()
+var _check := PhysicsShapeQueryParameters3D.new()
+
+
+## The steps that can be taken from a node. They are worked out whenever the
+## ground changes, because each search takes thousands of them.
+class Ways:
+	## Straight and diagonal steps: the nodes they lead to and their lengths.
+	var near := PackedInt32Array()
+	var lengths := PackedFloat64Array()
+	## The same for slanting steps, and the two nodes that each passes between.
+	var slanting := PackedInt32Array()
+	var slanting_lengths := PackedFloat64Array()
+	var between := PackedInt32Array()
 
 
 ## Result of a flood fill: what can be reached, and at what distance.
@@ -56,32 +77,72 @@ func _init(space: PhysicsDirectSpaceState3D, map_half_size: float, deepest := BO
 	half_size = map_half_size
 	count = int(2.0 * half_size / CELL) - 1
 	_columns.resize(count * count)
-	_capsule.radius = CLEARANCE
-	_capsule.height = 1.3
+	_ways.resize(count * count * LAYERS)
+	var capsule := CapsuleShape3D.new()
+	capsule.radius = CLEARANCE
+	capsule.height = 1.3
+	_check.shape = capsule
+	_check.collision_mask = 1
+	_ray.collision_mask = 1
 	rebuild(Vector3.ZERO, half_size * 2.0)
 
 
 ## Recalculates the square of the given half width around a point.
 func rebuild(centre: Vector3, extent: float) -> void:
 	var began := Time.get_ticks_usec()
+	var cells := square(centre, extent)
+	var found: Array[PackedFloat32Array] = []
+	for i in cells.get_area():
+		found.append(_scan_cell(cells, i))
+	use_scan(cells, found)
+	last_rebuild_ms = (Time.get_ticks_usec() - began) / 1000.0
+
+
+## Looks at the ground in the same square a little in each frame, so that the
+## picture doesn't stop, and returns what to give to use_scan(). Until then the
+## ground is as it was.
+func scan_slowly(tree: SceneTree, cells: Rect2i) -> Array[PackedFloat32Array]:
+	var found: Array[PackedFloat32Array] = []
+	var pacer := Pacer.new(tree)
+	last_rebuild_ms = 0.0
+	var began := Time.get_ticks_usec()
+	for i in cells.get_area():
+		found.append(_scan_cell(cells, i))
+		if pacer.is_due():
+			last_rebuild_ms += (Time.get_ticks_usec() - began) / 1000.0
+			await pacer.rest()
+			began = Time.get_ticks_usec()
+	last_rebuild_ms += (Time.get_ticks_usec() - began) / 1000.0
+	return found
+
+
+## The part of the grid within a square of the given half width.
+func square(centre: Vector3, extent: float) -> Rect2i:
 	var from := _cell_of(centre - Vector3(extent, 0, extent))
 	var to := _cell_of(centre + Vector3(extent, 0, extent))
-	for z in range(maxi(from.y, 0), mini(to.y, count - 1) + 1):
-		for x in range(maxi(from.x, 0), mini(to.x, count - 1) + 1):
-			_columns[z * count + x] = _scan_column(x, z)
-	last_rebuild_ms = (Time.get_ticks_usec() - began) / 1000.0
+	return Rect2i(from, to - from + Vector2i.ONE).intersection(Rect2i(0, 0, count, count))
+
+
+func _scan_cell(cells: Rect2i, i: int) -> PackedFloat32Array:
+	return _scan_column(cells.position.x + i % cells.size.x, cells.position.y + i / cells.size.x)
+
+
+func use_scan(cells: Rect2i, found: Array[PackedFloat32Array]) -> void:
+	finish_ways()
+	for i in found.size():
+		_columns[(cells.position.y + i / cells.size.x) * count + cells.position.x + i % cells.size.x] = found[i]
+	# Steps into the square from outside it have changed too.
+	_begin_ways(cells.grow(2).intersection(Rect2i(0, 0, count, count)))
 
 
 func _scan_column(x: int, z: int) -> PackedFloat32Array:
 	var heights := PackedFloat32Array()
 	var at := Vector3((x + 1) * CELL - half_size, TOP, (z + 1) * CELL - half_size)
-	var ray := PhysicsRayQueryParameters3D.create(at + OFF_SEAM, Vector3(at.x, lowest, at.z) + OFF_SEAM, 1)
-	var check := PhysicsShapeQueryParameters3D.new()
-	check.shape = _capsule
-	check.collision_mask = 1
+	_ray.from = at + OFF_SEAM
+	_ray.to = Vector3(at.x, lowest, at.z) + OFF_SEAM
 	var above := INF
 	for i in LAYERS * 2:
-		var hit := _space.intersect_ray(ray)
+		var hit := _space.intersect_ray(_ray)
 		if hit.is_empty() or heights.size() == LAYERS:
 			break
 		var y: float = hit.position.y
@@ -89,11 +150,76 @@ func _scan_column(x: int, z: int) -> PackedFloat32Array:
 		var has_headroom := above - y > HEADROOM
 		above = y
 		if has_headroom and hit.normal.y > 0.7:
-			check.transform = Transform3D(Basis(), Vector3(at.x, y + 1.1, at.z))
-			if _space.intersect_shape(check, 1).is_empty():
+			_check.transform = Transform3D(Basis(), Vector3(at.x, y + 1.1, at.z))
+			if _space.intersect_shape(_check, 1).is_empty():
 				heights.append(y)
-		ray.from = Vector3(at.x, y - 0.02, at.z) + OFF_SEAM
+		_ray.from = Vector3(at.x, y - 0.02, at.z) + OFF_SEAM
 	return heights
+
+
+## Works out the ways from every node in a part of the grid, on other threads.
+## The next search, or anything else that needs them, waits for that to end.
+func _begin_ways(cells: Rect2i) -> void:
+	finish_ways()
+	var rows: Array[Array] = []
+	rows.resize(cells.size.y)
+	_new_ways = rows
+	_new_cells = cells
+	var work := func(row: int) -> void:
+		var found: Array[Ways] = []
+		for x in range(cells.position.x, cells.end.x):
+			_add_ways(x, cells.position.y + row, found)
+		rows[row] = found
+	_ways_task = WorkerThreadPool.add_group_task(work, rows.size())
+
+
+func finish_ways() -> void:
+	if _ways_task < 0:
+		return
+	WorkerThreadPool.wait_for_group_task_completion(_ways_task)
+	_ways_task = -1
+	for row in _new_ways.size():
+		var first := ((_new_cells.position.y + row) * count + _new_cells.position.x) * LAYERS
+		for i in _new_ways[row].size():
+			_ways[first + i] = _new_ways[row][i]
+	_new_ways.clear()
+
+
+## Adds the ways from each layer of one column, or null for layers it lacks.
+func _add_ways(x: int, z: int, found: Array[Ways]) -> void:
+	var heights := _columns[z * count + x]
+	for layer in LAYERS:
+		if layer >= heights.size():
+			found.append(null)
+			continue
+		var y := heights[layer]
+		var ways := Ways.new()
+		for i in STEPS.size():
+			var step := STEPS[i]
+			var nx := x + step.x
+			var nz := z + step.y
+			if nx < 0 or nz < 0 or nx >= count or nz >= count:
+				continue
+			var flat := CELL * STEP_LENGTHS[i]
+			var next := layer_near(nz * count + nx, y, flat * MAX_SLOPE)
+			if next < 0:
+				continue
+			var climb := _columns[next / LAYERS][next % LAYERS] - y
+			var length := sqrt(flat * flat + climb * climb)
+			if i < 8:
+				ways.near.append(next)
+				ways.lengths.append(length)
+				continue
+			# Both of the squares that a slanting step passes between must be there.
+			var longer := Vector2i(signi(step.x), 0) if absi(step.x) == 2 else Vector2i(0, signi(step.y))
+			var shorter := step - longer
+			var one := layer_near((z + longer.y) * count + x + longer.x, y + climb / 2.0, 0.4)
+			var other := layer_near((z + shorter.y) * count + x + shorter.x, y + climb / 2.0, 0.4)
+			if one >= 0 and other >= 0:
+				ways.slanting.append(next)
+				ways.slanting_lengths.append(length)
+				ways.between.append_array([one, other])
+		found.append(ways)
 
 
 func _cell_of(p: Vector3) -> Vector2i:
@@ -160,6 +286,7 @@ func blocked_by(others: Array[Vector3]) -> Dictionary:
 ## Stepping into any of the `hot` nodes counts as `dread` metres more. `exact`
 ## allows for more directions, which takes longer but measures more truly.
 func flood(start: Vector3, max_distance: float, others: Array[Vector3], hot := {}, dread := INF, exact := false) -> Reach:
+	finish_ways()
 	var reach := Reach.new()
 	reach.start = start
 	reach.blocked = blocked_by(others)
@@ -168,7 +295,12 @@ func flood(start: Vector3, max_distance: float, others: Array[Vector3], hot := {
 	if first < 0:
 		return reach
 	reach.cost[first] = 0.0
-	var buckets: Array[Array] = []
+	# Kept at hand, because this is the game's busiest loop.
+	var cost := reach.cost
+	var previous := reach.previous
+	var blocked := reach.blocked
+	var is_boggy := not mire.is_empty()
+	var buckets: Array[PackedInt32Array] = []
 	buckets.resize(ceili(max_distance / BUCKET) + 2)
 	buckets[0].append(first)
 	var b := 0
@@ -176,54 +308,61 @@ func flood(start: Vector3, max_distance: float, others: Array[Vector3], hot := {
 		if buckets[b].is_empty():
 			b += 1
 			continue
-		var id: int = buckets[b].pop_back()
-		var cost: float = reach.cost[id]
-		if int(cost / BUCKET) < b:
+		var last := buckets[b].size() - 1
+		var id := buckets[b][last]
+		buckets[b].resize(last)
+		var so_far: float = cost[id]
+		if int(so_far / BUCKET) < b:
 			continue
-		var column := id / LAYERS
-		var y := _columns[column][id % LAYERS]
-		var x := column % count
-		var z := column / count
-		for i in STEPS.size() if exact else 8:
-			var step := STEPS[i]
-			var nx := x + step.x
-			var nz := z + step.y
-			if nx < 0 or nz < 0 or nx >= count or nz >= count:
+		var ways := _ways[id]
+		var is_hot := hot.has(id)
+		var drag := _drag(id) if is_boggy else 1.0
+		for i in ways.near.size():
+			var next := ways.near[i]
+			if blocked.has(next):
 				continue
-			var flat := CELL * STEP_LENGTHS[i]
-			var next := layer_near(nz * count + nx, y, flat * MAX_SLOPE)
-			if next < 0 or reach.blocked.has(next):
-				continue
-			var climb := _columns[next / LAYERS][next % LAYERS] - y
-			var length := sqrt(flat * flat + climb * climb)
-			if not mire.is_empty():
-				length *= (_drag(id) + _drag(next)) / 2.0
-			var total := cost + length
-			if hot.has(next) and not hot.has(id):
+			var length := ways.lengths[i]
+			if is_boggy:
+				length *= (drag + (Rules.MIRE_COST if mire.has(next) else 1.0)) / 2.0
+			var total := so_far + length
+			if not is_hot and hot.has(next):
 				total += dread
-			if total > max_distance or total >= reach.cost.get(next, INF):
+			if total > max_distance or total >= cost.get(next, INF):
 				continue
-			if i >= 8 and not _can_cut_across(x, z, step, y, climb, reach):
+			cost[next] = total
+			previous[next] = id
+			buckets[int(total / BUCKET)].append(next)
+		if not exact:
+			continue
+		for i in ways.slanting.size():
+			var next := ways.slanting[i]
+			if blocked.has(next):
 				continue
-			reach.cost[next] = total
-			reach.previous[next] = id
+			var length := ways.slanting_lengths[i]
+			if is_boggy:
+				length *= (drag + (Rules.MIRE_COST if mire.has(next) else 1.0)) / 2.0
+			var total := so_far + length
+			if not is_hot and hot.has(next):
+				total += dread
+			if total > max_distance or total >= cost.get(next, INF):
+				continue
+			var one := ways.between[i * 2]
+			var other := ways.between[i * 2 + 1]
+			if blocked.has(one) or blocked.has(other) or hot.has(one) or hot.has(other):
+				continue
+			cost[next] = total
+			previous[next] = id
 			buckets[int(total / BUCKET)].append(next)
 	return reach
-
-
-## Whether both of the squares that a slanting step passes between are clear.
-func _can_cut_across(x: int, z: int, step: Vector2i, y: float, climb: float, reach: Reach) -> bool:
-	var longer := Vector2i(signi(step.x), 0) if absi(step.x) == 2 else Vector2i(0, signi(step.y))
-	for between: Vector2i in [longer, step - longer]:
-		var id := layer_near((z + between.y) * count + x + between.x, y + climb / 2.0, 0.4)
-		if id < 0 or reach.blocked.has(id) or reach.hot.has(id):
-			return false
-	return true
 
 
 ## As flood, but on another thread, so the picture keeps moving. The world must
 ## not be rebuilt until it returns.
 func flood_in_background(tree: SceneTree, start: Vector3, max_distance: float, others: Array[Vector3], hot := {}, dread := INF, exact := false) -> Reach:
+	while _ways_task >= 0 and not WorkerThreadPool.is_group_task_completed(_ways_task):
+		await tree.process_frame
+	# Only the main thread may do this, before others search.
+	finish_ways()
 	var result: Array[Reach] = [null]
 	var task := WorkerThreadPool.add_task(func() -> void: result[0] = flood(start, max_distance, others, hot, dread, exact))
 	_tasks.append(task)
@@ -238,6 +377,7 @@ func flood_in_background(tree: SceneTree, start: Vector3, max_distance: float, o
 ## Ends any searches still at work. The program can't close until they are over.
 func close() -> void:
 	_closing = true
+	finish_ways()
 	for task in _tasks:
 		WorkerThreadPool.wait_for_task_completion(task)
 	_tasks.clear()

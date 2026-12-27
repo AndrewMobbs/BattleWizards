@@ -496,6 +496,11 @@ func _shadow(feet: Vector3, to: Vector3, hit: bool) -> void:
 func rehearse(at: Vector3) -> Array[Material]:
 	for kind: String in KINDS:
 		loose(kind, at, at + Vector3(0.8, 0.2, 0.4), at + Vector3.DOWN, true)
+	# What they throw off as they arrive would come too late to be made ready.
+	_scatter(at, _feather_mesh(), _down(), 2, 1.0, 1.0, 0.5)
+	_scatter(at, _flint_mesh(), _stone(), 2, 1.0, 0.1, 0.5)
+	_scatter(at, fx.spark_mesh, _drop(), 2, 1.0, 0.04, 0.5)
+	_puff(at, Color(0.5, 0.5, 0.5, 0.3), 2, 0.5, 0.5, 0.5)
 	var kept: Array[Material] = []
 	kept.assign(_materials.values())
 	return kept

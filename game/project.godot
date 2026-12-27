@@ -6,6 +6,10 @@ config/name="Battle Wizards"
 run/main_scene="res://scenes/realm.tscn"
 config/features=PackedStringArray("4.8", "Forward Plus")
 
+[autoload]
+
+Pace="*res://scripts/interface/pace.gd"
+
 [debug]
 
 gdscript/warnings/unused_variable=2
@@ -18,6 +22,7 @@ window/size/viewport_width=1600
 window/size/viewport_height=900
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
+window/vsync/vsync_mode=3
 
 [physics]
 

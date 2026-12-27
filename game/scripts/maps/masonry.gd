@@ -53,8 +53,19 @@ func _finish() -> ArrayMesh:
 	arrays[Mesh.ARRAY_TEX_UV] = _uvs
 	arrays[Mesh.ARRAY_TEX_UV2] = _layers
 	arrays[Mesh.ARRAY_COLOR] = _tints
-	var mesh := ArrayMesh.new()
-	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	# Triangles that meet share their corners, which are then worked out once.
+	var tool := SurfaceTool.new()
+	tool.create_from_arrays(arrays)
+	tool.index()
+	var mesh := tool.commit()
+	# Shadows need nothing but the outline.
+	var bare := []
+	bare.resize(Mesh.ARRAY_MAX)
+	bare[Mesh.ARRAY_VERTEX] = _vertices
+	tool.clear()
+	tool.create_from_arrays(bare)
+	tool.index()
+	mesh.shadow_mesh = tool.commit()
 	# What it breaks into: an equal share of each material it is made of.
 	var broken := PackedInt32Array()
 	for at in _layers:

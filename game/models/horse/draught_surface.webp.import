@@ -3,7 +3,7 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cqr46aw3ogq3h"
-path.s3tc="res://.godot/imported/draught_surface.webp-615bdb80786e4d93da89494b83a0b112.s3tc.ctex"
+path.bptc="res://.godot/imported/draught_surface.webp-615bdb80786e4d93da89494b83a0b112.bptc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
@@ -12,12 +12,12 @@ metadata={
 [deps]
 
 source_file="res://models/horse/draught_surface.webp"
-dest_files=["res://.godot/imported/draught_surface.webp-615bdb80786e4d93da89494b83a0b112.s3tc.ctex"]
+dest_files=["res://.godot/imported/draught_surface.webp-615bdb80786e4d93da89494b83a0b112.bptc.ctex"]
 
 [params]
 
 compress/mode=2
-compress/high_quality=false
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0
