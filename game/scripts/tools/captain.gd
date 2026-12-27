@@ -59,7 +59,7 @@ func play_turn() -> void:
 			done[best.who] = true
 	if battle.over:
 		return
-	if fought or not _spotted().is_empty():
+	if fought or _is_noticed():
 		_waited = 0
 		for wizard in battle.living(Unit.Team.WIZARDS):
 			if not battle.over and wizard.alive:
@@ -72,6 +72,12 @@ func play_turn() -> void:
 
 func _spotted() -> Array[Unit]:
 	return battle.living(Unit.Team.FOE).filter(func(foe: Unit) -> bool: return foe.spotted)
+
+
+## Whether anyone in sight knows that the squad is there. Those who don't can be
+## crept up on.
+func _is_noticed() -> bool:
+	return _spotted().any(func(foe: Unit) -> bool: return foe.alert)
 
 
 func _walk(who: Unit, path: PackedVector3Array) -> void:
@@ -257,7 +263,7 @@ func _advance() -> void:
 	squad.sort_custom(func(a: Unit, b: Unit) -> bool: return a.global_position.distance_to(places[0]) < b.global_position.distance_to(places[0]))
 	var front := INF
 	for wizard in squad:
-		if battle.over or not wizard.alive or not _spotted().is_empty():
+		if battle.over or not wizard.alive or _is_noticed():
 			return
 		var path := await FoeAi._go_to(battle, wizard, func(p: Vector3) -> bool: return p.distance_to(places[0]) < 3.0, wizard.mp - KEPT)
 		if front == INF:

@@ -172,7 +172,7 @@ How they fight in the prototype. The numbers were set by simulated battles, so t
 | Redcap | 100 | A gang of nine to eleven with pikes, in and around a ruined tower |
 | Draugr | 130 | Slow, fearless and heavy, with an old sword. Ten to thirteen rise together, and their dead stare takes nerve |
 | Cù-sìth | 210 | Fast. It worries at whoever is close, and its howl takes nerve from one victim at a distance |
-| Kelpie | 230 | Fast, and kicks hard |
+| Kelpie | 240 | Fast, and kicks hard |
 | Troll | 520 | Slow. The hardest blow of all with its club, and it hurls rocks from a distance |
 | Lindworm | 740 | Bites, and spits venom from a distance |
 | Nuckelavee | 850 | A long reach, and foul breath that hurts from a distance |
