@@ -1,0 +1,80 @@
+# Performance lessons
+
+What the optimization pass of 26 and 27 December 2026 found, as a reminder for future work. The results are in the Performance section of the [design document](design.md), and the way to measure is in [Timing the game on the reference machine](timing-rounds.md).
+
+The reference machine is a laptop with a GTX 1650 Ti and a 3840-wide screen. A frame has 16.7 ms.
+
+## Ask of every new feature
+
+1. Does it run in every frame, or redraw when nothing has changed?
+2. Does it grow with the map, the number of people or the reach of a spell?
+3. Does it cover the whole screen, or cost something for every dot on it?
+4. Does its first use load, build or compile anything?
+5. Does it do its work while the player waits, on the thread that draws?
+
+## The kinds of problem
+
+### 1. Drawing again what hasn't changed
+
+This was the largest single waste. The county map made 14,000 draw calls in every frame, and ran at 21 to 45 frames a second at any window size. Choosing a hundred also rebuilt every button and wash.
+
+- Print anything intricate on a `SubViewport` once (`UPDATE_ONCE`), and print it again only when its contents change. Put what never changes on a picture of its own. `CountyMap` does both: a frame now takes 190 draw calls, and a new print 872.
+- Compare the new state with the last one before calling `queue_redraw()` or rebuilding a list. `Hud` keeps the buttons that still look right, and `Plate` keeps its shapes.
+- Lines and letters drawn from a script cost a draw call or more each. Check the draw calls of any new screen.
+
+### 2. Work for every dot of a large screen
+
+At 3840 x 2160 there are four times as many dots as at 1920 x 1080. The glow took 5 ms and the ground up to 3.5. People, plants, shadows and the interface took next to nothing, so cutting content doesn't help.
+
+- Time at the size that is played, not only at 1920 x 1080.
+- `Fineness` draws the 3D scene smaller when the card falls behind. Never do that to the interface.
+- In a shader, look up only the materials whose share is above 0. Work out the texture positions before the `if`. `textureGrad` lost the sharpness close to the camera here, which only a comparison of pictures showed.
+- Any new effect over the whole screen, such as mist, blur or a second glow, has to earn its milliseconds.
+
+### 3. Work that grows with the map
+
+Finding routes held up the picture whenever a wizard was chosen, and in enemy turns.
+
+- Work out what stays the same once, and keep it. `NavField.Ways` holds the steps between places, and searches take a quarter of the time.
+- Divide the map into squares for questions such as "which building is here?". Asking each building in turn is cheap once and dear a hundred thousand times. See `BattleMap._buildings_near`.
+- Put long work on another thread with `WorkerThreadPool`, or spread it over frames with `Pacer`. Physics queries have to stay on the main thread, so those are spread. Swap the result in all at once when it's finished, so that nobody reads half of it.
+
+### 4. First use
+
+The first Stoop waited about 0.7 seconds in a test here, while the driver prepared its feathers.
+
+- Everything a new spell or effect draws belongs in `Effects.rehearse()` or `Bolts.rehearse()`, including what appears only when it lands. Those run behind the loading screen, and the materials have to be kept afterwards.
+
+### 5. How frames reach the screen
+
+Ordinary vsync held the game at 30 frames a second on the reference machine, in a window and in full screen, even when frames were ready in time. Timings with vsync off hid it. "Mailbox" vsync with a limit at the screen's rate (`Pace`) doesn't do that.
+
+- Time the game as it is played as well as uncapped (run E).
+
+### 6. Pictures and shapes
+
+- Pictures for 3D models need compression and mipmaps. Fifty new ones had neither. Copy the settings in an existing `.webp.import`: `compress/mode=2`, `compress/high_quality=true`, `mipmaps/generate=true`, `detect_3d/compress_to=0`.
+- Shapes built in code should share corners (`SurfaceTool.index()`) and have a plain `shadow_mesh`.
+- Animations nobody can see should stop. See `AnimatedModel._freeze_if_hidden`.
+
+### 7. Heat and battery
+
+The card slows down from about 74 °C. A frame that only just fits when cool won't fit after half an hour, so leave about a fifth of the time free. On battery the game ran at about 30 frames a second.
+
+## Traps in measuring
+
+- **Averages hide pauses.** Look at the worst frame and the slowest 1%, and at how long the game takes to answer.
+- **The bot can be the problem.** One gave wizards 50 movement points, which made searches far larger than in play. Another spent a tenth of a second choosing where to walk, and it looked like a fault in the game.
+- **Check that a setting did something.** Turning off shadows and glow first changed the character sheet's light, not the battlefield's. If no number moves at all, suspect the switch.
+- **Check that each scene played.** Six spells failed to cast in the first round, and their rows showed only people standing still.
+- **A tiny test project can mislead.** One suggested that full screen would cure the 30 frames a second. The real game showed that it didn't.
+- **A computer without a graphics card** shows slow scripts and first uses, but neither the cost of each dot nor trouble with vsync. Both kinds of machine are needed.
+- **The profiler slows scripts down**, by about half or more. Compare profiled with profiled only.
+- **Differences under about 0.5 ms are noise**, and a card that starts hot can look several milliseconds slower.
+- **Compare frozen pictures before and after** each change to a shader, a picture or a mesh, close to the camera as well as far away.
+
+## Still worth doing
+
+- **The glow** is the largest cost left at full size. A cheaper one of the same look would help every scene.
+- **The field, low and close**: the slowest 1% of frames took 49 ms at full size. The cause isn't known.
+- **Watch for shimmer** on grass and battlements while the camera turns at 67%. Only still pictures have been compared.

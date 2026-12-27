@@ -731,6 +731,8 @@ The grey-box battle was measured on the reference machine on 2026-12-23. With 30
 
 With the painted squad and scenery, on the same day and on mains power, 30 people averaged 156 to 181 frames per second in the fields and 154 to 156 in the market town. Four explosions at once gave 103 to 122. The graphics card needed at most 9.1 ms on average, and video memory was about 430 MB. Every scene averaged well above the target, but single slow frames of up to 51 ms followed a fireball. Drawing the walkable area over several frames then cut the worst frame after a fireball in the town from 30 to 34 ms down to 18 to 21 ms, with one or two slow frames each time. One valid run in the fields gave a single slow frame of 18 ms.
 
+[Performance lessons](performance-lessons.md) lists the general kinds of problem found so far, and what to ask of every new feature.
+
 On 2026-12-26 bots played every sort of battlefield, every spell and the county map, on a slower computer without a graphics card, to find the costliest work. These changes followed, and none of them shows:
 
 - **Finding routes** takes about a quarter of the time, because the steps between places are worked out once, whenever the ground changes, on other threads.
@@ -744,6 +746,8 @@ On 2026-12-26 bots played every sort of battlefield, every spell and the county 
 - **Vsync** is of the "mailbox" kind, with a limit at the screen's own rate. Ordinary vsync kept falling to 30 frames a second on the reference machine, in a window and in full screen, even when frames were ready in time.
 - **The county map** is printed on a picture of its own, and printed again only when something in it changes. It had taken about 14,000 draw calls in every frame, and now takes under 200.
 - **The first Stoop** no longer waits for the graphics driver to prepare its feathers.
+
+On the reference machine at 3840 x 2160, battles, spells and enemy turns then ran at 55 to 61 frames a second as they are played, on 2026-12-27. Before, ordinary vsync often held it at 30. The worst frame while casting fell from 690 to 49 ms, though part of that is fairer bots, and the next wizard's reach is drawn in 173 ms instead of 334.
 
 The expected limits are:
 

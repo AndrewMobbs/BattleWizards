@@ -13,7 +13,10 @@ const BEFORE_FINER := 6
 ## The most of the time between refreshes that drawing may take, and what it has
 ## to stay under to go back up a step. The gap keeps it from going to and fro.
 const MOST := 0.80
-const ROOM := 0.65
+const ROOM := 0.72
+## How fast the time to draw grows with the size. It would be 2 if all of it were
+## spent on dots. Measured on the reference machine, between 67 and 77%.
+const COST := 1.4
 
 ## Which step it's at. Kept for the next battle.
 static var step := 0
@@ -54,7 +57,7 @@ func _process(_delta: float) -> void:
 ## spare, for long enough. `took` is in milliseconds.
 func consider(took: float) -> void:
 	_late = _late + 1 if took > _between * MOST else 0
-	var finer := took * pow(STEPS[step - 1] / STEPS[step], 2.0) if step > _finest else INF
+	var finer := took * pow(STEPS[step - 1] / STEPS[step], COST) if step > _finest else INF
 	_early = _early + 1 if finer < _between * ROOM else 0
 	if _late >= BEFORE_COARSER and step < STEPS.size() - 1:
 		step += 1

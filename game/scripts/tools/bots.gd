@@ -255,7 +255,9 @@ func _walk_round(place: String) -> void:
 	battle.rig.distance = 22
 	await _rest(1.0)
 	await _measure("%s: choosing a move" % place, _choose_moves)
-	await _measure("%s: walking" % place, _walk)
+	# Choosing where to go is the bot's own work, so it isn't measured.
+	var goal := _furthest()
+	await _measure("%s: walking" % place, _walk.bind(goal))
 	await _end()
 
 
@@ -269,13 +271,17 @@ func _choose_moves() -> void:
 			await get_tree().process_frame
 
 
-func _walk() -> void:
+func _furthest() -> Vector3:
 	var far := battle.selected.global_position
 	for id: int in battle.walks.reach.cost:
 		var p := battle.nav.position_of(id)
 		if p.distance_to(battle.selected.global_position) > far.distance_to(battle.selected.global_position) and battle.rig.shows(p) and not battle.nav.path_to(battle.walks.reach, p).is_empty():
 			far = p
-	await _time("Click to walk, until they set off", _click.bind(_on_screen(far)), func() -> bool: return battle.selected.moving or not battle.busy)
+	return far
+
+
+func _walk(goal: Vector3) -> void:
+	await _time("Click to walk, until they set off", _click.bind(_on_screen(goal)), func() -> bool: return battle.selected.moving or not battle.busy)
 	while battle.busy:
 		await get_tree().process_frame
 

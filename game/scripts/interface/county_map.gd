@@ -43,6 +43,10 @@ var _corner := Vector2.ZERO
 ## Everything but the marks takes thousands of strokes to draw. It's printed on
 ## a picture of its own, which is only made again when something in it changes.
 var _press := SubViewport.new()
+## The ink has a picture of its own again, laid over the washes. It never
+## changes, and most of the strokes are in it.
+var _plate := SubViewport.new()
+var _inked := TextureRect.new()
 var _print := TextureRect.new()
 var _paper := Control.new()
 var _washes := Control.new()
@@ -60,13 +64,23 @@ var _drawn := []
 func _ready() -> void:
 	Atlas.survey()
 	_shader.shader = load("res://shaders/chart.gdshader")
-	_press.disable_3d = true
-	_press.gui_disable_input = true
-	_press.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	for press: SubViewport in [_press, _plate]:
+		press.disable_3d = true
+		press.gui_disable_input = true
+		press.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	add_child(_press)
-	_print.texture = _press.get_texture()
-	_print.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_print.mouse_filter = MOUSE_FILTER_IGNORE
+	# Inside the other, so that it is ready when the other is printed.
+	_press.add_child(_plate)
+	_plate.transparent_bg = true
+	for picture: Array in [[_print, _press], [_inked, _plate]]:
+		var shown: TextureRect = picture[0]
+		shown.texture = picture[1].get_texture()
+		shown.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		shown.mouse_filter = MOUSE_FILTER_IGNORE
+	# What is drawn on nothing already has its colours lessened by its thinness.
+	var over := CanvasItemMaterial.new()
+	over.blend_mode = CanvasItemMaterial.BLEND_MODE_PREMULT_ALPHA
+	_inked.material = over
 	add_child(_print)
 	# Only the washes, names and marks change from week to week.
 	for layer: Array in [[_paper, _draw_paper], [_washes, _draw_washes], [_ink, _draw_ink], [_names, _draw_names], [_marks, _draw_marks]]:
@@ -78,7 +92,9 @@ func _ready() -> void:
 			add_child(sheet)
 			sheet.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 		else:
-			_press.add_child(sheet)
+			(_plate if sheet == _ink else _press).add_child(sheet)
+			if sheet == _ink:
+				_press.add_child(_inked)
 	for county in Atlas.COUNTIES.size():
 		_outlines.append(_outline_of(county))
 	for course: Array in RIVERS:
@@ -94,10 +110,12 @@ func _fit() -> void:
 	_shader.set_shader_parameter("sheet", size)
 	# One dot of the print for each dot of the screen, whatever the window's size.
 	var fine := get_viewport().get_final_transform().get_scale().x
-	_press.size = Vector2i((size * fine).ceil()).max(Vector2i(2, 2))
-	_press.canvas_transform = Transform2D.IDENTITY.scaled(Vector2.ONE * fine)
-	_press.oversampling_override = fine
+	for press: SubViewport in [_press, _plate]:
+		press.size = Vector2i((size * fine).ceil()).max(Vector2i(2, 2))
+		press.canvas_transform = Transform2D.IDENTITY.scaled(Vector2.ONE * fine)
+		press.oversampling_override = fine
 	_print.size = Vector2(_press.size) / fine
+	_inked.size = _print.size
 	for sheet: Control in [_paper, _washes, _ink, _names]:
 		sheet.size = size
 	_marks.queue_redraw()
@@ -107,6 +125,8 @@ func _fit() -> void:
 func _draw_again(sheets: Array[Control]) -> void:
 	for sheet in sheets:
 		sheet.queue_redraw()
+	if _ink in sheets:
+		_plate.render_target_update_mode = SubViewport.UPDATE_ONCE
 	_press.render_target_update_mode = SubViewport.UPDATE_ONCE
 
 
