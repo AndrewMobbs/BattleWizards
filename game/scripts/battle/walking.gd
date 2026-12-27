@@ -45,6 +45,9 @@ func along(unit: Unit, path: PackedVector3Array, sprinting := false) -> void:
 			unit.face(point)
 			unit.global_position = point
 			await battle.get_tree().process_frame
+		if unit.spotted:
+			# Animals that ran from someone hidden would give them away.
+			battle.map.disturb(unit.global_position)
 		battle.lingering.burn(unit, burned)
 		if not unit.alive:
 			return

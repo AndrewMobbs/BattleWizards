@@ -389,6 +389,10 @@ The legend of the Cueva de Salamanca is that the devil taught black magic to sev
 - Buildings and leaves between the camera and what it looks at are cut away, but keep their shadows.
 - A building opens like a doll's house around any enemy who can be seen inside it, so the player never has to look for them floor by floor. The roof and the walls towards the camera are left out, with whatever else is in the way. Choosing a floor by hand overrides this.
 - Horses are part of everyday life, for riding, carting and farm work. There are riding, draught and halter-led models. They rear when an explosion goes off nearby.
+- Farms in the tamer counties are smallholdings: one small farmhouse or thatched cottage, one boarded barn and perhaps a stable, with a hayrick, a dung heap, beehives and a bed of kale. See [the notes on what they are based on](../art/animals/README.md).
+- Farm animals suit the land. Lowland farms keep cows or sheep, and forest farms keep pigs. In the north and west there are small dark-faced sheep and a few black cattle. Pigs live by the house and hens by the door. No farm has everything, and none has more than about a dozen animals.
+- Sheep are kept in folds of wattle hurdles in the lowlands and of dry stone in the hills. A cow, sheep or pig can be sheltered behind, and no spell harms it.
+- About half of the wild places have a few deer, a pair of wolves, a fox or a bear. They take no side. They run off the map from any noise and from anyone near them that the player can see. They ignore enemies that nobody has spotted, so they give nothing away.
 - Low, warm sunlight against a cool, clouded sky, so shapes stand out and metal and silk catch the light.
 - Colour and light follow the setting: warm and solid in the towns, colder, mistier and stranger towards the edges.
 - Menus, maps and spell pages look like woodcuts and early printed books.
