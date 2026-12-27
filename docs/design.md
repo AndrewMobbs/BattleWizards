@@ -563,6 +563,28 @@ The legend of the Cueva de Salamanca is that the devil taught black magic to sev
 - One that sees a wizard shouts to those within 10 m. A fight is heard 8 m away and an explosion 30 m, so a fireball is powerful but wakes everyone.
 - Alert bandits share what they see too. They go to where a wizard was last seen or heard, and then search. This is what puts pressure on a squad that rests.
 
+## Towns
+
+**Decided**
+
+- Every town is centred on a market place, and no two have the same layout. Some also have an animal market.
+
+**Proposed, and playable in the prototype**
+
+- Each town has a kind of plan that suits it. Its streets, houses and yards are laid out afresh for each new game, and then stay the same.
+
+| Town | Plan | Animal market |
+|---|---|---|
+| Market Averel | A square with the high street through it, laid out by hand | No |
+| Thornwick | A wedge where three roads meet, with a small timber hall. A poor farming town | Yes |
+| Oldminster | A square with a stone hall and a large church. Rich, with more brick, slate and third storeys | No |
+| Saltry | One long, wide street with stalls along it and no hall | Yes |
+
+- Open ground comes first, as it did in real towns: the market place, two to five bent streets, and the animal market beside a road out of town. Houses stand in rows of up to three along the edges, with alleys at least 2.3 m wide between the rows. Stables, stores and more homes fill the land behind.
+- The best houses are on the market place, and thatched cottages are on the roads out. The squad arrives along one of the streets.
+- The animal market has two or three pens of hurdles with cows, sheep and pigs. Some of the townspeople gather there.
+- Tests check that every door, upper floor and street can be reached, that the way to the market is direct, and that no yard is cut off.
+
 ## The people who live there
 
 **Decided**

@@ -1,8 +1,8 @@
 class_name TownMap
 extends BattleMap
-## A prosperous small market town: a cobbled square with a market hall, shops
+## Market Averel, a prosperous small town: a cobbled square with a market hall, shops
 ## and an inn round it, and a church to the east. The high street runs from
-## west to east through the square.
+## west to east through the square. Other towns are laid out by MarketTown.
 
 const SOUTH := Vector2(0, 1)
 const NORTH := Vector2(0, -1)
@@ -216,11 +216,11 @@ func _scatter_props() -> void:
 
 
 ## The church tower, 15 m to its battlements, in five lengths.
-func _tower(at: Vector3) -> void:
+func _tower(at: Vector3, angle := 0.0) -> void:
 	const WIDE := 4.4
 	var below: Piece = null
 	for level in 5:
-		var stage := _prop(at + Vector3.UP * level * 3.0, 0.0, 90)
+		var stage := _prop(at + Vector3.UP * level * 3.0, angle, 90)
 		stage.level = mini(level, highest_level) if level > 0 else 0
 		stage.support = below
 		stage.called = "church tower"
@@ -428,8 +428,8 @@ func _trough(at: Vector3, angle: float) -> void:
 
 
 ## A rail to tie horses to.
-func _rail(at: Vector3) -> void:
-	var rail := _prop(at, 0.0, 8)
+func _rail(at: Vector3, angle := 0.0) -> void:
+	var rail := _prop(at, angle, 8)
 	rail.add_block(Vector3(3.0, 1.1, 0.14), Vector3(0, 0.55, 0))
 	var draw := func(m: Masonry) -> void:
 		for x: float in [-1.4, 0.0, 1.4]:

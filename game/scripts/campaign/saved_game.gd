@@ -108,7 +108,10 @@ static func _unpack_hundred(packed: Dictionary) -> Hundred:
 	if hundred.kind == Hundred.Kind.FARM and hundred.land == "" and packed.get("layout", 1) < 2:
 		# So have the farms, which used to be larger.
 		hundred.forget_damage()
-	hundred.layout = 2
+	if hundred.kind == Hundred.Kind.TOWN and hundred.title != Hundred.OLD_TOWN and packed.get("layout", 1) < 3:
+		# And the towns, which were all copies of one.
+		hundred.forget_damage()
+	hundred.layout = Hundred.new().layout
 	return hundred
 
 
