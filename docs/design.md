@@ -114,6 +114,8 @@ There are five named servants, called the Foe's chosen: one for each school of m
 | Master Crake | Warlock | His place at the college, when it began to say that some things are better not known |
 
 - **On the map**, each of them guards the Foe's land, leads an attack, corrupts a county from inside, or hides. When a group nears Blackwold, up to three hurry home to meet it.
+- **They travel on foot**, three steps a week, as the college's groups do. Land that the college or the witchfinders hold takes two steps to enter, and they go round the college and any group. They corrupt nothing on the way, only lead attacks they can reach in time, and only come home to guard if they are near enough. A group that meets one on the road can hunt them. After a defeat they go to ground where they were beaten, and set out again from there.
+- When the Foe has no land left, those who live wait until all are well, and then three make their way to one place and hold it.
 - One who is left to work in a county adds to its corruption every week, and in the end raises a hundred there for the Foe. A group can hunt them down.
 - The player knows where one is if they lead an attack, if a group is close, if they are in a county where the college holds land, or if a report has placed them.
 - **In battle**, they use the same spells as the player's wizards, act twice a turn, and leave when badly hurt. They come back after some weeks. They remember who hurt them, call that wizard by name, and go for them first.

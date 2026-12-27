@@ -35,6 +35,8 @@ func test_saving() -> void:
 	realm.hundreds[9].ruined = {4: 7.0}
 	realm.hundreds[9].mounds.append({"at": Vector3(1, 2, 3), "radius": 1.5, "height": 2.0, "days": 0.0})
 	realm.wizards[3].recovery = 12.0
+	realm.chosen[2].bound = 40
+	realm.chosen[4].refuge = 7
 	var palace: Hundred = realm.hundreds.filter(func(hundred: Hundred) -> bool: return hundred.style == "palace")[0]
 	palace.ruined = {5: 1.0}
 	const PATH := "user://test.realm"
@@ -47,7 +49,7 @@ func test_saving() -> void:
 	var old := SavedGame.pack(palace)
 	old.erase("layout")
 	check(SavedGame._unpack_hundred(old).ruined.is_empty(), "but damage to its old plan is forgotten")
-	check(again.chosen.size() == 5 and again.chosen[3].title == realm.chosen[3].title and again.chosen[3].at == realm.chosen[3].at and again.chosen[3].errand == realm.chosen[3].errand and again.chosen[3].made == realm.chosen[3].made, "and of the Foe's chosen")
+	check(again.chosen.size() == 5 and again.chosen[3].title == realm.chosen[3].title and again.chosen[3].at == realm.chosen[3].at and again.chosen.map(func(who: Chosen) -> Array: return [who.bound, who.refuge]) == realm.chosen.map(func(who: Chosen) -> Array: return [who.bound, who.refuge]) and again.chosen[3].errand == realm.chosen[3].errand and again.chosen[3].made == realm.chosen[3].made, "and of the Foe's chosen")
 	check(again.party.size() == realm.party.size() and again.party[0] in again.wizards, "and the squad")
 	# From there both must go the same way.
 	for each: Realm in [realm, again]:

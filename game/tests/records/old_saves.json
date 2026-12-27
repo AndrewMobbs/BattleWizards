@@ -3,8 +3,8 @@
 		"chosen": [
 			"Lady Rohese, level 3, at 44, doing 1, dead false, met false, seen -1, hates , 0.0 days",
 			"Brother Fenn, level 3, at 48, doing 0, dead false, met false, seen -1, hates , 0.0 days",
-			"The Widow Carrow, level 3, at 59, doing 2, dead false, met false, seen -1, hates , 0.0 days",
-			"Piers Gaunt, level 3, at 45, doing 2, dead false, met false, seen -1, hates , 0.0 days",
+			"The Widow Carrow, level 3, at 47, doing 2, dead false, met false, seen -1, hates , 0.0 days",
+			"Piers Gaunt, level 3, at 43, doing 2, dead false, met false, seen -1, hates , 0.0 days",
 			"Master Crake, level 3, at 51, doing 0, dead false, met false, seen -1, hates , 0.0 days"
 		],
 		"counties": [
@@ -59,10 +59,10 @@
 	},
 	"pr12": {
 		"chosen": [
-			"Lady Rohese, level 3, at 37, doing 1, dead false, met false, seen -1, hates , 0.0 days",
-			"Brother Fenn, level 3, at 48, doing 0, dead false, met false, seen -1, hates , 0.0 days",
-			"The Widow Carrow, level 3, at 35, doing 2, dead false, met false, seen -1, hates , 0.0 days",
-			"Piers Gaunt, level 3, at 70, doing 2, dead false, met false, seen -1, hates , 0.0 days",
+			"Lady Rohese, level 3, at 48, doing 0, dead false, met false, seen -1, hates , 0.0 days",
+			"Brother Fenn, level 3, at 47, doing 2, dead false, met false, seen -1, hates , 0.0 days",
+			"The Widow Carrow, level 3, at 44, doing 2, dead false, met false, seen -1, hates , 0.0 days",
+			"Piers Gaunt, level 3, at 44, doing 0, dead false, met false, seen -1, hates , 0.0 days",
 			"Master Crake, level 3, at 50, doing 0, dead false, met false, seen -1, hates , 0.0 days"
 		],
 		"counties": [
@@ -89,7 +89,7 @@
 		"holders": "[1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0, 2, 0, 0, 0, 2, 2, 2, 2, 2, 2, 0, 0, 0, 0, 0, 0, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3]",
 		"keys_hidden": false,
 		"known": "[\"Isolde\", \"Ruy\", \"Bran\", \"Oonagh\", \"Muirne\", \"Gudrun\", \"Faolan\", \"Sibyl\", \"Doctor Vane\", \"Hester\", \"Leonor\", \"Senara\", \"Tamsin\"]",
-		"luck": "-8162657728121443069",
+		"luck": "-6814424350482323162",
 		"news": "[\"Sealstrand holds against the witchfinders\"]",
 		"places": "466c22ba735b30f7b5cae067c5748cb31f5a4c99be98bbfde85080b17a0111e6",
 		"plots": "[]",
@@ -119,8 +119,8 @@
 		"chosen": [
 			"Lady Rohese, level 3, at 32, doing 1, dead false, met false, seen -1, hates , 0.0 days",
 			"Brother Fenn, level 3, at 48, doing 0, dead false, met false, seen -1, hates , 0.0 days",
-			"The Widow Carrow, level 3, at 41, doing 2, dead false, met false, seen -1, hates , 0.0 days",
-			"Piers Gaunt, level 3, at 58, doing 2, dead false, met false, seen -1, hates , 0.0 days",
+			"The Widow Carrow, level 3, at 43, doing 2, dead false, met false, seen -1, hates , 0.0 days",
+			"Piers Gaunt, level 3, at 47, doing 2, dead false, met false, seen -1, hates , 0.0 days",
 			"Master Crake, level 3, at 53, doing 0, dead false, met false, seen -1, hates , 0.0 days"
 		],
 		"counties": [

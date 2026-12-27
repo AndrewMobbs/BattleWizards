@@ -28,6 +28,8 @@ const SIGNS := {
 	"augur": "An old man with charts is casting fortunes %s. They all come true, and none of them are good.",
 	"warlock": "A schoolmaster has opened a night school %s. The pupils no longer talk to their families.",
 }
+## One of the Foe's wizards on the road.
+const PASSING := ["A stranger went by on foot %s, and every dog lay down until they had gone.", "Somebody asked for a bed at the inn %s, and the fire went out when they came in. They were gone by morning.", "A traveller was seen on the road %s at dusk. They cast no shadow, and seemed to be in a hurry."]
 const SIGHTINGS := {
 	"nuckelavee": ["Something with no skin came out of the sea %s. The barley died where it breathed.", "The fishing boats %s haven't put out for a week. The men say something is standing in the shallows, and that it's too tall."],
 	"redcap": ["A pedlar was found %s, without his head. The redcaps are dyeing their caps again.", "Lights have been seen in the ruined tower %s. Nobody who lives nearby will say who is home."],
@@ -72,7 +74,9 @@ static func _all(realm: Realm) -> Array:
 	for plot in realm.plots:
 		tales.append({"about": "plot %d" % plot["by"], "texts": PLOTS[plot["by"]], "at": plot["at"], "weight": 3.0})
 	for who in ChosenPlans.living(realm):
-		if who.errand == Chosen.Errand.WORK and who.at >= 0 and not ChosenPlans.is_seen(realm, who):
+		if who.is_travelling() and realm.holder(who.at) != Faction.FOE and not ChosenPlans.is_seen(realm, who):
+			tales.append({"about": "chosen", "texts": [who.title + " has been seen on the road %s."] if who.met else PASSING, "at": who.at, "subject": who.title, "who": who, "weight": 3.0})
+		elif who.errand == Chosen.Errand.WORK and who.at >= 0 and not ChosenPlans.is_seen(realm, who):
 			var texts := [SIGNS[who.class_id]]
 			if who.met:
 				texts = [who.title + " has been seen %s, under another name."]

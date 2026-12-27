@@ -72,6 +72,64 @@ func test_hunting() -> void:
 	check(who.level == level + 1 and who.errand == Chosen.Errand.WORK, "if they win they learn from it, and go on")
 
 
+func test_the_road() -> void:
+	# Week by week, nobody gets further than they could walk.
+	for game in 3:
+		realm = Realm.create(40 + game)
+		var walked := 0
+		for week in 40:
+			realm.threats = realm.threats.filter(func(threat: Dictionary) -> bool: return threat["at"] not in [realm.squad_at, realm.home])
+			realm.questions.clear()
+			var were := realm.chosen.map(func(who: Chosen) -> int: return who.at)
+			realm.end_week()
+			for i in 5:
+				var who := realm.chosen[i]
+				if were[i] < 0 or who.at < 0:
+					continue
+				var gone: int = realm.far_from([were[i]])[who.at]
+				walked += gone
+				if gone > ChosenPlans.STEPS:
+					check(false, "%s went %d hundreds in a week" % [who.title, gone])
+				if who.errand == Chosen.Errand.LEAD:
+					check(who.at == who.goal() and realm.is_threatened(who.at), "whoever leads an attack is there for it")
+		check(walked > 20, "but they do get about, %d hundreds" % walked)
+	# On the road they do no harm, and can be caught.
+	realm = Realm.create(1)
+	var who := realm.chosen[1]
+	who.go(Chosen.Errand.WORK, 13, 40)
+	var before := realm.counties[2].corruption
+	ChosenPlans.work(realm)
+	check(who.is_travelling() and realm.counties[2].corruption == before, "nobody corrupts a county by passing through")
+	realm.squad_at = 13
+	check(realm.can_hunt() and ChosenPlans.quarry(realm) == who, "a group that meets them can stop them")
+	realm.hunting = true
+	realm.counties[2].corruption = 30.0
+	realm.finish_battle(realm.mission(), Outcome.of(true, {}, {}, 0.0, {}, {who: Outcome.Parting.of(false, 0.2)}))
+	check(realm.counties[2].corruption == 30.0 and who.at == -1 and who.refuge == 13, "who beaten, go to ground there")
+	# When they are well they set out again from there, round any group.
+	who.recovery = 0.0
+	realm.squad_at = 13
+	ChosenPlans.plan(realm)
+	check(who.at >= 0 and who.at != 13 and realm.far_from([13])[who.at] <= ChosenPlans.STEPS + 1, "and come out near it once they are well")
+
+
+func test_coming_back() -> void:
+	for hundred in realm.hundreds:
+		if hundred.holder == FOE:
+			hundred.holder = NOBODY
+	realm.threats.clear()
+	for i in 5:
+		realm.chosen[i].go(Chosen.Errand.GUARD, [0, 14, 30, 66, 70][i])
+		realm.chosen[i].hide()
+	var weeks := 0
+	while realm.hundreds.all(func(hundred: Hundred) -> bool: return hundred.holder != FOE) and weeks < 20:
+		ChosenPlans.plan(realm)
+		weeks += 1
+	var held := range(72).filter(func(i: int) -> bool: return realm.holder(i) == FOE)
+	check(weeks > 1 and held.size() == 1, "with no land left they take time to gather, %d weeks" % weeks)
+	check(held.size() == 1 and ChosenPlans.guarding(realm, held[0]).size() == ChosenPlans.TOGETHER, "and then three of them hold one place")
+
+
 func test_reports() -> void:
 	const PATH := "user://test_reports.realm"
 	var kinds := {}
