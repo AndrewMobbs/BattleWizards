@@ -19,6 +19,12 @@ const HOSTILE_STEPS := 2
 const DOOR_STEPS := STEPS
 ## How many times more of them take up arms there, and the most there can be.
 const HOSTILE_NUMBERS := 1.5
+## Creatures live where few people do, so a lair is never held by fewer than
+## would be as hard to beat as this many men. They breed, and grow bolder, by one
+## more in every so many weeks, up to a limit.
+const LEAST_IN_LAIR := 8
+const WEEKS_TO_BREED := 8
+const MOST_IN_LAIR := 10
 const LARGEST_FORCE := 16
 ## Consent below which an independent hundred is hostile.
 const UNFRIENDLY := 40.0
@@ -245,6 +251,8 @@ func garrison(hundred: int) -> int:
 	if Atlas.is_castle(hundred):
 		count += 3 - held_by(Faction.PLAYER, county)
 	count = clampi(count, 4, 10)
+	if creature_at(hundred):
+		count = maxi(count, mini(LEAST_IN_LAIR + week / WEEKS_TO_BREED, MOST_IN_LAIR))
 	if toll(hundred) == HOSTILE_STEPS and creature_at(hundred) == "":
 		count = mini(roundi(count * HOSTILE_NUMBERS), LARGEST_FORCE)
 	return count

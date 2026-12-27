@@ -227,18 +227,19 @@ const ABILITIES := {
 	"hearten": {"name": "Steady", "kind": "hearten", "mp": 4.0, "energy": 2.0, "cooldown": 0, "range": 12.0, "damage": 0, "heart": 6.0},
 	"sword": {"name": "Strike", "kind": "attack", "melee": true, "mp": 4.0, "energy": 0.0, "cooldown": 0, "range": 1.7, "damage": 40},
 	"great_axe": {"name": "Great axe", "kind": "attack", "melee": true, "mp": 5.0, "energy": 0.0, "cooldown": 0, "range": 1.9, "damage": 55},
-	"bite": {"name": "Bite", "kind": "attack", "melee": true, "mp": 4.0, "energy": 0.0, "cooldown": 0, "range": 1.8, "damage": 28},
+	"bite": {"name": "Bite", "kind": "attack", "melee": true, "mp": 4.0, "energy": 0.0, "cooldown": 0, "range": 1.8, "damage": 34},
 	"worry": {"name": "Bite", "kind": "attack", "melee": true, "mp": 5.0, "energy": 0.0, "cooldown": 0, "range": 2.0, "damage": 45},
 	"dread_howl": {"name": "Third bark", "kind": "fright", "mp": 5.0, "energy": 0.0, "cooldown": 2, "range": 16.0, "damage": 0, "fright": 6.0, "bolt": "dread"},
 	"kick": {"name": "Kick", "kind": "attack", "melee": true, "mp": 4.0, "energy": 0.0, "cooldown": 0, "range": 2.0, "damage": 38},
-	"long_arm": {"name": "Long arm", "kind": "attack", "melee": true, "mp": 5.0, "energy": 0.0, "cooldown": 0, "range": 2.8, "damage": 50},
+	"long_arm": {"name": "Long arm", "kind": "attack", "melee": true, "mp": 5.0, "energy": 0.0, "cooldown": 0, "range": 2.8, "damage": 56},
 	"foul_breath": {"name": "Foul breath", "kind": "attack", "mp": 6.0, "energy": 0.0, "cooldown": 1, "range": 9.0, "damage": 32, "bolt": "breath"},
-	"venom": {"name": "Venom", "kind": "attack", "mp": 6.0, "energy": 0.0, "cooldown": 1, "range": 12.0, "damage": 34, "bolt": "venom"},
-	"fangs": {"name": "Fangs", "kind": "attack", "melee": true, "mp": 5.0, "energy": 0.0, "cooldown": 0, "range": 2.4, "damage": 48},
+	"venom": {"name": "Venom", "kind": "attack", "mp": 6.0, "energy": 0.0, "cooldown": 1, "range": 12.0, "damage": 38, "bolt": "venom"},
+	"fangs": {"name": "Fangs", "kind": "attack", "melee": true, "mp": 5.0, "energy": 0.0, "cooldown": 0, "range": 2.4, "damage": 54},
 	"club": {"name": "Club", "kind": "attack", "melee": true, "mp": 5.0, "energy": 0.0, "cooldown": 0, "range": 2.6, "damage": 65},
 	"hurl": {"name": "Hurled rock", "kind": "attack", "mp": 7.0, "energy": 0.0, "cooldown": 1, "range": 14.0, "damage": 38, "thrown": true, "bolt": "rock"},
 	"pike": {"name": "Pike", "kind": "attack", "melee": true, "mp": 4.0, "energy": 0.0, "cooldown": 0, "range": 2.3, "damage": 36},
 	"barrow_blade": {"name": "Barrow sword", "kind": "attack", "melee": true, "mp": 5.0, "energy": 0.0, "cooldown": 0, "range": 1.9, "damage": 46},
+	"dead_stare": {"name": "Dead stare", "kind": "fright", "mp": 4.0, "energy": 0.0, "cooldown": 2, "range": 11.0, "damage": 0, "fright": 3.5, "bolt": "dread"},
 	"black_blade": {"name": "Black blade", "kind": "attack", "melee": true, "mp": 4.0, "energy": 0.0, "cooldown": 0, "range": 1.8, "damage": 42},
 	"wither": {"name": "Wither", "kind": "drain", "mp": 4.0, "energy": 2.0, "cooldown": 2, "range": 7.0, "damage": 18, "gain": 0.0, "life": 18, "bolt": "drain"},
 	"grave_light": {"name": "Grave light", "kind": "attack", "mp": 5.0, "energy": 0.5, "cooldown": 0, "range": 18.0, "damage": 27, "bolt": "witch"},
@@ -297,6 +298,22 @@ const GRUDGE := 1.3
 const WORTH_A_SPELL := 34.0
 const OWN_SIDE := 1.5
 
+## How creatures hunt together. A cry wakes everything within PACK_CRY metres,
+## and they know where people are within SCENT. They creep up for no more than
+## PACK_PATIENCE turns, or until this share of them are near enough to strike,
+## and keep between PACK_ROOM and PACK_SPREAD from each other. They allow for ways round
+## that leave this share of a straight line, PACK_DETOUR. A wizard is alone if no
+## friend is within PACK_ALONE. PACK_PREY is how much more they want whoever they chose.
+const PACK_CRY := 80.0
+const SCENT := 40.0
+const PACK_PATIENCE := 2
+const PACK_ENOUGH := 0.6
+const PACK_DETOUR := 0.8
+const PACK_ROOM := 3.0
+const PACK_SPREAD := 12.0
+const PACK_ALONE := 5.0
+const PACK_PREY := 1.4
+
 ## Creatures of the old stories. `model` is one of Beast.KINDS or Figure.LOOKS.
 ## `mp` is how far they go in a turn, and `turns` how many times they act in one.
 ## `girth` is half their width, and `stature` their height as a share of a
@@ -305,14 +322,14 @@ const OWN_SIDE := 1.5
 ## `heavy` can't be blown about. `skill` is as in ATTRIBUTES, and `armour` is
 ## taken off every blow and arrow. People can have those too.
 const CREATURES := {
-	"varg": {"title": "Varg", "model": "varg", "weapon": "", "hp": 75, "skill": 6, "mp": 18.0, "colour": Color("7b7f86"), "abilities": ["bite"], "girth": 0.45, "stature": 0.65, "pack": 1.0},
-	"cu_sith": {"title": "Cù-sìth", "model": "cu_sith", "weapon": "", "hp": 210, "skill": 7, "mp": 18.0, "turns": 2, "colour": Color("3f5a3c"), "abilities": ["worry", "dread_howl"], "girth": 0.6, "stature": 0.85, "fearless": true, "pack": 0.34},
-	"kelpie": {"title": "Kelpie", "model": "kelpie", "weapon": "", "hp": 230, "mp": 20.0, "turns": 2, "colour": Color("2f3a38"), "abilities": ["kick"], "girth": 0.65, "stature": 1.05, "fearless": true, "heavy": true, "pack": 0.34},
-	"nuckelavee": {"title": "Nuckelavee", "model": "nuckelavee", "weapon": "", "hp": 560, "mp": 15.0, "turns": 2, "colour": Color("7a2f28"), "abilities": ["long_arm", "foul_breath"], "girth": 0.8, "stature": 1.4, "fearless": true, "heavy": true, "pack": 0.17},
-	"lindworm": {"title": "Lindworm", "model": "lindworm", "weapon": "", "hp": 480, "armour": 10, "mp": 13.0, "turns": 2, "colour": Color("5c6a45"), "abilities": ["fangs", "venom"], "girth": 0.8, "stature": 1.0, "fearless": true, "heavy": true, "pack": 0.18},
-	"troll": {"title": "Troll", "model": "troll", "weapon": "", "hp": 430, "skill": 3, "armour": 8, "mp": 11.0, "turns": 2, "colour": Color("6d6a5f"), "abilities": ["club", "hurl"], "girth": 0.8, "stature": 1.7, "fearless": true, "heavy": true, "pack": 0.22},
-	"redcap": {"title": "Redcap", "model": "redcap", "weapon": "", "hp": 100, "skill": 7, "mp": 15.0, "colour": Color("7d1f1a"), "abilities": ["pike"], "girth": 0.3, "stature": 0.7, "fearless": true, "pack": 0.8},
-	"draugr": {"title": "Draugr", "model": "draugr", "weapon": "", "hp": 130, "skill": 4, "armour": 8, "mp": 9.0, "colour": Color("4c5a66"), "abilities": ["barrow_blade"], "stature": 1.1, "fearless": true, "heavy": true, "pack": 0.65},
+	"varg": {"title": "Varg", "model": "varg", "weapon": "", "hp": 75, "skill": 6, "mp": 24.0, "colour": Color("7b7f86"), "abilities": ["bite"], "girth": 0.45, "stature": 0.65, "courage": 1.8, "pack": 0.9},
+	"cu_sith": {"title": "Cù-sìth", "model": "cu_sith", "weapon": "", "hp": 210, "skill": 7, "mp": 18.0, "turns": 2, "colour": Color("3f5a3c"), "abilities": ["worry", "dread_howl"], "girth": 0.6, "stature": 0.85, "fearless": true, "pack": 0.25},
+	"kelpie": {"title": "Kelpie", "model": "kelpie", "weapon": "", "hp": 230, "mp": 20.0, "turns": 2, "colour": Color("2f3a38"), "abilities": ["kick"], "girth": 0.65, "stature": 1.05, "fearless": true, "heavy": true, "pack": 0.28},
+	"nuckelavee": {"title": "Nuckelavee", "model": "nuckelavee", "weapon": "", "hp": 850, "mp": 15.0, "turns": 3, "colour": Color("7a2f28"), "abilities": ["long_arm", "foul_breath"], "girth": 0.8, "stature": 1.4, "fearless": true, "heavy": true, "pack": 0.12},
+	"lindworm": {"title": "Lindworm", "model": "lindworm", "weapon": "", "hp": 740, "armour": 10, "mp": 15.0, "turns": 3, "colour": Color("5c6a45"), "abilities": ["fangs", "venom"], "girth": 0.8, "stature": 1.0, "fearless": true, "heavy": true, "pack": 0.12},
+	"troll": {"title": "Troll", "model": "troll", "weapon": "", "hp": 520, "skill": 3, "armour": 8, "mp": 11.0, "turns": 2, "colour": Color("6d6a5f"), "abilities": ["club", "hurl"], "girth": 0.8, "stature": 1.7, "fearless": true, "heavy": true, "pack": 0.22},
+	"redcap": {"title": "Redcap", "model": "redcap", "weapon": "", "hp": 100, "skill": 7, "mp": 15.0, "colour": Color("7d1f1a"), "abilities": ["pike"], "girth": 0.3, "stature": 0.7, "fearless": true, "pack": 1.1},
+	"draugr": {"title": "Draugr", "model": "draugr", "weapon": "", "hp": 130, "skill": 4, "armour": 8, "mp": 11.0, "colour": Color("4c5a66"), "abilities": ["barrow_blade", "dead_stare"], "stature": 1.1, "fearless": true, "heavy": true, "pack": 1.25},
 }
 ## How much a bandit or a creature would give to take a point of someone's nerve,
 ## compared with a point of their health.

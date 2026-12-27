@@ -164,20 +164,22 @@ There are five named servants, called the Foe's chosen: one for each school of m
 | Lindworm | Ormsness, in Hrafnmark | Spits venom that blinds, and coils round one victim |
 | Huldra | Hollow Pines, in Blackwold | Lures one wizard away. She repays kindness, and an insult |
 
-How they fight in the prototype. The numbers are first guesses and haven't been playtested:
+How they fight in the prototype. The numbers were set by simulated battles, so that a lair costs six level 3 wizards about a quarter of their health, as a castle does:
 
 | Creature | Health | How it fights now |
 |---|---|---|
-| Varg | 75 | Fast, in packs of about ten, and the only one that can be frightened away |
-| Redcap | 100 | A gang with pikes, in and around a ruined tower |
-| Draugr | 130 | Slow, fearless and heavy, with an old sword |
+| Varg | 75 | Very fast, in packs of seven to nine, and the only one that can be frightened away |
+| Redcap | 100 | A gang of nine to eleven with pikes, in and around a ruined tower |
+| Draugr | 130 | Slow, fearless and heavy, with an old sword. Ten to thirteen rise together, and their dead stare takes nerve |
 | Cù-sìth | 210 | Fast. It worries at whoever is close, and its howl takes nerve from one victim at a distance |
 | Kelpie | 230 | Fast, and kicks hard |
-| Troll | 430 | Slow. The hardest blow of all with its club, and it hurls rocks from a distance |
-| Lindworm | 480 | Bites, and spits venom from a distance |
-| Nuckelavee | 560 | A long reach, and foul breath that hurts from a distance |
+| Troll | 520 | Slow. The hardest blow of all with its club, and it hurls rocks from a distance |
+| Lindworm | 740 | Bites, and spits venom from a distance |
+| Nuckelavee | 850 | A long reach, and foul breath that hurts from a distance |
 
-- All but the varg know no fear, so a Warlock can't break them. The big ones act twice in a turn, and are too heavy to be pushed.
+- All but the varg know no fear, so a Warlock can't break them. The big ones act twice in a turn, or three times if there is only ever one of them, and are too heavy to be pushed.
+- Creatures hunt together. One cry wakes the whole lair. They know where people are by scent, creep up out of sight until most of them can strike at once, and then all go for one wizard, preferring anyone hurt or alone. After two turns of waiting they come on anyway.
+- A lair has as many creatures as would match eight people, and one more for every eight weeks up to ten, however few people live in the county.
 - Fifteen named hundreds are lairs. People hold the rest of the north and west. Clearing a lair pleases the county, but a lair doesn't take a side.
 - The special ideas in the first table, such as sunlight on trolls and fresh water against the nuckelavee, are still to be built.
 

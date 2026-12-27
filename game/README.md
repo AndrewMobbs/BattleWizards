@@ -51,7 +51,7 @@ Controls are shown at the top of the screen. Shift+Tab goes to the wizard with t
 - **Villages of the north and west:** turf longhouses in the snow, and thatched cottages by the sea and on the moor. Their people fight as bandits do. Walls of turf can be broken.
 - **The Foe's wizards:** sworn blades fight hand to hand and drain life, acolytes throw a cold green light, and an adept leads them. Meet them at the Foe's palace, with one of the five named ones, who act twice a turn, cast your own spells at you, and leave when badly hurt.
 - **The Foe's palace:** cross the bridge and turn at the outwork to reach the gate, or take the goat path through the ravine to the back gate. Two of them keep watch from a balcony over the gate, and shoot at anyone on the first bridge or the outwork. They can't see the second bridge. To reach them, go up to the south wall and through the gatehouse. The watchtower at the outwork is held by two of them. Climb the winding stair inside it, or bring it down. Anyone who falls in the water climbs out on the nearest bank, and moves half as far next turn. A ramp leads from the yard up to the school of dark magic. It is the eighth place in turn when you press M, and stands in Blackwold on the county map.
-- **Monsters:** each of the eight lairs has one kind. Big ones act twice a turn and can't be pushed. Only vargs can be frightened.
+- **Monsters:** each of the eight lairs has one kind. Big ones act two or three times a turn and can't be pushed. Only vargs can be frightened. When one of them notices you, its cry wakes the whole lair. They know where you are by scent, though not in fog. They creep up out of sight until enough of them can strike, then all go for the same wizard: one who is hurt, or on their own. A draugr's dead stare takes nerve from a distance. A lair has as many as would be as hard to beat as eight people, or ten later on, however few live in the county.
 - **Character sheets:** press C on the county map to see each wizard's attributes, spells, talents and belongings, and to change them. Click or drag things to put them on. Belongings can only be changed or bought at the college, so those who are away keep what they have. Someone with a level to spend is marked in red. C in a battle shows the sheet, but nothing can be changed there. Draughts on the belt appear beside the spells.
 - **Learning spells:** new wizards know only their weapon and their own ranged attack. From level 2 a wizard at the college can learn a spell of their class, which takes three weeks: choose it on their character sheet. The wounded can learn while they heal, but not those recovering from a coma. Taking a wizard away with a group interrupts it, but nothing is lost. A wizard can have one spell ready at level 2 and one more at each level up to four at level 5. If they know more than that, choose which to keep memorised on the sheet, at any time between battles. "A single battle" gives everyone all their spells.
 - **Castles:** get in by the gate, by the footbridge and back gate on the west side, or through the wall: two fireballs or two castings of Break stone on one spot bring it down. Steps on the east and west sides lead up to the wall walk. If you hold the castle, you start inside it.
@@ -91,6 +91,16 @@ godot --headless --path game --script res://scripts/tools/listener.gd -- --out=C
 
 [Timing the game on the reference machine](../docs/timing-rounds.md) lists the runs that compare one version with another.
 
+## Measure how hard battles are
+
+This fights battles by itself, with a careful but unimaginative captain for the squad, and says how much of their health it cost:
+
+```
+godot --headless --fixed-fps 60 --path game --script res://scripts/tools/trials.gd -- --lair=varg --men=8 --level=3 --battles=8
+```
+
+`--lair` is a creature, `people` for a northern village or `castle`. The captain isn't as good as a person, so compare one kind of battle with another. The top of the script lists the rest.
+
 ## Not in it yet
 
 Snapping to cover, wind-up spells, demons and sound.
@@ -120,7 +130,7 @@ The scripts are in folders. `rules` uses none of the others. Nothing above `batt
 | `maps`, `maps/buildings` | The places fought over. `masonry.gd` turns boxes, beams and leaves into the visible shape of scenery, and `piece.gd` is anything that can be broken |
 | `battle` | The battle (below) |
 | `interface` | The county map, the character sheets and the rest of the screens. `trim.gd` has the leather and parchment themes, and `art/interface/paint_grain.py` paints those |
-| `tools` | The scripted performance demo, the bots and the listener |
+| `tools` | The scripted performance demo, the bots, the listener, and the trials with their captain |
 
 The campaign hands a battle a `Mission` and gets an `Outcome` back. Neither side reads the other's insides.
 
@@ -132,7 +142,7 @@ The campaign hands a battle a `Mission` and gets an `Outcome` back. Neither side
 | `lasting/`, `lingering.gd` | Fire, fog, swamps, birds and crows that stay for a while, and how they answer each other |
 | `aim.gd`, `harm.gd` | Who can be seen and hit, and what happens to those who are struck, thrown or dropped |
 | `watch.gd`, `morale.gd`, `fallen.gd` | Who has seen whom, nerve and panic, and the dying |
-| `foe_ai.gd`, `foe_turn.gd` | What enemies choose, and how they carry it out |
+| `foe_ai.gd`, `foe_turn.gd`, `pack.gd` | What enemies choose, how they carry it out, and how creatures hunt together |
 | `muster.gd`, `spawner.gd` | Where enemies are posted, and putting everyone on the map |
 | `nav_field.gd`, `walk_plan.gd`, `walking.gd` | The hidden fine grid for finding paths, where the selected wizard can walk, and walking there |
 | `previews.gd`, `pointer.gd` | What the player is told before they commit, and what they are pointing at |

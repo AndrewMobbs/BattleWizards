@@ -1,0 +1,93 @@
+extends SceneTree
+## Fights battles by itself, without a window, to see how hard they are:
+##   godot --headless --fixed-fps 60 --path game --script res://scripts/tools/trials.gd -- --lair=varg --men=6
+## The squad is played by Captain, and everyone starts as they would in the
+## campaign. Add any of these after the `--`:
+##   --lair=varg     the creature to fight, or `people` for a northern village
+##                   or `castle` for a castle that is held against the squad
+##   --men=6         how many people would have held the place. See Realm.garrison
+##   --party=6       how many wizards there are, and --level=3 what they have reached
+##   --battles=8     how many to fight, each somewhere else, and --from=0 the first
+## Every battle has its own luck, which is the same each time. The last line sums
+## up: battles won, the share of the squad's health that was lost, how many
+## wizards fell in each, and turns.
+
+const LONGEST := 40
+const LANDS := {"varg": "waste", "draugr": "waste", "lindworm": "waste", "troll": "mountain", "nuckelavee": "coast", "kelpie": "coast", "cu_sith": "moor", "redcap": "moor", "people": "waste"}
+
+var _asked := {"lair": "varg", "men": "6", "party": "6", "level": "3", "battles": "8", "from": "0"}
+
+
+func _initialize() -> void:
+	for argument in OS.get_cmdline_user_args():
+		var parts := argument.trim_prefix("--").split("=")
+		if parts.size() != 2 or parts[0] not in _asked:
+			printerr("%s isn't something to ask for" % argument)
+			quit(1)
+			return
+		_asked[parts[0]] = parts[1]
+	Engine.time_scale = 20.0
+	Battle.rehearsed = true
+	_run()
+
+
+func _run() -> void:
+	var count := int(_asked["battles"])
+	var sum := {"won": 0.0, "lost": 0.0, "fell": 0.0, "turns": 0.0}
+	for i in count:
+		var result := await _fight(int(_asked["from"]) + i)
+		print(result)
+		for what: String in sum:
+			sum[what] += float(result[what]) / count
+	print("%s, %s men, %s wizards of level %s, %d battles: won %d%%, lost %d%% of their health, %.1f fell, %.1f turns" % [_asked["lair"], _asked["men"], _asked["party"], _asked["level"], count, roundi(sum["won"] * 100), roundi(sum["lost"] * 100), sum["fell"], sum["turns"]])
+	quit()
+
+
+func _fight(which: int) -> Dictionary:
+	var lair: String = _asked["lair"]
+	var mission := Mission.new()
+	if lair == "castle":
+		mission.hundred = Hundred.create("Trial", Hundred.Kind.CASTLE, 100 + which)
+	else:
+		mission.hundred = Hundred.outland("Trial", LANDS[lair], 100 + which, "" if lair == "people" else lair)
+		mission.creature = "" if lair == "people" else lair
+	mission.count = int(_asked["men"])
+	for i in int(_asked["party"]):
+		mission.party.append(_wizard(i))
+	Battle.prepare(mission)
+	var battle: Battle = load("res://scenes/main.tscn").instantiate()
+	root.add_child(battle)
+	while battle.busy:
+		await process_frame
+	battle.rng.seed = 1000 + which
+	var foes := battle.living(Unit.Team.FOE).size()
+	var captain := Captain.new(battle)
+	while not battle.over and battle.turn < LONGEST:
+		await captain.play_turn()
+		await battle.end_turn()
+	var whole := 0.0
+	var lost := 0.0
+	var fell := 0
+	for unit in battle.units:
+		if unit.team == Unit.Team.WIZARDS:
+			whole += unit.max_hp
+			lost += unit.max_hp - unit.lowest_hp
+			fell += int(unit.lowest_hp == 0)
+	var result := {"battle": which, "foes": foes, "fled": battle.units.filter(func(u: Unit) -> bool: return u.fled and u.team == Unit.Team.FOE).size(), "won": int(battle.won), "lost": snappedf(lost / whole, 0.01), "fell": fell, "turns": battle.turn}
+	battle.queue_free()
+	await process_frame
+	return result
+
+
+## One of the squad as the campaign would have made them by then, with their
+## strongest attributes raised and the first of their spells learned.
+func _wizard(index: int) -> Wizard:
+	var who: Array = (Realm.FIRST_WIZARDS + [["druid", 1], ["sea_witch", 1]])[index]
+	var wizard := Wizard.create(who[0], who[1])
+	while wizard.level < int(_asked["level"]):
+		wizard.learn(wizard.next_level() - wizard.experience)
+	while wizard.points > 0:
+		wizard.raise("craft" if wizard.can_raise("craft") else "vigour")
+	for id: String in wizard.unknown_spells().slice(0, wizard.room()):
+		wizard.learn_spell(id)
+	return wizard

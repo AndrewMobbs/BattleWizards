@@ -107,7 +107,10 @@ func alarm(foe: Unit, place: Vector3, shout := false) -> void:
 		foe.mp = 0.0
 	if foe in spotted:
 		battle.fx.floating_text(foe.eye(), "!", Color("ffd34d"))
-	if shout:
+	if foe.is_creature:
+		# One howl wakes the whole lair, so they can't be killed one by one asleep.
+		noise(foe.global_position, Rules.PACK_CRY, place)
+	elif shout:
 		noise(foe.global_position, Rules.CHIEF_REACH if foe.is_chief else Rules.SHOUT, place)
 
 

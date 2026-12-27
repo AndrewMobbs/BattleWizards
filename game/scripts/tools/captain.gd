@@ -1,0 +1,268 @@
+class_name Captain
+extends RefCounted
+## Plays the squad's side as a careful player would, for battles that are only
+## fought to see how hard they are. It keeps the squad together, shoots at one
+## enemy until it falls, and backs away from whatever would reach it. It isn't
+## as clever as a person, so compare one battle with another and not with play.
+
+## Places that each wizard considers before every action.
+const PLACES := 24
+## What a point of harm that might be done to a wizard counts for, against one
+## done to an enemy.
+const CAUTION := 0.35
+## Movement that is kept back for a shot at whoever comes into view.
+const KEPT := 4.0
+## How many turns to wait for enemies who have been seen to come closer.
+const PATIENCE := 2
+## Health missing before someone is worth mending.
+const HURT := 30
+
+var battle: Battle
+var _waited := 0
+
+
+class Choice:
+	var who: Unit
+	var path := PackedVector3Array()
+	var id := ""
+	var target: Unit
+	var score := 0.0
+
+
+func _init(for_battle: Battle) -> void:
+	battle = for_battle
+
+
+## Does everything the squad will do this turn, but doesn't end it.
+func play_turn() -> void:
+	await _tend()
+	var fought := false
+	var done := {}
+	while not battle.over:
+		var best: Choice = null
+		for wizard in battle.living(Unit.Team.WIZARDS):
+			if wizard in done:
+				continue
+			var choice := await _consider(wizard)
+			if choice == null:
+				done[wizard] = true
+			elif best == null or choice.score > best.score:
+				best = choice
+		if best == null:
+			break
+		fought = true
+		if not best.path.is_empty():
+			await _walk(best.who, best.path)
+		if battle.over or not best.who.alive:
+			continue
+		if not best.target.alive or not await battle.use_ability(best.who, best.id, best.target.global_position, best.target):
+			done[best.who] = true
+	if battle.over:
+		return
+	if fought or not _spotted().is_empty():
+		_waited = 0
+		for wizard in battle.living(Unit.Team.WIZARDS):
+			if not battle.over and wizard.alive:
+				await _back_away(wizard)
+	elif _waited < PATIENCE and battle.living(Unit.Team.FOE).any(func(foe: Unit) -> bool: return foe.alert):
+		_waited += 1
+	else:
+		await _advance()
+
+
+func _spotted() -> Array[Unit]:
+	return battle.living(Unit.Team.FOE).filter(func(foe: Unit) -> bool: return foe.spotted)
+
+
+func _walk(who: Unit, path: PackedVector3Array) -> void:
+	battle.busy = true
+	await battle.walking.along(who, path)
+	battle.watch.look()
+	battle.busy = false
+	battle.check_over()
+
+
+## Puts the dying to sleep, if anyone can get to them.
+func _tend() -> void:
+	for body in battle.fallen.down():
+		if body.dying == 0:
+			continue
+		for wizard in battle.living(Unit.Team.WIZARDS):
+			if wizard.mp < Rules.THORN_COST or battle.over:
+				continue
+			if not battle.fallen.in_reach(wizard, body):
+				var reach := await battle.routes(wizard, wizard.mp - Rules.THORN_COST)
+				var goal := -1
+				for id: int in reach.cost:
+					if battle.nav.position_of(id).distance_to(body.global_position) < Rules.THORN_REACH - 0.3 and (goal < 0 or reach.cost[id] < reach.cost[goal]):
+						goal = id
+				if goal < 0:
+					continue
+				await _walk(wizard, battle.nav.path_to(reach, battle.nav.position_of(goal)))
+			if wizard.alive and wizard.mp >= Rules.THORN_COST and battle.fallen.in_reach(wizard, body):
+				await battle.fallen.put_to_sleep(wizard, body)
+				break
+
+
+## The best thing that a wizard could do now, or null if nothing is worth it.
+func _consider(wizard: Unit) -> Choice:
+	var foes := _spotted()
+	var best: Choice = null
+	var hurt := _most_hurt(wizard)
+	if hurt:
+		best = Choice.new()
+		best.who = wizard
+		best.id = "mend"
+		best.target = hurt
+		best.score = 30.0
+	if foes.is_empty() or wizard.is_spent():
+		return best
+	var reach := await battle.routes(wizard, wizard.mp)
+	var ids := reach.cost.keys()
+	var here := _danger(wizard.global_position, foes)
+	for i in PLACES + 1:
+		var id: int = -1 if i == 0 or ids.is_empty() else ids[battle.rng.randi() % ids.size()]
+		var at := wizard.global_position if id < 0 else battle.nav.position_of(id)
+		var cost: float = 0.0 if id < 0 else reach.cost[id]
+		var trial := _attack_from(wizard, at, cost, foes)
+		if trial == null:
+			continue
+		trial.score -= (_danger(at, foes) - here) * CAUTION + cost * 0.3
+		if trial.score > (best.score if best else 1.0):
+			if id >= 0:
+				trial.path = battle.nav.path_to(reach, at)
+				if trial.path.size() < 2:
+					continue
+			best = trial
+	return best
+
+
+func _attack_from(wizard: Unit, at: Vector3, cost: float, foes: Array[Unit]) -> Choice:
+	var best: Choice = null
+	for foe in foes:
+		var distance := at.distance_to(foe.global_position)
+		var showing := battle.aim.exposure(at + Vector3.UP * wizard.eye_height(), foe.global_position, false, foe.stature, foe.girth)
+		if showing <= 0.0:
+			continue
+		for id: String in wizard.abilities:
+			var data := wizard.ability(id)
+			if wizard.why_not(id) or wizard.mp - cost < data["mp"] or Rules.strength(data, distance) <= 0.0:
+				continue
+			var worth := 0.0
+			var there := Rules.faded(data, distance)
+			match data["kind"]:
+				"attack", "drain":
+					worth = Rules.hit_chance(data, distance, showing, foe.parry) * _harm(foe, Rules.through_armour(there, there["damage"], foe.armour))
+				"blast", "panic":
+					for unit in battle.living(Unit.Team.FOE) + battle.living(Unit.Team.WIZARDS):
+						var gap := (at if unit == wizard else unit.global_position).distance_to(foe.global_position)
+						if gap > data["radius"] + 0.5 or not unit.spotted:
+							continue
+						var does := 0.0
+						if data["kind"] == "blast":
+							does = _harm(unit, Rules.blast_damage(there["damage"], gap, data["radius"], 1.0))
+						elif unit.get("animal"):
+							does = _fright(unit, there["fright"])
+						worth += does if unit.team == Unit.Team.FOE else -3.0 * does
+				"fright":
+					if not foe.fearless:
+						worth = Rules.hit_chance(data, distance, 1.0) * _fright(foe, there["fright"])
+			# Several cheap attacks are worth more than one that takes everything.
+			worth *= 1.0 - 0.04 * data["energy"]
+			if worth > (best.score if best else 0.0):
+				best = Choice.new()
+				best.who = wizard
+				best.id = id
+				best.target = foe
+				best.score = worth
+	return best
+
+
+## What harm is worth. Finishing somebody off is worth more, and so is keeping on
+## at somebody who is already hurt.
+func _harm(foe: Unit, damage: float) -> float:
+	return minf(damage, foe.hp) * (1.8 if damage >= foe.hp else 1.0 + 0.6 * (1.0 - float(foe.hp) / foe.max_hp))
+
+
+func _fright(foe: Unit, amount: float) -> float:
+	if foe.broken:
+		return 0.0
+	return foe.hp * 0.8 if foe.nerve - amount <= Rules.BREAKING_POINT else minf(foe.nerve, amount) * 3.0
+
+
+## The harm that everyone in sight could do next turn to somebody standing here.
+func _danger(at: Vector3, foes: Array[Unit]) -> float:
+	var sum := 0.0
+	for foe in foes:
+		if foe.broken or not foe.alert:
+			continue
+		for id: String in foe.abilities.slice(0, 1):
+			var data := foe.ability(id)
+			var spare: float = foe.max_mp - data["mp"] + data["range"] - foe.global_position.distance_to(at)
+			sum += data["damage"] * foe.turns * clampf(spare / 4.0 + 0.5, 0.0, 1.0)
+	return sum
+
+
+func _most_hurt(wizard: Unit) -> Unit:
+	if "mend" not in wizard.abilities or wizard.why_not("mend"):
+		return null
+	var best: Unit = null
+	for other in battle.living(Unit.Team.WIZARDS):
+		if other.max_hp - other.hp >= HURT and (best == null or other.hp < best.hp) and Cast.new(battle, wizard, "mend", other.global_position, other).problem() == "":
+			best = other
+	return best
+
+
+## Uses what movement is left to get out of reach, without leaving the others.
+func _back_away(wizard: Unit) -> void:
+	var foes := _spotted()
+	var here := _danger(wizard.global_position, foes)
+	if here <= 0.0 or wizard.mp < 1.0:
+		return
+	var reach := await battle.routes(wizard, wizard.mp)
+	var ids := reach.cost.keys()
+	var goal := -1
+	var best := here + 0.5 * _apart(wizard, wizard.global_position) - 5.0
+	for i in mini(PLACES * 2, ids.size()):
+		var id: int = ids[battle.rng.randi() % ids.size()]
+		var at := battle.nav.position_of(id)
+		var score := _danger(at, foes) + 0.5 * _apart(wizard, at)
+		if score < best:
+			best = score
+			goal = id
+	if goal >= 0:
+		var path := battle.nav.path_to(reach, battle.nav.position_of(goal))
+		if path.size() > 1:
+			await _walk(wizard, path)
+
+
+## How far a place is from the rest of the squad, over what is close enough.
+func _apart(wizard: Unit, at: Vector3) -> float:
+	var sum := 0.0
+	for other in battle.living(Unit.Team.WIZARDS):
+		if other != wizard:
+			sum += maxf(0.0, at.distance_to(other.global_position) - 6.0)
+	return sum
+
+
+## Goes looking for the nearest enemy, with everyone keeping together.
+func _advance() -> void:
+	var squad := battle.living(Unit.Team.WIZARDS)
+	var foes := battle.living(Unit.Team.FOE)
+	var middle := Vector3.ZERO
+	for wizard in squad:
+		middle += wizard.global_position / squad.size()
+	foes.sort_custom(func(a: Unit, b: Unit) -> bool: return a.global_position.distance_to(middle) < b.global_position.distance_to(middle))
+	var places: Array[Vector3] = [foes[0].global_position]
+	squad.sort_custom(func(a: Unit, b: Unit) -> bool: return a.global_position.distance_to(places[0]) < b.global_position.distance_to(places[0]))
+	var front := INF
+	for wizard in squad:
+		if battle.over or not wizard.alive or not _spotted().is_empty():
+			return
+		var path := await FoeAi._go_to(battle, wizard, func(p: Vector3) -> bool: return p.distance_to(places[0]) < 3.0, wizard.mp - KEPT)
+		if front == INF:
+			# Whoever leads waits for those behind.
+			var last: float = squad.map(func(other: Unit) -> float: return other.global_position.distance_to(places[0])).max()
+			front = maxf(0.0, last - wizard.max_mp)
+		if path.size() > 1 and path[path.size() - 1].distance_to(places[0]) >= front - 2.0:
+			await _walk(wizard, path)
