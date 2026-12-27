@@ -231,7 +231,8 @@ func _drop(chunk: MeshInstance3D, from: Vector3, gone: Array[RID]) -> void:
 	if hit.is_empty():
 		chunk.queue_free()
 		return
-	var landing: Vector3 = hit.position + hit.normal * 0.05
+	# Straight up, because out from a roof could be past its edge.
+	var landing: Vector3 = hit.position + Vector3.UP * 0.05
 	if hit.collider is Piece:
 		hit.collider.hold(chunk)
 	else:
