@@ -5,6 +5,9 @@ extends BattleMap
 
 ## Metres between stretches of field wall.
 const WALL_STEP := 2.4
+## Buildings nearer than this stand on the same level, because there is no room
+## for a bank between them.
+const SHARED_YARD := 3.0
 
 var wild := false
 var _rng := RandomNumberGenerator.new()
@@ -58,11 +61,25 @@ func _put(building: Building, middle: Vector3, facing: float) -> Building:
 	var at := middle - basis * Vector3(building.bays.x, 0, building.bays.y)
 	at.y = _natural_height(middle)
 	building.settle_at(Transform3D(basis, at))
+	for other in buildings:
+		if _gap_between(building, other) < SHARED_YARD:
+			at.y = other.place.origin.y
+			building.settle_at(Transform3D(basis, at))
+			break
 	building.wash = [Color.WHITE, Color("f0dab0"), Color("eed2c2"), Color("f4f4ee")][_rng.randi() % 4]
 	building.timber = [Color.WHITE, Color("5c544e"), Color("c8c4ba")][_rng.randi() % 3]
 	building.roof_tint = [Color.WHITE, Color(0.70, 0.78, 0.82)][_rng.randi() % 2]
 	buildings.append(building)
 	return building
+
+
+## Metres between the walls of two buildings that don't overlap.
+static func _gap_between(a: Building, b: Building) -> float:
+	var gap := INF
+	for corner: Vector3 in [Vector3.ZERO, Vector3(1, 0, 0), Vector3(0, 0, 1), Vector3(1, 0, 1)]:
+		gap = minf(gap, b.distance_to(a.place * (corner * Vector3(a.size().x, 0, a.size().y))))
+		gap = minf(gap, a.distance_to(b.place * (corner * Vector3(b.size().x, 0, b.size().y))))
+	return gap
 
 
 func _farmhouse(middle: Vector3, facing: float) -> void:

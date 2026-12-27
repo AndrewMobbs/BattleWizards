@@ -208,6 +208,31 @@ func test_outland_villages() -> void:
 			check(end >= 0 and reach.cost.has(end), name + ": the jetty can be walked to its end")
 
 
+## Houses near each other on a slope used to push earth through their floors.
+func test_no_earth_indoors() -> void:
+	var places: Array[Hundred] = Hundred.examples()
+	places.append_array(Realm.create(1).hundreds.filter(func(hundred: Hundred) -> bool: return hundred.kind in [Hundred.Kind.FARM, Hundred.Kind.WILD]))
+	for seed in 25:
+		places.append(Hundred.create("Farm %d" % seed, Hundred.Kind.FARM, seed))
+	var houses := 0
+	for hundred in places:
+		if hundred.style == "palace":
+			# Its walls and towers hold up a terrace, and are solid at the foot.
+			continue
+		var map := hundred.make_map()
+		map.lay_ground()
+		for building in map.buildings:
+			houses += 1
+			var highest := -INF
+			for i in 13:
+				for j in 13:
+					var p := building.place * Vector3(building.size().x * i / 12.0, 0, building.size().y * j / 12.0)
+					highest = maxf(highest, map.surface_height(p) - building.place.origin.y)
+			check(highest <= 0.0, "%s: earth %.2f m above the floor of a %s" % [hundred.title, highest, building.called])
+		map.free()
+	check(houses > 100, "in all of %d houses" % houses)
+
+
 ## A window would look out on the back of the stack.
 func test_hearth_under_a_chimney() -> void:
 	await go_to(Hundred.examples()[2])
