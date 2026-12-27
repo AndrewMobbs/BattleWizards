@@ -1,16 +1,21 @@
 class_name Bolts
 extends Node3D
-## What each kind of wizard throws at somebody. They look nothing alike, but by
-## the rules each is a plain attack: see "bolt" in Rules.
+## Whatever flies from one person to another: what each kind of wizard throws, what
+## bows and guns shoot, and what creatures spit. See "bolt" in Rules. None of it
+## glows, unless it burns.
 
 ## The kinds, by the name that Rules gives them.
-const KINDS := ["fire", "flint", "water", "falcon", "shadow", "witch"]
+const KINDS := ["fire", "flint", "water", "falcon", "shadow", "witch", "arrow", "bullet", "rock", "breath", "venom", "wind", "dread", "drain"]
+## How many spent arrows are left standing about. Then the oldest go.
+const SPENT := 40
 
 static var _materials := {}
 static var _flint: ArrayMesh
 static var _feather: ArrayMesh
+static var _shaft: ArrayMesh
 
 var fx: Effects
+var _spent: Array[Node3D] = []
 
 
 func _init(effects: Effects) -> void:
@@ -18,14 +23,23 @@ func _init(effects: Effects) -> void:
 
 
 ## Sends one off, and returns as it arrives. What is left of it fades by itself.
-func loose(kind: String, from: Vector3, to: Vector3, feet: Vector3, hit: bool) -> void:
+## `lifted` is how far it rises on the way: see Effects.lift.
+func loose(kind: String, from: Vector3, to: Vector3, feet: Vector3, hit: bool, lifted := 0.0) -> void:
 	match kind:
-		"fire": await _fire(from, to, hit)
-		"witch": await _fire(from, to, hit, true)
-		"flint": await _flints(feet, to, hit)
-		"water": await _water(from, to, hit)
+		"fire": await _fire(from, to, hit, lifted)
+		"witch": await _fire(from, to, hit, lifted, true)
+		"flint": await _flints(feet, to, hit, lifted)
+		"water": await _water(from, to, hit, lifted)
+		"venom": await _water(from, to, hit, lifted, true)
 		"falcon": await _falcon(from, to, hit)
 		"shadow": await _shadow(feet, to, hit)
+		"arrow": await _arrow(from, to, hit, lifted)
+		"bullet": await _bullet(from, to, hit, lifted)
+		"rock": await _rock(from, to, hit, lifted)
+		"breath": await _breath(from, to, lifted)
+		"wind": await _wind(from, to, lifted)
+		"dread": await _thread(from, to, lifted, hit, StrikeSpell.SPIRIT)
+		"drain": await _drain(from, to, lifted, hit)
 
 
 ## A shader's material. Those that move by a uniform need one each.
@@ -42,6 +56,12 @@ func _time(from: Vector3, to: Vector3, speed: float) -> float:
 	return maxf(from.distance_to(to) / speed, 0.12)
 
 
+## Which way something faces at a moment of its flight.
+static func _heading(from: Vector3, to: Vector3, lifted: float, t: float) -> Basis:
+	var way := (to - from + Vector3.UP * lifted * 4.0 * (1.0 - 2.0 * t)).normalized()
+	return Basis.looking_at(way, Vector3.UP if absf(way.y) < 0.99 else Vector3.BACK)
+
+
 func _light(on: Node3D, colour: Color, energy: float, reach: float) -> OmniLight3D:
 	var light := OmniLight3D.new()
 	light.light_color = colour
@@ -51,9 +71,11 @@ func _light(on: Node3D, colour: Color, energy: float, reach: float) -> OmniLight
 	return light
 
 
-## The height of the ground or floor below a point, or its own if there is none.
-func _ground(p: Vector3) -> Vector3:
-	var ray := PhysicsRayQueryParameters3D.create(p, p + Vector3.DOWN * 14.0, 1)
+## The ground or floor below a point, or a metre below if there is none. A point
+## on a line that a rise comes up through can be underground itself, so for those
+## it looks from `above` metres higher.
+func _ground(p: Vector3, above := 0.0) -> Vector3:
+	var ray := PhysicsRayQueryParameters3D.create(p + Vector3.UP * above, p + Vector3.DOWN * 14.0, 1)
 	var hit := get_world_3d().direct_space_state.intersect_ray(ray)
 	return hit.position if not hit.is_empty() else p + Vector3.DOWN
 
@@ -136,15 +158,11 @@ func _tongue(length: float, witch := false) -> MeshInstance3D:
 	return flame
 
 
-func _fire(from: Vector3, to: Vector3, hit: bool, witch := false) -> void:
+func _fire(from: Vector3, to: Vector3, hit: bool, lifted: float, witch := false) -> void:
 	const LENGTH := 2.1
 	var spark := Color(0.10, 0.62, 0.16) if witch else Color(1.0, 0.33, 0.045)
 	var flame := _tongue(LENGTH, witch)
 	add_child(flame)
-	if absf((to - from).normalized().y) < 0.99:
-		flame.look_at_from_position(from, to)
-	else:
-		flame.global_position = from
 	var light := _light(flame, DarkSchool.WITCHLIGHT if witch else Color(1.0, 0.55, 0.22), 1.6 if witch else 2.2, 6.0)
 	var embers := fx.rising(PackedVector3Array([Vector3.ZERO, Vector3.ZERO]), 26, 0.7, 0.045, 0.7, Effects.glow(spark, 1.5 if witch else 3.0), false)
 	embers.position = Vector3.ZERO
@@ -152,7 +170,7 @@ func _fire(from: Vector3, to: Vector3, hit: bool, witch := false) -> void:
 	flame.add_child(embers)
 	var distance := from.distance_to(to)
 	var fly := func(share: float) -> void:
-		flame.global_position = from.lerp(to, share)
+		flame.global_transform = Transform3D(_heading(from, to, lifted, share), Effects.in_flight(from, to, lifted, share))
 		flame.set_instance_shader_parameter("reach", clampf(distance * share, 0.25, LENGTH))
 	fly.call(0.0)
 	var flight := create_tween()
@@ -238,7 +256,7 @@ static func _stone() -> StandardMaterial3D:
 	return _materials["stone"]
 
 
-func _flints(feet: Vector3, to: Vector3, hit: bool) -> void:
+func _flints(feet: Vector3, to: Vector3, hit: bool, lifted: float) -> void:
 	const COUNT := 6
 	var way := (to - feet) * Vector3(1, 0, 1)
 	way = way.normalized() if way.length() > 0.01 else Vector3.FORWARD
@@ -267,9 +285,9 @@ func _flints(feet: Vector3, to: Vector3, hit: bool) -> void:
 		tween.tween_method(func(t: float) -> void:
 			stone.global_position = low.lerp(high, ease(t, 0.4))
 			stone.rotation = Vector3(t * 5.0, t * 9.0 + i, t * 3.0), 0.0, 1.0, 0.24 + i * 0.018)
-		var aimed := Basis.looking_at(goal - high)
 		tween.tween_method(func(t: float) -> void:
-			var at := high.lerp(goal, t)
+			var at := Effects.in_flight(high, goal, lifted, t)
+			var aimed := _heading(high, goal, lifted, t)
 			stone.global_transform = Transform3D(aimed * Basis(Vector3.BACK, t * spin) * Basis.from_scale(stone.scale), at)
 			trail.visible = t > 0.03
 			trail.global_transform = Transform3D(aimed, at)
@@ -300,34 +318,48 @@ func _streak(colour: Color, length: float, width: float) -> MeshInstance3D:
 	return line
 
 
-# --- Sea witch: a lash of brine, which soaks the ground where it falls ---
+## A ribbon along some points, for shaders that turn it to the camera. UV.x is
+## the distance along it, UV.y which side, and the normal the way it runs.
+static func _rope(points: PackedVector3Array, material: ShaderMaterial) -> MeshInstance3D:
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var last := points.size() - 1
+	var marks := PackedFloat32Array([0.0])
+	for i in last:
+		marks.append(marks[i] + points[i].distance_to(points[i + 1]))
+	for i in last:
+		for c: Vector2i in [Vector2i(0, 0), Vector2i(1, 0), Vector2i(1, 1), Vector2i(0, 0), Vector2i(1, 1), Vector2i(0, 1)]:
+			var k := i + c.x
+			tool.set_uv(Vector2(marks[k], c.y))
+			tool.set_normal((points[mini(k + 1, last)] - points[maxi(k - 1, 0)]).normalized())
+			tool.add_vertex(points[k])
+	var rope := MeshInstance3D.new()
+	rope.mesh = tool.commit()
+	rope.material_override = material
+	rope.extra_cull_margin = 1.0
+	rope.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return rope
 
-func _water(from: Vector3, to: Vector3, hit: bool) -> void:
-	var arc := 0.10 * from.distance_to(to) + 0.15
+
+# --- Sea witch: a lash of brine, which soaks the ground where it falls. The
+# lindworm spits its venom in the same way ---
+
+func _water(from: Vector3, to: Vector3, hit: bool, lifted: float, venom := false) -> void:
+	var arc := maxf(0.10 * from.distance_to(to) + 0.15, lifted)
 	var points := PackedVector3Array()
 	const PARTS := 40
 	for i in PARTS + 1:
 		var t := float(i) / PARTS
-		points.append(from.lerp(to, t) + Vector3.UP * arc * 4.0 * t * (1.0 - t))
-	var tool := SurfaceTool.new()
-	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var marks := PackedFloat32Array([0.0])
-	for i in PARTS:
-		marks.append(marks[i] + points[i].distance_to(points[i + 1]))
-	for i in PARTS:
-		for c: Vector2i in [Vector2i(0, 0), Vector2i(1, 0), Vector2i(1, 1), Vector2i(0, 0), Vector2i(1, 1), Vector2i(0, 1)]:
-			var k := i + c.x
-			tool.set_uv(Vector2(marks[k], c.y))
-			tool.set_normal((points[mini(k + 1, PARTS)] - points[maxi(k - 1, 0)]).normalized())
-			tool.add_vertex(points[k])
-	var rope := MeshInstance3D.new()
-	rope.mesh = tool.commit()
+		points.append(Effects.in_flight(from, to, arc, t))
 	var material := _material("bolt_water", true)
-	rope.material_override = material
-	rope.extra_cull_margin = 1.0
-	rope.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if venom:
+		material.set_shader_parameter("deep", Vector3(0.10, 0.13, 0.015))
+		material.set_shader_parameter("foam_colour", Vector3(0.46, 0.50, 0.17))
+	var rope := _rope(points, material)
 	add_child(rope)
-	var length := marks[PARTS]
+	var length := 0.0
+	for i in PARTS:
+		length += points[i].distance_to(points[i + 1])
 	var trailing := minf(length, 5.0)
 	var tween := rope.create_tween()
 	tween.tween_method(func(head: float) -> void:
@@ -337,10 +369,14 @@ func _water(from: Vector3, to: Vector3, hit: bool) -> void:
 	var after := rope.create_tween()
 	after.tween_method(func(tail: float) -> void: material.set_shader_parameter("tail", tail), length - trailing, length + 0.3, 0.24)
 	after.tween_callback(rope.queue_free)
-	_scatter(to, fx.spark_mesh, _drop(), 90, 4.6 if hit else 3.2, 0.038, 0.75, 9.8)
-	_puff(to, Color(0.78, 0.84, 0.85, 0.40), 7, 0.75, 1.3, 0.55, -0.6)
+	_scatter(to, fx.spark_mesh, _drop(venom), 90, 4.6 if hit else 3.2, 0.038, 0.75, 9.8)
+	if venom:
+		# It smokes where it lands.
+		_puff(to, Color(0.36, 0.38, 0.16, 0.40), 9, 0.8, 0.5, 1.5, 0.8)
+	else:
+		_puff(to, Color(0.78, 0.84, 0.85, 0.40), 7, 0.75, 1.3, 0.55, -0.6)
 	var wet := Decal.new()
-	wet.texture_albedo = Effects.soft_spot(Color(0.03, 0.045, 0.05, 0.75))
+	wet.texture_albedo = Effects.soft_spot(Color(0.07, 0.08, 0.01, 0.85) if venom else Color(0.03, 0.045, 0.05, 0.75))
 	wet.size = Vector3(1.9, 1.2, 1.9)
 	fx.add_child(wet)
 	wet.global_position = _ground(to)
@@ -351,14 +387,15 @@ func _water(from: Vector3, to: Vector3, hit: bool) -> void:
 	drying.tween_callback(wet.queue_free)
 
 
-static func _drop() -> StandardMaterial3D:
-	if "drop" not in _materials:
+static func _drop(venom := false) -> StandardMaterial3D:
+	var named := "venom drop" if venom else "drop"
+	if named not in _materials:
 		var drop := StandardMaterial3D.new()
-		drop.albedo_color = Color(0.70, 0.82, 0.83, 0.75)
+		drop.albedo_color = Color(0.38, 0.42, 0.10, 0.85) if venom else Color(0.70, 0.82, 0.83, 0.75)
 		drop.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		drop.roughness = 0.05
-		_materials["drop"] = drop
-	return _materials["drop"]
+		_materials[named] = drop
+	return _materials[named]
 
 
 # --- Augur: a pale falcon that climbs, folds its wings and stoops ---
@@ -453,11 +490,11 @@ func _shadow(feet: Vector3, to: Vector3, hit: bool) -> void:
 		# From the height of the straight line between them, so that it keeps to
 		# their floor and goes over whatever lies in between.
 		var from := feet + way * along
-		from.y = lerpf(feet.y + 1.0, to.y, minf(along / distance, 1.0))
+		from.y = lerpf(feet.y + Unit.EYE, to.y, minf(along / distance, 1.0))
 		var row := []
 		for k in 5:
 			var side := (k / 4.0 - 0.5) * 2.0 * WIDE
-			row.append([_ground(from + beside * side) + Vector3.UP * 0.04, Vector2(along, side)])
+			row.append([_ground(from + beside * side, 1.0) + Vector3.UP * 0.04, Vector2(along, side)])
 		rows.append(row)
 	var tool := SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -491,6 +528,318 @@ func _shadow(feet: Vector3, to: Vector3, hit: bool) -> void:
 			_puff(floor_there + Vector3.UP * (0.25 + i * 0.4), Color(0.012, 0.006, 0.02, 0.55), 6, 0.55 - i * 0.08, 0.35, 0.85 + i * 0.1, 1.6)
 
 
+# --- Bows ---
+
+## An arrow pointing along -z, with its tip at the middle. It is a little thicker
+## than a real one, or nobody could see it from above.
+static func _arrow_mesh() -> ArrayMesh:
+	if _shaft:
+		return _shaft
+	const LENGTH := 0.95
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var face := func(corners: Array[Vector3], colour: Color) -> void:
+		var normal := (corners[2] - corners[0]).cross(corners[1] - corners[0]).normalized()
+		for corner in corners:
+			tool.set_color(colour)
+			tool.set_normal(normal)
+			tool.add_vertex(corner)
+	var tube := func(front: float, back: float, thin: float, thick: float, colour: Color) -> void:
+		for s in 6:
+			var a := Vector3(cos(s * TAU / 6), sin(s * TAU / 6), 0)
+			var b := Vector3(cos((s + 1) * TAU / 6), sin((s + 1) * TAU / 6), 0)
+			var here := Vector3(0, 0, front)
+			var there := Vector3(0, 0, back)
+			face.call([here + a * thin, there + a * thick, there + b * thick] as Array[Vector3], colour)
+			face.call([here + a * thin, there + b * thick, here + b * thin] as Array[Vector3], colour)
+	tube.call(0.0, 0.10, 0.0, 0.024, Color("6f7276"))
+	tube.call(0.10, LENGTH, 0.013, 0.013, Color("a98a5c"))
+	# Three goose feathers.
+	for s in 3:
+		var out := Vector3(cos(s * TAU / 3 + 0.5), sin(s * TAU / 3 + 0.5), 0)
+		var white := Color("e9e4d6") if s else Color("8f8878")
+		var front := Vector3(0, 0, LENGTH - 0.27)
+		var top := out * 0.062 + Vector3(0, 0, LENGTH - 0.10)
+		var tail := out * 0.062 + Vector3(0, 0, LENGTH + 0.02)
+		var end := Vector3(0, 0, LENGTH - 0.02)
+		face.call([front, top, end] as Array[Vector3], white)
+		face.call([top, tail, end] as Array[Vector3], white)
+	_shaft = tool.commit()
+	return _shaft
+
+
+static func _wood() -> StandardMaterial3D:
+	if "wood" not in _materials:
+		var wood := StandardMaterial3D.new()
+		wood.vertex_color_use_as_albedo = true
+		wood.vertex_color_is_srgb = true
+		wood.roughness = 0.8
+		wood.cull_mode = BaseMaterial3D.CULL_DISABLED
+		_materials["wood"] = wood
+	return _materials["wood"]
+
+
+## It drops a little on the way, and if it misses it goes on until it sticks in
+## something.
+func _arrow(from: Vector3, to: Vector3, hit: bool, lifted: float) -> void:
+	const SPEED := 24.0
+	var arc := maxf(from.distance_to(to) * 0.02, lifted)
+	var arrow := MeshInstance3D.new()
+	arrow.mesh = _arrow_mesh()
+	arrow.material_override = _wood()
+	add_child(arrow)
+	var wake := _streak(Color(0.88, 0.88, 0.84, 0.5), 3.0, 0.065)
+	add_child(wake)
+	var spin := func(way: Basis, t: float) -> Basis: return way * Basis(Vector3.BACK, t * 9.0)
+	var fly := func(t: float) -> void:
+		var at := Effects.in_flight(from, to, arc, t)
+		var way := _heading(from, to, arc, t)
+		arrow.global_transform = Transform3D(spin.call(way, t), at)
+		wake.global_transform = Transform3D(way, at + way.z * 0.7)
+		wake.set_instance_shader_parameter("reach", clampf(from.distance_to(at) - 0.7, 0.05, 3.0))
+	fly.call(0.0)
+	var flight := create_tween()
+	flight.tween_method(fly, 0.0, 1.0, _time(from, to, SPEED))
+	await flight.finished
+	if hit:
+		arrow.queue_free()
+		wake.queue_free()
+		return
+	var way := _heading(from, to, arc, 1.0)
+	var strikes := _beyond(to, -way.z)
+	var end: Vector3 = strikes["position"]
+	var facing := Basis.looking_at(end - to) if end.distance_to(to) > 0.3 and absf((end - to).normalized().y) < 0.99 else way
+	var on := create_tween()
+	on.tween_method(func(t: float) -> void:
+		arrow.global_transform = Transform3D(spin.call(facing, t), to.lerp(end, t))
+		wake.global_transform = Transform3D(facing, arrow.global_position + facing.z * 0.7), 0.0, 1.0, end.distance_to(to) / SPEED)
+	on.tween_callback(func() -> void:
+		wake.queue_free()
+		_come_to_rest(arrow, strikes.get("collider"), end))
+
+
+## Wood and earth hold an arrow. Stone breaks it.
+func _come_to_rest(arrow: MeshInstance3D, struck: Object, at: Vector3) -> void:
+	var piece := struck as Piece
+	if struck == null or (piece and piece.is_stone()):
+		if piece:
+			_puff(at, Color(0.55, 0.52, 0.46, 0.35), 3, 0.3, 0.5, 0.5)
+		arrow.queue_free()
+		return
+	_puff(at, Color(0.42, 0.36, 0.27, 0.35), 3, 0.3, 0.4, 0.5)
+	arrow.global_position = at - arrow.global_basis.z * 0.12
+	# It goes with whatever it stands in, if that is destroyed.
+	arrow.reparent(piece if piece else fx as Node3D)
+	_spent.append(arrow)
+	arrow.tree_exiting.connect(_spent.erase.bind(arrow))
+	if _spent.size() > SPENT:
+		_spent.pop_front().queue_free()
+
+
+## Where a shot that has missed ends up, and what it strikes there, if anything.
+func _beyond(from: Vector3, way: Vector3) -> Dictionary:
+	var end := from + way * 10.0 + Vector3.DOWN * 5.0
+	var hit := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(from - way * 0.2, end, 1))
+	return hit if hit else {"position": end}
+
+
+# --- Guns ---
+
+## A flash, a great bank of powder smoke, and a line of it that hangs in the air
+## for a moment. A bullet is too fast to see, so the line shows who shot at whom.
+func _bullet(from: Vector3, to: Vector3, hit: bool, lifted: float) -> void:
+	var way := from.direction_to(to)
+	var end := to
+	if not hit:
+		end = _beyond(to, way)["position"]
+	var flash := _tongue(0.8)
+	add_child(flash)
+	# The tip of the strip is in front, so it is drawn out from there.
+	flash.global_transform = Transform3D(_heading(from, to, 0.0, 0.0), from + way * 0.7)
+	flash.set_instance_shader_parameter("reach", 0.8)
+	var light := _light(flash, Color(1.0, 0.72, 0.38), 3.5, 5.0)
+	var out := flash.create_tween()
+	out.tween_method(func(left: float) -> void: flash.set_instance_shader_parameter("fade", left), 1.0, 0.0, 0.14)
+	out.parallel().tween_property(light, "light_energy", 0.0, 0.14)
+	out.tween_callback(flash.queue_free)
+	for i in 3:
+		_puff(from + way * (0.25 + i * 0.45), Color(0.66, 0.64, 0.60, 0.42), 9 - i * 2, 1.0 + i * 0.15, 0.9, 2.2 + i * 0.3, 0.25)
+	var points := PackedVector3Array()
+	const PARTS := 24
+	for i in PARTS + 1:
+		points.append(Effects.in_flight(from, end, lifted, float(i) / PARTS))
+	var material := _material("bolt_smoke", true)
+	var line := _rope(points, material)
+	add_child(line)
+	var length := from.distance_to(end)
+	var tween := line.create_tween()
+	var reach := func(head: float) -> void: material.set_shader_parameter("head", head)
+	tween.tween_method(reach, 0.0, length, maxf(length / 110.0, 0.06))
+	tween.tween_method(func(age: float) -> void: material.set_shader_parameter("age", age), 0.0, 1.0, 1.45).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
+	tween.tween_callback(line.queue_free)
+	await get_tree().create_timer(maxf(from.distance_to(to) / 110.0, 0.06)).timeout
+	if not hit:
+		_puff(end, Color(0.45, 0.39, 0.30, 0.5), 6, 0.55, 1.1, 0.8)
+
+
+# --- What creatures throw, spit and breathe ---
+
+## A lump of the hillside, turning over as it comes.
+func _rock(from: Vector3, to: Vector3, hit: bool, lifted: float) -> void:
+	const SPEED := 15.0
+	var end := to
+	if not hit:
+		end = _beyond(to, from.direction_to(to))["position"]
+	var rock := MeshInstance3D.new()
+	rock.mesh = Masonry.shape("hurled rock", func(m: Masonry) -> void: m.boulder(Vector3(0.62, 0.52, 0.56), Vector3.ZERO, Masonry.ROCK))
+	rock.material_override = Masonry.material("scenery")
+	add_child(rock)
+	var arc := maxf(from.distance_to(end) * 0.09, lifted)
+	var axis := (from.direction_to(end).cross(Vector3.UP) + Vector3(0.1, 0.2, 0.1)).normalized()
+	var fly := func(t: float) -> void:
+		rock.global_transform = Transform3D(Basis(axis, -t * 7.0), Effects.in_flight(from, end, arc, t))
+	fly.call(0.0)
+	var flight := create_tween()
+	flight.tween_method(fly, 0.0, 1.0, _time(from, end, SPEED))
+	await flight.finished
+	rock.queue_free()
+	_scatter(end, _flint_mesh(), _stone(), 16, 3.4, 0.24, 0.9, 9.8)
+	_puff(end, Color(0.50, 0.46, 0.39, 0.5), 9, 1.0, 1.3, 1.0)
+
+
+## A foul cloud that rolls out along the way and widens as it goes.
+func _breath(from: Vector3, to: Vector3, lifted: float) -> void:
+	const WISPS := 9
+	const PUFFS := 14
+	var time := _time(from, to, 13.0)
+	for i in WISPS:
+		var shade := randf_range(0.7, 1.1)
+		_wisp(_drift(from, to, lifted, 0.75), Color(0.17 * shade, 0.17 * shade, 0.05 * shade, 0.60), randf_range(3.5, 5.5), 0.95, time * randf_range(0.8, 1.1), 1.3, 0.8)
+	for i in PUFFS:
+		var t := (i + 1.0) / PUFFS
+		var beside := Vector3(randf_range(-1, 1), randf_range(-0.6, 0.6), randf_range(-1, 1)) * 0.55 * t
+		_puff(Effects.in_flight(from, to, lifted, t) + beside, Color(0.33, 0.33, 0.15, 0.14), 4, randf_range(0.8, 1.2) * (0.6 + t), 0.8, 1.3, -0.1)
+		await get_tree().create_timer(time / PUFFS).timeout
+
+
+## A way through the air for a wisp: it wanders off to one side, further as it
+## goes, up to `spread` metres.
+func _drift(from: Vector3, to: Vector3, lifted: float, spread: float) -> PackedVector3Array:
+	const PARTS := 24
+	var side := randf() * TAU
+	var far := sqrt(randf()) * spread
+	var bend := randf_range(-0.9, 0.9)
+	var points := PackedVector3Array()
+	for i in PARTS + 1:
+		var t := float(i) / PARTS
+		var way := _heading(from, to, lifted, t)
+		var turn := side + bend * t
+		var at := Effects.in_flight(from, to, lifted, t) + (way.x * cos(turn) + way.y * sin(turn)) * far * smoothstep(0.0, 0.8, t)
+		at.y = maxf(at.y, _ground(at, 1.0).y + 0.15)
+		points.append(at)
+	return points
+
+
+# --- Augur: a gust of wind, seen by what it carries ---
+
+func _wind(from: Vector3, to: Vector3, lifted: float) -> void:
+	const WISPS := 7
+	const GUSTS := 6
+	var time := _time(from, to, 22.0)
+	for i in WISPS:
+		_wisp(_drift(from, to, lifted, 1.1), Color(0.50, 0.51, 0.48, 0.30), randf_range(0.8, 1.8), 1.0, time * randf_range(0.75, 1.1), 0.5)
+	# Dust, torn up off the ground all along its way.
+	for i in 5:
+		var low := _drift(from, to, lifted, 1.0)
+		for k in low.size():
+			low[k] = _ground(low[k], 1.0) + Vector3.UP * (0.15 + 0.10 * i)
+		_wisp(low, Color(0.30, 0.25, 0.16, 0.50), randf_range(2.5, 4.5), 0.9, time * randf_range(0.8, 1.1), 0.8, 0.6)
+	for i in GUSTS:
+		var at := _ground(Effects.in_flight(from, to, lifted, (i + 0.5) / GUSTS), 1.0) + Vector3.UP * 0.3
+		_scatter(at, _feather_mesh(), _leaf(), 12, 4.0, 1.3, 1.2, 2.5)
+		await get_tree().create_timer(time / GUSTS).timeout
+
+
+## Dead leaves and grass.
+static func _leaf() -> StandardMaterial3D:
+	if "leaf" not in _materials:
+		var leaf := StandardMaterial3D.new()
+		leaf.albedo_color = Color(0.40, 0.33, 0.15)
+		leaf.cull_mode = BaseMaterial3D.CULL_DISABLED
+		_materials["leaf"] = leaf
+	return _materials["leaf"]
+
+
+# --- Spirit magic: threads of something darker than smoke ---
+
+## One that reaches out from somebody, closes round whoever it was meant for,
+## and comes apart.
+func _thread(from: Vector3, to: Vector3, lifted: float, hit: bool, colour: Color) -> void:
+	const PARTS := 24
+	var points := PackedVector3Array()
+	for i in PARTS + 1:
+		points.append(Effects.in_flight(from, to, lifted, float(i) / PARTS))
+	await _wisp(points, colour, 2.3, 0.5, _time(from, to, 20.0), 0.9)
+	if hit:
+		dark_cloud(to, colour)
+
+
+## Draws a line of smoke along some points and returns when it reaches the end.
+## Then it comes apart. `torn` is how broken it is, from 0 to 1, and the colour's
+## alpha how thick the smoke is. It can spread `room` metres to either side.
+func _wisp(points: PackedVector3Array, colour: Color, wide: float, torn: float, time: float, fading: float, room := 0.34) -> void:
+	var length := 0.0
+	for i in points.size() - 1:
+		length += points[i].distance_to(points[i + 1])
+	var material := _material("bolt_smoke", true)
+	material.set_shader_parameter("tint", Vector3(colour.r, colour.g, colour.b))
+	material.set_shader_parameter("strength", colour.a)
+	material.set_shader_parameter("thick", wide)
+	material.set_shader_parameter("gaps", torn)
+	const TIP := 0.9
+	material.set_shader_parameter("room", room)
+	material.set_shader_parameter("tip", TIP)
+	material.set_shader_parameter("full", length + 0.2)
+	material.set_shader_parameter("narrow", 1.0 if room > 0.7 else 0.0)
+	material.set_shader_parameter("age", 0.1)
+	var line := _rope(points, material)
+	add_child(line)
+	var tween := line.create_tween()
+	tween.tween_method(func(head: float) -> void: material.set_shader_parameter("head", head), 0.0, length + TIP, time)
+	await tween.finished
+	var after := line.create_tween()
+	after.tween_method(func(age: float) -> void: material.set_shader_parameter("age", age), 0.1, 1.0, fading)
+	after.tween_callback(line.queue_free)
+
+
+## Something unnatural gathers about somebody.
+func dark_cloud(at: Vector3, colour: Color) -> void:
+	for i in 3:
+		_puff(at + Vector3.UP * (i - 0.6) * 0.4, Color(colour, 0.55), 6, 0.6, 0.4, 0.9 + i * 0.12, 0.9)
+
+
+## The thread takes hold, and life runs back along it.
+func _drain(from: Vector3, to: Vector3, lifted: float, hit: bool) -> void:
+	await _thread(from, to, lifted, false, StrikeSpell.SPIRIT)
+	if hit:
+		blood(to)
+		_thread(to, from, lifted, false, Color(0.20, 0.008, 0.012, 0.9))
+
+
+## What a wound looks like.
+func blood(at: Vector3) -> void:
+	_scatter(at, fx.spark_mesh, _gore(), 22, 2.9, 0.075, 0.6, 9.0)
+
+
+static func _gore() -> StandardMaterial3D:
+	if "gore" not in _materials:
+		var gore := StandardMaterial3D.new()
+		gore.albedo_color = Color(0.30, 0.012, 0.012)
+		gore.roughness = 0.25
+		_materials["gore"] = gore
+	return _materials["gore"]
+
+
 ## Shows one of each, so that nothing has to be prepared in the middle of a
 ## battle. Returns the materials to keep.
 func rehearse(at: Vector3) -> Array[Material]:
@@ -500,6 +849,8 @@ func rehearse(at: Vector3) -> Array[Material]:
 	_scatter(at, _feather_mesh(), _down(), 2, 1.0, 1.0, 0.5)
 	_scatter(at, _flint_mesh(), _stone(), 2, 1.0, 0.1, 0.5)
 	_scatter(at, fx.spark_mesh, _drop(), 2, 1.0, 0.04, 0.5)
+	_scatter(at, fx.spark_mesh, _drop(true), 2, 1.0, 0.04, 0.5)
+	_scatter(at, fx.spark_mesh, _gore(), 2, 1.0, 0.04, 0.5)
 	_puff(at, Color(0.5, 0.5, 0.5, 0.3), 2, 0.5, 0.5, 0.5)
 	var kept: Array[Material] = []
 	kept.assign(_materials.values())

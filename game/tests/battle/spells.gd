@@ -543,6 +543,78 @@ func test_own_attacks() -> void:
 	check(battle.fx.bolts.get_child_count() == before, "and nothing is left of any in the air")
 
 
+## Someone whose head shows over a rise can be hit, but not through the rise.
+func test_nothing_flies_through_a_rise() -> void:
+	var pair := await duel(9.0)
+	var from := pair[0].eye()
+	var chest := StrikeSpell.chest(pair[1])
+	var middle := (pair[0].global_position + pair[1].global_position) / 2.0
+	for i in 60:
+		if battle.aim.first_met(from, chest) != chest:
+			break
+		battle.map.raise_ground(middle, 1.2, 0.05)
+		await battle.physics_settled()
+	var showing := battle.aim.exposure_of(from, pair[1])
+	check(showing > 0.0 and showing < 1.0, "a rise hides part of him")
+	var mark := battle.aim.mark(from, pair[1])
+	check(battle.aim.first_met(from, mark) == mark, "a shot goes for a part that shows")
+	var low := from + Vector3.DOWN * 0.3
+	var lifted := battle.fx.lift(from, mark, low)
+	var nearest := INF
+	for i in range(1, 20):
+		var at := Effects.in_flight(low, mark, lifted, i / 20.0)
+		if flat_gap(at, middle) < 1.2:
+			nearest = minf(nearest, at.y - battle.map.surface_height(at))
+	check(nearest > 0.3, "and well over the rise, even from the hand")
+	check(flat_gap(battle.aim.first_met(from, chest), middle) < 2.2, "a miss that is too low strikes the rise")
+	Engine.time_scale = 2.0
+	for kind: String in Bolts.KINDS:
+		var under := await _depth_under_ground(kind, pair[0], mark, middle)
+		check(under < 0.05, "%s goes over the rise, and not %.2f m under it" % [kind, under])
+	Engine.time_scale = 10.0
+
+
+## How far below the ground near a rise anything goes that is loosed over it.
+func _depth_under_ground(kind: String, by: Unit, to: Vector3, middle: Vector3) -> float:
+	var bolts := battle.fx.bolts
+	var palm := by.palm(to)
+	var arrived := [false]
+	var loosed := func() -> void:
+		await bolts.loose(kind, palm, to, by.global_position, true, battle.fx.lift(by.eye(), to, palm))
+		arrived[0] = true
+	loosed.call()
+	var deepest := 0.0
+	var seen: Array[Node] = []
+	while not arrived[0]:
+		for each: MeshInstance3D in bolts.find_children("*", "MeshInstance3D", false, false):
+			var points := PackedVector3Array([each.global_position])
+			if each.position == Vector3.ZERO and each not in seen:
+				# Drawn all at once along its way.
+				seen.append(each)
+				points = each.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+			for at in points:
+				if at != Vector3.ZERO and flat_gap(at, middle) < 1.9:
+					deepest = maxf(deepest, battle.map.surface_height(at) - at.y)
+		await tree.process_frame
+	await tree.create_timer(2.2).timeout
+	return deepest
+
+
+## What misses is left standing in the ground, but not without end.
+func test_spent_arrows() -> void:
+	var from := battle.selected.eye()
+	var ground := await bare_ground()
+	var spent := func() -> int: return battle.fx.bolts._spent.size()
+	await battle.fx.bolts.loose("arrow", ground + Vector3.UP * 1.5, ground + Vector3(4, 1, 0), from, true)
+	check(spent.call() == 0, "an arrow that hits is not left behind")
+	for i in Bolts.SPENT + 3:
+		battle.fx.bolts.loose("arrow", ground + Vector3.UP * 1.5, ground + Vector3(4, 1, 0), from, false)
+	await tree.create_timer(2.5).timeout
+	check(spent.call() == Bolts.SPENT, "some that miss are")
+	var arrow: Node3D = battle.fx.bolts._spent[0]
+	check(absf(arrow.global_position.y - battle.map.surface_height(arrow.global_position)) < 0.4, "in the ground")
+
+
 func test_spells_fade_away() -> void:
 	lone_foe()
 	fire_at(await bare_ground())

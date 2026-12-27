@@ -7,6 +7,8 @@ render_mode cull_disabled, shadows_disabled;
 uniform sampler3D turbulence : filter_linear, repeat_enable;
 uniform float head = 0.0;
 uniform float tail = 0.0;
+uniform vec3 deep = vec3(0.030, 0.085, 0.085);
+uniform vec3 foam_colour = vec3(0.50, 0.58, 0.57);
 
 const float HALF = 0.34;
 
@@ -38,7 +40,7 @@ void fragment() {
 	}
 	float foam = clamp(smoothstep(0.5, 1.1, out_by) * 0.35 + smoothstep(0.0, 0.42, fine + n * 0.6) * 0.55 + spray * 0.4, 0.0, 1.0);
 	foam = max(foam, 0.55 * smoothstep(0.6, 0.0, back));
-	ALBEDO = mix(vec3(0.030, 0.085, 0.085), vec3(0.50, 0.58, 0.57), foam);
+	ALBEDO = mix(deep, foam_colour, foam);
 	ALPHA = max(solid * mix(0.66, 0.88, foam), spray * 0.75);
 	float turn = clamp(across / max(girth, 0.02), -0.95, 0.95) + fine * 0.8;
 	NORMAL = normalize(NORMAL + (VIEW_MATRIX * vec4(side_way, 0.0)).xyz * turn);

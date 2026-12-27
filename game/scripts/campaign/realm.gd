@@ -722,6 +722,7 @@ func finish_battle(about: Mission, outcome: Outcome) -> void:
 	var fates := outcome.fates
 	var health := outcome.health
 	hunting = false
+	var at_work := about.chosen.any(func(who: Chosen) -> bool: return who.errand == Chosen.Errand.WORK and not who.is_travelling())
 	ChosenPlans.judge(self, about.chosen, victory, outcome.servants)
 	var risen := _teach(victory, fates, outcome.beaten, outcome.deeds)
 	steps = 0
@@ -763,10 +764,11 @@ func finish_battle(about: Mission, outcome: Outcome) -> void:
 	elif about.hunting:
 		if victory:
 			county.please(THANKS)
-			county.darken(-ROOTED_OUT)
+			if at_work:
+				county.darken(-ROOTED_OUT)
 			tell("%s is rid of the Foe's servants" % where)
 		else:
-			tell("The squad is driven off, and the Foe's work in %s goes on" % where)
+			tell("The squad is driven off, and the Foe's work in %s goes on" % where if at_work else "The squad is driven off, and the Foe's servants go on from %s" % where)
 	elif victory:
 		_plunder(about)
 		# Nobody mourns a monster.

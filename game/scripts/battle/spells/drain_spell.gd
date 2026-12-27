@@ -3,10 +3,6 @@ extends StrikeSpell
 ## Takes someone's life, and gives some of it to the caster.
 
 
-func colour(_data: Dictionary) -> Color:
-	return Color(0.65, 0.3, 0.9)
-
-
 func gain(data: Dictionary, unit: Unit) -> float:
 	return minf(data.get("life", 0), unit.max_hp - unit.hp) * 0.7
 

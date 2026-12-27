@@ -18,6 +18,8 @@ const VERGE := 0.35
 ## Depth of an oak frame, and of the plaster between its timbers.
 const FRAME := 0.24
 const FILL := 0.15
+## How far a hearth stands out from the wall, and its width.
+const HEARTH := Vector2(0.44, 1.66)
 ## How wide a view of someone inside has to be cleared, to either side.
 const SIGHT_LINE := 0.45
 
@@ -131,6 +133,8 @@ func build(map: BattleMap) -> void:
 						kind = "door"
 					elif Vector2i(side, i) in shops:
 						kind = "shop"
+				if kind == "window" and _behind_chimney(side, i):
+					kind = "solid"
 				var wall := _wall(side, i, level, kind)
 				var key := Vector2i(side, i)
 				wall.support = below.get(key)
@@ -609,7 +613,23 @@ func _gable(side: int, i: int) -> Piece:
 	return gable
 
 
-## A stack against one end, in lengths that rest on each other.
+## Whether a chimney would block a window in a section of wall.
+func _behind_chimney(side: int, i: int) -> bool:
+	return side == chimney and absf(i * 2.0 + 1.0 - size().y / 2) < 1.4
+
+
+## Whether there is a wall for a hearth to stand against, under the chimney.
+func _has_hearth() -> bool:
+	if open_ground:
+		return false
+	for i in bays.y:
+		if _behind_chimney(chimney, i) and (Vector2i(chimney, i) in doors or Vector2i(chimney, i) in shops):
+			return false
+	return true
+
+
+## A stack against one end, in lengths that rest on each other. The lowest has
+## the hearth, on the other side of the wall.
 func _chimney() -> void:
 	var below: Piece = null
 	var brick := ground == Walls.BRICK
@@ -622,7 +642,13 @@ func _chimney() -> void:
 		stack.transform = place * Transform3D(Basis(), Vector3(-0.5 if chimney == Side.LEFT else size().x + 0.5, level * STOREY, size().y / 2))
 		stack.add_block(Vector3(0.76, tall, width), Vector3(0, tall / 2, 0))
 		var last := level == storeys
+		var inwards := 0.0
+		if level == 0 and _has_hearth():
+			inwards = 1.0 if chimney == Side.LEFT else -1.0
+			stack.add_block(Vector3(HEARTH.x, WALL, HEARTH.y), Vector3(inwards * (0.64 + HEARTH.x / 2), WALL / 2, 0))
 		var draw := func(m: Masonry) -> void:
+			if inwards:
+				_draw_hearth(m, inwards, Masonry.BRICK if brick else Masonry.RUBBLE)
 			var sunk := 0.5 if level == 0 else 0.0
 			m.box(Vector3(0.76, tall + sunk, width), Vector3(0, (tall - sunk) / 2, 0), Masonry.BRICK if brick else Masonry.RUBBLE)
 			if level > 0:
@@ -630,8 +656,36 @@ func _chimney() -> void:
 				m.box(Vector3(0.84, 0.10, width + 0.43), Vector3.ZERO, Masonry.FLAGS)
 			if last:
 				_draw_chimney_top(m, tall, Vector2(0.76, width))
-		give_look(stack, "chimney %d %s %s %.1f" % [level, last, brick, tall], draw)
+		give_look(stack, "chimney %d %s %s %.1f %d" % [level, last, brick, tall, inwards], draw)
 		below = stack
+
+
+## An open fireplace with an oak beam across it, and the breast above. The wall
+## it stands against is half a metre from the middle of the stack.
+func _draw_hearth(m: Masonry, inwards: float, layer: int) -> void:
+	const OPENING := Vector2(1.10, 1.20)
+	var soot := Color(0.13, 0.11, 0.10)
+	var part := func(from: float, to: float, low: float, high: float, wide: float, z: float, made: int, tint := Color.WHITE) -> void:
+		m.box(Vector3(to - from, high - low, wide), Vector3(inwards * (from + to) / 2, (low + high) / 2, z), made, tint)
+	var front := 0.64 + HEARTH.x
+	var jamb := (HEARTH.y - OPENING.x) / 2
+	for side: float in [-1.0, 1.0]:
+		var z := side * (OPENING.x + jamb) / 2
+		part.call(0.60, front, 0.0, OPENING.y, jamb, z, layer)
+		part.call(0.66, front - 0.03, 0.0, OPENING.y, 0.02, side * (OPENING.x / 2 - 0.01), layer, soot)
+	part.call(0.60, 0.68, 0.0, OPENING.y, OPENING.x, 0.0, layer, soot)
+	part.call(0.66, front - 0.03, OPENING.y - 0.02, OPENING.y, OPENING.x, 0.0, layer, soot)
+	m.beam(Vector3(inwards * (front - 0.09), OPENING.y + 0.12, -HEARTH.y / 2 - 0.04), Vector3(inwards * (front - 0.09), OPENING.y + 0.12, HEARTH.y / 2 + 0.04), 0.24, 0.26, Masonry.OAK, Vector3.UP)
+	part.call(0.60, front - 0.06, OPENING.y, WALL, HEARTH.y - 0.16, 0.0, layer)
+	# A stone to keep the embers off the floor, ash, and logs on a pair of irons.
+	part.call(0.62, front + 0.42, 0.0, 0.05, HEARTH.y, 0.0, Masonry.FLAGS)
+	part.call(0.70, front - 0.06, 0.05, 0.08, 0.80, 0.0, Masonry.EARTH, Color(0.42, 0.40, 0.38))
+	var middle := inwards * (0.66 + front) / 2
+	for z: float in [-0.25, 0.25]:
+		m.beam(Vector3(inwards * 0.72, 0.15, z), Vector3(inwards * (front + 0.02), 0.15, z), 0.035, 0.035, Masonry.OAK, Vector3.UP)
+		m.beam(Vector3(inwards * front, 0.05, z), Vector3(inwards * front, 0.42, z), 0.035, 0.035, Masonry.OAK)
+	for log: Vector3 in [Vector3(-0.08, 0.22, 0.02), Vector3(0.08, 0.22, -0.03), Vector3(0.0, 0.33, 0.01)]:
+		m.limb(Vector3(middle + log.x, log.y, -0.40 + log.z), Vector3(middle + log.x + 0.03, log.y, 0.40 + log.z), 0.065, 0.055, 7, Masonry.BARK, Color(0.55, 0.5, 0.46))
 
 
 func _draw_chimney_top(m: Masonry, tall: float, wide: Vector2) -> void:

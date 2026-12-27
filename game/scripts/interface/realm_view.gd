@@ -237,7 +237,7 @@ func _describe(at: int) -> void:
 			lines.append("%s will attack this week%s: %d%% to fall" % [_holder(threat["by"]), ", led by %s" % leader.known_as() if leader else "", roundi(Attacks.chance_to_fall(realm, at, threat["by"]) * 100)])
 	for who in ChosenPlans.living(realm):
 		if who.at == at and who.errand != Chosen.Errand.LEAD and ChosenPlans.is_seen(realm, who):
-			lines.append("%s is %s" % [who.title if who.met else "One of the Foe's wizards", "here" if who.errand == Chosen.Errand.GUARD else "at work here, corrupting %s" % where["name"]])
+			lines.append("%s is %s" % [who.title if who.met else "One of the Foe's wizards", "passing through" if who.is_travelling() else "here" if who.errand != Chosen.Errand.WORK else "at work here, corrupting %s" % where["name"]])
 	if at != realm.home and realm.is_door(at):
 		lines.append("Its hidden door leads to the college and your other castles, and takes a full week's march" + ("" if realm.has_lamp(at) else ". Rule the county, and the lamp will shine through it"))
 	var light := realm.light_at(at)

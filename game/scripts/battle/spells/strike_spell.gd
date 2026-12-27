@@ -2,6 +2,9 @@ class_name StrikeSpell
 extends PersonSpell
 ## A blow, or anything loosed at one person that may miss.
 
+## What spirit magic looks like. It is thicker than smoke.
+const SPIRIT := Color(0.010, 0.004, 0.016, 1.9)
+
 
 func happen(cast: Cast) -> void:
 	if cast.target.alive:
@@ -30,11 +33,6 @@ func gain(_data: Dictionary, _unit: Unit) -> float:
 	return 0.0
 
 
-## The colour of whatever flies through the air.
-func colour(data: Dictionary) -> Color:
-	return data.get("shot", Color(1.0, 0.5, 0.2))
-
-
 ## Something that happens as it is let go, whether or not it hits.
 func let_go(_cast: Cast) -> void:
 	pass
@@ -54,13 +52,15 @@ func strike(cast: Cast, aim_factor := 1.0) -> void:
 		battle.watch.alarm(target, target.global_position if unseen else unit.global_position)
 	var hit := battle.rng.randf() < likely
 	if not cast.data.get("melee", false):
-		var to := chest(target)
+		var to := battle.aim.mark(unit.eye(), target)
 		if not hit:
 			to += Vector3(battle.rng.randf_range(-1, 1), battle.rng.randf_range(0.4, 1.0), battle.rng.randf_range(-1, 1))
+			if not unseen:
+				to = battle.aim.first_met(unit.eye(), to)
 		if unseen:
-			battle.fx.burst(unit.eye(), colour(cast.data), 16, 2.0, 0.15, 0.6)
+			battle.fx.bolts.dark_cloud(unit.eye(), SPIRIT)
 			await battle.get_tree().create_timer(0.4).timeout
-			battle.fx.burst(to, colour(cast.data), 16, 2.0, 0.15, 0.6)
+			battle.fx.bolts.dark_cloud(to, SPIRIT)
 		else:
 			await loose(cast, to, hit)
 	if hit:
@@ -73,10 +73,8 @@ func strike(cast: Cast, aim_factor := 1.0) -> void:
 ## Shows whatever flies through the air.
 func loose(cast: Cast, to: Vector3, hit: bool) -> void:
 	var fx := cast.battle.fx
-	if "bolt" in cast.data:
-		await fx.bolts.loose(cast.data["bolt"], cast.unit.palm(to), to, cast.unit.global_position, hit)
-	else:
-		await fx.projectile(cast.unit.eye(), to, colour(cast.data), 0.16, 26.0, 1.5)
+	var palm := cast.unit.palm(to)
+	await fx.bolts.loose("bullet" if cast.unit.has_gun() and cast.data["bolt"] == "arrow" else cast.data["bolt"], palm, to, cast.unit.global_position, hit, fx.lift(cast.unit.eye(), to, palm))
 
 
 ## What a hit does.
@@ -84,7 +82,7 @@ func landed(cast: Cast) -> void:
 	var damage := Rules.through_armour(cast.data, cast.data["damage"], cast.target.armour)
 	cast.battle.hud.say(_attempt(cast) + "hit for %d" % damage)
 	cast.battle.harm.strike(cast.unit, cast.target, damage)
-	cast.battle.fx.burst(chest(cast.target), Color(0.7, 0.12, 0.08), 12, 2.5, 0.12, 0.5)
+	cast.battle.fx.bolts.blood(chest(cast.target))
 
 
 func describe(cast: Cast) -> String:
@@ -97,4 +95,4 @@ static func chest(target: Unit) -> Vector3:
 
 
 func _attempt(cast: Cast) -> String:
-	return "%s attacks %s%s: " % [cast.unit.title, cast.target.title, " with %s" % cast.data["name"].to_lower() if "bolt" in cast.data else ""]
+	return "%s attacks %s%s: " % [cast.unit.title, cast.target.title, " with %s" % cast.data["name"].to_lower() if cast.data["kind"] == "attack" and "bolt" in cast.data and not cast.data.get("thrown", false) else ""]

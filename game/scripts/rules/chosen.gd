@@ -40,6 +40,10 @@ const FIVE := {
 
 ## The hundred they are in, or -1 when nobody knows, not even the Foe.
 var at := -1
+## The hundred they are on the way to, or -1 once they are where they want to be.
+var bound := -1
+## Where they went to ground, which is where they come out again.
+var refuge := -1
 var errand := Errand.GUARD
 var dead := false
 ## Whether the college has met them in battle.
@@ -109,16 +113,31 @@ func parting_words() -> String:
 	return FIVE[title]["lines"][2]
 
 
-## Goes off to do something. Reports of where they were are no use any more.
-func go(to_do: Errand, to: int) -> void:
+## Whether they are on the road, and not yet doing what they set out to do.
+func is_travelling() -> bool:
+	return at >= 0 and bound >= 0
+
+
+## The hundred where they mean to be: the end of their journey, or where they are.
+func goal() -> int:
+	return bound if bound >= 0 else at
+
+
+## Is somewhere, doing something, or on the way to do it. Reports of where they
+## were are no use any more.
+func go(to_do: Errand, to: int, on_the_way_to := -1) -> void:
 	if to != sighted:
 		sighted = -1
 	errand = to_do
 	at = to
+	bound = on_the_way_to if on_the_way_to != to else -1
 
 
-## Goes where nobody will find them.
+## Goes to ground, where nobody will find them.
 func hide() -> void:
+	if at >= 0:
+		refuge = at
 	at = -1
+	bound = -1
 	sighted = -1
 	errand = Errand.HIDE

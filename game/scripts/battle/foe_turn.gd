@@ -161,14 +161,14 @@ func shoot_blind(foe: Unit, id: String, mark: Vector3) -> void:
 				and (struck == null or foe.global_position.distance_to(wizard.global_position) < foe.global_position.distance_to(struck.global_position)):
 			struck = wizard
 	var data := foe.ability(id)
-	var end := struck.global_position + Vector3.UP * 1.1 if struck else mark
+	var end := battle.aim.mark(foe.eye(), struck) if struck else mark
 	var shot := Cast.new(battle, foe, id)
 	await (shot.spell as StrikeSpell).loose(shot, end, struck != null)
 	if struck:
 		data = Rules.faded(data, foe.global_position.distance_to(struck.global_position))
 		var damage := Rules.through_armour(data, data["damage"], struck.armour)
 		battle.hud.say("%s shoots into the fog, and hits %s for %d" % [foe.title, struck.title, damage])
-		battle.fx.burst(end, Color(0.7, 0.12, 0.08), 12, 2.5, 0.12, 0.5)
+		battle.fx.bolts.blood(end)
 		battle.harm.hurt(struck, damage)
 		if struck.alive:
 			battle.watch.known[struck] = struck.global_position

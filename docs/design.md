@@ -114,6 +114,8 @@ There are five named servants, called the Foe's chosen: one for each school of m
 | Master Crake | Warlock | His place at the college, when it began to say that some things are better not known |
 
 - **On the map**, each of them guards the Foe's land, leads an attack, corrupts a county from inside, or hides. When a group nears Blackwold, up to three hurry home to meet it.
+- **They travel on foot**, three steps a week, as the college's groups do. Land that the college or the witchfinders hold takes two steps to enter, and they go round the college and any group. They corrupt nothing on the way, only lead attacks they can reach in time, and only come home to guard if they are near enough. A group that meets one on the road can hunt them. After a defeat they go to ground where they were beaten, and set out again from there.
+- When the Foe has no land left, those who live wait until all are well, and then three make their way to one place and hold it.
 - One who is left to work in a county adds to its corruption every week, and in the end raises a hundred there for the Foe. A group can hunt them down.
 - The player knows where one is if they lead an attack, if a group is close, if they are in a county where the college holds land, or if a report has placed them.
 - **In battle**, they use the same spells as the player's wizards, act twice a turn, and leave when badly hurt. They come back after some weeks. They remember who hurt them, call that wizard by name, and go for them first.
@@ -381,6 +383,9 @@ The legend of the Cueva de Salamanca is that the devil taught black magic to sev
 - Characters are painted with real materials of the period: velvet, figured silk, lace, wool, felt, leather, fur and gold braid. Each squad member has one set of 2048-pixel textures.
 - Buildings and landscape share one sheet of 24 painted materials, such as lime plaster, oak, brick, rubble stone, clay tile, cobbles, grass, turf, thatch and snow. New building types should reuse it, and add a material only when a county needs one.
 - One building kit makes shops, inns, market halls, town houses, barns and churches from 2 m pieces. It varies their size, storeys, wall and roof materials, colours, doors, shop fronts and chimneys. The map generator can use the same kit.
+- A chimney at the end of a house has a hearth on the other side of the wall, and no window behind it.
+- Nothing that flies through the air glows, unless it burns. A troll's rock is a rock, foul breath is a drifting murk, and venom is a spat liquid that smokes where it lands. Gust shows as dust, leaves and torn air. Spirit magic is a dark thread, and Drain pulls blood back along it.
+- Arrows and gunshots must be easy to follow without glowing. An arrow is a real one, a little thicker than life, with a faint wake, and those that miss stay standing in the ground. A gun gives a flash, a bank of powder smoke, and a line of thin smoke that hangs between the shooter and the target for a moment.
 - Buildings and leaves between the camera and what it looks at are cut away, but keep their shadows.
 - A building opens like a doll's house around any enemy who can be seen inside it, so the player never has to look for them floor by floor. The roof and the walls towards the camera are left out, with whatever else is in the way. Choosing a floor by hand overrides this.
 - Horses are part of everyday life, for riding, carting and farm work. There are riding, draught and halter-led models. They rear when an explosion goes off nearby.

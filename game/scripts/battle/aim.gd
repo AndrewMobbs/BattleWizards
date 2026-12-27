@@ -13,23 +13,46 @@ func _init(for_battle: Battle) -> void:
 ## Fog stops sight but not an explosion.
 ## `tall` is their height as a share of a person's, and `wide` half their width.
 func exposure(from: Vector3, feet: Vector3, through_fog := false, tall := 1.0, wide := Unit.RADIUS) -> float:
-	var space := battle.get_world_3d().direct_space_state
-	var side := (feet - from).cross(Vector3.UP).normalized() * wide * 0.75
 	var seen := 0
-	for height: float in [0.3, 0.9, 1.5]:
-		for offset: float in [-1.0, 0.0, 1.0]:
-			var to := feet + Vector3.UP * height * tall + side * offset
-			if not through_fog and not battle.lingering.fogs.is_empty() and battle.lingering.hides(from, to):
-				continue
-			var ray := PhysicsRayQueryParameters3D.create(from, to, 1)
-			if space.intersect_ray(ray).is_empty():
-				seen += 1
+	for to in _body(from, feet, tall, wide):
+		if not through_fog and not battle.lingering.fogs.is_empty() and battle.lingering.hides(from, to):
+			continue
+		if _is_clear(from, to):
+			seen += 1
 	return seen / 9.0
 
 
 ## The same for somebody where they stand.
 func exposure_of(from: Vector3, unit: Unit, through_fog := false) -> float:
 	return exposure(from, unit.global_position, through_fog, unit.stature, unit.girth)
+
+
+## Where on somebody a shot should go: the middle of the chest, or whatever shows
+## nearest to it. Otherwise it would be seen to go through their cover.
+func mark(from: Vector3, unit: Unit) -> Vector3:
+	var chest := StrikeSpell.chest(unit)
+	if _is_clear(from, chest):
+		return chest
+	var best := chest
+	for to in _body(from, unit.global_position, unit.stature, unit.girth):
+		if (best == chest or to.distance_to(chest) < best.distance_to(chest)) and _is_clear(from, to):
+			best = to
+	return best
+
+
+## Nine points spread over a body, as seen from somewhere.
+func _body(from: Vector3, feet: Vector3, tall: float, wide: float) -> PackedVector3Array:
+	var points := PackedVector3Array()
+	var side := (feet - from).cross(Vector3.UP).normalized() * wide * 0.75
+	for height: float in [0.3, 0.9, 1.5]:
+		for offset: float in [-1.0, 0.0, 1.0]:
+			points.append(feet + Vector3.UP * height * tall + side * offset)
+	return points
+
+
+## Whether nothing solid lies between two points.
+func _is_clear(from: Vector3, to: Vector3) -> bool:
+	return battle.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(from, to, 1)).is_empty()
 
 
 ## How likely an ability is to hit someone from here, from 0 to 1.
@@ -59,11 +82,14 @@ func steadiness(attacker: Unit) -> float:
 
 ## Where a thrown spell really lands: the first thing it meets on the way.
 func impact_point(from: Vector3, to: Vector3) -> Vector3:
-	var aim := to + Vector3.UP * 0.3
-	var hit := battle.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(from, aim, 1))
-	if hit.is_empty():
-		return aim
-	return hit.position + hit.normal * 0.15
+	return first_met(from, to + Vector3.UP * 0.3)
+
+
+## Just in front of the first solid thing between two points, or the second of
+## them if nothing is in the way.
+func first_met(from: Vector3, to: Vector3) -> Vector3:
+	var hit := battle.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(from, to, 1))
+	return to if hit.is_empty() else hit.position + hit.normal * 0.15
 
 
 ## Whether a shot from one point through another passes close to someone.

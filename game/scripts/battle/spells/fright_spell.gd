@@ -3,10 +3,6 @@ extends StrikeSpell
 ## Takes somebody's nerve, and not their health.
 
 
-func colour(_data: Dictionary) -> Color:
-	return Color(0.45, 0.2, 0.7)
-
-
 func harm(data: Dictionary, target: Unit) -> float:
 	return minf(data["fright"], target.nerve) * Rules.WORTH_OF_FRIGHT
 
@@ -23,7 +19,6 @@ func landed(cast: Cast) -> void:
 	var battle := cast.battle
 	var target := cast.target
 	battle.hud.say("%s unsettles %s" % [cast.unit.title, target.title])
-	battle.fx.burst(chest(target), colour(cast.data), 16, 2.0, 0.15, 0.8)
 	battle.fx.floating_text(chest(target), "-%d nerve" % roundi(_taken(cast)), Color("c9a2ff"))
 	var was_broken := target.broken
 	battle.morale.frighten(target, cast.data["fright"])

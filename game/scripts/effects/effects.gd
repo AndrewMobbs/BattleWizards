@@ -33,24 +33,66 @@ static func glow(colour: Color, energy := 3.0) -> StandardMaterial3D:
 	return material
 
 
-## `streak` draws it out into a line this many metres long, so it can be followed.
-func projectile(from: Vector3, to: Vector3, colour: Color, size: float, speed: float, streak := 0.0) -> void:
+## How much higher the middle of a flight has to be than a straight line, for it
+## to pass well clear of any rise or wall that the line only just clears. What
+## flies has some width, and the grass on a rise some height. `start` is where
+## it sets off, if that is lower than where the line was sighted from.
+func lift(from: Vector3, to: Vector3, start := from) -> float:
+	const ROOM := 0.5
+	const MOST := 1.5
+	var space := get_world_3d().direct_space_state
+	var distance := from.distance_to(to)
+	var needed := 0.0
+	# Close to either end it has to come near things.
+	var along := 1.5
+	while along < distance - 1.5:
+		var t := along / distance
+		var at := from.lerp(to, t)
+		var room := ROOM + maxf(0.0, from.y - start.y) * (1.0 - t)
+		var below := space.intersect_ray(PhysicsRayQueryParameters3D.create(at, at + Vector3.DOWN * room, 1))
+		if not below.is_empty():
+			needed = maxf(needed, (room - at.distance_to(below["position"])) / (4.0 * t * (1.0 - t)))
+		along += 0.3
+	needed = minf(needed, MOST)
+	# There may be a lintel or a branch above.
+	while needed > 0.05:
+		if _is_open(start, to, needed):
+			return needed
+		needed *= 0.5
+	return 0.0
+
+
+## A point on a flight between two others, lifted in the middle.
+static func in_flight(from: Vector3, to: Vector3, lifted: float, t: float) -> Vector3:
+	return from.lerp(to, t) + Vector3.UP * lifted * 4.0 * t * (1.0 - t)
+
+
+## Whether a lifted flight meets nothing, except where it ends.
+func _is_open(from: Vector3, to: Vector3, lifted: float) -> bool:
+	const PARTS := 12
+	for i in PARTS - 1:
+		var ray := PhysicsRayQueryParameters3D.create(in_flight(from, to, lifted, float(i) / PARTS), in_flight(from, to, lifted, float(i + 1) / PARTS), 1)
+		if not get_world_3d().direct_space_state.intersect_ray(ray).is_empty():
+			return false
+	return true
+
+
+## A ball of fire.
+func projectile(from: Vector3, to: Vector3, colour: Color, size: float, speed: float) -> void:
 	var ball := MeshInstance3D.new()
 	ball.mesh = spark_mesh
 	ball.scale = Vector3.ONE * size
 	ball.material_override = glow(colour)
 	add_child(ball)
 	ball.global_position = from
-	if streak > 0.0 and absf((to - from).normalized().y) < 0.99:
-		ball.look_at_from_position(from, to)
-		ball.scale = Vector3(size, size, streak)
 	var light := OmniLight3D.new()
 	light.light_color = colour
 	light.light_energy = 3.0 * size + 0.5
 	light.omni_range = 7.0
 	ball.add_child(light)
 	var tween := create_tween()
-	tween.tween_property(ball, "global_position", to, maxf(from.distance_to(to) / speed, 0.05))
+	var lifted := lift(from, to)
+	tween.tween_method(func(t: float) -> void: ball.global_position = in_flight(from, to, lifted, t), 0.0, 1.0, maxf(from.distance_to(to) / speed, 0.05))
 	await tween.finished
 	ball.queue_free()
 
@@ -189,7 +231,8 @@ func _drop(chunk: MeshInstance3D, from: Vector3, gone: Array[RID]) -> void:
 	if hit.is_empty():
 		chunk.queue_free()
 		return
-	var landing: Vector3 = hit.position + hit.normal * 0.05
+	# Straight up, because out from a roof could be past its edge.
+	var landing: Vector3 = hit.position + Vector3.UP * 0.05
 	if hit.collider is Piece:
 		hit.collider.hold(chunk)
 	else:

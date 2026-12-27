@@ -92,14 +92,20 @@ func test_last_stand() -> void:
 	ChosenPlans.plan(realm)
 	check(ChosenPlans.living(realm).all(func(who: Chosen) -> bool: return who.at == -1), "without land they hide")
 	realm.chosen[0].recovery = 0.0
-	ChosenPlans.plan(realm)
+	for week in 12:
+		if range(12).all(func(county: int) -> bool: return realm.held_by(FOE, county) == 0):
+			ChosenPlans.plan(realm)
 	var held := range(72).filter(func(i: int) -> bool: return realm.holder(i) == FOE)
-	check(held.size() == 2 and ChosenPlans.guarding(realm, held[0]).size() + ChosenPlans.guarding(realm, held[1]).size() == 5, "until all are well, and make a stand")
+	check(held.size() == 1 and ChosenPlans.guarding(realm, held[0]).size() == ChosenPlans.TOGETHER, "until all are well, and three make a stand")
 	realm.squad_at = held[0]
-	check(not realm.mission().cornered, "while they have another place they can run to it")
-	realm.hundreds[held[1]].holder = NOBODY
-	check(realm.mission().cornered, "and then they can't")
+	check(realm.mission().cornered, "with nowhere else to run")
+	realm.hundreds[held[0] - 1].holder = FOE
+	check(not realm.mission().cornered, "unless the Foe has another place")
 	for hundred in realm.hundreds:
 		hundred.holder = YOU
-	ChosenPlans.plan(realm)
-	check(realm.hundreds[realm.home].holder == YOU and realm.hundreds.any(func(hundred: RefCounted) -> bool: return hundred.holder == FOE), "they rise against the college if it rules everywhere, so the game can still be won")
+	ChosenPlans.scatter(realm)
+	for week in 12:
+		ChosenPlans.plan(realm)
+		if realm.hundreds.any(func(hundred: Hundred) -> bool: return hundred.holder == FOE):
+			break
+	check(realm.hundreds[realm.home].holder == YOU and realm.hundreds.any(func(hundred: Hundred) -> bool: return hundred.holder == FOE), "they rise against the college if it rules everywhere, so the game can still be won")

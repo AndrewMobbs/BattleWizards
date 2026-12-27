@@ -8,10 +8,6 @@ func goes_with_moving() -> bool:
 	return false
 
 
-func colour(_data: Dictionary) -> Color:
-	return Color(0.8, 0.9, 1.0)
-
-
 func problem(cast: Cast) -> String:
 	return "" if _is_for_fog(cast) else super(cast)
 
@@ -95,4 +91,4 @@ func _blow_through_fog(cast: Cast) -> void:
 	var path := _path(cast)
 	cast.battle.lingering.blow(path)
 	cast.battle.hud.say("The wind tears a gap in the fog")
-	await cast.battle.fx.projectile(cast.unit.eye(), path[1] + Vector3.UP * Unit.EYE, colour(cast.data), 0.16, 26.0, 2.5)
+	await cast.battle.fx.bolts.loose("wind", cast.unit.eye(), path[1] + Vector3.UP * Unit.EYE, cast.unit.global_position, true)

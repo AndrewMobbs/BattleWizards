@@ -313,6 +313,11 @@ func melee() -> String:
 	return ""
 
 
+## The rules are the same for a gun as for a bow.
+func has_gun() -> bool:
+	return figure is Figure and (figure as Figure).has_gun
+
+
 ## Where a spell leaves it from: whichever hand is held out furthest to a point.
 func palm(towards: Vector3) -> Vector3:
 	return figure.palm(towards, eye())
