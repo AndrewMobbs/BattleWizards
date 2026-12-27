@@ -77,17 +77,14 @@ func _is_open(from: Vector3, to: Vector3, lifted: float) -> bool:
 	return true
 
 
-## `streak` draws it out into a line this many metres long, so it can be followed.
-func projectile(from: Vector3, to: Vector3, colour: Color, size: float, speed: float, streak := 0.0) -> void:
+## A ball of fire.
+func projectile(from: Vector3, to: Vector3, colour: Color, size: float, speed: float) -> void:
 	var ball := MeshInstance3D.new()
 	ball.mesh = spark_mesh
 	ball.scale = Vector3.ONE * size
 	ball.material_override = glow(colour)
 	add_child(ball)
 	ball.global_position = from
-	if streak > 0.0 and absf((to - from).normalized().y) < 0.99:
-		ball.look_at_from_position(from, to)
-		ball.scale = Vector3(size, size, streak)
 	var light := OmniLight3D.new()
 	light.light_color = colour
 	light.light_energy = 3.0 * size + 0.5

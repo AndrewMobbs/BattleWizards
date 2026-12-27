@@ -1,10 +1,11 @@
 class_name Bolts
 extends Node3D
-## What each kind of wizard throws at somebody, and what bows and guns shoot. They
-## look nothing alike, but by the rules each is a plain attack: see "bolt" in Rules.
+## Whatever flies from one person to another: what each kind of wizard throws, what
+## bows and guns shoot, and what creatures spit. See "bolt" in Rules. None of it
+## glows, unless it burns.
 
 ## The kinds, by the name that Rules gives them.
-const KINDS := ["fire", "flint", "water", "falcon", "shadow", "witch", "arrow", "bullet"]
+const KINDS := ["fire", "flint", "water", "falcon", "shadow", "witch", "arrow", "bullet", "rock", "breath", "venom", "wind", "dread", "drain"]
 ## How many spent arrows are left standing about. Then the oldest go.
 const SPENT := 40
 
@@ -29,10 +30,16 @@ func loose(kind: String, from: Vector3, to: Vector3, feet: Vector3, hit: bool, l
 		"witch": await _fire(from, to, hit, lifted, true)
 		"flint": await _flints(feet, to, hit, lifted)
 		"water": await _water(from, to, hit, lifted)
+		"venom": await _water(from, to, hit, lifted, true)
 		"falcon": await _falcon(from, to, hit)
 		"shadow": await _shadow(feet, to, hit)
 		"arrow": await _arrow(from, to, hit, lifted)
-		"bullet": await _bullet(from, to, hit)
+		"bullet": await _bullet(from, to, hit, lifted)
+		"rock": await _rock(from, to, hit, lifted)
+		"breath": await _breath(from, to, lifted)
+		"wind": await _wind(from, to, lifted)
+		"dread": await _thread(from, to, lifted, hit, StrikeSpell.SPIRIT)
+		"drain": await _drain(from, to, lifted, hit)
 
 
 ## A shader's material. Those that move by a uniform need one each.
@@ -64,9 +71,11 @@ func _light(on: Node3D, colour: Color, energy: float, reach: float) -> OmniLight
 	return light
 
 
-## The height of the ground or floor below a point, or its own if there is none.
-func _ground(p: Vector3) -> Vector3:
-	var ray := PhysicsRayQueryParameters3D.create(p, p + Vector3.DOWN * 14.0, 1)
+## The ground or floor below a point, or a metre below if there is none. A point
+## on a line that a rise comes up through can be underground itself, so for those
+## it looks from `above` metres higher.
+func _ground(p: Vector3, above := 0.0) -> Vector3:
+	var ray := PhysicsRayQueryParameters3D.create(p + Vector3.UP * above, p + Vector3.DOWN * 14.0, 1)
 	var hit := get_world_3d().direct_space_state.intersect_ray(ray)
 	return hit.position if not hit.is_empty() else p + Vector3.DOWN
 
@@ -332,9 +341,10 @@ static func _rope(points: PackedVector3Array, material: ShaderMaterial) -> MeshI
 	return rope
 
 
-# --- Sea witch: a lash of brine, which soaks the ground where it falls ---
+# --- Sea witch: a lash of brine, which soaks the ground where it falls. The
+# lindworm spits its venom in the same way ---
 
-func _water(from: Vector3, to: Vector3, hit: bool, lifted: float) -> void:
+func _water(from: Vector3, to: Vector3, hit: bool, lifted: float, venom := false) -> void:
 	var arc := maxf(0.10 * from.distance_to(to) + 0.15, lifted)
 	var points := PackedVector3Array()
 	const PARTS := 40
@@ -342,6 +352,9 @@ func _water(from: Vector3, to: Vector3, hit: bool, lifted: float) -> void:
 		var t := float(i) / PARTS
 		points.append(Effects.in_flight(from, to, arc, t))
 	var material := _material("bolt_water", true)
+	if venom:
+		material.set_shader_parameter("deep", Vector3(0.10, 0.13, 0.015))
+		material.set_shader_parameter("foam_colour", Vector3(0.46, 0.50, 0.17))
 	var rope := _rope(points, material)
 	add_child(rope)
 	var length := 0.0
@@ -356,10 +369,14 @@ func _water(from: Vector3, to: Vector3, hit: bool, lifted: float) -> void:
 	var after := rope.create_tween()
 	after.tween_method(func(tail: float) -> void: material.set_shader_parameter("tail", tail), length - trailing, length + 0.3, 0.24)
 	after.tween_callback(rope.queue_free)
-	_scatter(to, fx.spark_mesh, _drop(), 90, 4.6 if hit else 3.2, 0.038, 0.75, 9.8)
-	_puff(to, Color(0.78, 0.84, 0.85, 0.40), 7, 0.75, 1.3, 0.55, -0.6)
+	_scatter(to, fx.spark_mesh, _drop(venom), 90, 4.6 if hit else 3.2, 0.038, 0.75, 9.8)
+	if venom:
+		# It smokes where it lands.
+		_puff(to, Color(0.36, 0.38, 0.16, 0.40), 9, 0.8, 0.5, 1.5, 0.8)
+	else:
+		_puff(to, Color(0.78, 0.84, 0.85, 0.40), 7, 0.75, 1.3, 0.55, -0.6)
 	var wet := Decal.new()
-	wet.texture_albedo = Effects.soft_spot(Color(0.03, 0.045, 0.05, 0.75))
+	wet.texture_albedo = Effects.soft_spot(Color(0.07, 0.08, 0.01, 0.85) if venom else Color(0.03, 0.045, 0.05, 0.75))
 	wet.size = Vector3(1.9, 1.2, 1.9)
 	fx.add_child(wet)
 	wet.global_position = _ground(to)
@@ -370,14 +387,15 @@ func _water(from: Vector3, to: Vector3, hit: bool, lifted: float) -> void:
 	drying.tween_callback(wet.queue_free)
 
 
-static func _drop() -> StandardMaterial3D:
-	if "drop" not in _materials:
+static func _drop(venom := false) -> StandardMaterial3D:
+	var named := "venom drop" if venom else "drop"
+	if named not in _materials:
 		var drop := StandardMaterial3D.new()
-		drop.albedo_color = Color(0.70, 0.82, 0.83, 0.75)
+		drop.albedo_color = Color(0.38, 0.42, 0.10, 0.85) if venom else Color(0.70, 0.82, 0.83, 0.75)
 		drop.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		drop.roughness = 0.05
-		_materials["drop"] = drop
-	return _materials["drop"]
+		_materials[named] = drop
+	return _materials[named]
 
 
 # --- Augur: a pale falcon that climbs, folds its wings and stoops ---
@@ -472,11 +490,11 @@ func _shadow(feet: Vector3, to: Vector3, hit: bool) -> void:
 		# From the height of the straight line between them, so that it keeps to
 		# their floor and goes over whatever lies in between.
 		var from := feet + way * along
-		from.y = lerpf(feet.y + 1.0, to.y, minf(along / distance, 1.0))
+		from.y = lerpf(feet.y + Unit.EYE, to.y, minf(along / distance, 1.0))
 		var row := []
 		for k in 5:
 			var side := (k / 4.0 - 0.5) * 2.0 * WIDE
-			row.append([_ground(from + beside * side) + Vector3.UP * 0.04, Vector2(along, side)])
+			row.append([_ground(from + beside * side, 1.0) + Vector3.UP * 0.04, Vector2(along, side)])
 		rows.append(row)
 	var tool := SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -629,7 +647,7 @@ func _beyond(from: Vector3, way: Vector3) -> Dictionary:
 
 ## A flash, a great bank of powder smoke, and a line of it that hangs in the air
 ## for a moment. A bullet is too fast to see, so the line shows who shot at whom.
-func _bullet(from: Vector3, to: Vector3, hit: bool) -> void:
+func _bullet(from: Vector3, to: Vector3, hit: bool, lifted: float) -> void:
 	var way := from.direction_to(to)
 	var end := to
 	if not hit:
@@ -649,7 +667,7 @@ func _bullet(from: Vector3, to: Vector3, hit: bool) -> void:
 	var points := PackedVector3Array()
 	const PARTS := 24
 	for i in PARTS + 1:
-		points.append(from.lerp(end, float(i) / PARTS))
+		points.append(Effects.in_flight(from, end, lifted, float(i) / PARTS))
 	var material := _material("bolt_smoke", true)
 	var line := _rope(points, material)
 	add_child(line)
@@ -664,6 +682,164 @@ func _bullet(from: Vector3, to: Vector3, hit: bool) -> void:
 		_puff(end, Color(0.45, 0.39, 0.30, 0.5), 6, 0.55, 1.1, 0.8)
 
 
+# --- What creatures throw, spit and breathe ---
+
+## A lump of the hillside, turning over as it comes.
+func _rock(from: Vector3, to: Vector3, hit: bool, lifted: float) -> void:
+	const SPEED := 15.0
+	var end := to
+	if not hit:
+		end = _beyond(to, from.direction_to(to))["position"]
+	var rock := MeshInstance3D.new()
+	rock.mesh = Masonry.shape("hurled rock", func(m: Masonry) -> void: m.boulder(Vector3(0.62, 0.52, 0.56), Vector3.ZERO, Masonry.ROCK))
+	rock.material_override = Masonry.material("scenery")
+	add_child(rock)
+	var arc := maxf(from.distance_to(end) * 0.09, lifted)
+	var axis := (from.direction_to(end).cross(Vector3.UP) + Vector3(0.1, 0.2, 0.1)).normalized()
+	var fly := func(t: float) -> void:
+		rock.global_transform = Transform3D(Basis(axis, -t * 7.0), Effects.in_flight(from, end, arc, t))
+	fly.call(0.0)
+	var flight := create_tween()
+	flight.tween_method(fly, 0.0, 1.0, _time(from, end, SPEED))
+	await flight.finished
+	rock.queue_free()
+	_scatter(end, _flint_mesh(), _stone(), 16, 3.4, 0.24, 0.9, 9.8)
+	_puff(end, Color(0.50, 0.46, 0.39, 0.5), 9, 1.0, 1.3, 1.0)
+
+
+## A foul cloud that rolls out along the way and widens as it goes.
+func _breath(from: Vector3, to: Vector3, lifted: float) -> void:
+	const WISPS := 9
+	const PUFFS := 14
+	var time := _time(from, to, 13.0)
+	for i in WISPS:
+		var shade := randf_range(0.7, 1.1)
+		_wisp(_drift(from, to, lifted, 0.75), Color(0.17 * shade, 0.17 * shade, 0.05 * shade, 0.60), randf_range(3.5, 5.5), 0.95, time * randf_range(0.8, 1.1), 1.3, 0.8)
+	for i in PUFFS:
+		var t := (i + 1.0) / PUFFS
+		var beside := Vector3(randf_range(-1, 1), randf_range(-0.6, 0.6), randf_range(-1, 1)) * 0.55 * t
+		_puff(Effects.in_flight(from, to, lifted, t) + beside, Color(0.33, 0.33, 0.15, 0.14), 4, randf_range(0.8, 1.2) * (0.6 + t), 0.8, 1.3, -0.1)
+		await get_tree().create_timer(time / PUFFS).timeout
+
+
+## A way through the air for a wisp: it wanders off to one side, further as it
+## goes, up to `spread` metres.
+func _drift(from: Vector3, to: Vector3, lifted: float, spread: float) -> PackedVector3Array:
+	const PARTS := 24
+	var side := randf() * TAU
+	var far := sqrt(randf()) * spread
+	var bend := randf_range(-0.9, 0.9)
+	var points := PackedVector3Array()
+	for i in PARTS + 1:
+		var t := float(i) / PARTS
+		var way := _heading(from, to, lifted, t)
+		var turn := side + bend * t
+		var at := Effects.in_flight(from, to, lifted, t) + (way.x * cos(turn) + way.y * sin(turn)) * far * smoothstep(0.0, 0.8, t)
+		at.y = maxf(at.y, _ground(at, 1.0).y + 0.15)
+		points.append(at)
+	return points
+
+
+# --- Augur: a gust of wind, seen by what it carries ---
+
+func _wind(from: Vector3, to: Vector3, lifted: float) -> void:
+	const WISPS := 7
+	const GUSTS := 6
+	var time := _time(from, to, 22.0)
+	for i in WISPS:
+		_wisp(_drift(from, to, lifted, 1.1), Color(0.50, 0.51, 0.48, 0.30), randf_range(0.8, 1.8), 1.0, time * randf_range(0.75, 1.1), 0.5)
+	# Dust, torn up off the ground all along its way.
+	for i in 5:
+		var low := _drift(from, to, lifted, 1.0)
+		for k in low.size():
+			low[k] = _ground(low[k], 1.0) + Vector3.UP * (0.15 + 0.10 * i)
+		_wisp(low, Color(0.30, 0.25, 0.16, 0.50), randf_range(2.5, 4.5), 0.9, time * randf_range(0.8, 1.1), 0.8, 0.6)
+	for i in GUSTS:
+		var at := _ground(Effects.in_flight(from, to, lifted, (i + 0.5) / GUSTS), 1.0) + Vector3.UP * 0.3
+		_scatter(at, _feather_mesh(), _leaf(), 12, 4.0, 1.3, 1.2, 2.5)
+		await get_tree().create_timer(time / GUSTS).timeout
+
+
+## Dead leaves and grass.
+static func _leaf() -> StandardMaterial3D:
+	if "leaf" not in _materials:
+		var leaf := StandardMaterial3D.new()
+		leaf.albedo_color = Color(0.40, 0.33, 0.15)
+		leaf.cull_mode = BaseMaterial3D.CULL_DISABLED
+		_materials["leaf"] = leaf
+	return _materials["leaf"]
+
+
+# --- Spirit magic: threads of something darker than smoke ---
+
+## One that reaches out from somebody, closes round whoever it was meant for,
+## and comes apart.
+func _thread(from: Vector3, to: Vector3, lifted: float, hit: bool, colour: Color) -> void:
+	const PARTS := 24
+	var points := PackedVector3Array()
+	for i in PARTS + 1:
+		points.append(Effects.in_flight(from, to, lifted, float(i) / PARTS))
+	await _wisp(points, colour, 2.3, 0.5, _time(from, to, 20.0), 0.9)
+	if hit:
+		dark_cloud(to, colour)
+
+
+## Draws a line of smoke along some points and returns when it reaches the end.
+## Then it comes apart. `torn` is how broken it is, from 0 to 1, and the colour's
+## alpha how thick the smoke is. It can spread `room` metres to either side.
+func _wisp(points: PackedVector3Array, colour: Color, wide: float, torn: float, time: float, fading: float, room := 0.34) -> void:
+	var length := 0.0
+	for i in points.size() - 1:
+		length += points[i].distance_to(points[i + 1])
+	var material := _material("bolt_smoke", true)
+	material.set_shader_parameter("tint", Vector3(colour.r, colour.g, colour.b))
+	material.set_shader_parameter("strength", colour.a)
+	material.set_shader_parameter("thick", wide)
+	material.set_shader_parameter("gaps", torn)
+	const TIP := 0.9
+	material.set_shader_parameter("room", room)
+	material.set_shader_parameter("tip", TIP)
+	material.set_shader_parameter("full", length + 0.2)
+	material.set_shader_parameter("narrow", 1.0 if room > 0.7 else 0.0)
+	material.set_shader_parameter("age", 0.1)
+	var line := _rope(points, material)
+	add_child(line)
+	var tween := line.create_tween()
+	tween.tween_method(func(head: float) -> void: material.set_shader_parameter("head", head), 0.0, length + TIP, time)
+	await tween.finished
+	var after := line.create_tween()
+	after.tween_method(func(age: float) -> void: material.set_shader_parameter("age", age), 0.1, 1.0, fading)
+	after.tween_callback(line.queue_free)
+
+
+## Something unnatural gathers about somebody.
+func dark_cloud(at: Vector3, colour: Color) -> void:
+	for i in 3:
+		_puff(at + Vector3.UP * (i - 0.6) * 0.4, Color(colour, 0.55), 6, 0.6, 0.4, 0.9 + i * 0.12, 0.9)
+
+
+## The thread takes hold, and life runs back along it.
+func _drain(from: Vector3, to: Vector3, lifted: float, hit: bool) -> void:
+	await _thread(from, to, lifted, false, StrikeSpell.SPIRIT)
+	if hit:
+		blood(to)
+		_thread(to, from, lifted, false, Color(0.20, 0.008, 0.012, 0.9))
+
+
+## What a wound looks like.
+func blood(at: Vector3) -> void:
+	_scatter(at, fx.spark_mesh, _gore(), 22, 2.9, 0.075, 0.6, 9.0)
+
+
+static func _gore() -> StandardMaterial3D:
+	if "gore" not in _materials:
+		var gore := StandardMaterial3D.new()
+		gore.albedo_color = Color(0.30, 0.012, 0.012)
+		gore.roughness = 0.25
+		_materials["gore"] = gore
+	return _materials["gore"]
+
+
 ## Shows one of each, so that nothing has to be prepared in the middle of a
 ## battle. Returns the materials to keep.
 func rehearse(at: Vector3) -> Array[Material]:
@@ -673,6 +849,8 @@ func rehearse(at: Vector3) -> Array[Material]:
 	_scatter(at, _feather_mesh(), _down(), 2, 1.0, 1.0, 0.5)
 	_scatter(at, _flint_mesh(), _stone(), 2, 1.0, 0.1, 0.5)
 	_scatter(at, fx.spark_mesh, _drop(), 2, 1.0, 0.04, 0.5)
+	_scatter(at, fx.spark_mesh, _drop(true), 2, 1.0, 0.04, 0.5)
+	_scatter(at, fx.spark_mesh, _gore(), 2, 1.0, 0.04, 0.5)
 	_puff(at, Color(0.5, 0.5, 0.5, 0.3), 2, 0.5, 0.5, 0.5)
 	var kept: Array[Material] = []
 	kept.assign(_materials.values())

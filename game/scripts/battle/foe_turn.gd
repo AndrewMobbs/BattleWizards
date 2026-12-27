@@ -168,7 +168,7 @@ func shoot_blind(foe: Unit, id: String, mark: Vector3) -> void:
 		data = Rules.faded(data, foe.global_position.distance_to(struck.global_position))
 		var damage := Rules.through_armour(data, data["damage"], struck.armour)
 		battle.hud.say("%s shoots into the fog, and hits %s for %d" % [foe.title, struck.title, damage])
-		battle.fx.burst(end, Color(0.7, 0.12, 0.08), 12, 2.5, 0.12, 0.5)
+		battle.fx.bolts.blood(end)
 		battle.harm.hurt(struck, damage)
 		if struck.alive:
 			battle.watch.known[struck] = struck.global_position

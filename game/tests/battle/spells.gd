@@ -567,6 +567,37 @@ func test_nothing_flies_through_a_rise() -> void:
 			nearest = minf(nearest, at.y - battle.map.surface_height(at))
 	check(nearest > 0.3, "and well over the rise, even from the hand")
 	check(flat_gap(battle.aim.first_met(from, chest), middle) < 2.2, "a miss that is too low strikes the rise")
+	Engine.time_scale = 2.0
+	for kind: String in Bolts.KINDS:
+		var under := await _depth_under_ground(kind, pair[0], mark, middle)
+		check(under < 0.05, "%s goes over the rise, and not %.2f m under it" % [kind, under])
+	Engine.time_scale = 10.0
+
+
+## How far below the ground near a rise anything goes that is loosed over it.
+func _depth_under_ground(kind: String, by: Unit, to: Vector3, middle: Vector3) -> float:
+	var bolts := battle.fx.bolts
+	var palm := by.palm(to)
+	var arrived := [false]
+	var loosed := func() -> void:
+		await bolts.loose(kind, palm, to, by.global_position, true, battle.fx.lift(by.eye(), to, palm))
+		arrived[0] = true
+	loosed.call()
+	var deepest := 0.0
+	var seen: Array[Node] = []
+	while not arrived[0]:
+		for each: MeshInstance3D in bolts.find_children("*", "MeshInstance3D", false, false):
+			var points := PackedVector3Array([each.global_position])
+			if each.position == Vector3.ZERO and each not in seen:
+				# Drawn all at once along its way.
+				seen.append(each)
+				points = each.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+			for at in points:
+				if at != Vector3.ZERO and flat_gap(at, middle) < 1.9:
+					deepest = maxf(deepest, battle.map.surface_height(at) - at.y)
+		await tree.process_frame
+	await tree.create_timer(2.2).timeout
+	return deepest
 
 
 ## What misses is left standing in the ground, but not without end.
