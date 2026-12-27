@@ -77,7 +77,7 @@ func loose(cast: Cast, to: Vector3, hit: bool) -> void:
 	var fx := cast.battle.fx
 	if "bolt" in cast.data:
 		var palm := cast.unit.palm(to)
-		await fx.bolts.loose(cast.data["bolt"], palm, to, cast.unit.global_position, hit, fx.lift(cast.unit.eye(), to, palm))
+		await fx.bolts.loose("bullet" if cast.unit.has_gun() and cast.data["bolt"] == "arrow" else cast.data["bolt"], palm, to, cast.unit.global_position, hit, fx.lift(cast.unit.eye(), to, palm))
 	else:
 		await fx.projectile(cast.unit.eye(), to, colour(cast.data), 0.16, 26.0, 1.5)
 
@@ -100,4 +100,4 @@ static func chest(target: Unit) -> Vector3:
 
 
 func _attempt(cast: Cast) -> String:
-	return "%s attacks %s%s: " % [cast.unit.title, cast.target.title, " with %s" % cast.data["name"].to_lower() if "bolt" in cast.data else ""]
+	return "%s attacks %s%s: " % [cast.unit.title, cast.target.title, " with %s" % cast.data["name"].to_lower() if "bolt" in cast.data and not cast.data.get("thrown", false) else ""]

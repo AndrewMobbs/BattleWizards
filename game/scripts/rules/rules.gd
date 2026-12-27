@@ -243,7 +243,7 @@ const ABILITIES := {
 	"wither": {"name": "Wither", "kind": "drain", "mp": 4.0, "energy": 2.0, "cooldown": 2, "range": 7.0, "damage": 18, "gain": 0.0, "life": 18},
 	"grave_light": {"name": "Grave light", "kind": "attack", "mp": 5.0, "energy": 0.5, "cooldown": 0, "range": 18.0, "damage": 27, "bolt": "witch"},
 	"whisper": {"name": "Whisper", "kind": "fright", "mp": 5.0, "energy": 2.0, "cooldown": 2, "range": 14.0, "damage": 0, "fright": 3.5, "past_cover": true},
-	"bow": {"name": "Bow", "kind": "attack", "mp": 6.0, "energy": 0.0, "cooldown": 0, "range": 20.0, "damage": 30, "thrown": true, "shot": Color("d8d2c0"), "action": "shoot"},
+	"bow": {"name": "Bow", "kind": "attack", "mp": 6.0, "energy": 0.0, "cooldown": 0, "range": 20.0, "damage": 30, "thrown": true, "bolt": "arrow", "action": "shoot"},
 }
 
 ## The classes of wizard. `melee` and `ranged` are the abilities that everyone in

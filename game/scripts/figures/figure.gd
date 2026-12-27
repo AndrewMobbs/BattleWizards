@@ -81,7 +81,11 @@ static var WEAPONS := {
 	"bow": [_bow, Vector3.UP, 0.0],
 }
 
+## Where the end of the barrel is on an arquebus.
+const MUZZLE := Vector3(0, 0.67, -0.026)
+
 var has_gun := false
+var _levelled: Node3D
 var _skeleton: Skeleton3D
 
 
@@ -141,6 +145,7 @@ func _carry_gun() -> void:
 	_hold("hand_r", stood, "idle", 0.0, Vector3(-0.05, 1, 0.05), 0.0)
 	_hold("hand_l", levelled, "fire", 0.5, Vector3(0, 0.01, 1), 0.0)
 	levelled.visible = false
+	_levelled = levelled
 	_player.current_animation_changed.connect(func(action: String) -> void:
 		levelled.visible = action == "fire"
 		stood.visible = action != "fire")
@@ -169,8 +174,10 @@ func depth_in_mire() -> float:
 	return 0.38
 
 
-## The hand that is held out furthest towards a point.
+## The hand that is held out furthest towards a point, or the muzzle of a gun.
 func palm(towards: Vector3, _eye: Vector3) -> Vector3:
+	if has_gun:
+		return _levelled.global_transform * MUZZLE
 	var best := global_position + Vector3.UP * 1.4
 	var gap := INF
 	for bone: String in ["hand_l", "hand_r"]:

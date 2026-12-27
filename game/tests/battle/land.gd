@@ -208,6 +208,24 @@ func test_outland_villages() -> void:
 			check(end >= 0 and reach.cost.has(end), name + ": the jetty can be walked to its end")
 
 
+## A window would look out on the back of the stack.
+func test_hearth_under_a_chimney() -> void:
+	await go_to(Hundred.examples()[2])
+	var found := 0
+	for building in battle.map.buildings:
+		if building.chimney < 0 or building is Croft:
+			continue
+		found += 1
+		var left := building.chimney == Building.Side.LEFT
+		var middle := building.size().y / 2
+		var inside := func(gap: float, tall: float, z: float) -> Vector3: return building.place * Vector3(gap if left else building.size().x - gap, tall, z)
+		for z: float in [middle - 0.6, middle, middle + 0.6]:
+			var from: Vector3 = inside.call(1.5, 1.5, z)
+			check(flat_gap(battle.aim.first_met(from, inside.call(-0.3, 1.5, z)), from) < 1.3, "the breast stands in front of the wall")
+		check(battle.nav.node_at(inside.call(1.3, 0.05, middle)) >= 0, "and there is room before the hearth")
+	check(found > 0, "there is a house with a chimney")
+
+
 func test_turf_wall_breached() -> void:
 	var hundred := Hundred.outland("T", "waste", 3)
 	await go_to(hundred)

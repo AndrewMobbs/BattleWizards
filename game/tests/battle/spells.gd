@@ -569,6 +569,21 @@ func test_nothing_flies_through_a_rise() -> void:
 	check(flat_gap(battle.aim.first_met(from, chest), middle) < 2.2, "a miss that is too low strikes the rise")
 
 
+## What misses is left standing in the ground, but not without end.
+func test_spent_arrows() -> void:
+	var from := battle.selected.eye()
+	var ground := await bare_ground()
+	var spent := func() -> int: return battle.fx.bolts._spent.size()
+	await battle.fx.bolts.loose("arrow", ground + Vector3.UP * 1.5, ground + Vector3(4, 1, 0), from, true)
+	check(spent.call() == 0, "an arrow that hits is not left behind")
+	for i in Bolts.SPENT + 3:
+		battle.fx.bolts.loose("arrow", ground + Vector3.UP * 1.5, ground + Vector3(4, 1, 0), from, false)
+	await tree.create_timer(2.5).timeout
+	check(spent.call() == Bolts.SPENT, "some that miss are")
+	var arrow: Node3D = battle.fx.bolts._spent[0]
+	check(absf(arrow.global_position.y - battle.map.surface_height(arrow.global_position)) < 0.4, "in the ground")
+
+
 func test_spells_fade_away() -> void:
 	lone_foe()
 	fire_at(await bare_ground())

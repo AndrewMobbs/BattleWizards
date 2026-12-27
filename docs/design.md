@@ -381,6 +381,8 @@ The legend of the Cueva de Salamanca is that the devil taught black magic to sev
 - Characters are painted with real materials of the period: velvet, figured silk, lace, wool, felt, leather, fur and gold braid. Each squad member has one set of 2048-pixel textures.
 - Buildings and landscape share one sheet of 24 painted materials, such as lime plaster, oak, brick, rubble stone, clay tile, cobbles, grass, turf, thatch and snow. New building types should reuse it, and add a material only when a county needs one.
 - One building kit makes shops, inns, market halls, town houses, barns and churches from 2 m pieces. It varies their size, storeys, wall and roof materials, colours, doors, shop fronts and chimneys. The map generator can use the same kit.
+- A chimney at the end of a house has a hearth on the other side of the wall, and no window behind it.
+- Arrows and gunshots must be easy to follow without glowing. An arrow is a real one, a little thicker than life, with a faint wake, and those that miss stay standing in the ground. A gun gives a flash, a bank of powder smoke, and a line of thin smoke that hangs between the shooter and the target for a moment.
 - Buildings and leaves between the camera and what it looks at are cut away, but keep their shadows.
 - A building opens like a doll's house around any enemy who can be seen inside it, so the player never has to look for them floor by floor. The roof and the walls towards the camera are left out, with whatever else is in the way. Choosing a floor by hand overrides this.
 - Horses are part of everyday life, for riding, carting and farm work. There are riding, draught and halter-led models. They rear when an explosion goes off nearby.

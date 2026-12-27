@@ -1,16 +1,20 @@
 class_name Bolts
 extends Node3D
-## What each kind of wizard throws at somebody. They look nothing alike, but by
-## the rules each is a plain attack: see "bolt" in Rules.
+## What each kind of wizard throws at somebody, and what bows and guns shoot. They
+## look nothing alike, but by the rules each is a plain attack: see "bolt" in Rules.
 
 ## The kinds, by the name that Rules gives them.
-const KINDS := ["fire", "flint", "water", "falcon", "shadow", "witch"]
+const KINDS := ["fire", "flint", "water", "falcon", "shadow", "witch", "arrow", "bullet"]
+## How many spent arrows are left standing about. Then the oldest go.
+const SPENT := 40
 
 static var _materials := {}
 static var _flint: ArrayMesh
 static var _feather: ArrayMesh
+static var _shaft: ArrayMesh
 
 var fx: Effects
+var _spent: Array[Node3D] = []
 
 
 func _init(effects: Effects) -> void:
@@ -27,6 +31,8 @@ func loose(kind: String, from: Vector3, to: Vector3, feet: Vector3, hit: bool, l
 		"water": await _water(from, to, hit, lifted)
 		"falcon": await _falcon(from, to, hit)
 		"shadow": await _shadow(feet, to, hit)
+		"arrow": await _arrow(from, to, hit, lifted)
+		"bullet": await _bullet(from, to, hit)
 
 
 ## A shader's material. Those that move by a uniform need one each.
@@ -303,6 +309,29 @@ func _streak(colour: Color, length: float, width: float) -> MeshInstance3D:
 	return line
 
 
+## A ribbon along some points, for shaders that turn it to the camera. UV.x is
+## the distance along it, UV.y which side, and the normal the way it runs.
+static func _rope(points: PackedVector3Array, material: ShaderMaterial) -> MeshInstance3D:
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var last := points.size() - 1
+	var marks := PackedFloat32Array([0.0])
+	for i in last:
+		marks.append(marks[i] + points[i].distance_to(points[i + 1]))
+	for i in last:
+		for c: Vector2i in [Vector2i(0, 0), Vector2i(1, 0), Vector2i(1, 1), Vector2i(0, 0), Vector2i(1, 1), Vector2i(0, 1)]:
+			var k := i + c.x
+			tool.set_uv(Vector2(marks[k], c.y))
+			tool.set_normal((points[mini(k + 1, last)] - points[maxi(k - 1, 0)]).normalized())
+			tool.add_vertex(points[k])
+	var rope := MeshInstance3D.new()
+	rope.mesh = tool.commit()
+	rope.material_override = material
+	rope.extra_cull_margin = 1.0
+	rope.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return rope
+
+
 # --- Sea witch: a lash of brine, which soaks the ground where it falls ---
 
 func _water(from: Vector3, to: Vector3, hit: bool, lifted: float) -> void:
@@ -312,25 +341,12 @@ func _water(from: Vector3, to: Vector3, hit: bool, lifted: float) -> void:
 	for i in PARTS + 1:
 		var t := float(i) / PARTS
 		points.append(Effects.in_flight(from, to, arc, t))
-	var tool := SurfaceTool.new()
-	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var marks := PackedFloat32Array([0.0])
-	for i in PARTS:
-		marks.append(marks[i] + points[i].distance_to(points[i + 1]))
-	for i in PARTS:
-		for c: Vector2i in [Vector2i(0, 0), Vector2i(1, 0), Vector2i(1, 1), Vector2i(0, 0), Vector2i(1, 1), Vector2i(0, 1)]:
-			var k := i + c.x
-			tool.set_uv(Vector2(marks[k], c.y))
-			tool.set_normal((points[mini(k + 1, PARTS)] - points[maxi(k - 1, 0)]).normalized())
-			tool.add_vertex(points[k])
-	var rope := MeshInstance3D.new()
-	rope.mesh = tool.commit()
 	var material := _material("bolt_water", true)
-	rope.material_override = material
-	rope.extra_cull_margin = 1.0
-	rope.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var rope := _rope(points, material)
 	add_child(rope)
-	var length := marks[PARTS]
+	var length := 0.0
+	for i in PARTS:
+		length += points[i].distance_to(points[i + 1])
 	var trailing := minf(length, 5.0)
 	var tween := rope.create_tween()
 	tween.tween_method(func(head: float) -> void:
@@ -492,6 +508,160 @@ func _shadow(feet: Vector3, to: Vector3, hit: bool) -> void:
 		var floor_there := _ground(to)
 		for i in 3:
 			_puff(floor_there + Vector3.UP * (0.25 + i * 0.4), Color(0.012, 0.006, 0.02, 0.55), 6, 0.55 - i * 0.08, 0.35, 0.85 + i * 0.1, 1.6)
+
+
+# --- Bows ---
+
+## An arrow pointing along -z, with its tip at the middle. It is a little thicker
+## than a real one, or nobody could see it from above.
+static func _arrow_mesh() -> ArrayMesh:
+	if _shaft:
+		return _shaft
+	const LENGTH := 0.95
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var face := func(corners: Array[Vector3], colour: Color) -> void:
+		var normal := (corners[2] - corners[0]).cross(corners[1] - corners[0]).normalized()
+		for corner in corners:
+			tool.set_color(colour)
+			tool.set_normal(normal)
+			tool.add_vertex(corner)
+	var tube := func(front: float, back: float, thin: float, thick: float, colour: Color) -> void:
+		for s in 6:
+			var a := Vector3(cos(s * TAU / 6), sin(s * TAU / 6), 0)
+			var b := Vector3(cos((s + 1) * TAU / 6), sin((s + 1) * TAU / 6), 0)
+			var here := Vector3(0, 0, front)
+			var there := Vector3(0, 0, back)
+			face.call([here + a * thin, there + a * thick, there + b * thick] as Array[Vector3], colour)
+			face.call([here + a * thin, there + b * thick, here + b * thin] as Array[Vector3], colour)
+	tube.call(0.0, 0.10, 0.0, 0.024, Color("6f7276"))
+	tube.call(0.10, LENGTH, 0.013, 0.013, Color("a98a5c"))
+	# Three goose feathers.
+	for s in 3:
+		var out := Vector3(cos(s * TAU / 3 + 0.5), sin(s * TAU / 3 + 0.5), 0)
+		var white := Color("e9e4d6") if s else Color("8f8878")
+		var front := Vector3(0, 0, LENGTH - 0.27)
+		var top := out * 0.062 + Vector3(0, 0, LENGTH - 0.10)
+		var tail := out * 0.062 + Vector3(0, 0, LENGTH + 0.02)
+		var end := Vector3(0, 0, LENGTH - 0.02)
+		face.call([front, top, end] as Array[Vector3], white)
+		face.call([top, tail, end] as Array[Vector3], white)
+	_shaft = tool.commit()
+	return _shaft
+
+
+static func _wood() -> StandardMaterial3D:
+	if "wood" not in _materials:
+		var wood := StandardMaterial3D.new()
+		wood.vertex_color_use_as_albedo = true
+		wood.vertex_color_is_srgb = true
+		wood.roughness = 0.8
+		wood.cull_mode = BaseMaterial3D.CULL_DISABLED
+		_materials["wood"] = wood
+	return _materials["wood"]
+
+
+## It drops a little on the way, and if it misses it goes on until it sticks in
+## something.
+func _arrow(from: Vector3, to: Vector3, hit: bool, lifted: float) -> void:
+	const SPEED := 24.0
+	var arc := maxf(from.distance_to(to) * 0.02, lifted)
+	var arrow := MeshInstance3D.new()
+	arrow.mesh = _arrow_mesh()
+	arrow.material_override = _wood()
+	add_child(arrow)
+	var wake := _streak(Color(0.88, 0.88, 0.84, 0.5), 3.0, 0.065)
+	add_child(wake)
+	var spin := func(way: Basis, t: float) -> Basis: return way * Basis(Vector3.BACK, t * 9.0)
+	var fly := func(t: float) -> void:
+		var at := Effects.in_flight(from, to, arc, t)
+		var way := _heading(from, to, arc, t)
+		arrow.global_transform = Transform3D(spin.call(way, t), at)
+		wake.global_transform = Transform3D(way, at + way.z * 0.7)
+		wake.set_instance_shader_parameter("reach", clampf(from.distance_to(at) - 0.7, 0.05, 3.0))
+	fly.call(0.0)
+	var flight := create_tween()
+	flight.tween_method(fly, 0.0, 1.0, _time(from, to, SPEED))
+	await flight.finished
+	if hit:
+		arrow.queue_free()
+		wake.queue_free()
+		return
+	var way := _heading(from, to, arc, 1.0)
+	var strikes := _beyond(to, -way.z)
+	var end: Vector3 = strikes["position"]
+	var facing := Basis.looking_at(end - to) if end.distance_to(to) > 0.3 and absf((end - to).normalized().y) < 0.99 else way
+	var on := create_tween()
+	on.tween_method(func(t: float) -> void:
+		arrow.global_transform = Transform3D(spin.call(facing, t), to.lerp(end, t))
+		wake.global_transform = Transform3D(facing, arrow.global_position + facing.z * 0.7), 0.0, 1.0, end.distance_to(to) / SPEED)
+	on.tween_callback(func() -> void:
+		wake.queue_free()
+		_come_to_rest(arrow, strikes.get("collider"), end))
+
+
+## Wood and earth hold an arrow. Stone breaks it.
+func _come_to_rest(arrow: MeshInstance3D, struck: Object, at: Vector3) -> void:
+	var piece := struck as Piece
+	if struck == null or (piece and piece.is_stone()):
+		if piece:
+			_puff(at, Color(0.55, 0.52, 0.46, 0.35), 3, 0.3, 0.5, 0.5)
+		arrow.queue_free()
+		return
+	_puff(at, Color(0.42, 0.36, 0.27, 0.35), 3, 0.3, 0.4, 0.5)
+	arrow.global_position = at - arrow.global_basis.z * 0.12
+	# It goes with whatever it stands in, if that is destroyed.
+	arrow.reparent(piece if piece else fx as Node3D)
+	_spent.append(arrow)
+	arrow.tree_exiting.connect(_spent.erase.bind(arrow))
+	if _spent.size() > SPENT:
+		_spent.pop_front().queue_free()
+
+
+## Where a shot that has missed ends up, and what it strikes there, if anything.
+func _beyond(from: Vector3, way: Vector3) -> Dictionary:
+	var end := from + way * 10.0 + Vector3.DOWN * 5.0
+	var hit := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(from - way * 0.2, end, 1))
+	return hit if hit else {"position": end}
+
+
+# --- Guns ---
+
+## A flash, a great bank of powder smoke, and a line of it that hangs in the air
+## for a moment. A bullet is too fast to see, so the line shows who shot at whom.
+func _bullet(from: Vector3, to: Vector3, hit: bool) -> void:
+	var way := from.direction_to(to)
+	var end := to
+	if not hit:
+		end = _beyond(to, way)["position"]
+	var flash := _tongue(0.8)
+	add_child(flash)
+	# The tip of the strip is in front, so it is drawn out from there.
+	flash.global_transform = Transform3D(_heading(from, to, 0.0, 0.0), from + way * 0.7)
+	flash.set_instance_shader_parameter("reach", 0.8)
+	var light := _light(flash, Color(1.0, 0.72, 0.38), 3.5, 5.0)
+	var out := flash.create_tween()
+	out.tween_method(func(left: float) -> void: flash.set_instance_shader_parameter("fade", left), 1.0, 0.0, 0.14)
+	out.parallel().tween_property(light, "light_energy", 0.0, 0.14)
+	out.tween_callback(flash.queue_free)
+	for i in 3:
+		_puff(from + way * (0.25 + i * 0.45), Color(0.66, 0.64, 0.60, 0.42), 9 - i * 2, 1.0 + i * 0.15, 0.9, 2.2 + i * 0.3, 0.25)
+	var points := PackedVector3Array()
+	const PARTS := 24
+	for i in PARTS + 1:
+		points.append(from.lerp(end, float(i) / PARTS))
+	var material := _material("bolt_smoke", true)
+	var line := _rope(points, material)
+	add_child(line)
+	var length := from.distance_to(end)
+	var tween := line.create_tween()
+	var reach := func(head: float) -> void: material.set_shader_parameter("head", head)
+	tween.tween_method(reach, 0.0, length, maxf(length / 110.0, 0.06))
+	tween.tween_method(func(age: float) -> void: material.set_shader_parameter("age", age), 0.0, 1.0, 1.45).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
+	tween.tween_callback(line.queue_free)
+	await get_tree().create_timer(maxf(from.distance_to(to) / 110.0, 0.06)).timeout
+	if not hit:
+		_puff(end, Color(0.45, 0.39, 0.30, 0.5), 6, 0.55, 1.1, 0.8)
 
 
 ## Shows one of each, so that nothing has to be prepared in the middle of a
