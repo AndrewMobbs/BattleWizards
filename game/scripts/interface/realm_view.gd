@@ -395,7 +395,7 @@ func _list_squad() -> void:
 		for wizard in realm.party:
 			_wizard_button(wizard, true, changing)
 		if not realm.band.carried().is_empty():
-			_note(_squad, "Nobody wakes from a coma on the road. Carry them to the college. It is one step from any castle you hold")
+			_note(_squad, "Only the college's healers can wake those in a death coma. Carry them there. It is one step from any castle you hold")
 		if changing and not realm.party.is_empty():
 			_button(_squad, "Disband this group", func() -> void:
 				realm.disband()
