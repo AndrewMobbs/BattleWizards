@@ -11,6 +11,8 @@ import numpy as np
 
 from body import (ANKLE, ARM, BALL, ELBOW, HIP, KNEE, SHOULDER, TOE, WRIST, blend, body, ellipsoid, limb, skirt)
 
+NECK = np.array([0.0, 0.012, 1.47], np.float32)
+
 
 @dataclass
 class Look:
@@ -30,6 +32,14 @@ class Look:
     two_eyes: bool = True
     # Extra room behind, in metres, for something on the back.
     behind: float = 0.0
+    # Regions that the game colours for each person, and the channel that says how much.
+    dyes: dict = field(default_factory=dict)
+    # How much larger the head is than on everyone else. It grows from the neck.
+    head: float = 1.0
+
+    def face(self, p):
+        """Where a point would be on a head of the usual size."""
+        return NECK + (p - NECK) / self.head
 
 
 def union(*shapes):

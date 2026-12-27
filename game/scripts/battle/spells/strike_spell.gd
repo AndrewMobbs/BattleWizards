@@ -51,12 +51,14 @@ func strike(cast: Cast, aim_factor := 1.0) -> void:
 	if target.team == Unit.Team.FOE:
 		battle.watch.alarm(target, target.global_position if unseen else unit.global_position)
 	var hit := battle.rng.randf() < likely
+	var struck: Unit = null
 	if not cast.data.get("melee", false):
 		var to := battle.aim.mark(unit.eye(), target)
 		if not hit:
 			to += Vector3(battle.rng.randf_range(-1, 1), battle.rng.randf_range(0.4, 1.0), battle.rng.randf_range(-1, 1))
 			if not unseen:
-				to = battle.aim.first_met(unit.eye(), to)
+				struck = _astray(cast, to)
+				to = chest(struck) if struck else battle.aim.first_met(unit.eye(), to)
 		if unseen and cast.data["bolt"] == "falcon":
 			if not hit:
 				to = battle.aim.first_met(chest(target), to)
@@ -69,9 +71,53 @@ func strike(cast: Cast, aim_factor := 1.0) -> void:
 			await loose(cast, to, hit)
 	if hit:
 		await landed(cast)
+	elif struck:
+		var damage := roundi(cast.data["damage"])
+		battle.hud.say(_attempt(cast) + "missed, and hit %s for %d" % [struck.title if struck.class_id != "child" else "a child", damage])
+		battle.fx.bolts.blood(chest(struck))
+		battle.harm.strike(unit, struck, damage)
 	else:
 		battle.hud.say(_attempt(cast) + "missed")
 		battle.fx.floating_text(target.eye(), "Miss", Color("dddddd"))
+
+
+## Whether a miss can still hurt whoever it meets. Spirits and crows know whom
+## they were sent for.
+func can_stray(cast: Cast) -> bool:
+	return cast.data["damage"] > 0 and not cast.data.get("melee", false) and not cast.data.get("guided", false)
+
+
+## The first villager in the way of a shot that has missed, and is going towards
+## `to`, or nobody.
+func _astray(cast: Cast, to: Vector3) -> Unit:
+	if not can_stray(cast):
+		return null
+	var from := cast.unit.eye()
+	var end := cast.battle.aim.first_met(from, to + from.direction_to(to) * Rules.STRAY_BEYOND)
+	var first: Unit = null
+	for unit in cast.battle.living(Unit.Team.COMMONS):
+		if _clearance(from, end, unit) < Rules.STRAY and (first == null or from.distance_to(unit.global_position) < from.distance_to(first.global_position)):
+			first = unit
+	return first
+
+
+## How near a line passes to somebody.
+static func _clearance(from: Vector3, to: Vector3, unit: Unit) -> float:
+	var feet := unit.global_position
+	var nearest := Geometry3D.get_closest_points_between_segments(from, to, feet + Vector3.UP * 0.2, feet + Vector3.UP * 1.65 * unit.stature)
+	return nearest[0].distance_to(nearest[1])
+
+
+## A miss goes wider the further it goes.
+func bystanders(cast: Cast) -> Array[Unit]:
+	if cast.target == null or not can_stray(cast):
+		return []
+	var from := cast.unit.eye()
+	var to := cast.battle.aim.mark(from, cast.target)
+	var far := from.distance_to(to)
+	var end := to + from.direction_to(to) * (Rules.STRAY_BEYOND + 1.0)
+	return villagers_among(cast.battle.living(Unit.Team.COMMONS).filter(func(unit: Unit) -> bool:
+		return _clearance(from, end, unit) < Rules.STRAY + Rules.WILD_MISS * from.distance_to(unit.global_position) / far and cast.battle.aim.exposure_of(from, unit) > 0.0))
 
 
 ## Shows whatever flies through the air.

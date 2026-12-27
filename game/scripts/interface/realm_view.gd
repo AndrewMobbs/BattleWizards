@@ -249,6 +249,8 @@ func _describe(at: int) -> void:
 	lines.append("Consent to your rule %d%%%s" % [roundi(state.consent), ", %+.1f a week" % drift if state.ruler == Faction.PLAYER else ""])
 	if state.ruler == Faction.PLAYER and drift < 0.0:
 		lines.append("They will rebel in about %d weeks" % ceili(state.consent / -drift))
+	for side: Faction.Side in state.hatred:
+		lines.append("They hate %s for their dead: %d%% less likely to fall to them" % [_holder(side).to_lower(), roundi(state.hatred[side] * Attacks.HATRED * 100.0)])
 	if state.corruption >= 10.0:
 		lines.append("%s: corruption %d%%" % [Realm.stage(state.corruption), roundi(state.corruption)])
 	if state.guard:

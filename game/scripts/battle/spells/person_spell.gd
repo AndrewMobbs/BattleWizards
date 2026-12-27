@@ -7,6 +7,8 @@ func problem(cast: Cast) -> String:
 	var friendly := Rules.is_at(cast.data, Rules.At.FRIEND)
 	if cast.target == null or not cast.target.alive:
 		return "Choose a target"
+	if cast.target.team == Unit.Team.COMMONS:
+		return "%s has no part in this" % cast.target.title
 	if (cast.target.team == cast.unit.team) != friendly:
 		return "Choose an ally" if friendly else "Choose an enemy"
 	if cast.strength() <= 0.0:

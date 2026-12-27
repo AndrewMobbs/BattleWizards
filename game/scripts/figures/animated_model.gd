@@ -42,6 +42,15 @@ func _freeze_if_hidden() -> void:
 		_player.active = not is_inside_tree() or is_visible_in_tree() or _player.current_animation != _resting
 
 
+## Nobody sees them breathe off the screen either, where there can be a dozen.
+func _rest_when_out_of_view() -> void:
+	var view := VisibleOnScreenNotifier3D.new()
+	view.aabb = AABB(Vector3(-1.5, -0.5, -1.5), Vector3(3, 3.5, 3))
+	add_child(view)
+	view.screen_exited.connect(func() -> void: _player.active = false)
+	view.screen_entered.connect(_freeze_if_hidden)
+
+
 ## Goes back to the resting animation after each action, except a fall.
 func _rest_after_actions() -> void:
 	_player.animation_finished.connect(func(action: String) -> void:
@@ -50,13 +59,15 @@ func _rest_after_actions() -> void:
 
 
 ## The painted material of a model, such as "beasts/troll", made the first time
-## that it is needed.
-static func _paint(model: String) -> ShaderMaterial:
+## that it is needed. Those with the shader "figure_dyed" have a third texture.
+static func _paint(model: String, shader := "figure_painted") -> ShaderMaterial:
 	if model not in _painted:
 		var material := ShaderMaterial.new()
-		material.shader = load("res://shaders/figure_painted.gdshader")
+		material.shader = load("res://shaders/%s.gdshader" % shader)
 		material.set_shader_parameter("colour_map", load("res://models/%s_colour.webp" % model))
 		material.set_shader_parameter("surface_map", load("res://models/%s_surface.webp" % model))
+		if shader == "figure_dyed":
+			material.set_shader_parameter("dyes_map", load("res://models/%s_dyes.webp" % model))
 		_painted[model] = material
 	return _painted[model]
 

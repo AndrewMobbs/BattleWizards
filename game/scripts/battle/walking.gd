@@ -100,9 +100,9 @@ func glance(unit: Unit, foe: Unit) -> void:
 	battle.rig.unframe()
 
 
-## An enemy that the player doesn't know of, in the way of someone stepping here.
+## An enemy or a villager that the player doesn't know of, in the way of someone stepping here.
 func _hidden_at(point: Vector3) -> Unit:
-	for foe in battle.living(Unit.Team.FOE):
+	for foe in battle.living(Unit.Team.FOE) + battle.living(Unit.Team.COMMONS):
 		var gap := foe.global_position - point
 		if not foe.spotted and absf(gap.y) < 1.2 and Vector2(gap.x, gap.z).length() < NavField.UNIT_SPACING + foe.girth - Unit.RADIUS:
 			return foe

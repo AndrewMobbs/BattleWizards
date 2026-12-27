@@ -270,6 +270,26 @@ const FOLK := {
 	"adept": {"title": "Adept", "look": "adept", "weapon": "staff", "hp": 130, "colour": Color("46324f"), "abilities": ["grave_light", "crows", "mend"], "chief": true, "worth": 12.0},
 }
 
+## The people who live where a battle is fought, and want no part in it.
+const COMMONERS := {
+	"man": {"title": "Villager", "weapon": "", "hp": 60, "colour": Color("6b5a45"), "abilities": [], "kind": Commoner.Kind.MAN},
+	"woman": {"title": "Villager", "weapon": "", "hp": 55, "colour": Color("6b5a45"), "abilities": [], "kind": Commoner.Kind.WOMAN},
+	"child": {"title": "Child", "weapon": "", "hp": 35, "colour": Color("6b5a45"), "abilities": [], "kind": Commoner.Kind.CHILD, "mp": 10.0},
+}
+const COMMON_KINDS := {Commoner.Kind.MAN: "man", Commoner.Kind.WOMAN: "woman", Commoner.Kind.CHILD: "child"}
+## Harm from each piece of a building that falls on someone, and the most in all.
+const RUBBLE := 14
+const MOST_RUBBLE := 45
+## A shot that misses can hit a bystander this near to where it goes, in metres,
+## for as far again beyond the target.
+const STRAY := 0.45
+const STRAY_BEYOND := 4.0
+## How far to the side a miss can go, at the distance of the target.
+const WILD_MISS := 1.45
+## What harm to a bystander counts for with each enemy, against as much harm to
+## a wizard. Those who answer to the people take care, and the rest don't.
+const CARE := {Faction.NOBODY: 1.0, Faction.WITCHFINDERS: 0.5, Faction.FOE: 0.0}
+
 ## How much an enemy wizard prefers someone it has a grudge against.
 const GRUDGE := 1.3
 ## The least a spell must be worth, in health, for an enemy to cast it rather
@@ -460,7 +480,7 @@ static func spells_of(class_id: String) -> Array:
 
 ## A class of person or a kind of creature.
 static func being(id: String) -> Dictionary:
-	return CREATURES[id] if id in CREATURES else FOLK[id] if id in FOLK else CLASSES[id]
+	return CREATURES[id] if id in CREATURES else FOLK[id] if id in FOLK else COMMONERS[id] if id in COMMONERS else CLASSES[id]
 
 
 static func followers(side: Faction.Side, land: String) -> Dictionary:

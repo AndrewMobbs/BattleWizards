@@ -57,6 +57,7 @@ func look() -> void:
 			for wizard in wizards:
 				if wizard not in exposed and (sees(foe, wizard) or battle.lingering.scried(wizard.global_position, Unit.Team.FOE)):
 					_expose(wizard)
+	battle.commons.look()
 	_forget_the_dead()
 	for foe: Unit in last_seen.keys():
 		var place: Vector3 = last_seen[foe]
@@ -78,6 +79,7 @@ func notice(mover: Unit) -> Array[Unit]:
 				_expose(mover)
 		if battle.lingering.scried(mover.global_position, Unit.Team.FOE):
 			_expose(mover)
+		battle.commons.look(mover)
 	else:
 		var wizards := battle.living(Unit.Team.WIZARDS)
 		var was_spotted := mover in spotted
@@ -131,6 +133,7 @@ func _sees_bank(watcher: Unit, fog: FogBank) -> bool:
 
 ## Everyone close enough to hear goes to look at `place`.
 func noise(at: Vector3, reach: float, place: Vector3) -> void:
+	battle.commons.hear(at, reach)
 	for foe in battle.living(Unit.Team.FOE):
 		if not foe.alert and foe.global_position.distance_to(at) < reach:
 			alarm(foe, place)

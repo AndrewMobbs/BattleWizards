@@ -10,6 +10,8 @@
 | `witchfinders.py` | The witchfinder, his gunners and his zealots |
 | `darkfolk.py` | The Foe's wizards: acolyte, sworn blade, adept, and the five named ones |
 | `otherfolk.py` | Creatures shaped like people: the draugr, the Cailleach, the washer at the ford and the huldra (see [art/beasts](../beasts/README.md)) |
+| `villagers.py` | One man, one woman and one child, and the hats, hoods, caps and beard that turn them into a crowd |
+| `build_villagers.py` | Builds those at 8k triangles with 1024-pixel textures, and adds a cowering animation |
 | `paint.py` | The squad's textures: velvet, silk, lace, gold, skin and so on, painted from the original shapes |
 | `build_human.py` | The plain wizard and the bandit (1k, 3k, 8k, 20k and 50k triangles), the skeleton, the animations and the export |
 
@@ -24,3 +26,5 @@ python art/human/build_human.py lady falconer     # only these
 Everything is described by rounded shapes blended together, so proportions and clothing are changed by editing numbers. That suits trying out designs. It is not a substitute for hand-modelled characters: the triangles don't follow the muscles, and faces have no expressions.
 
 Weapons, bandit gear and squad heights are set in `game/scripts/figures/figure.gd`. Bandits share one model, and their dye, weapon and gear are mixed there. The plain wizard is now used only for the polygon-count test.
+
+Villagers cost very little to vary. Whatever could be dyed is painted plain grey, and a third texture says which parts are cloth, a second cloth, hair and skin. The game gives each person colours for those, as well as a height, a build and something for their head, in `game/scripts/figures/commoner.gd`. All the men share one material, and so do all the women and all the children.

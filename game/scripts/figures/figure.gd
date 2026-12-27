@@ -263,13 +263,17 @@ static func _joined(item: String, build: Callable) -> MeshInstance3D:
 		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 		_gear[item] = mesh
 		parts.free()
+	var node := MeshInstance3D.new()
+	node.mesh = _gear[item]
+	node.material_override = _gear_paint()
+	return node
+
+
+static func _gear_paint() -> ShaderMaterial:
 	if _gear_material == null:
 		_gear_material = ShaderMaterial.new()
 		_gear_material.shader = load("res://shaders/gear.gdshader")
-	var node := MeshInstance3D.new()
-	node.mesh = _gear[item]
-	node.material_override = _gear_material
-	return node
+	return _gear_material
 
 
 static func _collect(node: Node3D, at: Transform3D, vertices: PackedVector3Array, normals: PackedVector3Array,

@@ -118,8 +118,10 @@ func flames_at(p: Vector3) -> Array[WallOfFlame]:
 	return flames.filter(func(flame: WallOfFlame) -> bool: return flame.covers(p))
 
 
-func light_flames(points: PackedVector3Array, data: Dictionary) -> WallOfFlame:
+## `by` is the side that is to blame for whomever it burns.
+func light_flames(points: PackedVector3Array, data: Dictionary, by := Unit.Team.WIZARDS) -> WallOfFlame:
 	var flame := WallOfFlame.new(battle, points, data)
+	flame.by = by
 	add(flame)
 	return flame
 
@@ -134,7 +136,7 @@ func burn(unit: Unit, already: Array[WallOfFlame] = []) -> void:
 		already.append(flame)
 		if unit.spotted:
 			battle.hud.say("%s is burned for %d" % [unit.title, flame.damage])
-		battle.harm.hurt(unit, flame.damage)
+		battle.harm.hurt(unit, flame.damage, flame.by)
 		if unit.alive and unit.team == Unit.Team.FOE:
 			battle.watch.alarm(unit, flame.middle())
 

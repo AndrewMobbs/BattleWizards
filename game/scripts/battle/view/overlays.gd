@@ -9,6 +9,7 @@ const REFUSED_COLOUR := Color(0.9, 0.12, 0.1, 0.4)
 const REACH_COLOUR := Color(0.35, 0.65, 1.0, 0.28)
 const REACH_EDGE_COLOUR := Color(0.65, 0.85, 1.0, 0.75)
 const ENEMY_COLOUR := Color("ff5a3c")
+const WARNING_COLOUR := Color("ffd12e")
 const FRIEND_COLOUR := Color("7ff0b0")
 
 ## Around the selected wizard.
@@ -18,6 +19,8 @@ var reach := MeshInstance3D.new()
 ## How far the chosen ability reaches, and a mark on everyone it could hit.
 var spell_range := MeshInstance3D.new()
 var marks: Array[Node3D] = []
+## The marks on villagers who might be hit from the spot under the mouse.
+var warnings: Array[Node3D] = []
 
 var _path := MeshInstance3D.new()
 var _area := MeshInstance3D.new()
@@ -57,6 +60,9 @@ func clear_preview() -> void:
 	_path.mesh = null
 	_line.mesh = null
 	_area.visible = false
+	for each in warnings:
+		each.queue_free()
+	warnings.clear()
 
 
 func clear_range() -> void:
@@ -109,15 +115,24 @@ func show_path(path: PackedVector3Array) -> void:
 	_path.mesh = Ribbon.mesh(vertices)
 
 
+## Marks villagers whom the chosen spell might hit by mistake.
+func warn(units: Array[Unit]) -> void:
+	for unit in units:
+		warnings.append(_mark_on(unit, WARNING_COLOUR, "Bystander"))
+
+
 ## Puts a ring round someone, and perhaps a few words over it.
 func mark(target: Unit, colour: Color, words := "") -> void:
+	marks.append(_mark_on(target, colour, words))
+
+
+func _mark_on(target: Unit, colour: Color, words: String) -> MeshInstance3D:
 	var made := MeshInstance3D.new()
 	made.mesh = ring.mesh
 	_overlay(made, colour, true)
 	made.global_position = target.global_position + Vector3.UP * 0.05
-	marks.append(made)
 	if words == "":
-		return
+		return made
 	var label := Label3D.new()
 	label.text = words
 	label.modulate = Color("ffd9a0")
@@ -130,6 +145,7 @@ func mark(target: Unit, colour: Color, words := "") -> void:
 	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	label.position.y = 0.35
 	made.add_child(label)
+	return made
 
 
 func _overlay(node: MeshInstance3D, colour: Color, on_top := false) -> void:

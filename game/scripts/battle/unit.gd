@@ -7,7 +7,8 @@ const HEIGHT := 1.75
 const EYE := 1.55
 const RUN_SPEED := 4.4
 
-enum Team { WIZARDS, FOE }
+## Those who live here take no side. See Commons.
+enum Team { WIZARDS, FOE, COMMONS }
 
 var team: Team
 ## Who it is in the strategic game, if it is one of the college's wizards.
@@ -157,7 +158,16 @@ func setup(id: String, unit_team: Team, unit_title := "", look := "", variety :=
 	_shape.position.y = capsule.height / 2
 	add_child(_shape)
 	_look = look if look else data.get("model", data.get("look", "bandit"))
-	if _look in Beast.KINDS:
+	if team == Team.COMMONS:
+		var commoner := Commoner.new()
+		figure = commoner
+		add_child(commoner)
+		commoner.dress(data["kind"], variety)
+		stature = commoner.tall
+		(_shape.shape as CapsuleShape3D).height = maxf(HEIGHT * stature, girth * 2.0)
+		_shape.position.y = HEIGHT * stature / 2.0
+		fearless = true
+	elif _look in Beast.KINDS:
 		var beast := Beast.new()
 		figure = beast
 		add_child(beast)
@@ -390,6 +400,8 @@ func change_hp(amount: int) -> void:
 
 
 func refresh_label() -> void:
+	if team == Team.COMMONS:
+		return
 	if is_down():
 		_label.text = "%s\n%s" % [title, "asleep" if asleep else "dying, %s left" % Words.count(dying, "turn")]
 		_label.modulate = Color("b7c4ff") if asleep else Color("ff6a50")

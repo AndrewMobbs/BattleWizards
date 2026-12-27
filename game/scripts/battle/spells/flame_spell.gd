@@ -25,7 +25,7 @@ func happen(cast: Cast) -> void:
 	var battle := cast.battle
 	var points := _line(cast)
 	var middle := points[points.size() / 2]
-	battle.lingering.light_flames(points, cast.data)
+	battle.lingering.light_flames(points, cast.data, cast.unit.team)
 	battle.watch.noise(middle, Rules.FIGHT_NOISE, middle)
 	battle.map.startle(middle, Rules.FLAME_LENGTH)
 	battle.hud.say("A wall of flame springs up")
@@ -48,9 +48,17 @@ func describe(cast: Cast) -> String:
 		return "Click where the wall of flame starts"
 	var lines := PackedStringArray(["Burns anyone who crosses it for %d, for %d turns" % [cast.data["damage"], cast.data["turns"]]])
 	for unit in _burned(cast):
-		if unit.spotted:
+		if unit.spotted and unit.team != Unit.Team.COMMONS:
 			lines.append(toll(unit, cast.data["damage"], " now"))
 	return "\n".join(lines)
+
+
+func meant_for(cast: Cast) -> Array[Unit]:
+	return _burned(cast)
+
+
+func bystanders(cast: Cast) -> Array[Unit]:
+	return villagers_among(_burned(cast))
 
 
 ## Through someone, towards whoever stands nearest to them.
@@ -67,7 +75,7 @@ func options(cast: Cast, wizards: Array[Unit]) -> Array[Cast]:
 		var aimed := cast.at(from, null, from + along * Rules.FLAME_LENGTH)
 		var harm := 0.0
 		for unit in _burned(aimed):
-			harm += minf(cast.data["damage"], unit.hp) * (1.0 if unit.team != cast.unit.team else -Rules.OWN_SIDE)
+			harm += gain_from(cast, unit, minf(cast.data["damage"], unit.hp))
 		if harm > 0.0:
 			found.append(aimed.valued(harm + 12.0))
 	return found

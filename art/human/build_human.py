@@ -88,9 +88,10 @@ def shapes(p, outfit):
         region = SQUAD[outfit].shapes(p, across)
         if not SQUAD[outfit].two_eyes:
             return region
-        region["iris"] = ellipsoid(p, (0.0305, -0.0868, 1.6415), (0.0062, 0.0040, 0.0062))
-        lid = np.maximum(ellipsoid(p, (0.031, -0.076, 1.643), (0.0153, 0.0153, 0.0148)), 1.6465 - p[..., 2])
-        region["skin"] = np.minimum(region["skin"], lid)
+        q, bigger = SQUAD[outfit].face(p), SQUAD[outfit].head
+        region["iris"] = ellipsoid(q, (0.0305, -0.0868, 1.6415), (0.0062, 0.0040, 0.0062)) * bigger
+        lid = np.maximum(ellipsoid(q, (0.031, -0.076, 1.643), (0.0153, 0.0153, 0.0148)), 1.6465 - q[..., 2])
+        region["skin"] = np.minimum(region["skin"], lid * bigger)
         return region
     return plain_shapes(p, outfit)
 
@@ -551,9 +552,9 @@ def animations():
     }
 
 
-def animate(rig):
+def animate(rig, others):
     rig.animation_data_create()
-    for name, (seconds, pose_at) in animations().items():
+    for name, (seconds, pose_at) in {**animations(), **others}.items():
         action = bpy.data.actions.new(name)
         action.use_fake_user = True
         rig.animation_data.action = action
@@ -565,21 +566,22 @@ def animate(rig):
 
 # --- Export ------------------------------------------------------------------
 
-def main():
+def build(outfits, squad_detail=SQUAD_DETAIL, others={}):
+    """`others` are movements that only these people have, as in animations()."""
     bpy.ops.wm.read_factory_settings(use_empty=True)
     bpy.context.scene.render.fps = FPS
     OUT.mkdir(parents=True, exist_ok=True)
     material = bpy.data.materials.new("Human")
     rig = build_armature()
-    animate(rig)
-    for outfit in [o for o in sys.argv[1:] if o in OUTFITS] or OUTFITS:
+    animate(rig, others)
+    for outfit in outfits:
         dense = make_mesh(outfit, *surface(outfit))
         drop_pockets(dense)
         p = positions(dense.data)
         names, weights = skin_weights(p, outfit, region_of(p, outfit))
         tree = cKDTree(p)
         print(f"{outfit}: {len(dense.data.polygons)} triangles before reduction, {p[:, 2].max():.2f} m tall")
-        labels = [SQUAD_DETAIL] if outfit in SQUAD else list(DETAIL)
+        labels = [squad_detail] if outfit in SQUAD else list(DETAIL)
         for label in labels:
             target = DETAIL[label]
             obj = reduce_to(dense, "Body", target)
@@ -601,4 +603,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    build([o for o in sys.argv[1:] if o in OUTFITS] or OUTFITS)

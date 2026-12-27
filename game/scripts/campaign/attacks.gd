@@ -10,6 +10,8 @@ const RESOLVE := 0.75
 ## How much likelier an attack is to succeed with one of the Foe's chosen to
 ## lead it.
 const LEADERSHIP := 0.15
+## How much less likely it is to succeed for each point of hatred there.
+const HATRED := 0.003
 ## Chance that one of the chosen learns something from taking a hundred.
 const CHANCE_TO_RISE := 0.25
 
@@ -47,6 +49,8 @@ static func chance_to_fall(realm: Realm, at: int, to: Faction.Side) -> float:
 		chance = 0.40 + 0.04 * realm.people(Atlas.county_of(at)) - county.corruption * 0.003
 	else:
 		chance = 0.45 - county.consent * 0.003
+	# Nobody opens a gate to those who killed their neighbours.
+	chance -= county.hatred.get(to, 0.0) * HATRED
 	if Atlas.is_castle(at) or at == realm.home:
 		chance -= 0.15
 	return clampf(chance - county.guard * 0.12, 0.05, 0.9)

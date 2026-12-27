@@ -123,7 +123,7 @@ func steady(unit: Unit, amount: float) -> void:
 
 ## Everyone who sees someone fall takes it to heart, one way or the other.
 func fallen(unit: Unit) -> void:
-	if battle.scripted:
+	if battle.scripted or unit.team == Unit.Team.COMMONS:
 		return
 	for other in battle.units:
 		if not other.alive or not battle.watch.sees(other, unit):

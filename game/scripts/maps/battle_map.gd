@@ -52,6 +52,8 @@ var highest_level := 0
 ## Pieces destroyed so far, by number, and mounds raised.
 var lost: Array[int] = []
 var mounds: Array[Dictionary] = []
+## The share of each damaged building that was already gone when the squad came.
+var ruin := {}
 var _chunk_meshes: Array[MeshInstance3D] = []
 var _chunk_shapes: Array[CollisionShape3D] = []
 
@@ -655,30 +657,42 @@ func _barrel(at: Vector3) -> void:
 ## Break stone can't harm.
 func blast(centre: Vector3, radius: float, damage: int, only_cracking := false) -> Array[Piece]:
 	var destroyed: Array[Piece] = []
-	for piece in pieces:
-		if piece.global_position.distance_to(centre) > piece.reach + radius:
-			continue
-		if only_cracking and not piece.can_crack():
-			continue
-		if gap_to(piece, centre) < radius * 0.75:
-			piece.hp -= damage
-			if piece.hp <= 0:
-				destroyed.append(piece)
-			else:
-				piece.strike(centre)
+	for piece in _within(centre, radius, only_cracking):
+		piece.hp -= damage
+		if piece.hp <= 0:
+			destroyed.append(piece)
+		else:
+			piece.strike(centre)
 	_topple(destroyed)
 	return destroyed
 
 
-## Takes pieces off the map, and adds to the list all that stood on them.
-func _topple(destroyed: Array[Piece]) -> void:
-	var changed := true
+## The pieces that a blast there would destroy, with all that stands on them.
+## Nothing is harmed by asking.
+func would_fall(centre: Vector3, radius: float, damage: int, only_cracking := false) -> Array[Piece]:
+	var struck := _within(centre, radius, only_cracking).filter(func(piece: Piece) -> bool: return piece.hp <= damage)
+	_add_what_stands_on(struck)
+	return struck
+
+
+func _within(centre: Vector3, radius: float, only_cracking: bool) -> Array[Piece]:
+	return pieces.filter(func(piece: Piece) -> bool:
+		return piece.global_position.distance_to(centre) <= piece.reach + radius and (not only_cracking or piece.can_crack()) and gap_to(piece, centre) < radius * 0.75)
+
+
+func _add_what_stands_on(fallen: Array[Piece]) -> void:
+	var changed := not fallen.is_empty()
 	while changed:
 		changed = false
 		for piece in pieces:
-			if piece.support and piece.support in destroyed and piece not in destroyed:
-				destroyed.append(piece)
+			if piece.support and piece.support in fallen and piece not in fallen:
+				fallen.append(piece)
 				changed = true
+
+
+## Takes pieces off the map, and adds to the list all that stood on them.
+func _topple(destroyed: Array[Piece]) -> void:
+	_add_what_stands_on(destroyed)
 	for piece in destroyed:
 		pieces.erase(piece)
 		lost.append(piece.index)
@@ -686,8 +700,7 @@ func _topple(destroyed: Array[Piece]) -> void:
 
 ## The stonework and house walls that Break stone would strike if aimed here.
 func crackable_near(centre: Vector3, radius: float) -> Array[Piece]:
-	return pieces.filter(func(piece: Piece) -> bool:
-		return piece.can_crack() and piece.global_position.distance_to(centre) <= piece.reach + radius and gap_to(piece, centre) < radius * 0.75)
+	return _within(centre, radius, true)
 
 
 ## Horses near a blast rear in fright, and other animals start or run.

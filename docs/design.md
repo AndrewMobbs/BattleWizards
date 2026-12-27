@@ -559,6 +559,23 @@ The legend of the Cueva de Salamanca is that the devil taught black magic to sev
 - One that sees a wizard shouts to those within 10 m. A fight is heard 8 m away and an explosion 30 m, so a fireball is powerful but wakes everyone.
 - Alert bandits share what they see too. They go to where a wizard was last seen or heard, and then search. This is what puts pressure on a squad that rests.
 
+## The people who live there
+
+**Decided**
+
+- Farms have small family groups and towns have more people: men, women and children.
+- Spells and collapsing buildings can hurt them. The player can't attack them on purpose, and is warned on screen when a spell might hit them by mistake.
+- If any are killed, the people turn against whichever faction did it.
+
+**Proposed, and playable in the prototype**
+
+- A farm has one family, a village up to three, and a town up to sixteen people. The same people are there on each visit, less any who were killed. Nobody lives in the wild, in a castle or in a house that is mostly in ruins.
+- They take no side, and neither side aims at them. When they hear a fight they drop where they are. After the enemy's turn they run home and hide, or off the map if their house is damaged or has fighters in it.
+- An explosion, a wall of flame, a gust, splinters and falling roofs and floors hurt whoever is there. A bolt, arrow or bullet that misses can hit a villager in line with the target. Falling buildings hurt fighters too.
+- The warning names the villagers whom the squad knows about and puts a yellow ring round each. If a spell would bring down part of a home, it says that people live there, whether or not anyone is inside. Unseen villagers are never given away.
+- A wizard won't throw a fireball or a wall of flame at villagers with no enemy among them.
+- Each villager that the squad kills costs 15% consent in that county and 3% in every other. Each one that the Foe or the witchfinders kill makes that side 7.5 percentage points less likely to take a hundred there, which fades over about six months, and wins the college 6% consent.
+
 ## Movement
 
 **Decided**
