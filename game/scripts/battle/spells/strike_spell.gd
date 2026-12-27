@@ -57,7 +57,11 @@ func strike(cast: Cast, aim_factor := 1.0) -> void:
 			to += Vector3(battle.rng.randf_range(-1, 1), battle.rng.randf_range(0.4, 1.0), battle.rng.randf_range(-1, 1))
 			if not unseen:
 				to = battle.aim.first_met(unit.eye(), to)
-		if unseen:
+		if unseen and cast.data["bolt"] == "falcon":
+			if not hit:
+				to = battle.aim.first_met(chest(target), to)
+			await battle.fx.bolts.falcon_round(Flight.new(battle).find(unit.palm(to), to), hit)
+		elif unseen:
 			battle.fx.bolts.dark_cloud(unit.eye(), SPIRIT)
 			await battle.get_tree().create_timer(0.4).timeout
 			battle.fx.bolts.dark_cloud(to, SPIRIT)

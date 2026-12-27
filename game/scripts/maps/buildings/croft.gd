@@ -14,10 +14,15 @@ const MAKES := {
 	"stone": {"layer": Masonry.RUBBLE, "foot": 0.72, "head": 0.58, "over": 0.30, "verge": 0.50, "thick": 0.28, "roof": Masonry.THATCH, "gable": Masonry.RUBBLE, "hp": 60, "remains": "rubble"},
 	"limed": {"layer": Masonry.PLASTER, "foot": 0.46, "head": 0.38, "over": 0.60, "verge": 0.44, "thick": 0.26, "roof": Masonry.THATCH, "gable": Masonry.PLASTER, "hp": 60, "remains": "rubble"},
 	"plank": {"layer": Masonry.BOARDS, "foot": 0.05, "head": 0.05, "over": 0.45, "verge": 0.40, "thick": 0.16, "roof": Masonry.GRASS, "gable": Masonry.BOARDS, "hp": 25, "remains": "timbers"},
-	"barn": {"layer": Masonry.BOARDS, "foot": 0.05, "head": 0.05, "over": 0.50, "verge": 0.40, "thick": 0.24, "roof": Masonry.THATCH, "gable": Masonry.BOARDS, "hp": 25, "remains": "timbers"},
+	"barn": {"layer": Masonry.WEATHERED, "foot": 0.05, "head": 0.05, "over": 0.50, "verge": 0.40, "thick": 0.34, "roof": Masonry.OLD_THATCH, "gable": Masonry.WEATHERED, "hp": 25, "remains": "timbers"},
 }
 ## Those with walls of boards on a timber frame.
 const WOODEN := ["plank", "barn"]
+## Weathered boards are damp and mossy at the foot, bleached by the sun, and
+## still brown under the eaves.
+const DAMP := Color(0.55, 0.58, 0.47)
+const BLEACHED := Color(1.0, 1.0, 1.0)
+const SHELTERED := Color(0.72, 0.60, 0.47)
 ## Height of the walls and of the doors in them.
 const LOW := 2.05
 const DOOR := 1.86
@@ -118,13 +123,16 @@ func _wall(side: int, i: int, _level: int, kind: String) -> Piece:
 			block.call(0.35, to, 0.0, LOW)
 			block.call(-0.35, 0.35, 0.0, 1.05)
 			block.call(-0.35, 0.35, 1.70, LOW)
-	give_look(wall, "croft %s %s %d %.2f %.2f %d" % [make, kind, out, from, to, i % 2], _draw_wall.bind(kind, out, from, to))
+	give_look(wall, "croft %s %s %d %.2f %.2f %d" % [make, kind, out, from, to, i % (4 if make == "barn" else 2)], _draw_wall.bind(kind, out, from, to))
 	return wall
 
 
 func _draw_wall(m: Masonry, kind: String, out: float, from: float, to: float) -> void:
 	var made: Dictionary = MAKES[make]
 	var part := func(x0: float, x1: float, y0: float, y1: float) -> void:
+		if make == "barn":
+			_draw_cleft(m, x0, x1, y0, y1, out)
+			return
 		if make in WOODEN:
 			_draw_planks(m, x0, x1, y0, y1, out)
 			return
@@ -141,6 +149,9 @@ func _draw_wall(m: Masonry, kind: String, out: float, from: float, to: float) ->
 			part.call(0.80, to, -0.4, LOW)
 			if make not in WOODEN:
 				part.call(-0.80, 0.80, DOOR, LOW)
+			if make == "barn":
+				_draw_barn_door(m, out)
+				return
 			# A frame at the outside of the wall, and planks lining the way through.
 			var face: float = out * made["head"]
 			for x: float in [-0.80, 0.80]:
@@ -156,6 +167,12 @@ func _draw_wall(m: Masonry, kind: String, out: float, from: float, to: float) ->
 			part.call(-0.35, 0.35, -0.4, 1.05)
 			part.call(-0.35, 0.35, 1.70, LOW)
 			var face: float = out * (made["head"] - 0.02)
+			if make == "barn":
+				for y: float in [1.03, 1.72]:
+					m.hewn(Vector3(-0.48, y, out * 0.09), Vector3(0.48, y, out * 0.09), 0.11, 0.07, Vector3(0, 0, out), SHELTERED, SHELTERED)
+				# A shutter, dropped down on its leather hinges.
+				m.hewn(Vector3(-0.36, 0.88, out * 0.13), Vector3(0.36, 0.88, out * 0.13), 0.28, 0.04, Vector3(0, 0, out))
+				return
 			for y: float in [1.03, 1.72]:
 				m.beam(Vector3(-0.44, y, face), Vector3(0.44, y, face), 0.08, 0.10)
 			for x: float in [-0.38, 0.38]:
@@ -182,6 +199,64 @@ func _draw_planks(m: Masonry, x0: float, x1: float, y0: float, y1: float, out: f
 		m.beam(Vector3(x, y0, out * (0.02 if i % 2 else -0.01)), Vector3(x, y1, out * (0.02 if i % 2 else -0.01)), (x1 - x0) / count - 0.01, 0.05, Masonry.BOARDS)
 	m.beam(Vector3(x0, y0 + 0.04, 0), Vector3(x1, y0 + 0.04, 0), 0.12, 0.13)
 	m.beam(Vector3(x0, y1 - 0.04, 0), Vector3(x1, y1 - 0.04, 0), 0.10, 0.12)
+
+
+## Boards split from the log, each lapping over its neighbours, on a sill laid
+## on stones. They were never cut to one length.
+func _draw_cleft(m: Masonry, x0: float, x1: float, y0: float, y1: float, out: float) -> void:
+	var ways := Vector3(0, 0, out)
+	if y0 < 0.0:
+		m.box(Vector3(x1 - x0, 0.50, 0.36), Vector3((x0 + x1) / 2, -0.17, 0), Masonry.RUBBLE)
+		y0 = 0.12
+	var low := DAMP.lerp(BLEACHED, clampf((y0 - 0.12) / 0.8, 0.0, 1.0))
+	for lap: Vector3 in _laps(m, x0, x1):
+		var dip := m.random(-0.07, 0.03) if y0 < 0.2 else 0.0
+		m.hewn(Vector3(lap.x, y0 + dip, out * lap.z), Vector3(lap.x, y1 + 0.03, out * lap.z), lap.y, 0.045, ways, low, BLEACHED.lerp(SHELTERED, smoothstep(1.2, LOW, y1)))
+	m.beam(Vector3(x0, y0 + 0.05, -out * 0.03), Vector3(x1, y0 + 0.05, -out * 0.03), 0.14, 0.13)
+	m.beam(Vector3(x0, y1 - 0.04, -out * 0.03), Vector3(x1, y1 - 0.04, -out * 0.03), 0.12, 0.13)
+
+
+## Where boards go along a wall: x is the middle of each, y its width, and z how
+## far out it stands. Every other one lies over the edges of the two beside it.
+func _laps(m: Masonry, x0: float, x1: float) -> Array[Vector3]:
+	var count := maxi(1, roundi((x1 - x0) / 0.25))
+	var edges := PackedFloat32Array()
+	for i in count + 1:
+		edges.append(lerpf(x0, x1, i / float(count)) + (m.random(-0.05, 0.05) if i > 0 and i < count else 0.0))
+	var laps: Array[Vector3] = []
+	for i in count:
+		var over := i % 2 == 0
+		laps.append(Vector3((edges[i] + edges[i + 1]) / 2, edges[i + 1] - edges[i] + (0.02 if over else 0.09), m.random(0.055, 0.075) if over else 0.02))
+	return laps
+
+
+## Two rough posts and a lintel, with braces, and a door that has dropped a
+## little on its hinges.
+func _draw_barn_door(m: Masonry, out: float) -> void:
+	var ways := Vector3(0, 0, out)
+	for x: float in [-0.86, 0.86]:
+		m.hewn(Vector3(x, -0.15, out * 0.07), Vector3(x * 0.99, DOOR + 0.16, out * 0.07), 0.19, 0.20, ways, DAMP, SHELTERED)
+	m.hewn(Vector3(-1.0, DOOR + 0.09, out * 0.09), Vector3(1.0, DOOR + 0.07, out * 0.09), 0.20, 0.22, ways, SHELTERED, SHELTERED)
+	m.box(Vector3(1.6, 0.24, 0.7), Vector3(0, -0.105, out * 0.2), Masonry.FLAGS)
+	var hung := Transform3D(Basis(Vector3.UP, 0.35 * out) * Basis(Vector3.RIGHT, 0.025), Vector3(-0.92, 0.0, out * 0.50))
+	for i in 4:
+		var z := -0.31 + i * 0.205
+		m.hewn(hung * Vector3(0, 0.06 + m.random(-0.03, 0.03), z), hung * Vector3(0, DOOR - 0.06 + m.random(-0.04, 0.03), z), 0.212, 0.04, hung.basis.x, DAMP.lerp(BLEACHED, 0.4), BLEACHED)
+	for y: float in [0.36, 1.48]:
+		for side: float in [-0.035, 0.035]:
+			m.hewn(hung * Vector3(side, y, -0.40), hung * Vector3(side, y + 0.02, 0.40), 0.15, 0.035, hung.basis.x * signf(side), SHELTERED, BLEACHED)
+
+
+## The boards of a gable. They hang a little over the wall below, and run up
+## under the thatch.
+func _draw_cleft_gable(m: Masonry, from: float, to: float, out: float, height: Callable) -> void:
+	var ways := Vector3(0, 0, out)
+	for lap: Vector3 in _laps(m, from, to):
+		# Below the thatch even at its lower corner, and into it at the higher.
+		var tall: float = minf(height.call(lap.x - lap.y / 2), height.call(lap.x + lap.y / 2)) + 0.12
+		if tall > 0.15:
+			m.hewn(Vector3(lap.x, m.random(-0.14, -0.05), out * (lap.z + 0.06)), Vector3(lap.x, tall, out * (lap.z + 0.06)), lap.y, 0.045, ways, BLEACHED, SHELTERED)
+	m.beam(Vector3(from, 0.04, -out * 0.02), Vector3(to, 0.04, -out * 0.02), 0.18, 0.16)
 
 
 ## Half of the roof over one section of the back (0) or front (1) wall.
@@ -213,27 +288,36 @@ func _draw_heavy_roof(m: Masonry, size: Vector3, low: bool, high: bool) -> void:
 	var layer := _roof_layer()
 	var hx := size.x / 2
 	var hz := size.z / 2
+	var old := layer == Masonry.OLD_THATCH
 	# A little uneven, but level at the joins between lengths.
 	var top := func(x: float, z: float) -> float:
 		var t := (z + hz) / size.z
 		var wave := sin(TAU * (x + hx) / size.x) * sin(t * 7.0 + 1.0) * 0.035 - sin(PI * t) * 0.03
 		var rounding := 0.0 if slated else -pow(maxf(0.0, t - 0.86) / 0.14, 2.0) * thick * 0.55
+		if old:
+			# Slumped and patched, and as round at the ends as at the eaves.
+			wave = wave * 1.4 + sin(TAU * 2.0 * (x + hx) / size.x) * sin(t * 13.0) * 0.022
+			var beyond := maxf((x - hx) + 0.22 if high else 0.0, (-hx - x) + 0.22 if low else 0.0)
+			rounding -= pow(maxf(0.0, beyond) / 0.22, 2.0) * thick * 0.45
 		return thick + (0.0 if slated else wave) + rounding
+	var steps := 12 if old else 4
 	var rows: Array = []
 	for r in 9:
 		var row: Array[Vector3] = []
-		for c in 5:
-			var x := lerpf(-hx, hx, c / 4.0)
+		for c in steps + 1:
+			var x := lerpf(-hx, hx, c / float(steps))
 			var z := lerpf(-hz, hz, r / 8.0)
 			row.append(Vector3(x, top.call(x, z), z))
 		rows.append(row)
 	m.sheet(rows, layer, Color.WHITE, false, Vector2(m.random(0, 1), 0))
 	# The cut edges.
 	var edge: Array = [[], []]
-	for c in 5:
-		var x := lerpf(-hx, hx, c / 4.0)
+	for c in steps + 1:
+		var x := lerpf(-hx, hx, c / float(steps))
 		edge[0].append(Vector3(x, top.call(x, hz), hz))
-		edge[1].append(Vector3(x, -0.02, hz - 0.02))
+		# Old straw hangs in a ragged edge.
+		var ragged := m.random(0.0, 0.07) if old and c > 0 and c < steps else 0.0
+		edge[1].append(Vector3(x, -0.02 - ragged, hz - 0.02 + ragged * 0.4))
 	m.sheet(edge, Masonry.TURF if layer == Masonry.GRASS else layer, Color(0.8, 0.8, 0.8))
 	for end: float in [-1.0, 1.0]:
 		if not (low if end < 0.0 else high):
@@ -262,7 +346,10 @@ func _draw_heavy_roof(m: Masonry, size: Vector3, low: bool, high: bool) -> void:
 	if slated:
 		m.limb(Vector3(-hx, thick * 0.6, -hz), Vector3(hx, thick * 0.6, -hz), 0.10, 0.10, 8, Masonry.TILES)
 	else:
-		m.limb(Vector3(-hx, thick * 0.55, -hz + 0.02), Vector3(hx, thick * 0.55, -hz + 0.02), thick * 0.78, thick * 0.78, 10, layer)
+		var roll := thick * (0.64 if old else 0.78)
+		m.limb(Vector3(-hx, thick * 0.55, -hz + 0.02), Vector3(hx, thick * 0.55, -hz + 0.02), roll, roll, 10, layer)
+	if old:
+		_draw_patches(m, size, thick, low, high)
 	if layer == Masonry.GRASS:
 		for i in int(size.x * size.z * 2.6):
 			var x := m.random(-hx, hx)
@@ -270,6 +357,17 @@ func _draw_heavy_roof(m: Masonry, size: Vector3, low: bool, high: bool) -> void:
 			m.tuft(Vector3(x, top.call(x, z) - 0.03, z), m.random(0.12, 0.30), 0.14, Masonry.DRY_GRASS if m.random(0, 1) < 0.55 else Masonry.GRASS, Color.WHITE, 5)
 	elif layer == Masonry.THATCH and roped and make not in WOODEN:
 		_draw_ropes(m, size, top)
+
+
+## The ends of the ridge, where the wind gets in, are bound with newer straw, and
+## a row of split hazel holds down the rest.
+func _draw_patches(m: Masonry, size: Vector3, thick: float, low: bool, high: bool) -> void:
+	var hx := size.x / 2
+	var ridge := -size.z / 2 + 0.02
+	for end: float in [-1.0, 1.0]:
+		if low if end < 0.0 else high:
+			m.limb(Vector3(end * (hx + 0.03), thick * 0.60, ridge), Vector3(end * (hx - 0.62), thick * 0.60, ridge), thick * 0.70, thick * 0.67, 10, Masonry.THATCH)
+	m.limb(Vector3(-hx, thick * 1.12, ridge + 0.34), Vector3(hx, thick * 1.12, ridge + 0.34), 0.016, 0.016, 4, Masonry.THATCH)
 
 
 ## Heather ropes over the thatch, weighted with stones against the gales.
@@ -306,12 +404,15 @@ func _gable(side: int, i: int) -> Piece:
 		var z := i * 2.0 + 1.0 - x
 		return _under(minf(z, depth - z)) - LOW
 	var out := 1.0 if side == Side.RIGHT else -1.0
-	var wooden: bool = made["gable"] == Masonry.BOARDS
+	var wooden := make not in ["stone", "limed"]
 	var outer: float = 0.06 if wooden else made["head"] - 0.05
 	gable.add_block(Vector3(2, height.call(0.0), 0.2), Vector3(0, height.call(0.0) / 2, 0))
 	var draw := func(m: Masonry) -> void:
 		var from: float = -1.0 - (made["over"] if i == bays.y - 1 else 0.0)
 		var to: float = 1.0 + (made["over"] if i == 0 else 0.0)
+		if make == "barn":
+			_draw_cleft_gable(m, from, to, out, height)
+			return
 		for z: float in [out * outer, -out * 0.08]:
 			var corners: Array[Vector3] = [Vector3(from, 0, z), Vector3(to, 0, z), Vector3(to, height.call(to), z)]
 			if absf(i * 2.0 + 1.0 - depth / 2) < 0.9:
@@ -349,8 +450,11 @@ func _slab_ground() -> void:
 	var wide := Vector3(size().x, SLAB, size().y)
 	var at := Vector3(size().x / 2, -SLAB / 2, size().y / 2)
 	slab.add_block(wide, at)
-	give_look(slab, "earth floor %s" % bays, func(m: Masonry) -> void:
+	give_look(slab, "earth floor %s%s" % ["barn " if make == "barn" else "", bays], func(m: Masonry) -> void:
 		m.box(wide, at, Masonry.EARTH)
+		if make == "barn":
+			# Nobody lights a fire in here.
+			return
 		# A long hearth, edged with stones.
 		var middle := Vector3(size().x / 2, 0.03, size().y / 2)
 		m.box(Vector3(1.5, 0.04, 0.5), middle, Masonry.EARTH, Color(0.18, 0.16, 0.15))
