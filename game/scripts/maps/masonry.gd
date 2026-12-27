@@ -6,7 +6,8 @@ extends RefCounted
 
 ## In the order of LAYERS in art/scenery/paint_scenery.py.
 enum { PLASTER, OAK, RUBBLE, BOARDS, TILES, GRASS, EARTH, ROCK, BARK, LEAVES, FLAGS, DRY_GRASS,
-		COBBLES, BRICK, ASHLAR, CANVAS, TURF, THATCH, SNOW, SAND, SHINGLE, PINE, HEATHER, NETTING }
+		COBBLES, BRICK, ASHLAR, CANVAS, TURF, THATCH, SNOW, SAND, SHINGLE, PINE, HEATHER, NETTING,
+		WEATHERED, OLD_THATCH }
 ## Those with holes in them, which are drawn on cards and never break into lumps.
 const OPENWORK := [LEAVES, PINE, NETTING]
 
@@ -83,7 +84,7 @@ static func chip(layer: int) -> ArrayMesh:
 		match layer:
 			OAK: size = Vector3(0.85, 0.13, 0.13)
 			BARK: size = Vector3(0.60, 0.13, 0.13)
-			BOARDS: size = Vector3(0.70, 0.04, 0.22)
+			BOARDS, WEATHERED: size = Vector3(0.70, 0.04, 0.22)
 			TILES: size = Vector3(0.26, 0.03, 0.20)
 			PLASTER: size = Vector3(0.38, 0.06, 0.30)
 			BRICK: size = Vector3(0.24, 0.08, 0.12)
@@ -127,6 +128,47 @@ func beam(from: Vector3, to: Vector3, width: float, depth: float, layer := OAK, 
 	var tint := Color.WHITE.darkened(random(0.0, 0.22))
 	var size := Vector3(from.distance_to(to), width + random(0, 0.006), depth + random(0, 0.006))
 	_box(size, Transform3D(Basis(x, y, x.cross(y)), (from + to) / 2.0), layer, tint, true)
+
+
+## A board cleft and hewn by hand: its edges wander, and it is never quite
+## straight. The weather has worked on it from `foot`, the colour of its lower
+## end, to `head`.
+func hewn(from: Vector3, to: Vector3, width: float, depth: float, facing: Vector3, foot := Color.WHITE, head := Color.WHITE) -> void:
+	const LENGTHS := 4
+	var along := (to - from).normalized()
+	var across := facing.cross(along).normalized()
+	var out := along.cross(across)
+	var shift := Vector2(random(0, 1), random(0, 1))
+	var tone := random(0.72, 1.12)
+	var bow := random(-0.012, 0.012)
+	var taper := random(-0.10, 0.10)
+	var rings := []
+	for i in LENGTHS + 1:
+		var t := i / float(LENGTHS)
+		var half := width / 2 * (1.0 + taper * (t - 0.5))
+		var middle := from.lerp(to, t) + out * bow * sin(PI * t)
+		var left := middle - across * (half + random(-0.012, 0.008))
+		var right := middle + across * (half + random(-0.012, 0.008))
+		rings.append([left + out * depth / 2, right + out * depth / 2, right - out * depth / 2, left - out * depth / 2])
+	var reach := from.distance_to(to) / METRES
+	for side in 4:
+		var normal: Vector3 = [out, across, -out, -across][side]
+		var wide := width if side % 2 == 0 else depth
+		for i in LENGTHS:
+			var quad := []
+			for corner: Vector2i in [Vector2i(i, 0), Vector2i(i, 1), Vector2i(i + 1, 1), Vector2i(i + 1, 0)]:
+				var t := corner.x / float(LENGTHS)
+				quad.append([rings[corner.x][(side + corner.y) % 4], Vector2(t * reach, (corner.y + side) * wide / METRES) + shift, foot.lerp(head, smoothstep(0.0, 1.0, t)) * tone])
+			var order := [0, 1, 2, 0, 2, 3]
+			if (quad[2][0] - quad[0][0]).cross(quad[1][0] - quad[0][0]).dot(normal) < 0.0:
+				order = [0, 2, 1, 0, 3, 2]
+			for k: int in order:
+				_add(quad[k][0], normal, quad[k][1], WEATHERED, quad[k][2])
+	for end in 2:
+		var ring: Array = rings[end * LENGTHS]
+		var corners: Array[Vector3] = [ring[0], ring[1], ring[2], ring[3]]
+		var uvs: Array[Vector2] = [shift, shift + Vector2(0, width / METRES), shift + Vector2(depth / METRES, width / METRES), shift + Vector2(depth / METRES, 0)]
+		face(corners, uvs, along if end else -along, WEATHERED, (head if end else foot) * tone * 0.7)
 
 
 ## Fills the space above an arch, up to a level top, and lines the curve with

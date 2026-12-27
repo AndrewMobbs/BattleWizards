@@ -220,7 +220,8 @@ func test_scrying_finds() -> void:
 	check(await battle.use_ability(augur, "scry", in_house(5, 0.1, 9), null), "the birds are sent")
 	check(foe in battle.watch.spotted and foe.scried and foe.ghostly, "they find him, as a pale shape")
 	check(not foe.alert, "and he doesn't notice")
-	check(Cast.new(battle, augur, "staff_bolt", foe.global_position, foe).problem() != "", "he still can't be shot through the wall")
+	check(Cast.new(battle, augur, "gust", foe.global_position, foe).problem() != "", "the wall still stops a gust")
+	check(Cast.new(battle, augur, "staff_bolt", foe.global_position, foe).problem() == "", "but not the augur's falcon")
 	battle.cutaway.show_units()
 	check(foe.visible, "he is drawn")
 	battle.lingering.pass_turn()
@@ -293,6 +294,51 @@ func test_augur_guides_warlock() -> void:
 		await battle.use_ability(warlock, "unsettle", foe.global_position, foe)
 	check(foe.nerve < nerve, "the spell takes effect")
 	check(foe.suspicion.distance_to(foe.global_position) < 1.0 or foe.broken, "and he can't tell where it came from")
+
+
+func test_augur_strikes_whom_the_birds_see() -> void:
+	var foe := lone_foe()
+	var augur := wizard("augur")
+	alone(augur)
+	foe.alert = false
+	await place(foe, in_house(8, 0.1, 6))
+	for x in range(0, 11):
+		await place(augur, in_house(x, 0.1, 11))
+		if battle.aim.exposure(augur.eye(), foe.global_position) == 0.0:
+			break
+	check(Cast.new(battle, augur, "staff_bolt", foe.global_position, foe).problem() != "", "an augur can't reach a bandit behind a wall")
+	await battle.use_ability(augur, "scry", foe.global_position, null)
+	check(Cast.new(battle, augur, "staff_bolt", foe.global_position, foe).problem() == "", "until their own birds have found him")
+	check(Cast.new(battle, augur, "gust", foe.global_position, foe).problem() != "", "though the wind is still stopped by the wall")
+	var way := Flight.new(battle).find(augur.eye(), StrikeSpell.chest(foe))
+	check(clear_way(way), "the falcon finds a way in without going through anything")
+	battle.rng.seed = 3
+	for i in 5:
+		augur.start_turn()
+		await battle.use_ability(augur, "staff_bolt", foe.global_position, foe)
+	check(foe.hp < foe.max_hp, "and strikes him")
+	check(foe.suspicion.distance_to(foe.global_position) < 1.0 or foe.broken, "and he can't tell where it came from")
+	# Out in the open, with a house between them.
+	foe.alive = true
+	foe.hp = foe.max_hp
+	await place(foe, in_house(6, 0.1, -3))
+	await place(augur, in_house(6, 0.1, 9))
+	check(battle.aim.exposure_of(augur.eye(), foe) == 0.0, "the house is in the way")
+	way = Flight.new(battle).find(augur.eye(), StrikeSpell.chest(foe))
+	check(clear_way(way), "the falcon goes over the roof")
+
+
+## Whether nothing solid is on the way that a falcon takes.
+func clear_way(way: PackedVector3Array) -> bool:
+	var whole := NavField.length_of(way)
+	var before := way[0]
+	for i in 100:
+		var next := Flight.along(way, whole * (i + 1) / 100.0)
+		if not battle.aim._is_clear(before, next):
+			print("    stopped at ", next, " on ", way)
+			return false
+		before = next
+	return true
 
 
 func test_gust_parts_fog() -> void:

@@ -400,7 +400,12 @@ static func _drop(venom := false) -> StandardMaterial3D:
 
 # --- Augur: a pale falcon that climbs, folds its wings and stoops ---
 
-func _falcon(from: Vector3, to: Vector3, hit: bool) -> void:
+## The same, by a way round to someone out of sight: see Flight.
+func falcon_round(way: PackedVector3Array, hit: bool) -> void:
+	await _falcon(way[0], way[-1], hit, way)
+
+
+func _falcon(from: Vector3, to: Vector3, hit: bool, round_by := PackedVector3Array()) -> void:
 	var bird := MeshInstance3D.new()
 	bird.mesh = Crow.create().mesh
 	bird.material_override = _material("bolt_falcon")
@@ -421,6 +426,9 @@ func _falcon(from: Vector3, to: Vector3, hit: bool) -> void:
 		var a := from.lerp(from + Vector3.UP * climb * 0.9 + way * distance * 0.12, t)
 		var b: Vector3 = (peak + Vector3.UP * climb * 0.35).lerp(to, t)
 		return a.lerp(b, t)
+	var whole := NavField.length_of(round_by)
+	if not round_by.is_empty():
+		where = func(t: float) -> Vector3: return Flight.along(round_by, t * whole)
 	var trails: Array[MeshInstance3D] = []
 	for i in 3:
 		var trail := _streak(Color(0.86, 0.93, 1.0, 0.40 if i == 1 else 0.22), 2.6, 0.05 if i == 1 else 0.03)
@@ -429,16 +437,19 @@ func _falcon(from: Vector3, to: Vector3, hit: bool) -> void:
 	var fly := func(t: float) -> void:
 		var at: Vector3 = where.call(t)
 		var ahead: Vector3 = where.call(minf(t + 0.02, 1.02)) - where.call(t - 0.02)
+		if ahead.is_zero_approx():
+			ahead = to - from
 		var facing := Basis.looking_at(ahead, Vector3.UP if absf(ahead.normalized().y) < 0.98 else Vector3.BACK)
 		bird.global_transform = Transform3D(facing * Basis.from_scale(Vector3.ONE * 1.35), at)
-		bird.set_instance_shader_parameter("fold", smoothstep(0.38, 0.66, t))
+		bird.set_instance_shader_parameter("fold", smoothstep(0.38, 0.66, t) if round_by.is_empty() else smoothstep(0.70, 0.85, t))
 		bird.set_instance_shader_parameter("show", smoothstep(0.0, 0.12, t))
 		for i in 3:
 			trails[i].global_transform = Transform3D(facing, at + facing.x * (i - 1) * 0.30 * (1.0 - 0.7 * t))
 			trails[i].set_instance_shader_parameter("reach", 0.2 + 2.6 * smoothstep(0.35, 0.9, t))
 	fly.call(0.0)
 	var tween := bird.create_tween()
-	tween.tween_method(fly, 0.0, 1.0, _time(from, to, 17.0) + 0.15).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_SINE)
+	var time := _time(from, to, 17.0) + 0.15 if round_by.is_empty() else clampf(whole / 17.0, 0.6, 2.4)
+	tween.tween_method(fly, 0.0, 1.0, time).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_SINE)
 	await tween.finished
 	for trail in trails:
 		trail.queue_free()

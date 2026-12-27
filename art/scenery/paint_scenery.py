@@ -16,7 +16,7 @@ from PIL import Image
 from scipy.ndimage import gaussian_filter
 
 SIZE = int(os.environ.get("PAINT_SIZE", 1024))
-ACROSS, DOWN = 4, 6
+ACROSS, DOWN = 4, 7
 OUT = Path(__file__).resolve().parents[2] / "game/models/scenery"
 
 V, U = np.meshgrid((np.arange(SIZE) + 0.5) / SIZE, (np.arange(SIZE) + 0.5) / SIZE, indexing="ij")
@@ -431,12 +431,59 @@ def netting():
     return c, 0.01 * cord, 0.9, cord
 
 
+def weathered():
+    """Cleft oak after years of sun and rain: silver, furrowed and split, with
+    the grain running along U. It has no joints, so it suits a board of any width."""
+    # Knots, which the grain flows around.
+    rng = np.random.default_rng(260)
+    bend, knot = np.zeros(U.shape), np.zeros(U.shape)
+    for x, y, size in zip(rng.random(11), rng.random(11), rng.uniform(0.004, 0.011, 11)):
+        dx, dy = (U - x + 0.5) % 1 - 0.5, (V - y + 0.5) % 1 - 0.5
+        near = np.exp(-(dx / (size * 5)) ** 2 - (dy / (size * 2.2)) ** 2)
+        bend -= dy * near * 0.75
+        knot = np.maximum(knot, 1 - step(0.55, 1.1, np.hypot(dx / (size * 1.7), dy / size)))
+    v = V + bend + 0.008 * clouds(3, 4, seed=261)
+    grain = clouds(3, 60, seed=262, layers=3, v=v)
+    fibre = clouds(8, 170, seed=265, layers=2, v=v)
+    furrow = step(0.15, 0.75, clouds(2, 34, seed=268, layers=3, v=v))
+    # Splits are long and hair thin, and taper to nothing.
+    split = np.zeros(U.shape)
+    for x, y, reach, wide in zip(rng.random(34), rng.random(34), rng.uniform(0.05, 0.22, 34), rng.uniform(0.0010, 0.0026, 34)):
+        dx, dy = (U - x + 0.5) % 1 - 0.5, (v - y + 0.5) % 1 - 0.5
+        open_here = wide * np.clip(1 - (dx / reach) ** 2, 0, 1)
+        split = np.maximum(split, step(1.0, 0.4, np.abs(dy) / np.maximum(open_here, 1e-6)) * (open_here > 0))
+    c = mix(rgb("857d71"), rgb("a8a093"), step(-0.6, 0.6, clouds(3, 9, seed=274, v=v)))
+    # Brown shows where the rain doesn't reach, and black where it lingers.
+    c = mix(c, rgb("80694f"), step(0.0, 0.8, clouds(2, 7, seed=277, v=v)) * 0.60)
+    c = mix(c, rgb("4b463f"), step(0.25, 0.9, clouds(4, 12, seed=280, v=v)) * 0.45)
+    c = lit(c, 0.20 * grain + 0.14 * fibre - 0.30 * furrow)
+    c = mix(c, rgb("3f3024"), knot * 0.75)
+    c = mix(c, rgb("15110e"), split * 0.88)
+    return c, 0.004 * grain + 0.0015 * fibre - 0.007 * furrow - 0.016 * split - 0.003 * knot, 0.95, 1.0
+
+
+def old_thatch():
+    """Reed that has weathered for years: a dense brown stubble of cut ends, gone
+    grey. The shader adds moss in broad patches. It has no courses. V runs down the slope."""
+    lean = 0.006 * noise(9, seed=290)
+    ends = clouds(210, 80, seed=291, layers=2, u=U + lean)
+    straw = clouds(130, 9, seed=294, layers=3, u=U + lean)
+    lump = clouds(9, 7, seed=297, layers=4)
+    pit = step(0.25, 0.95, clouds(120, 50, seed=301, layers=3))
+    c = mix(rgb("5d5140"), rgb("877a64"), step(-0.6, 0.6, clouds(5, 4, seed=304)))
+    c = mix(c, rgb("8f8a7d"), step(0.0, 0.8, clouds(4, 3, seed=308)) * 0.35)
+    c = mix(c, rgb("565a38"), step(0.15, 0.8, clouds(6, 5, seed=312, layers=5)) * 0.30)
+    c = lit(c, 0.26 * ends + 0.20 * straw + 0.10 * lump - 0.38 * pit)
+    return c, 0.0035 * ends + 0.0025 * straw + 0.008 * lump - 0.004 * pit, 0.97, 1.0
+
+
 LAYERS = (plaster, oak, rubble, boards, tiles, grass, earth, rock, bark, leaves, flags, dry_grass,
-          cobbles, brick, ashlar, canvas, turf, thatch, snow, sand, shingle, pine, heather, netting)
+          cobbles, brick, ashlar, canvas, turf, thatch, snow, sand, shingle, pine, heather, netting,
+          weathered, old_thatch)
 RELIEF = 0.05
 # Shallow materials are stored with their height exaggerated, or rounding would
 # turn it into steps. LIFT in game/shaders/scenery.gdshaderinc undoes this.
-LIFT = {plaster: 3.0, oak: 2.0, brick: 2.5, ashlar: 3.0, canvas: 2.5, sand: 3.0}
+LIFT = {plaster: 3.0, oak: 2.0, brick: 2.5, ashlar: 3.0, canvas: 2.5, sand: 3.0, weathered: 1.8, old_thatch: 2.0}
 
 
 def paint(index):

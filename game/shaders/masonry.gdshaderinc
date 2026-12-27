@@ -31,6 +31,7 @@ const float CANVAS = 15.0;
 const float BOARDS = 3.0;
 const float FLAGS = 10.0;
 const float EARTH = 6.0;
+const float OLD_THATCH = 25.0;
 
 #ifdef OPENS
 varying vec3 outwards;
@@ -64,6 +65,11 @@ void fragment() {
 	if (layer == TILES) {
 		float moss = smoothstep(0.1, 0.9, weather + (0.5 - surface.r) * 0.8);
 		ALBEDO = mix(ALBEDO, vec3(0.085, 0.092, 0.04) * (0.6 + surface.b), moss * 0.6);
+	}
+	if (layer == OLD_THATCH) {
+		// Bleached where it dries in the wind, and mossy where it stays damp.
+		ALBEDO *= mix(vec3(1.0), vec3(1.16, 1.18, 1.22), smoothstep(0.0, 0.9, -weather));
+		ALBEDO = mix(ALBEDO, vec3(0.075, 0.085, 0.032) * (0.6 + surface.b), smoothstep(0.25, 1.0, weather + (0.5 - surface.r) * 0.6) * 0.55);
 	}
 	ROUGHNESS = surface.g;
 	// Floors are indoors, where no snow falls.
