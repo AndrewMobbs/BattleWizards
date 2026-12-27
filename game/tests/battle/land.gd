@@ -334,6 +334,8 @@ func test_maps_on_record() -> void:
 		places["wild %d" % seed] = Hundred.create("Wild", Hundred.Kind.WILD, seed + 700)
 		for land: String in OutlandMap.LANDS:
 			places["%s village %d" % [land, seed]] = Hundred.outland("Village", land, seed + 700)
+	for town: String in MarketTown.TOWNS:
+		places["%s 700" % town] = Hundred.create(town, Hundred.Kind.TOWN, 700)
 	var now := {}
 	for place: String in places:
 		var map: BattleMap = places[place].make_map()

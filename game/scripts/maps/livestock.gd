@@ -110,10 +110,14 @@ func _fold(kind: String, count: int, stony: bool) -> void:
 
 func _hurdle(at: Vector3, turn: float) -> void:
 	at.y = _map.ground_height(at)
-	var hurdle := _map._prop(at, turn, 8)
-	hurdle.called = "sheepfold"
+	raise_hurdle(_map, at, turn).called = "sheepfold"
+
+
+static func raise_hurdle(map: BattleMap, at: Vector3, turn: float) -> Piece:
+	var hurdle := map._prop(at, turn, 8)
 	hurdle.add_block(Vector3(2.0, 1.25, 0.12), Vector3(0, 0.50, 0))
-	_map.give_look(hurdle, "hurdle %d" % (_map.pieces.size() % 3), Farmyard.hurdle)
+	map.give_look(hurdle, "hurdle %d" % (map.pieces.size() % 3), Farmyard.hurdle)
+	return hurdle
 
 
 ## Pigs lived near the house, where they ate whatever the kitchen threw out.
@@ -263,13 +267,18 @@ func _at_door(at: Vector3) -> bool:
 
 ## Those that block the way stand still, and can be sheltered behind.
 func _stand(kind: String, at: Vector3, turn: float) -> void:
+	var resting := "graze" if _rng.randf() < 0.65 else "idle"
+	stand_still(_map, kind, _map._on_ground(_placed, at), turn, resting, _rng.randi())
+
+
+static func stand_still(map: BattleMap, kind: String, at: Vector3, turn: float, resting: String, luck: int) -> void:
 	var looks: Dictionary = Animal.KINDS[kind]
 	var size: Vector3 = looks["size"]
-	var stand := _map._prop(_map._on_ground(_placed, at), turn, 0)
+	var stand := map._prop(at, turn, 0)
 	stand.make_unbreakable()
 	stand.called = looks["called"]
 	stand.add_block(Vector3(size.x, size.y, size.z), Vector3(0, size.y / 2, 0))
-	_bring(kind, stand, "graze" if _rng.randf() < 0.65 else "idle")
+	_bring(map, kind, stand, resting, luck)
 
 
 ## Those that run away don't.
@@ -278,11 +287,11 @@ func _loose(kind: String, at: Vector3, resting: String) -> void:
 	_map.add_child(holder)
 	holder.position = _map._on_ground(_placed, at)
 	holder.rotation.y = _rng.randf() * TAU
-	_bring(kind, holder, resting)
+	_bring(_map, kind, holder, resting, _rng.randi())
 
 
-func _bring(kind: String, holder: Node3D, resting: String) -> void:
+static func _bring(map: BattleMap, kind: String, holder: Node3D, resting: String, luck: int) -> void:
 	var animal := Animal.new()
 	holder.add_child(animal)
-	animal.setup(kind, resting, _map, _rng.randi())
-	_map.animals.append(animal)
+	animal.setup(kind, resting, map, luck)
+	map.animals.append(animal)
