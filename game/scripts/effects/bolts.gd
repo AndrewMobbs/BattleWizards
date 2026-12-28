@@ -407,7 +407,7 @@ func falcon_round(way: PackedVector3Array, hit: bool) -> void:
 
 func _falcon(from: Vector3, to: Vector3, hit: bool, round_by := PackedVector3Array()) -> void:
 	var bird := MeshInstance3D.new()
-	bird.mesh = Crow.create().mesh
+	bird.mesh = Crow.shape()
 	bird.material_override = _material("bolt_falcon")
 	bird.custom_aabb = AABB(Vector3.ZERO, Vector3.ZERO).grow(3.0)
 	bird.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

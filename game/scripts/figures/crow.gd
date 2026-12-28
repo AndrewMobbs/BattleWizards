@@ -18,15 +18,21 @@ static var _material: ShaderMaterial
 
 
 static func create() -> MeshInstance3D:
-	if _mesh == null:
-		_mesh = _build()
+	if _material == null:
 		_material = ShaderMaterial.new()
 		_material.shader = preload("res://shaders/crow.gdshader")
 	var crow := MeshInstance3D.new()
-	crow.mesh = _mesh
+	crow.mesh = shape()
 	crow.material_override = _material
 	crow.set_instance_shader_parameter("phase", randf() * 10.0)
 	return crow
+
+
+## The mesh alone, for a bird of another colour.
+static func shape() -> ArrayMesh:
+	if _mesh == null:
+		_mesh = _build()
+	return _mesh
 
 
 static func _build() -> ArrayMesh:
