@@ -88,6 +88,7 @@ func _ready() -> void:
 		lingering.make_swamp(bog["at"], bog["radius"], true)
 	add_child(overlays)
 	spawner.everyone()
+	warband.begin()
 	commons.settle_in()
 	hud.ability_pressed.connect(choose_ability)
 	hud.reserve_pressed.connect(toggle_reserve)

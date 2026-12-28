@@ -500,6 +500,18 @@ func test_castle_defended() -> void:
 	await go_to(castle)
 	check(battle.living(Unit.Team.WIZARDS).all(func(u: Unit) -> bool: return absf(u.global_position.x) < CastleMap.COURT and u.global_position.z < 8.5), "the squad waits inside its own castle")
 	check(battle.living(Unit.Team.FOE).all(func(u: Unit) -> bool: return not battle.map.building_at(u.global_position) and maxf(absf(u.global_position.x), absf(u.global_position.z + 4.5)) > 21.0), "and the enemy outside it")
+	var within := func(u: Unit) -> bool: return maxf(absf(u.global_position.x), absf(u.global_position.z + 4.5)) < CastleMap.WALLS
+	check(battle.living(Unit.Team.FOE).all(func(u: Unit) -> bool: return u.alert), "who know why they came")
+	for unit in battle.living(Unit.Team.WIZARDS):
+		unit.max_hp = 9999
+		unit.hp = 9999
+	var turns := 0
+	while turns < 10 and not battle.over and battle.living(Unit.Team.FOE).filter(within).size() < 2:
+		for unit in battle.living(Unit.Team.WIZARDS):
+			unit.mp = 0.0
+		await battle.end_turn()
+		turns += 1
+	check(battle.living(Unit.Team.FOE).filter(within).size() >= 2, "they storm it, though nobody comes out: %d turns" % turns)
 
 
 func test_strongholds_hold() -> void:

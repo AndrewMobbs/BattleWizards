@@ -14,6 +14,8 @@ const IN_VIEW := 0.8
 const CLOSING := 0.6
 const COMING_UP := 0.4
 const GOING_BACK := 0.4
+## And what it costs to run ahead of the rest on the march.
+const RUNNING_AHEAD := 1.2
 ## Archers would rather not be nearer to a wizard than this, in metres.
 const ARMS_LENGTH := 8.0
 ## How much of the danger counts for an archer who can step back out of sight.
@@ -62,7 +64,7 @@ static func _foremost(band: Warband.Company, ids: Array) -> Array[int]:
 static func plan(battle: Battle, unit: Unit) -> FoeAi.Plan:
 	var band: Warband.Company = await battle.warband.band_of(unit)
 	var best := FoeAi.Plan.new()
-	if battle.watch.known.is_empty():
+	if battle.watch.known.is_empty() and band.way == null:
 		if band.mood != Warband.Mood.HOLD:
 			best.path = await FoeAi._search(battle, unit)
 		elif unit.suspicion != Vector3.INF:
@@ -128,9 +130,11 @@ static func _score(battle: Battle, unit: Unit, band: Warband.Company, node: int,
 		if other != unit and other.alive:
 			# One fireball shouldn't catch them all.
 			score -= 0.7 * float(at.distance_to(other.global_position) < Rules.PACK_ROOM)
-	if not melee:
+	if not melee and nearest < ARMS_LENGTH:
 		score -= maxf(0.0, ARMS_LENGTH - nearest) * 0.4
 	var to_go := band.distance(battle.nav.node_at(at, 1.2) if node == HERE else node)
+	if battle.watch.known.is_empty():
+		return score - CLOSING * to_go - RUNNING_AHEAD * maxf(0.0, band.front - to_go)
 	match band.mood:
 		Warband.Mood.ATTACK:
 			score -= CLOSING * (to_go if melee else maxf(0.0, to_go - unit.ability(unit.usual_attack())["range"] * 0.8))

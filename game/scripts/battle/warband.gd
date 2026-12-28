@@ -18,6 +18,8 @@ enum Mood {
 
 var battle: Battle
 var bands: Array[Company] = []
+## Where those who came to attack the squad expect to find it, or INF.
+var objective := Vector3.INF
 ## For how many turns each of them has put off attacking, and for how many more
 ## they are set on it, whatever the odds.
 var _waited := {}
@@ -37,8 +39,11 @@ class Company:
 	## Where to make a stand after falling back, or INF.
 	var rally := Vector3.INF
 	var middle := Vector3.ZERO
-	## How far it is on foot to the mark, from everywhere.
+	## How far it is on foot to the mark, or to where they expect to find somebody,
+	## from everywhere.
 	var way: NavField.Reach
+	## On the march nobody goes nearer to it than this, so that the rest can keep up.
+	var front := 0.0
 	## Places that each of them will think of first, by unit.
 	var places := {}
 
@@ -65,6 +70,31 @@ func is_guarding() -> bool:
 	return Battle.hundred != null and Battle.hundred.kind == Hundred.Kind.TOWN and not (Battle.mission and Battle.mission.defending)
 
 
+## Whether the enemy came here to attack the squad, and not the other way round.
+static func is_assault() -> bool:
+	return not Battle.scripted and (Battle.mission.defending if Battle.mission else Battle.hundred != null and Battle.hundred.holder == Faction.PLAYER)
+
+
+## Sends the enemy against the squad from the first turn, if that is why they came.
+func begin() -> void:
+	if not is_assault():
+		return
+	var squad := battle.living(Unit.Team.WIZARDS)
+	objective = squad[squad.size() / 2].global_position
+	for foe in battle.living(Unit.Team.FOE):
+		foe.alert = true
+		foe.refresh_label()
+
+
+## If they get there and find nobody, they search the place, and get warmer.
+func _look_further() -> void:
+	if objective == Vector3.INF or not battle.watch.known.is_empty():
+		return
+	if battle.living(Unit.Team.FOE).any(func(foe: Unit) -> bool: return foe.global_position.distance_to(objective) < Rules.CHIEF_CORNERED):
+		var squad := battle.living(Unit.Team.WIZARDS)
+		objective = squad[battle.rng.randi() % squad.size()].global_position
+
+
 ## Has every band decide what to do. It takes a few frames, and the picture goes
 ## on moving.
 func confer() -> void:
@@ -72,6 +102,7 @@ func confer() -> void:
 	battle.sightlines.forget()
 	if Battle.scripted:
 		return
+	_look_further()
 	_call_the_others()
 	for men in _companies():
 		bands.append(_form(men))
@@ -270,7 +301,7 @@ func _survey(new_bands: Array[Company]) -> void:
 	battle.sightlines.check()
 	var under_way := {}
 	for band in new_bands:
-		if band.mark:
+		if _goal(band) != Vector3.INF:
 			under_way[band] = null
 			_find_way(band, under_way)
 			for man in band.men:
@@ -281,9 +312,10 @@ func _survey(new_bands: Array[Company]) -> void:
 		await battle.get_tree().process_frame
 	var pacer := Pacer.new(battle.get_tree())
 	for band in new_bands:
-		if band.mark == null:
+		if band not in under_way:
 			continue
 		band.way = under_way[band]
+		band.front = _front(band)
 		if band.mood == Mood.FALL_BACK:
 			band.rally = await _choose_rally(band)
 		for man in band.men:
@@ -294,8 +326,20 @@ func _survey(new_bands: Array[Company]) -> void:
 				battle.sightlines.look_ahead(band.places[man])
 
 
+## Where a band is going: to the wizard they are after, or where they expect one.
+func _goal(band: Company) -> Vector3:
+	return battle.watch.known[band.mark] if band.mark else objective
+
+
+## As near as the slower half of them could get this turn.
+func _front(band: Company) -> float:
+	var left := band.men.map(func(man: Unit) -> float: return band.distance(battle.nav.node_at(man.global_position, 1.2)) - man.max_mp)
+	left.sort()
+	return maxf(0.0, left[left.size() / 2])
+
+
 func _find_way(band: Company, found: Dictionary) -> void:
-	found[band] = await battle.nav.flood_in_background(battle.get_tree(), battle.watch.known[band.mark], Rules.BAND_FURTHEST, [] as Array[Vector3], battle.lingering.hot, Rules.FLAME_DREAD)
+	found[band] = await battle.nav.flood_in_background(battle.get_tree(), _goal(band), Rules.BAND_FURTHEST, [] as Array[Vector3], battle.lingering.hot, Rules.FLAME_DREAD)
 
 
 func _find_places(man: Unit, found: Dictionary) -> void:
