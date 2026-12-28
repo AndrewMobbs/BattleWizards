@@ -87,6 +87,7 @@ func _ready() -> void:
 	spawner.everyone()
 	commons.settle_in()
 	hud.ability_pressed.connect(choose_ability)
+	hud.reserve_pressed.connect(toggle_reserve)
 	hud.task_pressed.connect(do_task)
 	hud.end_turn_pressed.connect(end_turn)
 	hud.sprint_toggled.connect(toggle_sprint)
@@ -186,6 +187,21 @@ func choose_ability(id: String) -> void:
 	refresh()
 
 
+## Saves enough movement and energy for an ability, so that walking can't use
+## them up, or stops saving them. Only one ability at a time.
+func toggle_reserve(id: String) -> void:
+	if busy or over or not player_turn or selected == null:
+		return
+	var reason := selected.why_not(id)
+	if reason:
+		hud.say("%s: %s" % [selected.ability(id)["name"], reason])
+		return
+	selected.reserved = "" if selected.reserved == id else id
+	# Back to walking, to show what is left for it.
+	ability = ""
+	refresh()
+
+
 ## What a wizard can do besides use an ability: help the fallen, leave, or
 ## drink something from their belt.
 func _tasks(unit: Unit) -> Array[Dictionary]:
@@ -268,6 +284,9 @@ func refresh() -> void:
 	var active := selected if player_turn and is_instance_valid(selected) and selected.alive else null
 	var tasks: Array[Dictionary] = []
 	if active:
+		if active.reserved and active.why_not(active.reserved):
+			# Something else has used up what was saved.
+			active.reserved = ""
 		tasks = _tasks(active)
 	hud.show_unit(active, ability, sprint, tasks)
 	overlays.ring.visible = active != null
@@ -276,7 +295,8 @@ func refresh() -> void:
 		return
 	overlays.ring.global_position = active.global_position + Vector3.UP * 0.05
 	if not busy and ability == "":
-		walks.work_out(active, Rules.max_distance(active.mp, active.energy, is_sprinting(active)) / pace(active))
+		var kept := active.reserve()
+		walks.work_out(active, Rules.max_distance(active.mp - kept.x, active.energy - kept.y, is_sprinting(active)) / pace(active))
 	elif not busy:
 		_show_range(active)
 
@@ -481,7 +501,10 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6, KEY_7, KEY_8, KEY_9:
 				var i: int = event.keycode - KEY_1
 				if selected and i < selected.abilities.size():
-					choose_ability(selected.abilities[i])
+					if event.shift_pressed:
+						toggle_reserve(selected.abilities[i])
+					else:
+						choose_ability(selected.abilities[i])
 				elif selected:
 					do_task(i - selected.abilities.size())
 			KEY_SPACE:

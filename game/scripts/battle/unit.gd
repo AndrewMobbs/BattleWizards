@@ -39,6 +39,8 @@ var calm := 0.0
 var deeds := 0.0
 var kills := 0
 var cooldowns := {}
+## The ability that the player is saving movement and energy for this turn, or "".
+var reserved := ""
 var abilities: Array
 var alive := true
 ## Whether it knows there is a fight. Bandits start unaware.
@@ -353,6 +355,7 @@ func perform(id: String) -> void:
 
 
 func start_turn() -> void:
+	reserved = ""
 	mp = max_mp * (Rules.STUCK if stuck else 1.0)
 	stuck = false
 	energy = minf(energy + energy_per_turn, max_energy)
@@ -374,6 +377,11 @@ func why_not(id: String) -> String:
 	return ""
 
 
+## The movement and energy that walking must leave for the reserved ability.
+func reserve() -> Vector2:
+	return Vector2(ability(reserved)["mp"], ability(reserved)["energy"]) if reserved else Vector2.ZERO
+
+
 ## Whether it has little movement left, or too little energy for any spell.
 func is_spent() -> bool:
 	var costs := abilities.map(func(id: String) -> float: return ability(id)["energy"]).filter(func(cost: float) -> bool: return cost > 0.0)
@@ -382,6 +390,8 @@ func is_spent() -> bool:
 
 func pay(id: String) -> void:
 	var data := ability(id)
+	if id == reserved:
+		reserved = ""
 	mp -= data["mp"]
 	energy -= data["energy"]
 	if data["cooldown"] > 0:

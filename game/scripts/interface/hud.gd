@@ -3,14 +3,17 @@ extends CanvasLayer
 ## On-screen text and buttons, built in code while the layout is still changing.
 
 signal ability_pressed(id: String)
+signal reserve_pressed(id: String)
 signal end_turn_pressed
 signal task_pressed(index: int)
 signal sprint_toggled
 
-const HELP := "Left click: select, move or cast    1-9: abilities    Shift: sprint on or off    Tab: next wizard    Shift+Tab: most movement left    Space: end turn    Esc: cancel" \
+const HELP := "Left click: select, move or cast    1-9: abilities    Shift+1-9: reserve    Shift: sprint on or off    Tab: next wizard    Shift+Tab: most movement left    Space: end turn    Esc: cancel" \
 	+ "\nWASD: pan    Q/E or right-drag: rotate and tilt    Wheel: zoom    [ and ]: hide or show floors    P: crowd test    M: go to the next hundred    R: restart    C: character sheet    H: hide this"
 
 const SPACE := 14.0
+## The width of the small button that reserves an ability.
+const PIN := 22.0
 
 var _turn := Label.new()
 var _stats := Label.new()
@@ -214,9 +217,10 @@ func show_unit(unit: Unit, active_ability: String, sprinting: bool, tasks: Array
 	_unit.text = unit.title
 	if unit.wizard and Fallen.weeks_of_rest(unit) > 0:
 		_unit.text += ", needs %s of rest" % Words.count(Fallen.weeks_of_rest(unit), "week")
+	var kept := unit.reserve()
 	_gauges["Health"].show_amount(unit.hp, unit.max_hp, "%d/%d" % [unit.hp, unit.max_hp])
-	_gauges["Movement"].show_amount(unit.mp, unit.max_mp, "%.1f" % unit.mp)
-	_gauges["Energy"].show_amount(unit.energy, unit.max_energy, "%.1f" % unit.energy)
+	_gauges["Movement"].show_amount(unit.mp, unit.max_mp, _amount(unit.mp, kept.x), kept.x)
+	_gauges["Energy"].show_amount(unit.energy, unit.max_energy, _amount(unit.energy, kept.y), kept.y)
 	_gauges["Nerve"].show_amount(unit.nerve, unit.max_nerve, "%d/%d" % [roundi(unit.nerve), roundi(unit.max_nerve)])
 	var sprint := _button("", "Sprint", "on" if sprinting else "off", sprinting)
 	_on_press(sprint, func() -> void: sprint_toggled.emit())
@@ -229,6 +233,7 @@ func show_unit(unit: Unit, active_ability: String, sprinting: bool, tasks: Array
 			cost += ", %s energy" % String.num(ability["energy"], 1).trim_suffix(".0")
 		var button := _button(str(i + 1), ability["name"], reason.trim_suffix(" points") if reason else cost, id == active_ability, reason != "")
 		_on_press(button, func() -> void: ability_pressed.emit(id))
+		_offer_reserve(button, id, id == unit.reserved, reason == "")
 	for i in tasks.size():
 		var task := tasks[i]
 		var cost := "%d move" % task["cost"] if task["cost"] > 0 else ""
@@ -238,6 +243,47 @@ func show_unit(unit: Unit, active_ability: String, sprinting: bool, tasks: Array
 		_take_out(_buttons.get_child(_used))
 	_bar.reset_size()
 	_bar.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT, Control.PRESET_MODE_MINSIZE, int(SPACE))
+
+
+## How much there is, and how much of that is being saved.
+static func _amount(of: float, kept: float) -> String:
+	return "%.1f" % of if kept == 0.0 else "%.1f, %s kept" % [of, String.num(kept, 1).trim_suffix(".0")]
+
+
+## Puts a pin in the corner of an ability's button, which saves enough movement
+## and energy for it. It isn't there if the ability can't be used.
+func _offer_reserve(button: Button, id: String, on: bool, possible: bool) -> void:
+	var pin: Button = button.get_node_or_null("Reserve")
+	if pin == null:
+		pin = Button.new()
+		pin.name = "Reserve"
+		pin.focus_mode = Control.FOCUS_NONE
+		pin.draw.connect(_draw_pin.bind(pin))
+		button.add_child(pin)
+		pin.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+		pin.offset_left = -PIN - 4.0
+		pin.offset_right = -4.0
+		pin.offset_top = 4.0
+		pin.offset_bottom = PIN + 4.0
+		# The name is in the middle, so it needs as much room on both sides.
+		var name_line: Label = button.get_node("Lines").get_child(0)
+		button.custom_minimum_size.x = maxf(button.custom_minimum_size.x, name_line.get_combined_minimum_size().x + 2.0 * (PIN + 7.0))
+	pin.set_meta("on", on)
+	pin.queue_redraw()
+	pin.tooltip_text = "Reserved. Press to walk as far as you like again" if on else "Reserve: walk only as far as leaves enough movement and energy for this"
+	pin.visible = possible
+	Trim.light_up(pin, on)
+	_on_press(pin, func() -> void: reserve_pressed.emit(id))
+
+
+## A drawing pin, leaning over until it is pushed in.
+static func _draw_pin(pin: Button) -> void:
+	var on: bool = pin.get_meta("on")
+	var ink := Color("2a1a0c") if on else Trim.PALE
+	pin.draw_set_transform(pin.size / 2, 0.0 if on else PI / 4, Vector2.ONE * PIN / 22.0)
+	pin.draw_rect(Rect2(-4.0, -7.5, 8.0, 2.2), ink)
+	pin.draw_colored_polygon(PackedVector2Array([Vector2(-2.6, -5.5), Vector2(2.6, -5.5), Vector2(3.0, -1.0), Vector2(5.4, 1.6), Vector2(-5.4, 1.6), Vector2(-3.0, -1.0)]), ink)
+	pin.draw_line(Vector2(0, 1.5), Vector2(0, 7.5), ink, 1.6, true)
 
 
 func _on_press(button: Button, act: Callable) -> void:
@@ -280,6 +326,7 @@ func _make_button(key: String, title: String, below: String, active: bool, disab
 		button.add_theme_stylebox_override("normal", Trim.button(dye, Trim.GILT))
 		button.add_theme_stylebox_override("hover", Trim.button(dye.lightened(0.15), Trim.GILT.lightened(0.2)))
 	var lines := VBoxContainer.new()
+	lines.name = "Lines"
 	lines.add_theme_constant_override("separation", -2)
 	lines.alignment = BoxContainer.ALIGNMENT_CENTER
 	lines.mouse_filter = Control.MOUSE_FILTER_IGNORE
