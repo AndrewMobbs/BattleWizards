@@ -27,7 +27,7 @@ const LISTS := ["hundreds", "counties", "wizards", "chosen"]
 ## {"old": ""} for one that has gone.
 const RENAMED := {
 	"hundreds": {},
-	"counties": {},
+	"counties": {"consent": ""},
 	"wizards": {},
 	"chosen": {},
 }
@@ -86,6 +86,7 @@ static func _make(data: Dictionary) -> Realm:
 		realm.hundreds.append(_unpack_hundred(packed, Atlas.is_coastal(realm.hundreds.size()), Lie.of(realm.hundreds.size())))
 	for packed: Dictionary in data["counties"]:
 		realm.counties.append(unpack(County.new(), packed, "counties"))
+	_unpack_allegiance(realm, data["counties"])
 	for packed: Dictionary in data["wizards"]:
 		realm.wizards.append(_unpack_wizard(packed))
 	for packed: Dictionary in data.get("chosen", []):
@@ -98,6 +99,18 @@ static func _make(data: Dictionary) -> Realm:
 		realm.known.assign(realm.wizards.map(func(wizard: Wizard) -> String: return wizard.title))
 	_unpack_bands(realm, data)
 	return realm
+
+
+## Counties used to have only their consent to the college, which started at their
+## welcome. How far it had come since is all that is kept of it.
+static func _unpack_allegiance(realm: Realm, counties: Array) -> void:
+	for i in realm.hundreds.size():
+		if realm.hundreds[i].support.is_empty():
+			var county := Atlas.county_of(i)
+			realm.hundreds[i].support = Allegiance.at_first(i)
+			Allegiance.sway(realm.hundreds[i].support, Faction.PLAYER, counties[county].get("consent", 50.0) - Atlas.COUNTIES[county]["welcome"])
+			if realm.counties[county].ruler in [Faction.FOE, Faction.WITCHFINDERS]:
+				realm.counties[county].grip = maxf(realm.counties[county].corruption, Atlas.GRIPS.get(county, 0.0))
 
 
 static func _unpack_hundred(packed: Dictionary, coastal := false, lie := {}) -> Hundred:

@@ -26,8 +26,9 @@ const LEAST_IN_LAIR := 8
 const WEEKS_TO_BREED := 8
 const MOST_IN_LAIR := 10
 const LARGEST_FORCE := 16
-## Consent below which an independent hundred is hostile.
-const UNFRIENDLY := 40.0
+## Support for the college in a county below which its independent hundreds are
+## hostile.
+const UNFRIENDLY := 16.0
 ## Each group carries a candle lit from the college's lamp, which keeps the Foe
 ## out of their minds. It shelters eight this many hundreds from the college or
 ## a castle in a county it rules, one fewer for every two hundreds after that, and never
@@ -47,14 +48,17 @@ const ENOUGH := 3
 ## Corruption at which a county of the Foe's is its seat of power, and better
 ## defended.
 const SEAT_OF_POWER := 90.0
-## Consent at which a hundred will declare for the college without a fight.
-const WILLING := 60.0
+## Support for the college at which a hundred will declare for it without a fight,
+## if it isn't ruled by anyone and has little time for the college's enemies.
+const WILLING := 40.0
+## Support below which a county pays the college only half its taxes.
+const UNWILLING := 12.0
 ## Corruption at which a county ruled by force goes over to the Foe.
 const LOST_TO_DARKNESS := 75.0
 ## Days in bed for losing all but the last of one's health, and in a coma.
 const WOUND_DAYS := 45.0
 const COMA_DAYS := 84.0
-## Consent won by driving a creature out of its lair, by taking a hundred from
+## Support won by driving a creature out of its lair, by taking a hundred from
 ## each side, by saving one, by setting a county free and by a gift.
 const RID_OF_A_MONSTER := 5.0
 const CONQUEST := {Faction.FOE: 8.0, Faction.NOBODY: -10.0, Faction.WITCHFINDERS: -5.0, Faction.OUTLAWS: 5.0}
@@ -71,8 +75,7 @@ const TURNED_TO := 6.0
 const FORGETTING := 1.0
 const GRATITUDE := 25.0
 const GOODWILL_OF_GIFT := 20.0
-## Consent of a county that has rebelled, once it is let go or put down.
-const AFTER_INDEPENDENCE := 20.0
+## Support for the college in a county whose rebels it has put down.
 const AFTER_FORCE := 30.0
 ## Corruption that comes of putting rebels down, and that goes when the Foe's
 ## servants are driven out. It grows each week where the Foe rules, and fades
@@ -157,11 +160,12 @@ static func create(from_seed: int, with_everyone := false) -> Realm:
 	realm.rng.seed = from_seed
 	for i in Atlas.COUNTIES.size():
 		var county := County.new()
-		county.consent = Atlas.COUNTIES[i]["welcome"]
+		county.grip = Atlas.GRIPS.get(i, 0.0)
 		realm.counties.append(county)
 	for i in Atlas.cells.size():
 		realm.hundreds.append(Hundred.create(Atlas.name_of(i), _kind_of(i), from_seed * 100 + i))
 		realm.hundreds[i].style = "palace" if Atlas.name_of(i) == "The Black Palace" else Atlas.COUNTIES[Atlas.county_of(i)]["land"]
+		realm.hundreds[i].support = Allegiance.at_first(i)
 		realm.hundreds[i].coastal = Atlas.is_coastal(i)
 		realm.hundreds[i].lie = Lie.of(i)
 		realm.hundreds[i].order = Atlas.ORDER_OF_LAWLESS if Atlas.name_of(i) in Atlas.LAWLESS else float(Atlas.COUNTIES[Atlas.county_of(i)]["order"])
@@ -235,10 +239,20 @@ func income() -> int:
 
 ## Unwilling people pay half.
 func taxes(county: int) -> int:
-	return roundi(people(county) * TAX * (0.5 if counties[county].consent < 25.0 else 1.0))
+	return roundi(people(county) * TAX * (0.5 if consent(county) < UNWILLING else 1.0))
 
 
-## Change in consent each week under the college's rule.
+## How much of a county supports the college, out of 100.
+func consent(county: int) -> float:
+	return Allegiance.of_county(self, county)[Faction.PLAYER]
+
+
+## Wins or loses the college support all over a county.
+func please(county: int, amount: float) -> void:
+	Allegiance.sway_county(self, county, Faction.PLAYER, amount)
+
+
+## Change in that support each week under the college's rule.
 func drift(county: int) -> float:
 	return (Atlas.COUNTIES[county]["welcome"] - 50.0) * 0.07 - counties[county].corruption * 0.02
 
@@ -299,7 +313,7 @@ func light_at(hundred: int) -> int:
 func toll(hundred: int) -> int:
 	match holder(hundred):
 		Faction.PLAYER: return 1
-		Faction.NOBODY: return HOSTILE_STEPS if counties[Atlas.county_of(hundred)].consent < UNFRIENDLY else 1
+		Faction.NOBODY: return HOSTILE_STEPS if consent(Atlas.county_of(hundred)) < UNFRIENDLY else 1
 	return HOSTILE_STEPS
 
 
@@ -620,7 +634,8 @@ func can_attack() -> bool:
 
 ## Whether the hundred would declare for the college if asked.
 func is_willing(hundred: int) -> bool:
-	return holder(hundred) == Faction.NOBODY and counties[Atlas.county_of(hundred)].consent >= WILLING
+	var support := hundreds[hundred].support
+	return holder(hundred) == Faction.NOBODY and support[Faction.PLAYER] >= WILLING and support[Faction.PLAYER] > support[Faction.WITCHFINDERS] + support[Faction.FOE]
 
 
 func ask_allegiance() -> bool:
@@ -649,12 +664,12 @@ func take(hundred: int, side: Faction.Side) -> void:
 		if side == Faction.NOBODY:
 			# Set free: the last of the old ruler's people leave too.
 			_give(county, Faction.NOBODY)
-	if side in [Faction.PLAYER, Faction.FOE] and counties[county].ruler != side and _is_enough(side, county):
+	if side != Faction.NOBODY and counties[county].ruler != side and _is_enough(side, county):
 		if side == Faction.PLAYER:
 			ask("rule", county)
 		else:
-			_give(county, Faction.FOE)
-			tell("%s has fallen to the Foe" % Atlas.COUNTIES[county]["name"])
+			_give(county, side)
+			tell("%s has fallen to %s" % [Atlas.COUNTIES[county]["name"], Allegiance.NAMES[side]])
 	ChosenPlans.scatter(self)
 	_check_ending()
 
@@ -690,7 +705,8 @@ func settle_hundred(at: int, keep: bool) -> void:
 		tell("%s is under the college's protection" % Atlas.name_of(at))
 		take(at, Faction.PLAYER)
 	else:
-		counties[Atlas.county_of(at)].please(HANDED_BACK)
+		if counties[Atlas.county_of(at)].blamed == 0:
+			please(Atlas.county_of(at), HANDED_BACK)
 		tell("%s has its own Reeve again, and won't forget who sent the bandits packing" % Atlas.name_of(at))
 
 
@@ -705,7 +721,7 @@ func settle_county(county: int, rule: bool) -> void:
 		tell("The college now rules %s" % where)
 	else:
 		_give(county, Faction.NOBODY)
-		counties[county].please(GRATITUDE)
+		please(county, GRATITUDE)
 		tell("%s is free, and grateful" % where)
 	_check_ending()
 
@@ -724,7 +740,7 @@ func give_gift(county: int) -> bool:
 		return false
 	riches -= gift_cost(county)
 	counties[county].gifts += 1
-	counties[county].please(GOODWILL_OF_GIFT)
+	please(county, GOODWILL_OF_GIFT)
 	return true
 
 
@@ -746,9 +762,9 @@ func answer_rebels(county: int, how: String) -> bool:
 	match how:
 		"free":
 			_answered(county)
-			_give(county, Faction.NOBODY)
-			counties[county].consent = AFTER_INDEPENDENCE
-			tell("%s has its independence" % where)
+			Allegiance.overthrow(self, county)
+			counties[county].blamed = Allegiance.BLAMED
+			tell("The college has left %s, and nobody has taken its place yet" % where)
 		"pay":
 			if riches < gift_cost(county):
 				return false
@@ -757,7 +773,8 @@ func answer_rebels(county: int, how: String) -> bool:
 			tell("The rebels of %s are bought off" % where)
 		"crush":
 			_answered(county)
-			counties[county].consent = AFTER_FORCE
+			Allegiance.put_down(self, county)
+			please(county, maxf(0.0, AFTER_FORCE - consent(county)))
 			counties[county].corruption += STAIN_OF_FORCE
 			tell("The rebels of %s are put down, and something dark takes root" % where)
 			if counties[county].corruption >= LOST_TO_DARKNESS:
@@ -857,21 +874,22 @@ func finish_battle(about: Mission, outcome: Outcome) -> void:
 			wizards.erase(wizard)
 			_leave_behind(wizard, false)
 			tell("%s is in the hands of the enemy" % wizard.title)
-	var county := counties[Atlas.county_of(squad_at)]
+	var here := Atlas.county_of(squad_at)
+	var county := counties[here]
 	var where := Atlas.name_of(squad_at)
 	if about.defending:
 		threats = threats.filter(func(threat: Dictionary) -> bool: return threat["at"] != squad_at)
 		if victory:
-			county.please(THANKS)
+			please(here, THANKS)
 			Order.stir(hundreds[squad_at], Order.STOOD_FIRM)
 			tell("%s is saved" % where)
 		else:
 			tell("%s is lost" % where)
 			Order.overrun(self, squad_at)
-			take(squad_at, Faction.FOE if about.enemy == Faction.FOE else Faction.NOBODY)
+			take(squad_at, Attacks.falls_to(self, squad_at, about.enemy))
 	elif about.hunting:
 		if victory:
-			county.please(THANKS)
+			please(here, THANKS)
 			if at_work:
 				county.darken(-ROOTED_OUT)
 			tell("%s is rid of the Foe's servants" % where)
@@ -880,7 +898,10 @@ func finish_battle(about: Mission, outcome: Outcome) -> void:
 	elif victory:
 		_plunder(about)
 		# Nobody mourns a monster.
-		county.please(RID_OF_A_MONSTER if about.creature else CONQUEST[about.enemy])
+		if about.enemy != Faction.OUTLAWS or county.blamed == 0:
+			please(here, RID_OF_A_MONSTER if about.creature else CONQUEST[about.enemy])
+		if about.enemy == Faction.NOBODY and not about.creature:
+			Allegiance.sway_county(self, here, Faction.WITCHFINDERS, Allegiance.ALARM)
 		if about.enemy == Faction.OUTLAWS:
 			Order.relieve(self, squad_at)
 			tell("%s is rid of its bandits" % where)
@@ -916,12 +937,12 @@ func _answer_for(county: County, wronged: Dictionary) -> void:
 		var who := Words.count(dead, "villager")
 		match side:
 			Faction.PLAYER:
-				for other in counties:
-					other.please(-(BLOOD_PRICE if other == county else ILL_REPUTE) * dead)
+				for other in counties.size():
+					please(other, -(BLOOD_PRICE if counties[other] == county else ILL_REPUTE) * dead)
 				tell("Your squad killed %s. %s turns against the college" % [who, where])
 			Faction.FOE, Faction.WITCHFINDERS:
 				county.resent(side, HATED * dead)
-				county.please(TURNED_TO * dead)
+				please(counties.find(county), TURNED_TO * dead)
 				tell("%s killed %s. %s turns against them" % [Faction.NAMES[side], who, where])
 
 
@@ -1177,6 +1198,7 @@ func end_week() -> bool:
 	for i in counties.size():
 		_change_county(i)
 	Order.pass_week(self)
+	Allegiance.pass_week(self)
 	ChosenPlans.work(self)
 	Attacks.plan(self)
 	Reports.gather(self)
@@ -1192,13 +1214,6 @@ func _change_county(i: int) -> void:
 		county.darken(DARKENING)
 	else:
 		county.darken(-FADING)
-	if county.ruler == Faction.PLAYER:
-		county.please(drift(i))
-		if county.consent <= 0.0:
-			ask("rebels", i)
-			tell("%s has risen against the college" % Atlas.COUNTIES[i]["name"])
-	else:
-		county.consent = move_toward(county.consent, Atlas.COUNTIES[i]["welcome"], 0.5)
 
 
 func _check_ending() -> void:

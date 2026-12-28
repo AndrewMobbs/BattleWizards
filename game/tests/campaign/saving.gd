@@ -87,7 +87,7 @@ func test_saving() -> void:
 ## make these files again: they are here to stay as they were written.
 func test_games_from_older_versions() -> void:
 	var now := {}
-	for name: String in ["pr10", "pr12", "pr14", "pr16", "pr20_start", "pr20", "pr28_won"]:
+	for name: String in ["pr10", "pr12", "pr14", "pr16", "pr20_start", "pr20", "pr28_won", "pr55"]:
 		var game := Realm.load_from("res://tests/saves/%s.realm" % name)
 		check(game != null, "a game from %s can be loaded" % name)
 		now[name] = _digest(game)
@@ -109,7 +109,7 @@ func _digest(game: Realm) -> Dictionary:
 		"holders": str(game.hundreds.map(func(hundred: Hundred) -> int: return hundred.holder)),
 		"places": str(game.hundreds.map(func(hundred: Hundred) -> Array: return [hundred.title, hundred.kind, hundred.seed, hundred.style, hundred.land, hundred.lair, hundred.layout, hundred.last_plan])).sha256_text(),
 		"damage": str(game.hundreds.map(func(hundred: Hundred) -> Array: return [hundred.ruined, hundred.worn, hundred.blows, hundred.mounds, hundred.swamps, hundred.scorches, hundred.labour]).filter(func(marks: Array) -> bool: return marks.slice(0, 6).any(func(kind: Variant) -> bool: return not kind.is_empty()))),
-		"counties": game.counties.map(func(county: County) -> String: return "%d %.2f %.2f %d %d" % [county.ruler, county.consent, county.corruption, county.guard, county.gifts]),
+		"counties": game.counties.map(func(county: County) -> String: return "%d %.2f %.2f %d %d" % [county.ruler, game.consent(game.counties.find(county)), county.corruption, county.guard, county.gifts]),
 		"groups": game.bands.map(func(band: Band) -> String: return "%d %d %s" % [band.at, band.steps, band.wizards.map(func(wizard: Wizard) -> String: return wizard.title)]),
 		"wizards": game.wizards.map(func(wizard: Wizard) -> String: return "%s, %s, %s: level %d, %s experience, %d and %d to spend, knows %s, ready %s, studying %s %s, talents %s, %s, wearing %s, %.1f days %s, %d battles, %d kills" % [
 				wizard.title, wizard.class_id, wizard.look, wizard.level, wizard.experience, wizard.points, wizard.picks, wizard.spells, wizard.memorised, wizard.studying, wizard.studied, wizard.talents, wizard.made, wizard.worn, wizard.recovery, wizard.note, wizard.battles, wizard.kills]),

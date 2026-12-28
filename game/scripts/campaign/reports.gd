@@ -100,7 +100,7 @@ static func _all(realm: Realm) -> Array:
 		var at := Atlas.castle_of(i)
 		if county.ruler != Faction.FOE and county.corruption >= UNEASY:
 			tales.append({"about": "corruption", "texts": ["People have stopped meeting each other's eyes %s. The Foe has friends there."], "at": at, "vague": true, "weight": 1.0})
-		if county.ruler == Faction.NOBODY and county.consent >= Realm.WILLING:
+		if county.ruler == Faction.NOBODY and realm.consent(i) >= Realm.WILLING:
 			tales.append({"about": "goodwill", "texts": ["They still leave out milk for the old ones %s, and say the college would be welcome."], "at": at, "vague": true, "weight": 0.7})
 	return tales
 
