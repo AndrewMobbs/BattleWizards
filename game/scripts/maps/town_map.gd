@@ -14,7 +14,7 @@ const OCHRE := Color("f0dab0")
 const PINK := Color("eed2c2")
 const WHITE := Color("f4f4ee")
 const GREY_BLUE := Color("c9d2cf")
-const BLACK_OAK := Color("968a80")
+const BLACK_OAK := Color("b4a79b")
 const BROWN_OAK := Color("ffffff")
 const SILVER_OAK := Color("c8c4ba")
 ## Sailcloth that has been out in all weathers.
@@ -72,7 +72,7 @@ func _plan_buildings() -> void:
 	hall.open_ground = true
 	hall.ground = Building.Walls.ASHLAR
 	hall.timber = BLACK_OAK
-	hall.wash = WHITE
+	hall.wash = TownHouse.LIME
 	hall.roof_tint = OLD_TILE
 
 	# North side.
@@ -143,8 +143,8 @@ func _plan_buildings() -> void:
 ## How each is plastered, boarded or built of brick. See TownHouse.suit.
 func _finish_houses() -> void:
 	var kinds := {
-		1: ["shop", 0.572], 2: ["shop", 0.93], 3: ["merchant", 0.3], 4: ["inn", 0.76], 5: ["shop", 0.70],
-		6: ["shop", 0.61], 7: ["shop", 0.46], 8: ["shop", 0.67], 9: ["house", 0.5], 11: ["cottage", 0.64],
+		1: ["shop", 0.572], 2: ["shop", 0.93], 3: ["merchant", 0.3], 4: ["inn", 0.35], 5: ["shop", 0.70],
+		6: ["shop", 0.30], 7: ["shop", 0.46], 8: ["shop", 0.67], 9: ["house", 0.5], 11: ["cottage", 0.64],
 	}
 	for i: int in kinds:
 		(buildings[i] as TownHouse).suit(kinds[i][0], kinds[i][1])

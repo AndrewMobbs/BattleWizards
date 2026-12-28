@@ -157,13 +157,13 @@ func _free_plot(front: TownPlan.Frontage, wide: float, deep: float) -> TownPlan.
 
 ## The market hall stands on open arches, with a room for the guild above.
 func _place_hall() -> void:
-	var hall := Building.new()
+	var hall := TownHouse.new()
 	hall.called = "market hall"
 	hall.bays = Vector2i(4 + mini(wealth, 1), 3 if wealth else 2)
 	hall.open_ground = true
 	hall.ground = Building.Walls.ASHLAR if wealth else Building.Walls.FRAMED
 	hall.timber = OAKS[_rng.randi() % OAKS.size()]
-	hall.wash = WHITE
+	hall.wash = TownHouse.LIME
 	hall.roof_tint = OLD_TILE
 	var facing := Vector2.DOWN.rotated(plan.turn)
 	var middle := plan.middle_of(plan.market) + Vector2(_rng.randf_range(-3, 3), 0).rotated(plan.turn)

@@ -36,6 +36,7 @@ const float CANVAS = 15.0;
 const float BOARDS = 3.0;
 const float FLAGS = 10.0;
 const float EARTH = 6.0;
+const float WEATHERED = 24.0;
 const float OLD_THATCH = 25.0;
 
 #ifdef OPENS
@@ -71,7 +72,7 @@ void fragment() {
 	vec3 at = vec3(UV, layer);
 	vec3 surface = texture(surface_map, at).rgb;
 	ALBEDO = texture(colour_map, at).rgb * COLOR.rgb;
-	ALBEDO *= layer == PLASTER ? wash : layer == OAK ? timber : layer == TILES ? roofing : layer == RUBBLE || layer == ASHLAR ? stonework : vec3(1.0);
+	ALBEDO *= layer == PLASTER ? wash : layer == OAK || layer == WEATHERED ? timber : layer == TILES ? roofing : layer == RUBBLE || layer == ASHLAR ? stonework : vec3(1.0);
 	// Weather, in patches broader than one repeat of the material. On a roof it is moss.
 	vec2 broad = vec2(place.x + place.z * 0.6, place.y * 0.8 + place.z * 0.7);
 	float weather = (texture(surface_map, vec3(broad / 17.0, PLASTER)).r + texture(surface_map, vec3(broad.yx / 7.3, PLASTER)).r) / LIFT[0];
@@ -87,7 +88,7 @@ void fragment() {
 	}
 	if (layer == TILES) {
 		float moss = smoothstep(0.1, 0.9, weather + (0.5 - surface.r) * 0.8);
-		ALBEDO = mix(ALBEDO, vec3(0.085, 0.092, 0.04) * (0.6 + surface.b), moss * 0.35);
+		ALBEDO = mix(ALBEDO, vec3(0.085, 0.092, 0.04) * (0.6 + surface.b), moss * 0.5);
 	}
 	if (layer == OLD_THATCH) {
 		// Bleached where it dries in the wind, and mossy where it stays damp.

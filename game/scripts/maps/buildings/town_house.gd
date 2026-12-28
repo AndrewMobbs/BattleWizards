@@ -1,21 +1,30 @@
 class_name TownHouse
 extends Building
 ## A house as Pieter Bruegel painted them in the towns and villages of Flanders:
-## most have their timbers hidden under limewash or red ochre, which has fallen
+## many have their timbers hidden under limewash or red ochre, which has fallen
 ## away in places from the daub. Roofs are cut back at the ends, lofts have a
-## hatch, and brick houses end in steps. Bare timbers are for those who want them
-## to be seen.
+## hatch, and brick houses end in steps.
+##
+## The half-timbered ones follow yeomen's houses that still stand in the east of
+## England: close studs, curved braces and rows of leaded lights.
 ##
 ## All of this is only for the look of it. What a house is made of, how it burns
 ## and where its pieces are is as Building says.
 
 ## How a wall on an oak frame is finished. BOARDED is plain below, with boards
-## over the storeys above.
-enum Finish { FRAMED, PLAIN, BOARDED }
+## over the storeys above. LIMED has limewash over its timbers as well as between.
+enum Finish { FRAMED, LIMED, PLAIN, BOARDED }
 
 const RED := Color("9d6b59")
 const GOLD := Color("e8cf9c")
 const BONE := Color("f3ead2")
+## Fresh limewash. Above 1, as the plaster under it is the colour of sand.
+const LIME := Color(1.04, 1.08, 1.17)
+## Oak that was never tarred: brown where it is sheltered, and grey elsewhere.
+const OAK_FOOT := Color(0.62, 0.56, 0.50)
+const OAK_HEAD := Color(0.70, 0.58, 0.47)
+## Metres from one stud to the next.
+const STUDS := 0.4
 const UMBER := Color("c79a6c")
 ## Tarred and rained on for years.
 const DARK_BOARDS := Color(0.44, 0.40, 0.37)
@@ -39,8 +48,8 @@ var hatches := false
 var dormers: Array[int] = []
 
 
-## Chooses how a house of a town is finished, by `luck` from 0 to 1. Those who can
-## afford to show their timbers do. Those of brick to the top have stepped gables.
+## Chooses how a house of a town is finished, by `luck` from 0 to 1. Half or
+## so are half-timbered, and more of the merchants'. Those of brick to the top have stepped gables.
 func suit(kind: String, luck: float) -> void:
 	hatches = kind != "cottage"
 	if upper == Walls.BRICK:
@@ -50,11 +59,13 @@ func suit(kind: String, luck: float) -> void:
 			hipped.append(end)
 	if bays.y > 2 and kind in ["merchant", "house", "inn"]:
 		dormers.assign([1, 4] if bays.x > 5 else [2])
-	if luck < (0.75 if kind == "merchant" else 0.18):
-		worn = 0.15
+	if luck < (0.75 if kind == "merchant" else 0.54):
+		finish = Finish.FRAMED if luck < 0.42 or kind == "merchant" else Finish.LIMED
+		wash = LIME
+		worn = 0.2
 		return
-	finish = Finish.BOARDED if luck > 0.85 else Finish.PLAIN
-	wash = [BONE, RED, GOLD, BONE, UMBER, RED, BONE, GOLD][int(fposmod(luck * 23.0, 1.0) * 8)]
+	finish = Finish.BOARDED if luck > 0.87 else Finish.PLAIN
+	wash = [LIME, RED, GOLD, BONE, UMBER, RED, LIME, GOLD][int(fposmod(luck * 23.0, 1.0) * 8)]
 	worn = lerpf(0.3, 0.75, fposmod(luck * 41.0, 1.0))
 
 
@@ -71,12 +82,15 @@ func _gable_name(side: int, i: int) -> String:
 # --- Walls ---
 
 func _half_thick(level: int) -> float:
-	return super(level) if finish == Finish.FRAMED else COAT / 2
+	return super(level) if _shows_frame() else COAT / 2
 
 
 func _draw_framed(m: Masonry, kind: String, level: int, out: float, corner: int, braced: bool, last: bool) -> void:
-	if finish == Finish.FRAMED:
-		super(m, kind, level, out, corner, braced, last)
+	if _shows_frame():
+		if kind in ["solid", "window"]:
+			_draw_studs(m, kind, level, out, corner, braced, last)
+		else:
+			super(m, kind, level, out, corner, braced, last)
 		return
 	var foot := -0.4
 	if level == 0 and kind != "arch":
@@ -120,6 +134,86 @@ func _draw_framed(m: Masonry, kind: String, level: int, out: float, corner: int,
 			m.beam(Vector3(corner, low, 0), Vector3(corner, STOREY, 0), 0.32, 0.32)
 		else:
 			m.box(Vector3(COAT + 0.03, STOREY - low, COAT + 0.03), Vector3(corner, (STOREY + low) / 2, 0), Masonry.PLASTER)
+
+
+func _shows_frame() -> bool:
+	return finish in [Finish.FRAMED, Finish.LIMED]
+
+
+## Studs hardly further apart than they are wide, from a sill near the ground to
+## the plate, and curved braces on the storeys above.
+func _draw_studs(m: Masonry, kind: String, level: int, out: float, corner: int, braced: bool, last: bool) -> void:
+	var foot := 0.0
+	if level == 0:
+		foot = 0.4
+		m.box(Vector3(2, foot + 0.4, 0.28), Vector3(0, (foot - 0.4) / 2, 0), Masonry.RUBBLE)
+	var lights := kind == "window"
+	if lights:
+		m.box(Vector3(2, 1.0 - foot, FILL), Vector3(0, (1.0 + foot) / 2, 0), Masonry.PLASTER)
+		m.box(Vector3(2, WALL - 2.1, FILL), Vector3(0, (WALL + 2.1) / 2, 0), Masonry.PLASTER)
+		for x: float in [-0.8, 0.8]:
+			m.box(Vector3(0.4, 1.1, FILL), Vector3(x, 1.55, 0), Masonry.PLASTER)
+			_timber(m, Vector3(x * 0.8, foot, 0), Vector3(x * 0.8, WALL, 0), 0.13, FRAME + 0.02, out)
+		_draw_lights(m, out)
+	else:
+		m.box(Vector3(2, WALL - foot, FILL), Vector3(0, (WALL + foot) / 2, 0), Masonry.PLASTER)
+	for i in 5:
+		var x := (i - 2) * STUDS + m.random(-0.025, 0.025)
+		if not lights:
+			_timber(m, Vector3(x, foot, 0), Vector3(x + m.random(-0.02, 0.02), WALL, 0), m.random(0.10, 0.15), FRAME, out)
+		elif absf(x) < 0.6:
+			_timber(m, Vector3(x, foot, 0), Vector3(x, 1.0, 0), 0.11, FRAME, out)
+			_timber(m, Vector3(x, 2.1, 0), Vector3(x, WALL, 0), 0.11, FRAME, out)
+	_timber(m, Vector3(-1, foot + 0.08, 0), Vector3(1, foot + 0.08, 0), 0.17, FRAME + 0.05, out)
+	_timber(m, Vector3(-1, WALL - 0.08, 0), Vector3(1, WALL - 0.08, 0), 0.16, FRAME + 0.03, out)
+	if level > 0 and not lights:
+		if corner:
+			_draw_brace(m, Vector2(corner * 0.92, 2.3), Vector2(corner * -0.62, 0.15))
+		elif braced:
+			for side: float in [-1.0, 1.0]:
+				_draw_brace(m, Vector2(side * 0.03, 2.25), Vector2(side * 0.92, 0.15))
+	if last:
+		_timber(m, Vector3(-1, WALL + 0.1, out * 0.06), Vector3(1, WALL + 0.1, out * 0.06), 0.2, 0.16, out)
+	else:
+		_draw_jetty(m, out)
+	if corner:
+		_timber(m, Vector3(corner, -0.1 if level == 0 else -0.15, 0), Vector3(corner, STOREY, 0), 0.32, 0.32, out)
+
+
+## One timber of the frame, as rough as it was hewn, or a ridge under limewash.
+func _timber(m: Masonry, from: Vector3, to: Vector3, width: float, depth: float, out: float) -> void:
+	if finish == Finish.LIMED:
+		m.beam(from, to, width, depth, Masonry.PLASTER)
+	else:
+		m.hewn(from, to, width, depth, Vector3(0, 0, out), OAK_FOOT, OAK_HEAD)
+
+
+## A brace cut from a bough that grew bent. It springs out from its post, and
+## then drops to the sill.
+func _draw_brace(m: Masonry, head: Vector2, foot: Vector2) -> void:
+	const PARTS := 5
+	var before := head
+	for k in range(1, PARTS + 1):
+		var t := k / float(PARTS)
+		var next := head.lerp(foot, t) + Vector2(foot.x - head.x, 0) * sin(t * PI) * 0.16 + Vector2(0, sin(t * PI) * 0.12)
+		var on := (next - before) * 0.08
+		var from := Vector3(before.x - on.x, before.y - on.y, 0)
+		var to := Vector3(next.x + on.x, next.y + on.y, 0)
+		m.beam(from, to, 0.15, FRAME + 0.015, Masonry.PLASTER if finish == Finish.LIMED else Masonry.OAK)
+		before = next
+
+
+## A row of narrow leaded lights between oak mullions.
+func _draw_lights(m: Masonry, out: float) -> void:
+	for y: float in [1.0, 2.12]:
+		m.beam(Vector3(-0.72, y, 0), Vector3(0.72, y, 0), 0.12, FRAME + 0.08)
+	for x: float in [-0.56, -0.19, 0.19, 0.56]:
+		m.beam(Vector3(x, 1.0, 0), Vector3(x, 2.1, 0), 0.075, 0.14)
+	# The upper half is leaded shut. People lean out below it.
+	for x: float in [-0.44, -0.31, -0.065, 0.065, 0.31, 0.44]:
+		m.box(Vector3(0.012, 0.5, 0.015), Vector3(x, 1.85, out * 0.03), Masonry.CANVAS, LEAD)
+	for i in 4:
+		m.box(Vector3(1.12, 0.012, 0.015), Vector3(0, 1.62 + i * 0.13, out * 0.03), Masonry.CANVAS, LEAD)
 
 
 ## Covers a part of a wall with plaster, and with boards too if it should have them.
@@ -181,8 +275,6 @@ func _draw_gable(m: Masonry, side: int, i: int) -> void:
 	var out := 1.0 if side == Side.RIGHT else -1.0
 	if upper == Walls.BRICK:
 		_draw_steps(m, i)
-	elif finish == Finish.FRAMED and side not in hipped:
-		super(m, side, i)
 	else:
 		_draw_plain_gable(m, side, i, out)
 	if hatches and chimney != side:
@@ -196,7 +288,7 @@ func _draw_plain_gable(m: Masonry, side: int, i: int, out: float) -> void:
 	for k in PARTS + 1:
 		var x := lerpf(1.0, -1.0, k / float(PARTS))
 		tops.append(Vector2(x, minf(_under_roof(i, x), most)))
-	var half := FILL / 2 if finish == Finish.FRAMED else COAT / 2
+	var half := FILL / 2 if _shows_frame() else COAT / 2
 	for z: float in [-half, half]:
 		var corners: Array[Vector3] = [Vector3(-1, 0, z), Vector3(1, 0, z)]
 		for top in tops:
@@ -208,12 +300,13 @@ func _draw_plain_gable(m: Masonry, side: int, i: int, out: float) -> void:
 				var high := maxf(tops[k].y, tops[k + 1].y)
 				if high > 0.1:
 					_board(m, (tops[k].x + tops[k + 1].x) / 2, m.random(-0.12, -0.04), high, 0.25, out, k % 2)
-		Finish.FRAMED:
-			m.beam(Vector3(-1, 0.08, 0), Vector3(1, 0.08, 0), 0.18, 0.26)
-			for x: float in [-0.94, 0.0, 0.94]:
+		Finish.FRAMED, Finish.LIMED:
+			_timber(m, Vector3(-1, 0.08, 0), Vector3(1, 0.08, 0), 0.18, FRAME + 0.03, out)
+			for k in 5:
+				var x := (k - 2) * STUDS + m.random(-0.02, 0.02)
 				var high := minf(_under_roof(i, x), most)
 				if high > 0.25:
-					m.beam(Vector3(x, 0.1, 0), Vector3(x, high, 0), 0.13, 0.24)
+					_timber(m, Vector3(x, 0.1, 0), Vector3(x, high, 0), m.random(0.10, 0.14), FRAME, out)
 
 
 ## Brick that goes up in steps above the roof, each with a flat stone on it.
