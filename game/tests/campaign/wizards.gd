@@ -121,9 +121,8 @@ func test_learning() -> void:
 	check(who.max_hp() == before + Rules.HEALTH_PER_VIGOUR and who.points == 0, "vigour is health")
 	who.raise("vigour")
 	check(who.max_hp() == before + Rules.HEALTH_PER_VIGOUR, "but only as many points as there are")
-	check("dread" not in Talents.open_to(who) and "white_heat" in Talents.open_to(who), "schools keep their talents")
-	who.take_talent("quick_match")
-	check(who.ability("fireball")["cooldown"] == Rules.ABILITIES["fireball"]["cooldown"] - 1 and who.picks == 0, "a talent changes a spell")
+	who.take_talent("light_feet")
+	check(who.talents == ["light_feet"] and who.picks == 0, "a talent can be chosen")
 	check(who.learn(100000) == Rules.HIGHEST_LEVEL - 2 and who.level == Rules.HIGHEST_LEVEL, "there is a last level")
 	# A lair teaches everyone who comes home, and has something to find.
 	for i in realm.hundreds.size():
@@ -137,6 +136,35 @@ func test_learning() -> void:
 	check(party[1].battles == 0, "the dead learn nothing")
 	check("troll_heart" in realm.store and Array(realm.found) == ["troll_heart"], "a troll's lair hides its heart")
 	check(lost in realm.store, "and the belongings of the dead come home")
+
+
+func test_talents_wait() -> void:
+	var who := Wizard.create("magus", 1)
+	who.learn(60)
+	check("dread" not in Talents.ahead_of(who) and "white_heat" in Talents.ahead_of(who), "schools keep their talents")
+	check(Talents.open_to(who) == ["hardy", "unshaken", "light_feet", "duellist"], "the first talent is a plain one")
+	who.take_talent("white_heat")
+	check(who.talents.is_empty() and who.picks == 1 and "Fireball" in Talents.why_not(who, "white_heat"), "nobody improves a spell they don't know")
+	who.learn_spell("fireball")
+	check(Talents.why_not(who, "white_heat") == "from level 3", "or one they have only just learned")
+	const PATH := "user://test_talents.realm"
+	realm.wizards[0] = who
+	realm.save(PATH)
+	check(Talents.why_not(Realm.load_from(PATH).wizards[0], "white_heat") == "from level 3", "even after the game is saved")
+	DirAccess.remove_absolute(PATH)
+	who.learn(180)
+	check("white_heat" in Talents.open_to(who), "but they can at the next level")
+	who.learn_spell("wall_of_flame")
+	check("white_heat" in Talents.open_to(who), "and learning another spell doesn't take that away")
+	check("steady_hand" not in Talents.open_to(who) and "deep_well" not in Talents.open_to(who), "the best wait longer")
+	who.learn(300)
+	check("steady_hand" in Talents.open_to(who) and Talents.why_not(who, "quick_match") == "from level 6", "some until level 4")
+	who.learn(420 + 560)
+	check("deep_well" in Talents.open_to(who) and "quick_match" in Talents.open_to(who), "and some until level 6")
+	who.take_talent("quick_match")
+	check(who.ability("fireball")["cooldown"] == Rules.ABILITIES["fireball"]["cooldown"] - 1, "a talent changes a spell")
+	who.learned_at.clear()
+	check("white_heat" in Talents.open_to(who), "spells from older games count as learned long ago")
 
 
 func test_news_of_learning() -> void:
