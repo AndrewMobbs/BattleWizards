@@ -3,12 +3,19 @@ extends Building
 ## A solid round tower at the corner of a castle, taller than the walls. Its
 ## place is the middle of its foot.
 
+## How far the turret on its roof is from side to side, halved.
+const TURRET := 1.0
+
 var radius := 3.4
 ## Whether it has a pointed roof, instead of battlements open to the sky.
 var capped := false
 ## The height of the roof, and the share of windows that are lit.
 var spire := 5.9
 var lit := 1.0
+## The way from its middle to the turret over the head of its stair, if it has
+## battlements. The stair winds up inside the thickness of the wall, so the turret
+## stands at the edge of the roof and leaves the middle clear.
+var turret := Vector3.BACK
 ## Lights in the windows, or black for none.
 var glow := Color.BLACK
 
@@ -62,7 +69,7 @@ func build(map: BattleMap) -> void:
 			give_look(drum, "round tower %d %.2f %s %.1f" % [level, radius, glow, lit], _draw_drum.bind(level))
 		else:
 			drum.add_drum(radius + 0.35, 1.7, Vector3.UP * 0.85)
-			give_look(drum, "tower top %.2f %s %.1f" % [radius, capped, spire], _draw_cap if capped else _draw_crown)
+			give_look(drum, "tower top %.2f %s" % [radius, "%.1f" % spire if capped else "%.2v" % turret], _draw_cap if capped else _draw_crown)
 		below = drum
 
 
@@ -112,10 +119,20 @@ func _draw_crown(m: Masonry) -> void:
 	for i in COUNT:
 		var around := Basis(Vector3.UP, i * TAU / COUNT)
 		m.block(Vector3(rim * TAU / COUNT + 0.1, 0.85, 0.36), Transform3D(around, around * Vector3(0, 0.42, rim - 0.22)), Masonry.ASHLAR)
-		Rampart.draw_merlon(m, Transform3D(around, around * Vector3(0, 0.82, rim - 0.20)), Vector2(1.25, 0.95), 0.40)
-	# The head of the stair inside, with a pole for a flag.
-	m.drum(0.95, 0.95, 0.1, 2.5, Masonry.ASHLAR, Color.WHITE, 12)
-	m.drum(1.12, 0.1, 2.5, 3.3, Masonry.TILES, Color.WHITE, 12)
+		if (around * Vector3.BACK).angle_to(turret) * rim > TURRET + 0.55:
+			Rampart.draw_merlon(m, Transform3D(around, around * Vector3(0, 0.82, rim - 0.20)), Vector2(1.25, 0.95), 0.40)
+	_draw_turret(m, turret * (rim + 0.12 - TURRET))
+
+
+## It stands a little out from the battlements, with a door onto the roof.
+func _draw_turret(m: Masonry, at: Vector3) -> void:
+	m.drum(TURRET * 0.75, TURRET, -1.1, -0.1, Masonry.ASHLAR, Color.WHITE, 16, at)
+	m.drum(TURRET, TURRET, -0.1, 3.1, Masonry.ASHLAR, Color.WHITE, 16, at)
+	m.drum(TURRET + 0.08, TURRET + 0.08, 2.92, 3.1, Masonry.ASHLAR, Color.WHITE, 16, at)
+	m.drum(TURRET + 0.20, 0.05, 3.1, 4.1, Masonry.TILES, Color.WHITE, 16, at)
+	var inward := Transform3D(Basis(Vector3.UP, atan2(-turret.x, -turret.z)), at - turret * TURRET)
+	m.block(Vector3(0.95, 2.05, 0.24), inward * Transform3D(Basis(), Vector3(0, 1.10, 0)), Masonry.ASHLAR)
+	m.block(Vector3(0.65, 1.78, 0.30), inward * Transform3D(Basis(), Vector3(0, 1.00, 0)), Masonry.BOARDS)
 
 
 func _draw_cap(m: Masonry) -> void:

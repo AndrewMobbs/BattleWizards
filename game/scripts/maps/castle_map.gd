@@ -93,6 +93,8 @@ func _plan_buildings() -> void:
 	for corner: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
 		var tower := RoundTower.new()
 		tower.capped = STYLES[style]["capped"]
+		# On the courtyard's side, where the walls meet it.
+		tower.turret = -Vector3(corner.x, 0, corner.y).normalized()
 		tower.settle_at(Transform3D(Basis(), MIDDLE + Vector3(corner.x, 0, corner.y) * TOWER_AT))
 		buildings.append(tower)
 	_dress(Color.BLACK)
