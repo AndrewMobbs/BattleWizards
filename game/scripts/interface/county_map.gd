@@ -199,12 +199,6 @@ static func _wander(course: Array) -> PackedVector2Array:
 	return river
 
 
-## The unmapped country east of the last border.
-func _beyond() -> PackedVector2Array:
-	var land := PackedVector2Array([Vector2(1300, 62), Vector2(1380, 40), Vector2(1470, 58), Vector2(1560, 30), Vector2(ROOM.end.x, 44), Vector2(ROOM.end.x, 664), Vector2(1540, 640), Vector2(1440, 652), Vector2(1370, 622), Vector2(1310, 604)])
-	return Atlas.roughen(land)
-
-
 # --- Paper ---
 
 func _draw_paper() -> void:
@@ -220,7 +214,7 @@ func _draw_paper() -> void:
 			line.append(Vector2(x, y + sin(x * 0.045 + y * 0.31) * 1.1 + sin(x * 0.013 + y * 0.07) * 1.6))
 		_paper.draw_polyline(line, Color(SEA_LINE, 0.55), 1.1)
 		y += 5.2
-	var beyond := _beyond()
+	var beyond := Atlas.roughen(Atlas.BEYOND)
 	for i in 5:
 		var strength := Color("5f7f84", 0.30 - i * 0.05)
 		_paper.draw_polyline(Chart.closed(Atlas.coast), strength, 6.0 + i * 11.0, true)
@@ -406,7 +400,7 @@ func _marks_on_land() -> Array[Dictionary]:
 		_clothe(i, marks)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 7
-	var beyond := _beyond()
+	var beyond := Atlas.roughen(Atlas.BEYOND)
 	for row in 13:
 		for column in 5:
 			var p := Vector2(1385 + column * 48 + rng.randf_range(-14, 14), 92 + row * 45 + rng.randf_range(-10, 10))

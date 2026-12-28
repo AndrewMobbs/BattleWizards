@@ -189,10 +189,13 @@ func test_wizards_differ() -> void:
 ## Everyone can reach everyone, and every house can be entered.
 func test_outland_villages() -> void:
 	var lands := OutlandMap.LANDS.keys()
-	for i in 8:
+	for i in 12:
 		var land: String = lands[i % lands.size()]
-		await go_to(Hundred.outland("V", land, 40 + i))
-		var name := "%s %d" % [land, 40 + i]
+		var village := Hundred.outland("V", land, 40 + i)
+		if i >= 8:
+			village.coastal = false
+		await go_to(village)
+		var name := "%s%s %d" % ["inland " if i >= 8 else "", land, 40 + i]
 		var map: OutlandMap = battle.map
 		check(battle.living(Unit.Team.FOE).size() == 10 and battle.living(Unit.Team.FOE)[0].is_chief, name + " is held by people")
 		var reach := battle.nav.flood(battle.units[0].global_position, 400.0, [] as Array[Vector3])
@@ -204,6 +207,7 @@ func test_outland_villages() -> void:
 			var hearth: Vector3 = building.place * Vector3(building.size().x - 1.5, 0.05, building.size().y / 2)
 			var found := battle.nav.node_at(hearth)
 			check(found >= 0 and reach.cost.has(found), "%s: the %s can be entered" % [name, building.called])
+		check(i < 8 or map.water == "", name + " has no shore")
 		if map.water == "sea":
 			check(reach.cost.keys().all(func(id: int) -> bool: return battle.nav.position_of(id).y > map.deepest - 0.01), name + ": nobody walks on the sea bed")
 			var boards := battle.map.pieces.filter(func(piece: Piece) -> bool: return piece.called == "jetty")
@@ -334,6 +338,10 @@ func test_maps_on_record() -> void:
 		places["wild %d" % seed] = Hundred.create("Wild", Hundred.Kind.WILD, seed + 700)
 		for land: String in OutlandMap.LANDS:
 			places["%s village %d" % [land, seed]] = Hundred.outland("Village", land, seed + 700)
+			if OutlandMap.LANDS[land]["sea"]:
+				var inland := Hundred.outland("Village", land, seed + 700)
+				inland.coastal = false
+				places["inland %s village %d" % [land, seed]] = inland
 	for town: String in MarketTown.TOWNS:
 		places["%s 700" % town] = Hundred.create(town, Hundred.Kind.TOWN, 700)
 	var now := {}

@@ -57,6 +57,14 @@ func test_saving() -> void:
 		old = SavedGame.pack(farm)
 		old["layout"] = 1
 		check(SavedGame._unpack_hundred(old).ruined.is_empty() == (land == ""), "unless it has been laid out anew since")
+	for by_the_sea: bool in [true, false]:
+		var village := Hundred.outland("Village", "waste", 3)
+		village.ruined = {5: 1.0}
+		old = SavedGame.pack(village)
+		old["layout"] = 3
+		old.erase("coastal")
+		var now := SavedGame._unpack_hundred(old, by_the_sea)
+		check(now.coastal == by_the_sea and now.ruined.is_empty() != by_the_sea, "a village that had a shore keeps its damage only if it still has one")
 	check(again.chosen.size() == 5 and again.chosen[3].title == realm.chosen[3].title and again.chosen[3].at == realm.chosen[3].at and again.chosen.map(func(who: Chosen) -> Array: return [who.bound, who.refuge]) == realm.chosen.map(func(who: Chosen) -> Array: return [who.bound, who.refuge]) and again.chosen[3].errand == realm.chosen[3].errand and again.chosen[3].made == realm.chosen[3].made, "and of the Foe's chosen")
 	check(again.party.size() == realm.party.size() and again.party[0] in again.wizards, "and the squad")
 	# From there both must go the same way.

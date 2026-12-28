@@ -231,7 +231,7 @@ These creatures are older than the Foe and owe it nothing. Some could become all
 - **Decided:** difficulty goes up in small steps, each one played before the next.
   - Step 1: half as many enemies again when attacking hostile country, up to 16. That is land held by the Foe or the witchfinders, or where consent is under 40%, as it is after a rebellion. The simulated march on Blackwold then wins 0 in 16.
   - Step 2: enemies who fight hand to hand strike more than once in a turn. Until then, they are usually brought down after one blow or none.
-- Castles are fought over on a map of their own: a moat, a causeway and gatehouse, a footbridge to a back gate, and walls that can be walked along or breached. The stone, roofs and banners change with the county and its holder.
+- Castles are fought over on a map of their own: a moat, a causeway and gatehouse, a footbridge to a back gate, and walls that can be walked along or breached. In kinder country the corner towers are open to the sky, with a winding stair up from the wall walk, and archers may stand on them. On moors, wastes and mountains they have pointed roofs and are solid. The stone, roofs and banners change with the county and its holder.
 - Still to come: varied towns and study.
 
 ### Counties and hundreds
@@ -318,6 +318,7 @@ These creatures are older than the Foe and owe it nothing. Some could become all
 | Western coast | Low thatched cottages of bare or limewashed stone, skin boats, nets and creels by the sea | A bare shore, or a dark lake with reeds |
 | Moors | Thatched stone cottages in heather, with peat stacks | A stone circle, a ruined tower, bogs |
 
+- Only hundreds that touch the sea on the county map have a shore, with its boats, nets and jetty. Villages further inland have none, and the creatures that come out of the sea live on the coast. (Playable in the prototype.)
 - Bogs that are part of the land slow people down as a Druid's swamp does. People wade through both slowly, bent forward and up to their knees.
 - Four things vary from battle to battle:
 

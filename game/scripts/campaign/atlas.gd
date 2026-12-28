@@ -47,6 +47,12 @@ const COAST: PackedVector2Array = [
 	Vector2(1110, 860), Vector2(1000, 850), Vector2(930, 910), Vector2(850, 960), Vector2(720, 975), Vector2(610, 940), Vector2(560, 850), Vector2(470, 830), Vector2(400, 870),
 	Vector2(270, 860), Vector2(180, 800), Vector2(250, 750), Vector2(160, 700), Vector2(230, 640), Vector2(270, 580), Vector2(180, 560), Vector2(110, 480), Vector2(190, 440),
 	Vector2(90, 390), Vector2(130, 310), Vector2(210, 330), Vector2(200, 250), Vector2(310, 270), Vector2(370, 220), Vector2(300, 170)]
+## The unmapped country beyond the mountains. Where the land meets this, there is
+## no sea.
+const BEYOND: PackedVector2Array = [Vector2(1300, 62), Vector2(1380, 40), Vector2(1470, 58), Vector2(1560, 30), Vector2(1610, 44), Vector2(1610, 664), Vector2(1540, 640), Vector2(1440, 652), Vector2(1370, 622), Vector2(1310, 604)]
+## Hundreds that change places once the land has been divided, so that Sealstrand
+## and Morfa Ddu, whose creature comes out of the sea, are beside it.
+const SWAPPED := {3: 5, 11: 9}
 
 ## Outline of every hundred, the middle of each, and the numbers of those it
 ## borders. Hundreds are numbered through the counties in order.
@@ -54,6 +60,7 @@ static var cells: Array[PackedVector2Array] = []
 static var middles := PackedVector2Array()
 static var borders: Array[PackedInt32Array] = []
 static var coast := PackedVector2Array()
+static var _coastal: Array[bool] = []
 
 
 static func county_of(hundred: int) -> int:
@@ -78,6 +85,11 @@ static func outland_of(hundred: int) -> String:
 	return land if land in OutlandMap.LANDS else ""
 
 
+## Whether any of its edge is on the sea.
+static func is_coastal(hundred: int) -> bool:
+	return _coastal[hundred]
+
+
 static func hundreds_of(county: int) -> Array:
 	return range(county * HUNDREDS, (county + 1) * HUNDREDS)
 
@@ -100,11 +112,23 @@ static func survey() -> void:
 			if not cell.is_empty():
 				var pull := middle_of(cell).lerp(COUNTIES[county_of(i)]["at"], 0.06)
 				sites[i] = sites[i].lerp(pull, 0.8)
+	for i: int in SWAPPED:
+		var site := sites[i]
+		sites[i] = sites[SWAPPED[i]]
+		sites[SWAPPED[i]] = site
 	coast = roughen(COAST)
+	var beyond := roughen(BEYOND)
+	# A set of places, rounded so that those worked out twice are the same.
+	var shore := {}
+	for p in coast:
+		if not Geometry2D.is_point_in_polygon(p, beyond):
+			shore[p.snappedf(0.1)] = true
 	for i in sites.size():
 		var cell := biggest(Geometry2D.intersect_polygons(roughen(_cell(sites, i)), coast))
 		cells.append(cell)
 		middles.append(middle_of(cell))
+		# Two of its corners, because one may only be where its neighbours meet.
+		_coastal.append(Array(cell).filter(func(corner: Vector2) -> bool: return shore.has(corner.snappedf(0.1))).size() >= 2)
 	for i in sites.size():
 		var near := PackedInt32Array()
 		for j in sites.size():

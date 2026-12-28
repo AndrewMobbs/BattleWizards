@@ -29,6 +29,8 @@ var style := "lowland"
 var land := ""
 ## Which creature lives there, one of OutlandMap.LAIRS, or nothing.
 var lair := ""
+## Whether it touches the sea. See Atlas.is_coastal.
+var coastal := false
 ## Which side holds it in the strategic game.
 var holder := 0
 ## How well the law is kept there, out of 100, and how much that has changed
@@ -55,8 +57,8 @@ var mourned: Array[int] = []
 ## How the enemy were placed last time. See Muster.Plan.
 var last_plan := -1
 ## Which plan of its map the damage was done to. The Foe's palace, the farms of the
-## tamer counties and most towns have each had two.
-var layout := 3
+## tamer counties, most towns and the inland villages of the wild ones have each had two.
+var layout := 4
 
 
 static func create(called: String, of_kind: Kind, from_seed := 0) -> Hundred:
@@ -72,6 +74,7 @@ static func outland(called: String, of_land: String, from_seed: int, of_lair := 
 	var hundred := create(called, Kind.WILD if of_lair else Kind.FARM, from_seed)
 	hundred.land = of_land
 	hundred.lair = of_lair
+	hundred.coastal = OutlandMap.LANDS[of_land]["sea"]
 	return hundred
 
 
@@ -80,16 +83,22 @@ static func examples() -> Array[Hundred]:
 	var palace := create("The Black Palace", Kind.CASTLE)
 	palace.style = "palace"
 	palace.holder = Faction.FOE
-	return [create("Hollin Hundred", Kind.HOUSE), create("Market Averel", Kind.TOWN), create("Thornwick Hundred", Kind.FARM, 11),
+	var places: Array[Hundred] = [create("Hollin Hundred", Kind.HOUSE), create("Market Averel", Kind.TOWN), create("Thornwick Hundred", Kind.FARM, 11),
 			create("The Nine Sisters", Kind.WILD, 5), create("Barrowdene Hundred", Kind.FARM, 23), create("Withy Moss", Kind.WILD, 8), create("Averel Castle", Kind.CASTLE), palace,
 			outland("Kaldvik", "waste", 3), outland("Carrick Ree", "coast", 4), outland("Stonegate", "mountain", 9), outland("Glenshiel", "moor", 6),
 			outland("Ulfdal", "waste", 12, "varg"), outland("Troll's Stair", "mountain", 5, "troll"), outland("Frostheim", "waste", 7, "draugr"), outland("Ormsness", "waste", 2, "lindworm"),
 			outland("Sealstrand", "coast", 8, "nuckelavee"), outland("Nant Gwyllt", "coast", 10, "kelpie"), outland("The Nine Sisters", "moor", 5, "cu_sith"), outland("Withy Moss", "moor", 8, "redcap")]
+	Atlas.survey()
+	for i in Atlas.cells.size():
+		for place in places:
+			if place.title.trim_suffix(" Hundred") == Atlas.name_of(i):
+				place.coastal = Atlas.is_coastal(i)
+	return places
 
 
 func make_map() -> BattleMap:
 	if land and kind in [Kind.FARM, Kind.WILD]:
-		return OutlandMap.new(seed, land, lair)
+		return OutlandMap.new(seed, land, lair, coastal)
 	match kind:
 		Kind.TOWN: return TownMap.new() if title == OLD_TOWN else MarketTown.new(title, seed)
 		Kind.FARM: return CountryMap.new(seed, false, style)
