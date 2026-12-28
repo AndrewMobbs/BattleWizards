@@ -122,12 +122,12 @@ func test_mission() -> void:
 	var scratched := squad[0].wizard
 	var hurt := squad[1].wizard
 	var fallen := squad[2].wizard
-	battle._go_home()
+	battle.ending.fight_again()
 	check(realm.holder(12) == Faction.PLAYER, "and the hundred is taken")
 	check(scratched.is_fit(), "scratches need no rest")
 	check(not hurt.is_fit() and hurt in realm.groups.party, "the wounded need rest")
 	check(fallen.recovery == Aftermath.COMA_DAYS and fallen in realm.groups.party, "and those in a coma have to be carried")
-	check(Battle.mission == null, "the battle leaves nothing behind")
+	check(Battle.next == null, "the battle leaves nothing behind")
 	await tree.process_frame
 	await tree.process_frame
 	if tree.current_scene:
@@ -182,7 +182,6 @@ func test_wizards_differ() -> void:
 	battle.busy = false
 	battle.show_sheet()
 	check(battle.hud._sheet.visible and battle.hud._sheet.who == isolde and battle.hud._sheet._slots["weapon"].locked, "the sheet can be read in a battle, not changed")
-	Battle.mission = null
 	Realm.current = null
 
 
@@ -280,13 +279,7 @@ func test_turf_wall_breached() -> void:
 ## Every plan on every kind of ground puts the enemy somewhere they could be.
 func test_enemies_vary() -> void:
 	for hundred: Hundred in [Hundred.examples()[1], Hundred.examples()[2], Hundred.examples()[4], Hundred.examples()[5], Hundred.examples()[6]]:
-		battle.queue_free()
-		await tree.process_frame
-		Battle.hundred = hundred
-		battle = load("res://scenes/main.tscn").instantiate()
-		tree.root.add_child(battle)
-		while battle.busy:
-			await tree.process_frame
+		await go_to(hundred)
 		var squad: Array[Vector3] = []
 		squad.assign(battle.living(Unit.Team.WIZARDS).map(func(u: Unit) -> Vector3: return u.global_position))
 		var muster := Muster.new(battle.map, battle.nav, squad, battle.rng)

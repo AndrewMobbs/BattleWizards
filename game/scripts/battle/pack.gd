@@ -40,7 +40,7 @@ func confer() -> void:
 	rushing = false
 	var pack := hunters()
 	var wizards := quarry()
-	if Battle.scripted or pack.is_empty() or wizards.is_empty():
+	if not battle.setup.tactics or pack.is_empty() or wizards.is_empty():
 		return
 	var best := -INF
 	for wizard in wizards:

@@ -42,12 +42,12 @@ static func _choose(battle: Battle, unit: Unit) -> Plan:
 	var best := Plan.new()
 	var ability: Dictionary = unit.ability(unit.usual_attack())
 	var melee: bool = ability.get("melee", false)
-	if unit.is_chief and unit.chosen == null and not battle.scripted and not battle.morale.must_fight(unit):
+	if unit.is_chief and unit.chosen == null and battle.setup.tactics and not battle.morale.must_fight(unit):
 		best.path = await _command(battle, unit)
 		return best
-	if Warband.has_place_for(unit):
+	if battle.warband.has_place_for(unit):
 		return await Tactics.plan(battle, unit)
-	var hunts := unit.is_creature and not battle.scripted
+	var hunts := unit.is_creature and battle.setup.tactics
 	var wizards := battle.pack.quarry() if hunts else battle.watch.targets()
 	if wizards.is_empty():
 		best.path = await _search(battle, unit)
@@ -206,7 +206,7 @@ static func _search(battle: Battle, unit: Unit) -> PackedVector3Array:
 	# Archers keep enough back for a shot at whoever they flush out.
 	var budget := unit.mp
 	var ability: Dictionary = unit.ability(unit.usual_attack())
-	if not ability.get("melee", false) and not battle.scripted:
+	if not ability.get("melee", false) and battle.setup.tactics:
 		budget -= ability["mp"]
 	if not places.is_empty():
 		var bank := _bank_to_watch(battle, unit)
@@ -229,7 +229,7 @@ static func _search(battle: Battle, unit: Unit) -> PackedVector3Array:
 
 ## The fog that someone suspects, if they don't know of anybody to look for.
 static func _bank_to_watch(battle: Battle, unit: Unit) -> FogBank:
-	if battle.scripted or unit.suspicion == Vector3.INF or battle.watch.leads(unit) != ([unit.suspicion] as Array[Vector3]):
+	if not battle.setup.tactics or unit.suspicion == Vector3.INF or battle.watch.leads(unit) != ([unit.suspicion] as Array[Vector3]):
 		return null
 	for fog in battle.lingering.fogs:
 		if fog.covers(unit.suspicion):
@@ -242,7 +242,7 @@ static func _bank_to_watch(battle: Battle, unit: Unit) -> FogBank:
 static func blind_aim(battle: Battle, unit: Unit) -> Vector3:
 	var id := unit.usual_attack()
 	var data := unit.ability(id)
-	if battle.scripted or not Rules.is_kind(data, "quick") or data.get("melee", false) or unit.why_not(id):
+	if not battle.setup.tactics or not Rules.is_kind(data, "quick") or data.get("melee", false) or unit.why_not(id):
 		return Vector3.INF
 	for fog in battle.lingering.fogs:
 		var about := fog.at

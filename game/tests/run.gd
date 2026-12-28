@@ -17,7 +17,6 @@ var _errors := TestErrors.new()
 func _initialize() -> void:
 	OS.add_logger(_errors)
 	Engine.time_scale = 10.0
-	Battle.rehearsed = true
 	_run()
 
 

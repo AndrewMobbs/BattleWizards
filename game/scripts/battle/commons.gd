@@ -24,10 +24,6 @@ const TOGETHER := Vector2(0.9, 1.8)
 const AT_MARKET := 0.4
 const TRIES := 40
 
-## Whether they are there in rehearsals too, for tests of them.
-static var in_rehearsals := false
-
-
 ## Someone who lives here.
 class Villager:
 	var unit: Unit
@@ -60,20 +56,20 @@ func _init(for_battle: Battle) -> void:
 
 ## Puts everyone where they are when the squad arrives.
 func settle_in() -> void:
-	if Battle.hundred == null or Battle.scripted or Battle.rehearsed and not in_rehearsals:
+	if battle.setup.hundred == null or not battle.setup.villagers:
 		return
-	if Battle.rehearsed:
+	if battle.setup.is_rehearsal():
 		_rng.seed = 20261227
 	else:
 		_rng.randomize()
 	# Where someone from each house already is, out of doors.
 	var company := {}
-	for person in Battle.hundred.households(battle.map):
+	for person in battle.setup.hundred.households(battle.map):
 		var place := Vector3.INF
 		if _rng.randf() < OUTDOORS[person.kind]:
 			if person.home in company:
 				place = _outside(company[person.home], TOGETHER)
-			elif Battle.hundred.kind == Hundred.Kind.TOWN and _rng.randf() < AT_MARKET:
+			elif battle.setup.hundred.kind == Hundred.Kind.TOWN and _rng.randf() < AT_MARKET:
 				var places := battle.map.gathering_places()
 				place = _outside(places[_rng.randi() % places.size()], FROM_HOME)
 			if place == Vector3.INF:
@@ -310,7 +306,7 @@ func _may_be_home(building: Building) -> bool:
 
 
 func _is_lived_in() -> bool:
-	return Battle.hundred != null and Battle.hundred.kind not in [Hundred.Kind.WILD, Hundred.Kind.CASTLE]
+	return battle.setup.hundred != null and battle.setup.hundred.kind not in [Hundred.Kind.WILD, Hundred.Kind.CASTLE]
 
 
 ## "Baker, 2 children" and so on.
@@ -332,7 +328,7 @@ func mourn(unit: Unit, by: Unit.Team) -> void:
 	deaths[by] = deaths.get(by, 0) + 1
 	battle.hud.say("%s has been killed by %s" % [unit.title if unit.class_id != "child" else "A child", "your squad" if by == Unit.Team.WIZARDS else "the enemy"])
 	for villager in people:
-		if villager.unit == unit and Battle.hundred:
+		if villager.unit == unit and battle.setup.hundred:
 			_dead.append(villager.number)
 		elif villager.unit.alive:
 			_rouse(villager)
@@ -340,7 +336,7 @@ func mourn(unit: Unit, by: Unit.Team) -> void:
 
 ## Has the place remember them.
 func leave_marks() -> void:
-	Battle.hundred.mourned.append_array(_dead)
+	battle.setup.hundred.mourned.append_array(_dead)
 
 
 ## What is said of them when the battle is over.

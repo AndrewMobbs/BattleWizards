@@ -36,7 +36,6 @@ func _initialize() -> void:
 			return
 		_asked[parts[0]] = parts[1]
 	Engine.time_scale = 20.0
-	Battle.rehearsed = true
 	_run()
 
 
@@ -70,9 +69,8 @@ func _fight(which: int) -> Dictionary:
 		mission.hundred.holder = Faction.PLAYER
 	for i in int(_asked["party"]):
 		mission.party.append(_wizard(i))
-	Battle.prepare(mission)
-	# Or every castle would be held in the same way.
-	Battle.rehearsed_seed = 1000 + which
+	# With luck of its own, or every castle would be held in the same way.
+	Battle.next = Setup.of(mission).rehearse(1000 + which)
 	var battle: Battle = load("res://scenes/main.tscn").instantiate()
 	root.add_child(battle)
 	while battle.busy:

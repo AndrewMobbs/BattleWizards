@@ -141,7 +141,6 @@ func test_tempers_go_with_sides() -> void:
 		if each[0] in [Faction.FOE, Faction.OUTLAWS]:
 			var names: Dictionary = Rules.PRESSED if each[0] == Faction.FOE else Faction.SIDES[each[0]]["followers"]
 			check(battle.living(Unit.Team.FOE).all(func(foe: Unit) -> bool: return foe.title == names[foe.class_id]), "and are called what they are")
-	Battle.mission = null
 	await go_to(Hundred.create("Castle", Hundred.Kind.CASTLE))
 	check(battle.warband.is_guarding(), "a castle is")
 

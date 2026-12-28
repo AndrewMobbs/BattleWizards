@@ -17,7 +17,7 @@ func _init(for_battle: Battle) -> void:
 ## `as_animal` is for what reaches animals that fear nothing else, and `by_magic`
 ## for what troubles some people more than others.
 func frighten(unit: Unit, amount: float, as_animal := false, by_magic := false) -> void:
-	if battle.scripted or not unit.alive or (unit.fearless and not (as_animal and unit.animal)):
+	if not battle.setup.fear or not unit.alive or (unit.fearless and not (as_animal and unit.animal)):
 		return
 	var was_shaken := unit.is_shaken()
 	unit.nerve = maxf(0.0, unit.nerve - felt(unit, amount, by_magic))
@@ -132,7 +132,7 @@ func steady(unit: Unit, amount: float) -> void:
 
 ## Everyone who sees someone fall takes it to heart, one way or the other.
 func fallen(unit: Unit) -> void:
-	if battle.scripted or unit.team == Unit.Team.COMMONS:
+	if not battle.setup.fear or unit.team == Unit.Team.COMMONS:
 		return
 	for other in battle.units:
 		if not other.alive or not battle.watch.sees(other, unit):

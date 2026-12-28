@@ -515,7 +515,7 @@ func _settle_battle(about: Mission) -> void:
 
 
 func _go_to_battle(about: Mission) -> void:
-	Battle.prepare(about)
+	Battle.next = Setup.of(about)
 	get_tree().change_scene_to_file("res://scenes/main.tscn")
 
 

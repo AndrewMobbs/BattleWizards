@@ -5,13 +5,14 @@ extends BattleTest
 
 ## Any place to fight will do, so long as it counts as being by the sea.
 func by_the_sea() -> void:
-	Battle.hundred = Hundred.create("Trial", Hundred.Kind.HOUSE)
-	Battle.hundred.coastal = true
+	_as_if_in(true)
 
 
-func after() -> void:
-	await super()
-	Battle.hundred = null
+func _as_if_in(coastal: bool) -> void:
+	battle.setup.hundred = Hundred.create("Trial", Hundred.Kind.HOUSE)
+	battle.setup.hundred.coastal = coastal
+	for unit in battle.units:
+		unit.place = battle.setup.hundred
 
 
 func storm_at(at: Vector3) -> StormCloud:
@@ -29,7 +30,7 @@ func test_only_by_the_sea() -> void:
 	var witch := wizard("sea_witch")
 	check("raise_storm" in witch.abilities, "a sea witch can know it")
 	check(witch.why_not("raise_storm") == "only by the sea", "it can't be cast on the plain map")
-	Battle.hundred = Hundred.create("Trial", Hundred.Kind.HOUSE)
+	_as_if_in(false)
 	check(witch.why_not("raise_storm") != "", "or inland")
 	by_the_sea()
 	check(witch.why_not("raise_storm") == "", "but it can on the coast")
@@ -180,6 +181,6 @@ func test_enemy_witch_casts_it() -> void:
 	check(spell != null and spell.id == "raise_storm", "the Widow raises a storm over the squad, by the sea")
 	if spell:
 		check(Paths.across(spell.point, widow.global_position) > 4.5, "and not over herself")
-	Battle.hundred.coastal = false
+	battle.setup.hundred.coastal = false
 	spell = FoeAi.spell(battle, widow)
 	check(spell == null or spell.id != "raise_storm", "but not inland")

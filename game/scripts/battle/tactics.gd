@@ -150,7 +150,7 @@ static func _score(battle: Battle, unit: Unit, band: Warband.Company, node: int,
 ## An archer whose leader has them well in hand steps back into cover after a
 ## shot, with whatever movement is left.
 static func step_back(battle: Battle, unit: Unit) -> void:
-	if not Warband.has_place_for(unit) or unit.is_creature or unit.mp < 1.0 or not unit.spotted or unit.ability(unit.usual_attack()).get("melee", false):
+	if not battle.warband.has_place_for(unit) or unit.is_creature or unit.mp < 1.0 or not unit.spotted or unit.ability(unit.usual_attack()).get("melee", false):
 		return
 	var band: Warband.Company = await battle.warband.band_of(unit)
 	if band.leader == null or not band.leader.alive or Rules.TEMPERS[unit.temper]["care"] < Rules.CARELESS:

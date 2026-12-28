@@ -3,11 +3,6 @@ extends BattleTest
 ## puts them out, and who gets out of the way.
 
 
-func after() -> void:
-	await super()
-	Battle.hundred = null
-
-
 func farm() -> void:
 	await go_to(Hundred.create("Trial", Hundred.Kind.FARM))
 
@@ -264,9 +259,8 @@ func test_enemies_run_out() -> void:
 
 
 func test_villagers_run_out() -> void:
-	Commons.in_rehearsals = true
+	setup.villagers = true
 	await go_to(Hundred.create("Farm", Hundred.Kind.FARM, 11))
-	Commons.in_rehearsals = false
 	for foe in battle.living(Unit.Team.FOE):
 		foe.global_position += Vector3.UP * 60
 	var inside := battle.commons.people.filter(func(villager: Commons.Villager) -> bool: return battle.map.building_at(villager.unit.global_position) != null)

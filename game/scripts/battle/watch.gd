@@ -21,7 +21,7 @@ func _init(for_battle: Battle) -> void:
 
 
 func sees(watcher: Unit, target: Unit) -> bool:
-	if battle.scripted:
+	if not battle.setup.hiding:
 		return true
 	return _sees_point(watcher, target.global_position, target.stature, target.girth)
 
@@ -125,7 +125,7 @@ func cry_out(foe: Unit) -> void:
 ## Whoever has one of their own struck down or hurt in front of them doesn't go
 ## on standing there. They needn't have been looking just that way.
 func witness(victim: Unit) -> void:
-	if battle.scripted:
+	if not battle.setup.hiding:
 		return
 	for foe in battle.living(Unit.Team.FOE):
 		if foe.alert or foe == victim:
@@ -145,7 +145,7 @@ func _trouble(victim: Unit) -> Vector3:
 ## Fog doesn't come from nowhere. Whoever sees a sudden bank of it calls out,
 ## and looks to it unless they know of someone elsewhere.
 func beware_of_fog() -> void:
-	if battle.scripted:
+	if not battle.setup.hiding:
 		return
 	for fog in battle.lingering.fogs:
 		if fog.suspect:
@@ -172,7 +172,7 @@ func noise(at: Vector3, reach: float, place: Vector3) -> void:
 
 ## Wizards that the bandits can aim at now.
 func targets() -> Array[Unit]:
-	return battle.living(Unit.Team.WIZARDS).filter(func(wizard: Unit) -> bool: return battle.scripted or wizard in exposed)
+	return battle.living(Unit.Team.WIZARDS).filter(func(wizard: Unit) -> bool: return not battle.setup.hiding or wizard in exposed)
 
 
 ## Places worth searching.
@@ -181,7 +181,7 @@ func leads(foe: Unit) -> Array[Vector3]:
 	for wizard: Unit in known:
 		if wizard.alive:
 			places.append(known[wizard])
-	if battle.scripted:
+	if not battle.setup.hiding:
 		for wizard in battle.living(Unit.Team.WIZARDS):
 			places.append(wizard.global_position)
 	if places.is_empty() and foe.suspicion != Vector3.INF:

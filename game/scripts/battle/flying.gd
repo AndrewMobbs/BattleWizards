@@ -102,7 +102,7 @@ func along(unit: Unit, landing: Landing, destination: Vector3) -> void:
 			await _glide(unit, point)
 			battle.lingering.suffer(unit, suffered)
 		if unit.alive:
-			if not Battle.scripted:
+			if battle.setup.reactions:
 				found.append_array(battle.watch.notice(unit))
 				await battle.walking.draw_fire(unit, reacted)
 		if not unit.alive:

@@ -14,6 +14,8 @@ var team: Team
 var wizard: Wizard
 var class_id: String
 var title: String
+## Where they are fighting, or null on the plain map.
+var place: Hundred
 var hp: int
 var max_hp: int
 ## The least health it has had in this battle. Mending doesn't raise it.
@@ -379,7 +381,7 @@ func why_not(id: String) -> String:
 	var data := ability(id)
 	if dragging:
 		return "hands full"
-	if data.get("coastal", false) and not Battle.is_by_the_sea():
+	if data.get("coastal", false) and (place == null or not place.coastal):
 		return "only by the sea"
 	if cooldowns.get(id, 0) > 0:
 		return "ready in %d turns" % cooldowns[id] if cooldowns[id] > 1 else "ready next turn"

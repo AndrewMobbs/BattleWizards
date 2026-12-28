@@ -3,13 +3,8 @@ extends BattleTest
 
 
 func _open_battle() -> void:
-	Commons.in_rehearsals = true
+	setup.villagers = true
 	await super()
-
-
-func after() -> void:
-	await super()
-	Commons.in_rehearsals = false
 
 
 func _farm(seed := 11) -> Hundred:
@@ -200,4 +195,4 @@ func test_killing_villagers_is_not_a_deed() -> void:
 	check(mage.kills == 0 and mage.deeds == 0.0, "there is no credit in it")
 	check(battle.commons.deaths == {Unit.Team.WIZARDS: 1} and not battle.over, "but it is counted")
 	battle.leave_marks()
-	check(battle.commons.people[0].number in Battle.hundred.mourned, "and the place remembers them")
+	check(battle.commons.people[0].number in battle.setup.hundred.mourned, "and the place remembers them")

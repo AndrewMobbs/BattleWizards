@@ -59,20 +59,20 @@ func _init(for_battle: Battle) -> void:
 
 ## Whether somebody fights as one of a band. Creatures don't, and nor do the
 ## Foe's chosen, though they lead one.
-static func has_place_for(unit: Unit) -> bool:
-	return not Battle.scripted and not unit.is_creature and unit.chosen == null
+func has_place_for(unit: Unit) -> bool:
+	return battle.setup.tactics and not unit.is_creature and unit.chosen == null
 
 
 ## Whether the enemy live here or were set to guard it, and not to roam.
 func is_guarding() -> bool:
 	if battle.map.enemy_nerve() > 1.0:
 		return true
-	return Battle.hundred != null and Battle.hundred.kind == Hundred.Kind.TOWN and not (Battle.mission and Battle.mission.defending)
+	return battle.setup.hundred != null and battle.setup.hundred.kind == Hundred.Kind.TOWN and not (battle.setup.mission and battle.setup.mission.defending)
 
 
 ## Whether the enemy came here to attack the squad, and not the other way round.
-static func is_assault() -> bool:
-	return not Battle.scripted and (Battle.mission.defending if Battle.mission else Battle.hundred != null and Battle.hundred.holder == Faction.PLAYER)
+func is_assault() -> bool:
+	return battle.setup.tactics and (battle.setup.mission.defending if battle.setup.mission else battle.setup.hundred != null and battle.setup.hundred.holder == Faction.PLAYER)
 
 
 ## Sends the enemy against the squad from the first turn, if that is why they came.
@@ -100,7 +100,7 @@ func _look_further() -> void:
 func confer() -> void:
 	bands.clear()
 	battle.sightlines.forget()
-	if Battle.scripted:
+	if not battle.setup.tactics:
 		return
 	_look_further()
 	_call_the_others()

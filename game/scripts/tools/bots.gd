@@ -84,7 +84,6 @@ func _ready() -> void:
 	DisplayServer.window_set_size(size)
 	_view = get_viewport().get_viewport_rid()
 	RenderingServer.viewport_set_measure_render_time(_view, true)
-	Battle.rehearsed = true
 	for place: String in PLACES:
 		if _wants(place):
 			await _walk_round(place)
@@ -120,14 +119,14 @@ func _process(delta: float) -> void:
 
 func _begin(place: int) -> void:
 	seed(SEED)
-	Battle.mission = null
-	Battle.hundred = Hundred.examples()[place]
+	Battle.next = Setup.new().rehearse()
+	Battle.next.hundred = Hundred.examples()[place]
 	var began := Time.get_ticks_usec()
 	battle = load("res://scenes/main.tscn").instantiate()
 	add_child(battle)
 	while battle.busy:
 		await get_tree().process_frame
-	_answered("Load %s" % Battle.hundred.title, began)
+	_answered("Load %s" % battle.setup.hundred.title, began)
 	for look in looks:
 		LOOKS[look].call()
 	await _rest(1.0)
@@ -290,7 +289,7 @@ func _walk(goal: Vector3) -> void:
 func _spells() -> void:
 	await _begin(PLACES["field"])
 	# A storm can only be raised by the sea.
-	Battle.hundred.coastal = true
+	battle.setup.hundred.coastal = true
 	var house := battle.map.house
 	var wall: Vector3 = house * Vector3(5, 0.8, 8.1)
 	var foes := battle.living(Unit.Team.FOE)

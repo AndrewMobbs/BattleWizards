@@ -124,8 +124,8 @@ func test_palace_ravine() -> void:
 	for within: Vector3 in [Vector3(24.5, 0, 9.5), Vector3(4, 0, 0.5)]:
 		check(not reaches(bank, within, 500.0), "without the first bridge there is no way to %s" % within)
 	battle.leave_marks()
-	check(not battle.hundred.ruined.is_empty(), "the bridge is down when they leave")
-	await go_to(battle.hundred)
+	check(not battle.setup.hundred.ruined.is_empty(), "the bridge is down when they leave")
+	await go_to(battle.setup.hundred)
 	check(battle.map.pieces.filter(func(piece: Piece) -> bool: return piece.called == "bridge").size() == spans.size(), "and rebuilt by the next visit")
 
 

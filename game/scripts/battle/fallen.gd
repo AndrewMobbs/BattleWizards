@@ -55,7 +55,7 @@ func tasks(unit: Unit) -> Array[Dictionary]:
 				list.append(_task(unit, "Sleep-thorn: %s" % other.title, Rules.THORN_COST, put_to_sleep.bind(unit, other)))
 			elif not battle.units.any(func(who: Unit) -> bool: return who.dragging == other):
 				list.append(_task(unit, "Drag %s" % other.title, Rules.GRAB_COST, take_hold.bind(unit, other)))
-	if battle.map.at_edge(unit.global_position) and not battle.scripted:
+	if battle.map.at_edge(unit.global_position):
 		list.append(_task(unit, "Really leave?" if _leaving == unit else "Leave the battle", 0.0, leave.bind(unit)))
 	return list
 

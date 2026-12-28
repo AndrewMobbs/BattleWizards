@@ -75,10 +75,10 @@ func test_chosen_leave() -> void:
 	check(not battle.foe_turn.has_had_enough(who), "one who is unhurt fights on")
 	who.hp = 20
 	check(battle.foe_turn.has_had_enough(who), "but not once badly hurt")
-	Battle.mission = Mission.new()
-	Battle.mission.cornered = true
+	battle.setup.mission = Mission.new()
+	battle.setup.mission.cornered = true
 	check(not battle.foe_turn.has_had_enough(who), "unless there is nowhere to go")
-	Battle.mission = null
+	battle.setup.mission = null
 	for i in 2:
 		battle.units[i].abilities = []
 	for turn in 8:
@@ -155,7 +155,7 @@ func test_school_of_the_foe() -> void:
 	for foe in foes.slice(2):
 		battle.harm.hurt(foe, 999)
 	battle.check_over()
-	battle._go_home()
+	battle.ending.fight_again()
 	check(first.dead and ChosenPlans.living(realm).size() == 4, "one who falls is dead for good")
 	check(not second.dead and second.at == -1 and not second.is_fit(), "one who gets away is hurt, and hides")
 	check(second.grudge == realm.wizards[0].title and second.met and second.greeting([second.grudge]).contains(second.grudge), "and remembers who did it")

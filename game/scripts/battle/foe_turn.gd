@@ -23,7 +23,7 @@ func play() -> void:
 		if foe.is_chief:
 			order.erase(foe)
 			order.push_front(foe)
-			if foe.alert and not foe.broken and not foe.leaving and not Battle.scripted and not led:
+			if foe.alert and not foe.broken and not foe.leaving and battle.setup.tactics and not led:
 				led = true
 				await battle.morale.lead(foe)
 	for foe in order:
@@ -41,7 +41,7 @@ func _take_turn(foe: Unit) -> void:
 	if not foe.alert:
 		await _stand_guard(foe)
 		return
-	if foe.chosen and not Battle.scripted:
+	if foe.chosen and battle.setup.tactics:
 		await _speak(foe)
 		if has_had_enough(foe):
 			await _withdraw(foe)
@@ -83,7 +83,7 @@ func _say(foe: Unit, words: String) -> void:
 ## The chosen don't die for the Foe if they can help it: they leave when they
 ## are badly hurt or their people are gone, unless there is nowhere left to go.
 func has_had_enough(foe: Unit) -> bool:
-	if Battle.mission and Battle.mission.cornered:
+	if battle.setup.mission and battle.setup.mission.cornered:
 		return false
 	return foe.leaving or foe.hp < foe.max_hp * Chosen.LEAVES_AT or not battle.living(Unit.Team.FOE).any(func(other: Unit) -> bool: return other.chosen == null)
 
@@ -111,7 +111,7 @@ func _cast(foe: Unit) -> void:
 
 ## Moves an enemy and lets it cast a spell and attack, once each.
 func act(foe: Unit) -> void:
-	if foe.max_energy > 0.0 and not Battle.scripted:
+	if foe.max_energy > 0.0 and battle.setup.tactics:
 		await _cast(foe)
 		if battle.over or not foe.alive:
 			return
