@@ -19,7 +19,7 @@ func test_chosen_cast() -> void:
 	for each: Array in [["Lady Rohese", ["fireball", "wall_of_flame"]], ["Brother Fenn", ["swamp", "crows"]], ["The Widow Carrow", ["fog"]]]:
 		var who := await bring(each[0], at + Vector3(0, 0, -6))
 		battle.watch.look()
-		check(who.turns == 2 and who.max_hp > Rules.CLASSES[who.class_id]["hp"], "%s is a hard one to beat" % who.title)
+		check(who.turns == 2 and who.max_hp > Beings.CLASSES[who.class_id]["hp"], "%s is a hard one to beat" % who.title)
 		var spell := FoeAi.spell(battle, who)
 		check(spell != null and spell.id in each[1], "%s casts what they are known for" % who.title)
 		if spell:
@@ -29,8 +29,8 @@ func test_chosen_cast() -> void:
 			check(who.energy < who.max_energy, "at a cost")
 		who.alive = false
 		who.collision_layer = 0
-		for spells: Array in [battle.lingering.fogs, battle.lingering.swamps, battle.lingering.flames]:
-			spells.clear()
+		for left in battle.lingering.every():
+			battle.lingering.remove(left)
 		for i in 3:
 			battle.units[i].alive = true
 			battle.units[i].hp = battle.units[i].max_hp
@@ -58,8 +58,8 @@ func test_chosen_help_their_side() -> void:
 	check(spell != null and spell.id == "mend" and spell.target == man, "the hurt are mended")
 	widow.alive = false
 	man.hp = man.max_hp
-	man.nerve = 0.0
-	man.broken = true
+	man.nerve.left = 0.0
+	man.nerve.broken = true
 	var master := await bring("Master Crake", at + Vector3(0, 0, -8))
 	battle.watch.look()
 	spell = FoeAi.spell(battle, master)
@@ -75,10 +75,10 @@ func test_chosen_leave() -> void:
 	check(not battle.foe_turn.has_had_enough(who), "one who is unhurt fights on")
 	who.hp = 20
 	check(battle.foe_turn.has_had_enough(who), "but not once badly hurt")
-	Battle.mission = Mission.new()
-	Battle.mission.cornered = true
+	battle.setup.mission = Mission.new()
+	battle.setup.mission.cornered = true
 	check(not battle.foe_turn.has_had_enough(who), "unless there is nowhere to go")
-	Battle.mission = null
+	battle.setup.mission = null
 	for i in 2:
 		battle.units[i].abilities = []
 	for turn in 8:
@@ -128,14 +128,14 @@ func test_wither_heals() -> void:
 		await battle.strike(blade, "wither", target)
 		if target.hp < target.max_hp:
 			break
-	check(target.hp < target.max_hp and blade.hp == before + Rules.ABILITIES["wither"]["life"], "what it takes from one it gives to the other")
+	check(target.hp < target.max_hp and blade.hp == before + Abilities.ALL["wither"]["life"], "what it takes from one it gives to the other")
 
 
 func test_school_of_the_foe() -> void:
 	Realm.current = Realm.create(5)
 	var realm := Realm.current
 	var palace := Atlas.castle_of(8)
-	realm.squad_at = palace
+	realm.groups.squad_at = palace
 	for i in 5:
 		realm.chosen[i].go(Chosen.Errand.GUARD if i < 2 else Chosen.Errand.HIDE, palace)
 	var about := realm.mission()
@@ -145,7 +145,7 @@ func test_school_of_the_foe() -> void:
 	check(foes.filter(func(foe: Unit) -> bool: return foe.chosen != null).size() == 2, "with the chosen who are there")
 	check(foes.all(func(foe: Unit) -> bool: return foe.chosen or foe.class_id in ["sworn", "acolyte", "adept"]), "and nobody at the palace is a mere bandit")
 	check(foes.any(func(foe: Unit) -> bool: return foe.class_id == "adept"), "someone teaches them")
-	check(battle.units[0].is_shaken() == (Realm.IN_THE_DARK < Rules.SHAKEN) and battle.units[0].nerve < battle.units[0].max_nerve, "six are too many for the light this far away")
+	check(battle.units[0].nerve.is_shaken() == (Realm.IN_THE_DARK < Nerve.SHAKEN) and battle.units[0].nerve.left < battle.units[0].nerve.most, "six are too many for the light this far away")
 	var first := foes[0].chosen
 	var second := foes[1].chosen
 	battle.harm.hurt(foes[0], 999)
@@ -155,7 +155,7 @@ func test_school_of_the_foe() -> void:
 	for foe in foes.slice(2):
 		battle.harm.hurt(foe, 999)
 	battle.check_over()
-	battle._go_home()
+	battle.ending.fight_again()
 	check(first.dead and ChosenPlans.living(realm).size() == 4, "one who falls is dead for good")
 	check(not second.dead and second.at == -1 and not second.is_fit(), "one who gets away is hurt, and hides")
 	check(second.grudge == realm.wizards[0].title and second.met and second.greeting([second.grudge]).contains(second.grudge), "and remembers who did it")

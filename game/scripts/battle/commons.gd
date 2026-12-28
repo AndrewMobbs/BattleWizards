@@ -13,9 +13,13 @@ const ALARMED := 8.0
 ## How far they would go to be safe, and how near a fire is too near.
 const FURTHEST := 90.0
 const TOO_HOT := 4.0
+## A metre further from anyone who is fighting is worth so many on foot, up to a
+## distance that is far enough.
+const CLEAR_OF_FIGHTING := 1.5
+const FAR_FROM_FIGHTING := 20.0
 ## The share of grown people and of children who are out of doors when a battle
 ## begins, how far from home, and how far from the squad at the least.
-const OUTDOORS := {Commoner.Kind.MAN: 0.75, Commoner.Kind.WOMAN: 0.6, Commoner.Kind.CHILD: 0.5}
+const OUTDOORS := {Beings.Villager.MAN: 0.75, Beings.Villager.WOMAN: 0.6, Beings.Villager.CHILD: 0.5}
 const FROM_HOME := Vector2(2.5, 9.0)
 const FROM_SQUAD := 10.0
 ## How far apart members of a family stand who are out together, and the chance
@@ -23,10 +27,6 @@ const FROM_SQUAD := 10.0
 const TOGETHER := Vector2(0.9, 1.8)
 const AT_MARKET := 0.4
 const TRIES := 40
-
-## Whether they are there in rehearsals too, for tests of them.
-static var in_rehearsals := false
-
 
 ## Someone who lives here.
 class Villager:
@@ -60,30 +60,32 @@ func _init(for_battle: Battle) -> void:
 
 ## Puts everyone where they are when the squad arrives.
 func settle_in() -> void:
-	if Battle.hundred == null or Battle.scripted or Battle.rehearsed and not in_rehearsals:
+	if battle.setup.hundred == null or not battle.setup.villagers:
 		return
-	if Battle.rehearsed:
+	if battle.setup.is_rehearsal():
 		_rng.seed = 20261227
 	else:
 		_rng.randomize()
 	# Where someone from each house already is, out of doors.
 	var company := {}
-	for person in Households.of(battle.map, Battle.hundred):
+	for person in battle.setup.hundred.households(battle.map):
 		var place := Vector3.INF
 		if _rng.randf() < OUTDOORS[person.kind]:
 			if person.home in company:
 				place = _outside(company[person.home], TOGETHER)
-			elif Battle.hundred.kind == Hundred.Kind.TOWN and _rng.randf() < AT_MARKET:
+			elif battle.setup.hundred.kind == Hundred.Kind.TOWN and _rng.randf() < AT_MARKET:
 				var places := battle.map.gathering_places()
 				place = _outside(places[_rng.randi() % places.size()], FROM_HOME)
 			if place == Vector3.INF:
-				place = _outside(person.home._section(person.home.doors[0].x, person.home.doors[0].y, 0.0).origin, FROM_HOME)
+				place = _outside(person.home.section_at(person.home.doors[0].x, person.home.doors[0].y, 0.0).origin, FROM_HOME)
 		if place == Vector3.INF:
 			place = _inside(person.home, true)
 		if place == Vector3.INF:
 			continue
 		var unit := Unit.new()
-		unit.setup(Rules.COMMON_KINDS[person.kind], Unit.Team.COMMONS, person.called, "", person.luck)
+		unit.setup(Beings.COMMON_KINDS[person.kind], Unit.Team.COMMONS)
+		unit.title = person.called
+		unit.embody(person.luck)
 		battle.add_child(unit)
 		battle.units.append(unit)
 		unit.global_position = place
@@ -170,7 +172,7 @@ func flee_fire(blaze: Blaze) -> void:
 		_broken[blaze.thing] = true
 	for villager in people:
 		var here := villager.unit.global_position
-		if villager.unit.alive and (blaze.menaces(here) or here.distance_to(blaze.middle()) < Rules.FIGHT_NOISE * NERVOUS):
+		if villager.unit.alive and (blaze.menaces(here) or here.distance_to(blaze.middle()) < Senses.FIGHT_NOISE * NERVOUS):
 			_rouse(villager)
 			if blaze.menaces(here):
 				villager.hidden = false
@@ -195,7 +197,7 @@ func play() -> void:
 
 ## Whether there is a fire too near, or a storm overhead.
 func _is_unsafe(p: Vector3) -> bool:
-	return not battle.lingering.is_safe(p) or battle.lingering.flames.any(func(flame: WallOfFlame) -> bool: return Array(flame.points).any(func(point: Vector3) -> bool: return point.distance_to(p) < TOO_HOT))
+	return battle.lingering.perils().any(func(peril: Peril) -> bool: return peril.menaces(p) or peril.is_near(p, TOO_HOT))
 
 
 ## The way home, if it is safe there, or else to the edge of the map.
@@ -208,7 +210,7 @@ func _way_out(villager: Villager) -> PackedVector3Array:
 		if room != Vector3.INF and not _is_unsafe(room):
 			path = battle.nav.path_to(reach, room)
 	if path.is_empty():
-		path = _to_edge(reach)
+		path = await _to_edge(unit, reach)
 	return FoeAi.shorten(battle.nav, path, unit.max_mp)
 
 
@@ -217,21 +219,11 @@ func _is_fought_over(home: Building) -> bool:
 
 
 ## The edge of the map that is nearest, but not past anyone who is fighting.
-func _to_edge(reach: NavField.Reach) -> PackedVector3Array:
-	var fighters := battle.units.filter(func(unit: Unit) -> bool: return unit.alive and unit.team != Unit.Team.COMMONS)
-	var goal := -1
-	var best := INF
-	for id: int in reach.cost:
-		var p := battle.nav.position_of(id)
-		if reach.blocked.has(id) or not battle.map.at_edge(p):
-			continue
-		var clear := 20.0
-		for fighter: Unit in fighters:
-			clear = minf(clear, fighter.global_position.distance_to(p))
-		if reach.cost[id] - clear * 1.5 < best:
-			best = reach.cost[id] - clear * 1.5
-			goal = id
-	return battle.nav.path_to(reach, battle.nav.position_of(goal)) if goal >= 0 else PackedVector3Array()
+func _to_edge(unit: Unit, reach: NavField.Reach) -> PackedVector3Array:
+	var fighters := battle.units.filter(func(other: Unit) -> bool: return other.alive and other.team != Unit.Team.COMMONS)
+	var search := Search.new(battle, reach, unit.global_position)
+	var edge := search.all().filter(func(node: int) -> bool: return not reach.blocked.has(node) and battle.map.at_edge(search.place(node)))
+	return search.way(await search.best(edge, func(node: int) -> float: return CLEAR_OF_FIGHTING * search.gap(node, fighters, FAR_FROM_FIGHTING) - search.cost(node)))
 
 
 ## Runs along a path, and takes them out of `running` at the end of it.
@@ -257,7 +249,7 @@ func _run(villager: Villager, path: PackedVector3Array, running: Array[Unit]) ->
 # --- What the squad can see ---
 
 func _in_sight(p: Vector3) -> bool:
-	return battle.lingering.scried(p) or battle.living(Unit.Team.WIZARDS).any(func(wizard: Unit) -> bool: return battle.watch._sees_point(wizard, p))
+	return battle.lingering.scried(p) or battle.living(Unit.Team.WIZARDS).any(func(wizard: Unit) -> bool: return battle.watch.sees_point(wizard, p))
 
 
 ## Works out afresh whom the squad can see. While somebody is walking, `mover`,
@@ -310,7 +302,7 @@ func _may_be_home(building: Building) -> bool:
 
 
 func _is_lived_in() -> bool:
-	return Battle.hundred != null and Battle.hundred.kind not in [Hundred.Kind.WILD, Hundred.Kind.CASTLE]
+	return battle.setup.hundred != null and battle.setup.hundred.kind not in [Hundred.Kind.WILD, Hundred.Kind.CASTLE]
 
 
 ## "Baker, 2 children" and so on.
@@ -332,7 +324,7 @@ func mourn(unit: Unit, by: Unit.Team) -> void:
 	deaths[by] = deaths.get(by, 0) + 1
 	battle.hud.say("%s has been killed by %s" % [unit.title if unit.class_id != "child" else "A child", "your squad" if by == Unit.Team.WIZARDS else "the enemy"])
 	for villager in people:
-		if villager.unit == unit and Battle.hundred:
+		if villager.unit == unit and battle.setup.hundred:
 			_dead.append(villager.number)
 		elif villager.unit.alive:
 			_rouse(villager)
@@ -340,7 +332,7 @@ func mourn(unit: Unit, by: Unit.Team) -> void:
 
 ## Has the place remember them.
 func leave_marks() -> void:
-	Battle.hundred.mourned.append_array(_dead)
+	battle.setup.hundred.mourned.append_array(_dead)
 
 
 ## What is said of them when the battle is over.

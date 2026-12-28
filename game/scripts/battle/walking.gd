@@ -49,7 +49,7 @@ func along(unit: Unit, path: PackedVector3Array, sprinting := false) -> void:
 		battle.lingering.suffer(unit, suffered)
 		if not unit.alive:
 			return
-		if Battle.scripted:
+		if not battle.setup.reactions:
 			continue
 		var fresh := battle.watch.notice(unit)
 		if unit.team == Unit.Team.FOE and not fresh.is_empty():
@@ -69,7 +69,7 @@ func along(unit: Unit, path: PackedVector3Array, sprinting := false) -> void:
 ## to a point out of it. `reacted` has those who have done something already.
 func break_away(unit: Unit, point: Vector3, reacted: Dictionary) -> void:
 	for enemy in battle.enemies_of(unit):
-		if enemy not in reacted and not Battle.scripted and not unit.has_boon("light_feet") and battle.watch.holds(enemy, unit, unit.global_position) and not battle.watch.holds(enemy, unit, point):
+		if enemy not in reacted and battle.setup.reactions and not unit.has_boon("light_feet") and battle.watch.holds(enemy, unit, unit.global_position) and not battle.watch.holds(enemy, unit, point):
 			reacted[enemy] = true
 			await _react(enemy, unit, enemy.melee(), true)
 			if not unit.alive:

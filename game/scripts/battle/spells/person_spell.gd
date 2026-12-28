@@ -4,7 +4,7 @@ extends Spell
 
 
 func problem(cast: Cast) -> String:
-	var friendly := Rules.is_at(cast.data, Rules.At.FRIEND)
+	var friendly := Abilities.is_at(cast.data, Abilities.At.FRIEND)
 	if cast.target == null or not cast.target.alive:
 		return "Choose a target"
 	if cast.target.team == Unit.Team.COMMONS:

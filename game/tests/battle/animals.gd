@@ -36,7 +36,7 @@ func test_animals_suit_the_land() -> void:
 			var strange := map.animals.filter(func(animal: Animal) -> bool: return animal.kind != "cock" and animal.kind not in Livestock.FARMS[land])
 			check(strange.is_empty(), "only what lives in the %s" % land)
 			check(map.animals.size() <= 13, "and never a crowd: %d" % map.animals.size())
-			check(map.animals.all(func(animal: Animal) -> bool: return map.building_at(animal.global_position) == null and map._inland(animal.global_position) > 0.0), "none of them indoors or in the sea")
+			check(map.animals.all(func(animal: Animal) -> bool: return map.building_at(animal.global_position) == null and map.how_far_inland(animal.global_position) > 0.0), "none of them indoors or in the sea")
 			stocked += int(not map.animals.is_empty())
 			map.free()
 		check(stocked >= 5, "most farms in the %s have some: %d of 8" % [land, stocked])

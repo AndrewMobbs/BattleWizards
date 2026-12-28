@@ -3,61 +3,61 @@ extends CampaignTest
 
 
 func test_wounds() -> void:
-	realm.squad_at = 14
-	var party := realm.party.duplicate()
+	realm.groups.squad_at = 14
+	var party := realm.groups.party.duplicate()
 	realm.finish_battle(realm.mission(), Outcome.of(true, {party[0]: Fate.WOUNDED, party[1]: Fate.COMA, party[2]: Fate.DEAD, party[3]: Fate.UNHURT}, {party[0]: 0.5, party[1]: 0.0, party[2]: 0.0, party[3]: 1.0}))
 	check(realm.holder(14) == YOU, "a won battle takes the hundred")
 	check(party[2] not in realm.wizards and realm.wizards.size() == Realm.FIRST_WIZARDS.size() - 1, "the dead are gone")
-	check(party[0] in realm.party and not party[0].is_fit() and party[3].is_fit(), "the wounded stay with the squad")
+	check(party[0] in realm.groups.party and not party[0].is_fit() and party[3].is_fit(), "the wounded stay with the squad")
 	for i in 4:
 		realm.threats.clear()
 		realm.end_week()
 	check(party[0].is_fit() and not party[1].is_fit(), "and are well long before those in a coma")
-	realm.squad_at = 15
-	realm.steps = 1
+	realm.groups.squad_at = 15
+	realm.groups.steps = 1
 	realm.finish_battle(realm.mission(), Outcome.of(false))
-	check(realm.holder(15) == NOBODY and realm.squad_at != 15, "a lost battle drives the squad out")
+	check(realm.holder(15) == NOBODY and realm.groups.squad_at != 15, "a lost battle drives the squad out")
 
 
 func test_carried_home() -> void:
 	var near: int = Atlas.borders[realm.home][0]
-	realm.squad_at = near
-	var party := realm.party.duplicate()
+	realm.groups.squad_at = near
+	var party := realm.groups.party.duplicate()
 	realm.finish_battle(realm.mission(), Outcome.of(true, {party[0]: Fate.COMA, party[1]: Fate.UNHURT}, {party[0]: 0.0, party[1]: 1.0}))
-	check(party[0] in realm.party and realm.band.carried() == [party[0]] and party[0] not in realm.fit(realm.party), "whoever is in a coma stays with the group, and can't fight")
-	check(realm.band.title() == "%s's group" % party[1].title, "which someone else leads")
+	check(party[0] in realm.groups.party and realm.groups.band.carried() == [party[0]] and party[0] not in realm.fit(realm.groups.party), "whoever is in a coma stays with the group, and can't fight")
+	check(realm.groups.band.title() == "%s's group" % party[1].title, "which someone else leads")
 	realm.threats.clear()
 	realm.end_week()
-	check(party[0].recovery == Realm.COMA_DAYS, "nobody gets better on the road")
+	check(party[0].recovery == Aftermath.COMA_DAYS, "nobody gets better on the road")
 	realm.save("user://carried.save")
 	var again := Realm.load_from("user://carried.save")
 	DirAccess.remove_absolute("user://carried.save")
-	check(again.band.carried().size() == 1, "saved games remember who is being carried")
-	check(realm.march(realm.home) and party[0] not in realm.party and party[0] in realm.at_college() and party[1] in realm.party, "at the college they are put to bed")
+	check(again.groups.band.carried().size() == 1, "saved games remember who is being carried")
+	check(realm.groups.march(realm.home) and party[0] not in realm.groups.party and party[0] in realm.groups.at_college() and party[1] in realm.groups.party, "at the college they are put to bed")
 	realm.threats.clear()
 	realm.end_week()
-	check(party[0].recovery < Realm.COMA_DAYS, "and begin to recover")
+	check(party[0].recovery < Aftermath.COMA_DAYS, "and begin to recover")
 
 
 func test_nobody_to_carry() -> void:
-	realm.squad_at = 14
-	var party := realm.party.duplicate()
+	realm.groups.squad_at = 14
+	var party := realm.groups.party.duplicate()
 	var fates := {}
 	var health := {}
 	for wizard: Wizard in party:
 		fates[wizard] = Fate.COMA
 		health[wizard] = 0.0
 	realm.finish_battle(realm.mission(), Outcome.of(true, fates.duplicate(), health.duplicate()))
-	check(realm.band.awake().size() == 1 and realm.band.carried().size() == party.size() - 1, "after a victory someone comes round to carry the rest")
+	check(realm.groups.band.awake().size() == 1 and realm.groups.band.carried().size() == party.size() - 1, "after a victory someone comes round to carry the rest")
 	realm = Realm.create(1)
-	realm.squad_at = 14
-	party = realm.party.duplicate()
+	realm.groups.squad_at = 14
+	party = realm.groups.party.duplicate()
 	fates.clear()
 	for wizard: Wizard in party:
 		fates[wizard] = Fate.COMA
 		health[wizard] = 0.0
 	realm.finish_battle(realm.mission(), Outcome.of(false, fates, health))
-	check(realm.band == null and not party.any(func(wizard: Wizard) -> bool: return wizard in realm.wizards), "after a defeat the enemy has them all")
+	check(realm.groups.band == null and not party.any(func(wizard: Wizard) -> bool: return wizard in realm.wizards), "after a defeat the enemy has them all")
 
 
 func test_wizards_are_individuals() -> void:
@@ -74,7 +74,7 @@ func test_wizards_are_individuals() -> void:
 	check(ruy.ability("strike")["aim"] > isolde.ability("strike")["aim"], "and more surely")
 	check(isolde.ability("firebolt")["damage"] > ruy.ability("firebolt")["damage"], "but her fire is hotter")
 	check(ruy.max_nerve() < isolde.max_nerve(), "and she has more nerve")
-	check(Rules.ABILITIES["firebolt"]["damage"] == 40, "and nobody else's fire has changed")
+	check(Abilities.ALL["firebolt"]["damage"] == 40, "and nobody else's fire has changed")
 	var younger := Wizard.create("magus", 5)
 	check(younger.title == "Ruy the Younger" and younger.made != ruy.made, "a namesake is someone else")
 
@@ -83,29 +83,29 @@ func test_belongings() -> void:
 	var who := realm.wizards[0]
 	who.worn.clear()
 	var before := who.movement()
-	realm.store.assign(["riding_boots", "mail_shirt", "cordial", "cordial"])
-	check(not realm.give(who, "riding_boots", "body"), "boots don't go on the body")
-	check(realm.give(who, "riding_boots", "boots") and who.movement() > before, "boots make their wearer faster")
-	check(realm.give(who, "mail_shirt", "body") and who.armour() == 9, "and mail protects")
-	check(realm.give(who, "cordial", "belt_1") and realm.give(who, "cordial", "belt_2") and realm.store.is_empty(), "there is room for two draughts")
-	check(not realm.give(who, "riding_boots", "boots"), "nothing can be worn twice")
-	realm.take_back(who, "body")
-	check(who.armour() == 0 and Array(realm.store) == ["mail_shirt"], "and what is taken off goes back")
-	realm.squad_at = Atlas.borders[realm.home][0]
-	check(not realm.give(who, "mail_shirt", "body") and "mail_shirt" in realm.store, "nothing in the stores reaches those who are away")
-	realm.take_back(who, "boots")
+	realm.college.store.assign(["riding_boots", "mail_shirt", "cordial", "cordial"])
+	check(not realm.college.give(who, "riding_boots", "body"), "boots don't go on the body")
+	check(realm.college.give(who, "riding_boots", "boots") and who.movement() > before, "boots make their wearer faster")
+	check(realm.college.give(who, "mail_shirt", "body") and who.armour() == 9, "and mail protects")
+	check(realm.college.give(who, "cordial", "belt_1") and realm.college.give(who, "cordial", "belt_2") and realm.college.store.is_empty(), "there is room for two draughts")
+	check(not realm.college.give(who, "riding_boots", "boots"), "nothing can be worn twice")
+	realm.college.take_back(who, "body")
+	check(who.armour() == 0 and Array(realm.college.store) == ["mail_shirt"], "and what is taken off goes back")
+	realm.groups.squad_at = Atlas.borders[realm.home][0]
+	check(not realm.college.give(who, "mail_shirt", "body") and "mail_shirt" in realm.college.store, "nothing in the stores reaches those who are away")
+	realm.college.take_back(who, "boots")
 	check("boots" in who.worn, "and they can't hand anything in")
-	realm.squad_at = realm.home
+	realm.groups.squad_at = realm.home
 	realm.riches = 60
-	check(realm.buy("buff_coat") and realm.riches == 10 and "buff_coat" in realm.store, "goods cost riches")
-	check(not realm.buy("mail_shirt") and not realm.buy("tyrfing"), "which run out, and artefacts aren't for sale")
+	check(realm.college.buy("buff_coat") and realm.riches == 10 and "buff_coat" in realm.college.store, "goods cost riches")
+	check(not realm.college.buy("mail_shirt") and not realm.college.buy("tyrfing"), "which run out, and artefacts aren't for sale")
 	realm.riches = 1000
-	check(not Items.crafts().any(realm.buy) and realm.riches == 1000, "nor is anything magical")
-	check(Items.goods().all(realm.buy), "but every ordinary thing is")
+	check(not Items.crafts().any(realm.college.buy) and realm.riches == 1000, "nor is anything magical")
+	check(Items.goods().all(realm.college.buy), "but every ordinary thing is")
 	for id: String in Items.KINDS:
 		check(not Items.describe(id).is_empty() or "drink" in Items.of(id), "%s says what it does" % id)
 		for what: String in Items.of(id).get("boons", {}):
-			check(what in Rules.ATTRIBUTES or what in Rules.BOONS or what == "spells", "%s does something the rules know" % id)
+			check(what in Growth.ATTRIBUTES or what in Growth.BOONS or what == "spells", "%s does something the rules know" % id)
 	for id: String in Items.artefacts():
 		var costs: bool = Array(Items.of(id)["boons"].values()).any(func(much: Variant) -> bool: return not much is Dictionary and much < 0)
 		check(costs, "%s has its price" % Items.of(id)["name"])
@@ -115,30 +115,30 @@ func test_learning() -> void:
 	var who := Wizard.create("magus", 1)
 	check(who.learn(59) == 0 and who.learn(1) == 1 and who.level == 2, "sixty points make a second level")
 	check(who.learn(179) == 0 and who.learn(1) == 1, "and three times as many more a third")
-	check(range(1, Rules.EXPERIENCE.size()).all(func(i: int) -> bool: return Rules.EXPERIENCE[i] > Rules.EXPERIENCE[i - 1]) and Rules.EXPERIENCE.size() == Rules.HIGHEST_LEVEL - 1, "each level takes longer than the last")
+	check(range(1, Growth.EXPERIENCE.size()).all(func(i: int) -> bool: return Growth.EXPERIENCE[i] > Growth.EXPERIENCE[i - 1]) and Growth.EXPERIENCE.size() == Growth.HIGHEST_LEVEL - 1, "each level takes longer than the last")
 	who = Wizard.create("magus", 1)
 	who.learn(60)
 	check(who.points == 1 and who.picks == 1, "with an attribute to raise and a talent to choose")
 	var before := who.max_hp()
 	who.raise("vigour")
-	check(who.max_hp() == before + Rules.HEALTH_PER_VIGOUR and who.points == 0, "vigour is health")
+	check(who.max_hp() == before + Growth.HEALTH_PER_VIGOUR and who.points == 0, "vigour is health")
 	who.raise("vigour")
-	check(who.max_hp() == before + Rules.HEALTH_PER_VIGOUR, "but only as many points as there are")
+	check(who.max_hp() == before + Growth.HEALTH_PER_VIGOUR, "but only as many points as there are")
 	who.take_talent("light_feet")
 	check(who.talents == ["light_feet"] and who.picks == 0, "a talent can be chosen")
-	check(who.learn(100000) == Rules.HIGHEST_LEVEL - 2 and who.level == Rules.HIGHEST_LEVEL, "there is a last level")
+	check(who.learn(100000) == Growth.HIGHEST_LEVEL - 2 and who.level == Growth.HIGHEST_LEVEL, "there is a last level")
 	# A lair teaches everyone who comes home, and has something to find.
 	for i in realm.hundreds.size():
 		if realm.creature_at(i) == "troll":
-			realm.squad_at = i
-	var party := realm.party.duplicate()
+			realm.groups.squad_at = i
+	var party := realm.groups.party.duplicate()
 	var fates := {party[0]: Fate.UNHURT, party[1]: Fate.DEAD, party[2]: Fate.UNHURT}
 	var lost: String = party[1].worn.values()[0]
 	realm.finish_battle(realm.mission(), Outcome.of(true, fates, {}, 30.0, {party[0]: 9.0}))
 	check(party[0].experience > party[2].experience and party[2].experience > 0 or party[0].level > party[2].level, "deeds count")
 	check(party[1].battles == 0, "the dead learn nothing")
-	check("troll_heart" in realm.store and Array(realm.found) == ["troll_heart"], "a troll's lair hides its heart")
-	check(lost in realm.store, "and the belongings of the dead come home")
+	check("troll_heart" in realm.college.store and Array(realm.college.found) == ["troll_heart"], "a troll's lair hides its heart")
+	check(lost in realm.college.store, "and the belongings of the dead come home")
 
 
 func test_talents_wait() -> void:
@@ -165,7 +165,7 @@ func test_talents_wait() -> void:
 	who.learn(420 + 560)
 	check("deep_well" in Talents.open_to(who) and "quick_match" in Talents.open_to(who), "and some until level 6")
 	who.take_talent("quick_match")
-	check(who.ability("fireball")["cooldown"] == Rules.ABILITIES["fireball"]["cooldown"] - 1, "a talent changes a spell")
+	check(who.ability("fireball")["cooldown"] == Abilities.ALL["fireball"]["cooldown"] - 1, "a talent changes a spell")
 	who.learned_at.clear()
 	check("white_heat" in Talents.open_to(who), "spells from older games count as learned long ago")
 
@@ -180,7 +180,7 @@ func test_news_of_learning() -> void:
 		check(realm.events[-1]["text"] != realm.events[-2]["text"], "and doesn't repeat itself at once")
 	realm.events.clear()
 	realm.unread = 0
-	var party := realm.party.duplicate()
+	var party := realm.groups.party.duplicate()
 	for wizard: Wizard in party.slice(0, 3):
 		wizard.experience = 59
 	realm.finish_battle(realm.mission(), Outcome.of(true, {party[0]: Fate.UNHURT, party[1]: Fate.DEAD, party[2]: Fate.UNHURT}, {}, 1.0))
@@ -192,40 +192,40 @@ func test_news_of_learning() -> void:
 	tree.root.add_child(view)
 	await tree.process_frame
 	view.show_events()
-	var links: Array = view._events._list.get_children().filter(func(child: Node) -> bool: return child is Button)
+	var links: Array = view.events_page._list.get_children().filter(func(child: Node) -> bool: return child is Button)
 	check(links.size() == 2, "each has a way to their page")
 	links[0].pressed.emit()
-	check(view._sheet.visible and not view._events.visible and view._sheet.who == party[2], "which opens at them")
+	check(view.sheet.visible and not view.events_page.visible and view.sheet.who == party[2], "which opens at them")
 	view.queue_free()
 	await tree.process_frame
 	Realm.current = null
 
 
 func test_studying() -> void:
-	var who := realm.party[0]
+	var who := realm.groups.party[0]
 	check(who.class_id == "magus" and who.abilities() == ["strike", "firebolt"], "a beginner knows only the standard attacks")
-	check(not realm.should_study(who) and realm.why_not_study(who) != "", "and has no room for a spell")
+	check(not realm.college.should_study(who) and realm.college.why_not_study(who) != "", "and has no room for a spell")
 	who.learn(60)
-	check(who.room() == 1 and realm.should_study(who), "there is room for one at level 2")
-	realm.squad_at = Atlas.borders[realm.home][0]
-	realm.study(who, "fireball")
+	check(who.room() == 1 and realm.college.should_study(who), "there is room for one at level 2")
+	realm.groups.squad_at = Atlas.borders[realm.home][0]
+	realm.college.study(who, "fireball")
 	check(who.studying == "", "nobody studies on the road")
-	realm.squad_at = realm.home
-	realm.study(who, "mend")
+	realm.groups.squad_at = realm.home
+	realm.college.study(who, "mend")
 	check(who.studying == "", "or learns another school's spells")
-	realm.study(who, "fireball")
-	check(realm.is_studying(who) and who not in realm.party, "at the college they leave their group for their books")
-	realm.muster()
-	check(who not in realm.party, "and aren't disturbed")
+	realm.college.study(who, "fireball")
+	check(realm.college.is_studying(who) and who not in realm.groups.party, "at the college they leave their group for their books")
+	realm.groups.muster()
+	check(who not in realm.groups.party, "and aren't disturbed")
 	var week := func() -> void:
 		realm.threats.clear()
 		realm.end_week()
 	week.call()
-	realm.swap(who)
-	check(who in realm.party and not realm.is_studying(who), "unless they are called away")
+	realm.groups.swap(who)
+	check(who in realm.groups.party and not realm.college.is_studying(who), "unless they are called away")
 	week.call()
 	check(who.weeks_to_learn("fireball") == 2, "which costs them time but not what they've learned")
-	realm.swap(who)
+	realm.groups.swap(who)
 	week.call()
 	check(who.spells.is_empty(), "two weeks aren't enough")
 	week.call()
@@ -240,11 +240,11 @@ func test_studying() -> void:
 	who.learn(180)
 	check(who.memorised.size() == 2, "or they reach the next level")
 	who.learn(100000)
-	check(who.room() == Rules.MOST_SPELLS - 1, "nobody holds more than five, with their standard attack")
+	check(who.room() == Growth.MOST_SPELLS - 1, "nobody holds more than five, with their standard attack")
 	check(realm.chosen.all(func(foe: Chosen) -> bool: return foe.abilities().size() > 2), "the Foe's chosen know all of theirs")
 	const PATH := "user://test_study.realm"
 	realm.wizards[1].learn(60)
-	realm.study(realm.wizards[1], "swamp")
+	realm.college.study(realm.wizards[1], "swamp")
 	week.call()
 	realm.save(PATH)
 	var again := Realm.load_from(PATH)
@@ -262,11 +262,11 @@ func test_studying() -> void:
 
 
 func test_studying_in_bed() -> void:
-	var who := realm.party[0]
+	var who := realm.groups.party[0]
 	who.learn(60)
 	who.recovery = 20.0
-	check(realm.should_study(who), "the wounded can study")
-	realm.study(who, "fireball")
+	check(realm.college.should_study(who), "the wounded can study")
+	realm.college.study(who, "fireball")
 	var week := func() -> void:
 		realm.threats.clear()
 		realm.end_week()
@@ -274,17 +274,17 @@ func test_studying_in_bed() -> void:
 	check(who.weeks_to_learn("fireball") == 2 and who.recovery > 0.0 and who.recovery < 20.0, "and heal while they do")
 	who.recovery = 13.0
 	who.note = Wizard.COMA
-	check(not realm.is_studying(who) and not realm.should_study(who) and realm.why_not_study(who) != "", "but not after a coma")
+	check(not realm.college.is_studying(who) and not realm.college.should_study(who) and realm.college.why_not_study(who) != "", "but not after a coma")
 	week.call()
 	check(who.weeks_to_learn("fireball") == 2, "when they only rest")
 	week.call()
-	check(who.is_fit() and realm.is_studying(who), "until they are well, and go back to their books")
+	check(who.is_fit() and realm.college.is_studying(who), "until they are well, and go back to their books")
 	week.call()
 	check(who.weeks_to_learn("fireball") == 1, "where they left off")
 
 
 func test_crafting() -> void:
-	var who := realm.party[0]
+	var who := realm.groups.party[0]
 	var week := func() -> void:
 		realm.threats.clear()
 		realm.end_week()
@@ -293,39 +293,39 @@ func test_crafting() -> void:
 		check(item["weeks"] >= 1 and item["level"] >= 1 and item["price"] > 0 and "artefact" not in item, "%s takes time, skill and materials" % item["name"])
 	check(Items.of("healing_draught")["weeks"] == 1 and Items.of("healing_draught")["level"] == 1, "a beginner can make a simple potion in a week")
 	realm.riches = 1000
-	check(not realm.craft(who, "runed_sword") and "level 5" in realm.why_not_make(who, "runed_sword") and realm.riches == 1000, "but not a powerful sword")
-	check(not realm.craft(who, "longsword") and not realm.craft(who, "tyrfing"), "and nobody makes ordinary things or artefacts")
-	realm.squad_at = Atlas.borders[realm.home][0]
-	check(not realm.craft(who, "cordial"), "nothing is made on the road")
-	realm.squad_at = realm.home
+	check(not realm.college.craft(who, "runed_sword") and "level 5" in realm.college.why_not_make(who, "runed_sword") and realm.riches == 1000, "but not a powerful sword")
+	check(not realm.college.craft(who, "longsword") and not realm.college.craft(who, "tyrfing"), "and nobody makes ordinary things or artefacts")
+	realm.groups.squad_at = Atlas.borders[realm.home][0]
+	check(not realm.college.craft(who, "cordial"), "nothing is made on the road")
+	realm.groups.squad_at = realm.home
 	who.recovery = 5.0
-	check(not realm.craft(who, "cordial"), "or in bed")
+	check(not realm.college.craft(who, "cordial"), "or in bed")
 	who.recovery = 0.0
 	realm.riches = 29
-	check(not realm.craft(who, "cordial"), "or without materials")
+	check(not realm.college.craft(who, "cordial"), "or without materials")
 	realm.riches = 30
-	realm.store.clear()
-	check(realm.craft(who, "cordial") and realm.riches == 0 and realm.is_crafting(who) and who not in realm.party, "they pay for the materials and leave their group")
-	check(not realm.craft(who, "cordial"), "once")
-	realm.muster()
-	check(who not in realm.party, "and aren't disturbed")
+	realm.college.store.clear()
+	check(realm.college.craft(who, "cordial") and realm.riches == 0 and realm.college.is_crafting(who) and who not in realm.groups.party, "they pay for the materials and leave their group")
+	check(not realm.college.craft(who, "cordial"), "once")
+	realm.groups.muster()
+	check(who not in realm.groups.party, "and aren't disturbed")
 	week.call()
-	check(Array(realm.store) == ["cordial"] and not who.has_work() and who.crafted.is_empty(), "a week later it is in the stores")
+	check(Array(realm.college.store) == ["cordial"] and not who.has_work() and who.crafted.is_empty(), "a week later it is in the stores")
 	check(realm.news.has("%s and the apothecary have made a cordial" % who.title), "and the college hears of it")
 	who.learn(60 + 180 + 300 + 420)
 	realm.riches = 1000
-	check(who.level == 5 and realm.craft(who, "runed_sword") and realm.riches == 800, "at level 5 they can make the sword")
+	check(who.level == 5 and realm.college.craft(who, "runed_sword") and realm.riches == 800, "at level 5 they can make the sword")
 	week.call()
-	realm.swap(who)
-	check(who in realm.party and not realm.is_crafting(who), "and can be called away from it")
+	realm.groups.swap(who)
+	check(who in realm.groups.party and not realm.college.is_crafting(who), "and can be called away from it")
 	week.call()
 	check(who.weeks_to_craft("runed_sword") == 4, "when nothing gets done")
-	realm.study(who, "fireball")
-	check(realm.is_studying(who) and not realm.is_crafting(who), "they can study instead")
+	realm.college.study(who, "fireball")
+	check(realm.college.is_studying(who) and not realm.college.is_crafting(who), "they can study instead")
 	week.call()
 	check(who.weeks_to_learn("fireball") == 2 and who.weeks_to_craft("runed_sword") == 4, "but do one thing at a time")
 	var before := realm.riches
-	check(realm.craft(who, "runed_sword") and realm.riches == before and who.studying == "", "and go back to it without paying twice")
+	check(realm.college.craft(who, "runed_sword") and realm.riches == before and who.studying == "", "and go back to it without paying twice")
 	const PATH := "user://test_craft.realm"
 	realm.save(PATH)
 	var again := Realm.load_from(PATH)
@@ -333,16 +333,16 @@ func test_crafting() -> void:
 	check(again.wizards[0].crafting == "runed_sword" and again.wizards[0].weeks_to_craft("runed_sword") == 4, "which is saved")
 	for i in 3:
 		week.call()
-	check("runed_sword" not in realm.store, "it takes five weeks in all")
+	check("runed_sword" not in realm.college.store, "it takes five weeks in all")
 	who.recovery = 6.0
 	week.call()
-	check("runed_sword" not in realm.store and who.is_fit(), "not counting any in bed")
+	check("runed_sword" not in realm.college.store and who.is_fit(), "not counting any in bed")
 	week.call()
-	check("runed_sword" in realm.store, "and then it is done")
+	check("runed_sword" in realm.college.store, "and then it is done")
 
 
 func test_the_workshop_page() -> void:
-	var who := realm.party[0]
+	var who := realm.groups.party[0]
 	var sheet := CharacterSheet.new()
 	tree.root.add_child(sheet)
 	# Before the first frame of all, nothing in the tree is ready.
@@ -356,7 +356,7 @@ func test_the_workshop_page() -> void:
 	sheet._shop.pressed.emit()
 	check(sheet._store.get_children().map(func(square: ItemSlot) -> String: return square.id) == Items.goods(), "and the shop still has ordinary goods")
 	sheet._shop.pressed.emit()
-	check(sheet._store.get_child_count() == realm.store.size(), "and the same button goes back to the stores")
+	check(sheet._store.get_child_count() == realm.college.store.size(), "and the same button goes back to the stores")
 	sheet.queue_free()
 	await tree.process_frame
 
@@ -369,8 +369,8 @@ func test_the_register_lists_everyone_by_group() -> void:
 	mixed.reverse()
 	sheet.open(mixed, realm.wizards[0], realm)
 	var groups := sheet._groups_among(realm.wizards)
-	check(groups[0]["title"] == realm.band.title() and groups[0]["wizards"] == realm.band.wizards, "the chosen group comes first")
-	check(sheet.wizards.size() == realm.wizards.size() and sheet.wizards.slice(0, realm.party.size()) == realm.party, "the arrow keys go through them in the order they are listed")
+	check(groups[0]["title"] == realm.groups.band.title() and groups[0]["wizards"] == realm.groups.band.wizards, "the chosen group comes first")
+	check(sheet.wizards.size() == realm.wizards.size() and sheet.wizards.slice(0, realm.groups.party.size()) == realm.groups.party, "the arrow keys go through them in the order they are listed")
 	check(sheet._names.get_child_count() == realm.wizards.size() + groups.size() and sheet._roster.visible, "each has a button under the name of their group")
 	sheet.open([realm.wizards[0]] as Array[Wizard], realm.wizards[0])
 	check(not sheet._roster.visible, "there is no list for one wizard")

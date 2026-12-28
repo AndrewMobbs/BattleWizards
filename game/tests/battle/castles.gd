@@ -55,7 +55,7 @@ func check_ways(where: String) -> void:
 	var all := nav.flood(battle.living(Unit.Team.WIZARDS)[0].global_position, 500.0, [] as Array[Vector3])
 	for building in map.buildings:
 		for door in building.doors:
-			var way := building._section(door.x, door.y, 0.0)
+			var way := building.section_at(door.x, door.y, 0.0)
 			var out := 1.0 if door.x % 2 == 1 else -1.0
 			check(reaches(way * Vector3(0, 0, out * 1.2), way * Vector3(0, 0, -out * 1.2), 3.2), "%s: a way through door %s of the %s" % [where, door, building.called])
 		var wall := building as Rampart
@@ -95,7 +95,7 @@ func test_ways_are_clear() -> void:
 			var p := Vector3(x, 0, z)
 			p.y = palace.surface_height(p)
 			var id := battle.nav.node_at(p, 0.3)
-			if PalaceMap._outside(PalaceMap.OUTLINE, Vector2(x, z)) < -0.5 and id >= 0 and not all.cost.has(id):
+			if PalaceMap.metres_outside(PalaceMap.OUTLINE, Vector2(x, z)) < -0.5 and id >= 0 and not all.cost.has(id):
 				cut_off.append("%d,%d" % [x, z])
 	check(cut_off.is_empty(), "palace: the ground is cut off at %s" % " ".join(cut_off))
 	for hundred in Hundred.examples():
@@ -124,8 +124,8 @@ func test_palace_ravine() -> void:
 	for within: Vector3 in [Vector3(24.5, 0, 9.5), Vector3(4, 0, 0.5)]:
 		check(not reaches(bank, within, 500.0), "without the first bridge there is no way to %s" % within)
 	battle.leave_marks()
-	check(not battle.hundred.ruined.is_empty(), "the bridge is down when they leave")
-	await go_to(battle.hundred)
+	check(not battle.setup.hundred.ruined.is_empty(), "the bridge is down when they leave")
+	await go_to(battle.setup.hundred)
 	check(battle.map.pieces.filter(func(piece: Piece) -> bool: return piece.called == "bridge").size() == spans.size(), "and rebuilt by the next visit")
 
 
@@ -428,7 +428,7 @@ func test_tower_clicks() -> void:
 	var wrong := 0
 	for side in 8:
 		battle.rig.yaw = side * TAU / 8
-		battle.rig._apply()
+		battle.rig.settle()
 		battle.cutaway.open_towers()
 		await tree.physics_frame
 		for person: Unit in [druid, foe]:
@@ -528,7 +528,7 @@ func test_pick_in_gateway() -> void:
 	battle.rig.yaw = 0.0
 	var ground: Vector3 = gate.place * Vector3(Gatehouse.WIDE / 2, 0, Gatehouse.DEEP - 1.0)
 	battle.rig.look_at_point(ground)
-	battle.rig._apply()
+	battle.rig.settle()
 	var found := battle.pointer.pick(battle.rig.camera.unproject_position(ground))
 	check(found["point"].distance_to(ground) < 0.4, "the ground under the arch can be pointed at, not %s" % found["point"])
 	for along: float in [-2.0, 0.0, 2.0]:
@@ -539,7 +539,7 @@ func test_pick_in_gateway() -> void:
 		for i in 12:
 			battle.rig.yaw = i * TAU / 12
 			battle.rig.look_at_point(foe.global_position)
-			battle.rig._apply()
+			battle.rig.settle()
 			battle.cutaway.update()
 			if not foe.visible:
 				continue
@@ -575,9 +575,9 @@ func test_castle_defended() -> void:
 func test_strongholds_hold() -> void:
 	var bandits := func() -> Array: return battle.living(Unit.Team.FOE).filter(func(foe: Unit) -> bool: return not foe.is_chief)
 	await go_to(Hundred.create("Castle", Hundred.Kind.CASTLE))
-	check(bandits.call().all(func(foe: Unit) -> bool: return foe.max_nerve >= Rules.FOE_NERVE.x * Rules.CASTLE_NERVE), "those who hold a castle are braver")
+	check(bandits.call().all(func(foe: Unit) -> bool: return foe.nerve.most >= Nerve.FOE_NERVE.x * Nerve.CASTLE_NERVE), "those who hold a castle are braver")
 	var palace: PalaceMap = await go_to_palace()
-	check(bandits.call().all(func(foe: Unit) -> bool: return foe.max_nerve >= Rules.FOE_NERVE.x * Rules.PALACE_NERVE), "and in the palace braver still")
+	check(bandits.call().all(func(foe: Unit) -> bool: return foe.nerve.most >= Nerve.FOE_NERVE.x * Nerve.PALACE_NERVE), "and in the palace braver still")
 	for unit in battle.units:
 		if unit != battle.units[0] and unit != bandits.call()[0]:
 			unit.alive = false
@@ -588,17 +588,17 @@ func test_strongholds_hold() -> void:
 	await place(battle.units[0], Vector3(9.5, 0, -1.5))
 	await place(foe, Vector3(3, 0, 1))
 	battle.watch.look()
-	foe.nerve = 0.0
-	foe.broken = true
+	foe.nerve.left = 0.0
+	foe.nerve.broken = true
 	check(not battle.morale.is_cornered(foe), "someone whose nerve has gone")
 	var turns := 0
-	while foe.broken and turns < 8:
+	while foe.nerve.broken and turns < 8:
 		foe.start_turn()
 		await battle.morale.fall_back(foe)
 		turns += 1
 	check(not foe.fled and foe.alive and palace.is_post(foe.global_position), "stays within the walls")
-	check(not foe.broken and turns >= 2, "and is ready to fight again after %d turns" % turns)
-	foe.broken = true
+	check(not foe.nerve.broken and turns >= 2, "and is ready to fight again after %d turns" % turns)
+	foe.nerve.broken = true
 	await place(battle.units[0], foe.global_position + Vector3(1.5, 0, 0))
 	battle.watch.look()
 	check(battle.morale.is_cornered(foe) or battle.watch.targets().is_empty(), "or at once if cornered")

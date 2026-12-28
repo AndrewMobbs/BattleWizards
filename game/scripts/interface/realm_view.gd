@@ -5,6 +5,7 @@ extends Control
 
 const AUTOSAVE := "user://autosave.realm"
 const SAVE := "user://saved.realm"
+const UNSAVED := "The game can't be saved. Is the disk full?"
 const PANEL_WIDTH := 400.0
 ## How long after one week ends before the next can, in seconds, so that a
 ## double press doesn't skip one.
@@ -12,7 +13,10 @@ const WEEK_PAUSE := 1.0
 ## The new week's number and news start in this light, and settle.
 const FRESH := Color(1.6, 1.5, 1.3)
 
+var _to_load := "Load the saved game (%s)" % Keys.written(Keys.COUNTY_MAP["load"])
 var realm: Realm
+## Whether the last attempt to keep the campaign failed.
+var _unsaved := false
 var map := CountyMap.new()
 var _heading := Label.new()
 var _about := Label.new()
@@ -29,9 +33,9 @@ var _passing: Tween
 var _dialog := PanelContainer.new()
 var _dialog_text := Label.new()
 var _dialog_buttons := VBoxContainer.new()
-var _sheet := CharacterSheet.new()
-var _county := CountySheet.new()
-var _events := EventsPage.new()
+var sheet := CharacterSheet.new()
+var county_sheet := CountySheet.new()
+var events_page := EventsPage.new()
 var _treaty := TreatyPage.new()
 ## Whether the player has put the treaty away to look at the map.
 var _treaty_read := false
@@ -48,18 +52,18 @@ func _ready() -> void:
 	_night.offset_right = -PANEL_WIDTH
 	_build_panel()
 	_build_dialog()
-	_sheet.visible = false
-	_sheet.closed.connect(refresh)
-	add_child(_sheet)
-	_county.closed.connect(refresh)
-	_county.pointed_at.connect(select)
-	_county.given_up.connect(_ask_to_leave)
-	add_child(_county)
-	add_child(_events)
-	_events.set_anchors_and_offsets_preset(PRESET_CENTER)
-	_events.position.x -= PANEL_WIDTH / 2.0
-	_events.pointed_at.connect(select)
-	_events.asked_about.connect(show_sheet)
+	sheet.visible = false
+	sheet.closed.connect(refresh)
+	add_child(sheet)
+	county_sheet.closed.connect(refresh)
+	county_sheet.pointed_at.connect(select)
+	county_sheet.given_up.connect(_ask_to_leave)
+	add_child(county_sheet)
+	add_child(events_page)
+	events_page.set_anchors_and_offsets_preset(PRESET_CENTER)
+	events_page.position.x -= PANEL_WIDTH / 2.0
+	events_page.pointed_at.connect(select)
+	events_page.asked_about.connect(show_sheet)
 	add_child(_treaty)
 	if Realm.current:
 		_begin(Realm.current)
@@ -100,7 +104,7 @@ func _build_panel() -> void:
 	_end.custom_minimum_size.y = 48
 	_end.focus_mode = FOCUS_NONE
 	_end.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_end.add_theme_font_override("font", Chart.capitals)
+	_end.add_theme_font_override("font", Fonts.capitals)
 	_end.add_theme_font_size_override("font_size", 23)
 	_end.pressed.connect(end_week)
 	_rim = Trim.rim(_end)
@@ -109,7 +113,7 @@ func _build_panel() -> void:
 	_news.set_anchors_and_offsets_preset(PRESET_BOTTOM_LEFT)
 	_news.grow_vertical = GROW_DIRECTION_BEGIN
 	_news.position += Vector2(34, -30)
-	_news.add_theme_font_override("font", Chart.roman)
+	_news.add_theme_font_override("font", Fonts.roman)
 	_news.add_theme_font_size_override("font_size", 18)
 	_news.add_theme_constant_override("line_spacing", 0)
 	_news.add_theme_color_override("font_color", Trim.PALE)
@@ -139,17 +143,28 @@ func _show_menu() -> void:
 	if FileAccess.file_exists(AUTOSAVE):
 		choices["Continue"] = func() -> void: _begin_saved(AUTOSAVE)
 	choices["New game"] = func() -> void: _begin(Realm.create(randi() % 1000000))
-	choices["Test game, with all %d wizards" % Realm.everyone()] = func() -> void: _begin(Realm.create(randi() % 1000000, true))
+	choices["Test game, with all %d wizards" % College.everyone()] = func() -> void: _begin(Realm.create(randi() % 1000000, true))
 	choices["A single battle"] = func() -> void: get_tree().change_scene_to_file("res://scenes/main.tscn")
-	_ask("Battle Wizards", choices)
+	var edition := SavedGame.edition()
+	_ask("Battle Wizards" + ("\nVersion of %s" % edition if edition else ""), choices)
 
 
 func _begin_saved(path: String) -> void:
 	var saved := Realm.load_from(path)
 	if saved:
 		_begin(saved)
-	else:
-		_ask(SavedGame.trouble, {"New game": func() -> void: _begin(Realm.create(randi() % 1000000))})
+		return
+	var choices := {}
+	var spare := SavedGame.read_spare(path)
+	if spare:
+		choices["Go back to an earlier save, in week %d" % spare.week] = _begin.bind(spare)
+	choices["New game"] = _start_again
+	_ask(SavedGame.trouble, choices)
+
+
+## Keeps the campaign as it is now. Everything that changes it for good ends here.
+func _autosave() -> void:
+	_unsaved = not realm.save(AUTOSAVE, SavedGame.SPARES)
 
 
 func _begin(with: Realm) -> void:
@@ -158,7 +173,7 @@ func _begin(with: Realm) -> void:
 	map.realm = with
 	_treaty_read = false
 	_settle()
-	select(realm.squad_at)
+	select(realm.groups.squad_at)
 
 
 # --- Playing ---
@@ -167,8 +182,8 @@ func _begin(with: Realm) -> void:
 func select(hundred: int) -> void:
 	if realm == null or _is_reading():
 		return
-	if realm.band_at(hundred):
-		realm.band = realm.band_at(hundred)
+	if realm.groups.band_at(hundred):
+		realm.groups.turn_to(realm.groups.band_at(hundred))
 	map.selected = hundred
 	refresh()
 
@@ -178,34 +193,34 @@ func select(hundred: int) -> void:
 func show_sheet(about: Wizard = null) -> void:
 	if realm == null or _is_reading() or realm.wizards.is_empty():
 		return
-	var list := realm.party.duplicate()
-	list.append_array(realm.wizards.filter(func(wizard: Wizard) -> bool: return wizard not in realm.party))
+	var list := realm.groups.party.duplicate()
+	list.append_array(realm.wizards.filter(func(wizard: Wizard) -> bool: return wizard not in realm.groups.party))
 	var first: Wizard = list[0]
 	for wizard in list:
-		if wizard.has_choices() or realm.should_study(wizard):
+		if wizard.has_choices() or realm.college.should_study(wizard):
 			first = wizard
 			break
-	_sheet.open(list, about if about else first, realm)
+	sheet.open(list, about if about else first, realm)
 
 
 ## Opens the page about the county of the chosen hundred.
 func show_county() -> void:
 	if realm == null or _is_reading() or map.selected < 0:
 		return
-	_county.open(realm, map.selected)
+	county_sheet.open(realm, map.selected)
 
 
 ## Opens the reports that have come in.
 func show_events() -> void:
 	if realm == null or _is_reading():
 		return
-	_events.open(realm)
+	events_page.open(realm)
 	_list_squad()
 
 
 ## Whether something is open in front of the map.
 func _is_reading() -> bool:
-	return _dialog.visible or _sheet.visible or _county.visible or _events.visible or _treaty.visible
+	return _dialog.visible or sheet.visible or county_sheet.visible or events_page.visible or _treaty.visible
 
 
 ## Shows how the war was won, and what became of the land.
@@ -214,7 +229,7 @@ func show_treaty() -> void:
 	_treaty.open(Treaty.of(realm), {
 		"Look at the map": refresh,
 		"New game": _start_again,
-		"Load the saved game (F9)": _begin_saved.bind(SAVE) if FileAccess.file_exists(SAVE) else Callable()})
+		_to_load: _begin_saved.bind(SAVE) if FileAccess.file_exists(SAVE) else Callable()})
 
 
 func _start_again() -> void:
@@ -230,12 +245,12 @@ func end_week() -> void:
 		show_treaty()
 		return
 	if not realm.end_week():
-		if realm.attacked_band():
-			_turn_to(realm.attacked_band())
-		elif realm.must_form_band():
+		if realm.groups.attacked_band():
+			_turn_to(realm.groups.attacked_band())
+		elif realm.groups.must_form_band():
 			_form_group()
 		return
-	realm.save(AUTOSAVE)
+	_autosave()
 	_pass_week()
 	refresh()
 
@@ -269,19 +284,19 @@ func _settle() -> void:
 
 
 func _turn_to(band: Band) -> void:
-	realm.band = band
+	realm.groups.turn_to(band)
 	select(band.at)
 
 
 func _form_group() -> void:
-	if realm.form_band():
+	if realm.groups.form_band():
 		select(realm.home)
 
 
 func refresh() -> void:
 	map.queue_redraw()
 	_heading.text = "Week %d    Riches %d (%+d a week)" % [realm.week, realm.riches, realm.income()]
-	_news.text = "\n".join(realm.news.slice(maxi(0, realm.news.size() - 8)))
+	_news.text = "\n".join(realm.news.slice(maxi(0, realm.news.size() - 8)) + PackedStringArray([UNSAVED] if _unsaved else []))
 	_describe(map.selected)
 	_list_squad()
 	_show_end()
@@ -289,7 +304,7 @@ func refresh() -> void:
 		if not _treaty_read:
 			show_treaty()
 	elif realm.ending:
-		_ask(realm.ending, {"New game": _start_again, "Load the saved game (F9)": func() -> void: _begin_saved(SAVE)})
+		_ask(realm.ending, {"New game": _start_again, _to_load: func() -> void: _begin_saved(SAVE)})
 	elif not realm.questions.is_empty():
 		_put_question(realm.questions[0])
 
@@ -300,11 +315,11 @@ func _show_end() -> void:
 	_end.text = "End the week"
 	if realm.won:
 		_end.text = "Read the treaty again"
-	elif realm.attacked_band():
-		_end.text = "%s is under attack" % realm.attacked_band().title()
-	elif realm.must_form_band():
+	elif realm.groups.attacked_band():
+		_end.text = "%s is under attack" % realm.groups.attacked_band().title()
+	elif realm.groups.must_form_band():
 		_end.text = "The college is under attack: form a group"
-	_rim.visible = realm.is_week_done() and not _end.disabled
+	_rim.visible = realm.groups.is_week_done() and not _end.disabled
 	Trim.light_up(_end, _rim.visible)
 
 
@@ -319,7 +334,7 @@ func _describe(at: int) -> void:
 		lines.append(Order.describe(realm.hundreds[at]))
 	lines.append(Allegiance.describe(realm.hundreds[at].support))
 	if realm.creature_at(at):
-		lines.append("The %s has its lair here" % Rules.CREATURES[realm.creature_at(at)]["title"].to_lower())
+		lines.append("The %s has its lair here" % Beings.CREATURES[realm.creature_at(at)]["title"].to_lower())
 	for told: String in [Waters.describe(at), Roads.describe(at)]:
 		if told:
 			lines.append(told)
@@ -342,19 +357,19 @@ func _describe(at: int) -> void:
 	_about.text = "\n".join(lines)
 	Trim.clear(_actions)
 	_offer_orders(at)
-	_button(_actions, "About %s (T)" % where["name"], show_county)
+	_button(_actions, "About %s (%s)" % [where["name"], Keys.written(Keys.COUNTY_MAP["county"])], show_county)
 
 
 func _holder(side: Faction.Side) -> String:
-	return Faction.NAMES[side]
+	return Faction.name_of(side)
 
 
 func _offer_retreat(at: int) -> void:
-	var to := realm.refuge()
+	var to := realm.groups.refuge()
 	if to >= 0:
 		var threat: Dictionary = realm.threats.filter(func(each: Dictionary) -> bool: return each["at"] == at)[0]
 		_button(_actions, "Retreat to %s (%d%% that %s falls)" % [Atlas.name_of(to), roundi(Attacks.chance_to_fall(realm, at, threat["by"]) * 100), Atlas.name_of(at)], func() -> void:
-			realm.retreat()
+			realm.groups.retreat()
 			select(to))
 	else:
 		_button(_actions, "The college can't be abandoned" if at == realm.home else "Nowhere to retreat to", Callable())
@@ -362,44 +377,32 @@ func _offer_retreat(at: int) -> void:
 
 ## What the squad can do with a hundred.
 func _offer_orders(at: int) -> void:
-	if realm.band == null:
+	if realm.groups.band == null:
 		return
-	if at != realm.squad_at:
-		var reach := realm.in_range()
+	if at != realm.groups.squad_at:
+		var reach := realm.groups.in_range()
 		if at in reach:
-			_button(_actions, "March here with %s" % realm.band.title(), func() -> void:
-				realm.march(at)
+			_button(_actions, "March here with %s" % realm.groups.band.title(), func() -> void:
+				realm.groups.march(at)
 				refresh())
-		elif realm.is_too_dark(at):
-			_button(_actions, "Too dark for %d: the lamp shelters only %d there" % [realm.party.size(), realm.light_at(at)], Callable())
+		elif realm.groups.is_too_dark(at):
+			_button(_actions, "Too dark for %d: the lamp shelters only %d there" % [realm.groups.party.size(), realm.light_at(at)], Callable())
 		else:
 			_button(_actions, "Too far for this week", Callable())
 		return
-	var defending := realm.must_defend()
-	if realm.can_hunt():
-		realm.hunting = true
-		var hunt := realm.mission()
-		var chance := realm.odds()
-		realm.hunting = false
-		_button(_actions, "Hunt down %s: %d of your wizards against %d" % [ChosenPlans.quarry(realm).known_as(), hunt.party.size(), hunt.count], func() -> void:
-			realm.hunting = true
-			fight())
-		_button(_actions, "Settle the hunt without a battle (%d%% to win)" % roundi(chance * 100), func() -> void:
-			realm.hunting = true
-			realm.settle_battle()
-			realm.save(AUTOSAVE)
-			refresh())
-	if defending or realm.can_attack():
+	var defending := realm.groups.must_defend()
+	if realm.groups.can_hunt():
+		var hunt := realm.mission(true)
+		_button(_actions, "Hunt down %s: %d of your wizards against %d" % [hunt.chosen[0].known_as(), hunt.party.size(), hunt.count], fight.bind(hunt))
+		_button(_actions, "Settle the hunt without a battle (%d%% to win)" % roundi(realm.odds(hunt) * 100), _settle_battle.bind(hunt))
+	if defending or realm.groups.can_attack():
 		if realm.is_willing(at) and not defending:
 			_button(_actions, "Ask them to join the college", func() -> void:
 				realm.ask_allegiance()
 				refresh())
 		var about := realm.mission()
-		_button(_actions, "%s: %d of your wizards against %d" % ["Defend" if defending else "Attack", mini(about.party.size(), Realm.MOST_IN_PARTY), about.count], fight)
-		_button(_actions, "Settle it without a battle (%d%% to win)" % roundi(realm.odds() * 100), func() -> void:
-			realm.settle_battle()
-			realm.save(AUTOSAVE)
-			refresh())
+		_button(_actions, "%s: %d of your wizards against %d" % ["Defend" if defending else "Attack", mini(about.party.size(), Groups.MOST_IN_PARTY), about.count], fight.bind(about))
+		_button(_actions, "Settle it without a battle (%d%% to win)" % roundi(realm.odds(about) * 100), _settle_battle.bind(about))
 		if defending:
 			_offer_retreat(at)
 
@@ -417,41 +420,41 @@ func _ask_to_leave(county: int) -> void:
 func _list_squad() -> void:
 	Trim.clear(_squad)
 	_squad_title.text = "Groups"
-	for band in realm.bands:
+	for band in realm.groups.all:
 		var carried := band.carried().size()
 		var hurt := band.awake().size() - realm.fit(band.wizards).size()
 		var about := "%s: %d%s, %s" % [band.title(), band.wizards.size(), _troubles(hurt, carried), "at the college" if band.at == realm.home else Atlas.name_of(band.at)]
 		if band.steps > 0:
 			about += ", %s left" % Words.count(band.steps, "step")
-		var button := _button(_squad, ("▶ " if band == realm.band else "    ") + about, _turn_to.bind(band))
+		var button := _button(_squad, ("▶ " if band == realm.groups.band else "    ") + about, _turn_to.bind(band))
 		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	var idle := realm.at_college()
+	var idle := realm.groups.at_college()
 	if not realm.fit(idle).is_empty():
 		_button(_squad, "Form a new group at the college", _form_group)
-	var learning := realm.wizards.filter(func(wizard: Wizard) -> bool: return wizard.has_choices() or realm.should_study(wizard)).size()
+	var learning := realm.wizards.filter(func(wizard: Wizard) -> bool: return wizard.has_choices() or realm.college.should_study(wizard)).size()
 	_button(_squad, "Character sheets (C)%s" % (": %d with something to learn" % learning if learning else ""), show_sheet)
 	var events := _button(_squad, "Events (E)%s" % (": %d new" % realm.unread if realm.unread else ""), show_events)
 	if realm.unread:
 		events.add_theme_color_override("font_color", Color("ffd97a"))
-	var changing := realm.can_change_party()
-	if realm.band:
-		_note(_squad, "%s, %d of %d%s" % [realm.band.title(), realm.party.size(), Realm.MOST_IN_PARTY, "" if changing else ". Change it at the college"])
-		for wizard in realm.party:
+	var changing := realm.groups.can_change_party()
+	if realm.groups.band:
+		_note(_squad, "%s, %d of %d%s" % [realm.groups.band.title(), realm.groups.party.size(), Groups.MOST_IN_PARTY, "" if changing else ". Change it at the college"])
+		for wizard in realm.groups.party:
 			_wizard_button(wizard, true, changing)
-		if not realm.band.carried().is_empty():
+		if not realm.groups.band.carried().is_empty():
 			_note(_squad, "Only the college's healers can wake those in a death coma. Carry them there. It is one step from any castle you hold")
-		if changing and not realm.party.is_empty():
+		if changing and not realm.groups.party.is_empty():
 			_button(_squad, "Disband this group", func() -> void:
-				realm.disband()
+				realm.groups.disband()
 				refresh())
 	if not idle.is_empty():
 		_note(_squad, "At the college")
 		for wizard in idle:
-			_wizard_button(wizard, false, changing and wizard.is_fit() and realm.party.size() < Realm.MOST_IN_PARTY)
-	var recruit := _button(_squad, "Find another wizard: %d riches" % Realm.RECRUIT_COST, func() -> void:
-		realm.recruit()
+			_wizard_button(wizard, false, changing and wizard.is_fit() and realm.groups.party.size() < Groups.MOST_IN_PARTY)
+	var recruit := _button(_squad, "Find another wizard: %d riches" % College.RECRUIT_COST, func() -> void:
+		realm.college.recruit()
 		refresh())
-	recruit.disabled = realm.riches < Realm.RECRUIT_COST
+	recruit.disabled = realm.riches < College.RECRUIT_COST
 
 
 func _troubles(hurt: int, carried: int) -> String:
@@ -468,16 +471,16 @@ func _troubles(hurt: int, carried: int) -> String:
 func _doing(wizard: Wizard, here: bool) -> String:
 	if here and wizard.is_in_coma():
 		return " once home"
-	if realm.is_studying(wizard):
-		return ", learning %s, %s left" % [Rules.ABILITIES[wizard.studying]["name"], Words.count(wizard.weeks_to_learn(wizard.studying), "week")]
-	if realm.is_crafting(wizard):
+	if realm.college.is_studying(wizard):
+		return ", learning %s, %s left" % [Abilities.ALL[wizard.studying]["name"], Words.count(wizard.weeks_to_learn(wizard.studying), "week")]
+	if realm.college.is_crafting(wizard):
 		return ", making a %s, %s left" % [Items.of(wizard.crafting)["name"].to_lower(), Words.count(wizard.weeks_to_craft(wizard.crafting), "week")]
-	return ", could learn a spell" if realm.should_study(wizard) else ", free to make something" if realm.could_craft(wizard) else ""
+	return ", could learn a spell" if realm.college.should_study(wizard) else ", free to make something" if realm.college.could_craft(wizard) else ""
 
 
 func _wizard_button(wizard: Wizard, here: bool, enabled: bool) -> void:
 	var button := _button(_squad, "%s %s" % ["●" if here else "○", wizard.describe() + _doing(wizard, here)], func() -> void:
-		realm.swap(wizard)
+		realm.groups.swap(wizard)
 		refresh())
 	button.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	button.disabled = not enabled
@@ -493,41 +496,54 @@ func _put_question(question: Dictionary) -> void:
 
 func _answer(act: Callable) -> void:
 	act.call()
-	realm.save(AUTOSAVE)
+	_autosave()
 	refresh()
 
 
-func fight() -> void:
-	realm.save(AUTOSAVE)
-	Battle.prepare(realm.mission())
+## Goes to the battle. How it ends can't be kept either if this can't, so it asks.
+func fight(about: Mission) -> void:
+	_autosave()
+	if _unsaved:
+		_ask(UNSAVED, {"Try again": fight.bind(about), "Fight without saving": _go_to_battle.bind(about)})
+	else:
+		_go_to_battle(about)
+
+
+func _settle_battle(about: Mission) -> void:
+	realm.settle_battle(about)
+	_autosave()
+	refresh()
+
+
+func _go_to_battle(about: Mission) -> void:
+	Battle.next = Setup.of(about)
 	get_tree().change_scene_to_file("res://scenes/main.tscn")
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
-	if not event.pressed or event.echo or realm == null:
+	if realm == null:
 		return
-	match event.keycode:
-		KEY_C:
+	match Keys.pressed(event, Keys.COUNTY_MAP):
+		"sheet":
 			show_sheet()
-		KEY_T:
+		"county":
 			show_county()
-		KEY_E:
-			if _events.visible:
-				_events.close()
+		"events":
+			if events_page.visible:
+				events_page.close()
 			else:
 				show_events()
-		KEY_ESCAPE:
-			if _events.visible:
-				_events.close()
-		KEY_SPACE:
+		"close":
+			if events_page.visible:
+				events_page.close()
+		"end_week":
 			end_week()
-		KEY_F5:
-			if realm.save(SAVE):
-				_news.text = "Game saved"
-		KEY_F9:
+		"save":
+			_news.text = "Game saved" if realm.save(SAVE, SavedGame.SPARES) else UNSAVED
+		"load":
 			if FileAccess.file_exists(SAVE):
 				_dialog.visible = false
-				_events.visible = false
+				events_page.visible = false
 				_treaty.close()
 				_begin_saved(SAVE)
 

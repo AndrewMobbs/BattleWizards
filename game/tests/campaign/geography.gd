@@ -70,9 +70,9 @@ func test_bridges_are_where_their_names_say() -> void:
 
 
 func test_every_scrap_of_land_is_in_a_hundred() -> void:
-	var left := Atlas._area(Atlas.coast)
+	var left := Atlas.area_of(Atlas.coast)
 	for cell in Atlas.cells:
-		left -= Atlas._area(cell)
+		left -= Atlas.area_of(cell)
 	check(absf(left) < 300.0, "%.0f of the land is nobody's" % left)
 	for island in Waters.islands:
 		check(Geometry2D.intersect_polygons(island, Atlas.coast).is_empty() and Atlas.hundred_at(Atlas.middle_of(island)) < 0, "the islands are for the look of it")

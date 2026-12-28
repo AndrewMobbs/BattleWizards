@@ -43,7 +43,7 @@ static func parchment() -> Theme:
 
 static func _lettering(ink: Color) -> Theme:
 	var look := Theme.new()
-	look.default_font = Chart.roman
+	look.default_font = Fonts.roman
 	look.default_font_size = 18
 	look.set_color("font_color", "Label", ink)
 	look.set_color("font_color", "Button", ink)
@@ -156,7 +156,7 @@ static func _padded(plate: Plate, across: float, down: float) -> Plate:
 
 
 static func capitals(label: Control, size: int, colour := Color("e6c27a")) -> void:
-	label.add_theme_font_override("font", Chart.capitals)
+	label.add_theme_font_override("font", Fonts.capitals)
 	label.add_theme_font_size_override("font_size", size)
 	label.add_theme_color_override("font_color", colour)
 

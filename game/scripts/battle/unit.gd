@@ -4,8 +4,9 @@ extends StaticBody3D
 
 const RADIUS := 0.35
 const HEIGHT := 1.75
-const EYE := 1.55
 const RUN_SPEED := 4.4
+## How many times the Foe's chosen act in a turn.
+const CHOSEN_TURNS := 2
 
 ## Those who live here take no side. See Commons.
 enum Team { WIZARDS, FOE, COMMONS }
@@ -15,6 +16,8 @@ var team: Team
 var wizard: Wizard
 var class_id: String
 var title: String
+## Where they are fighting, or null on the plain map.
+var place: Hundred
 var hp: int
 var max_hp: int
 ## The least health it has had in this battle. Mending doesn't raise it.
@@ -30,11 +33,11 @@ var energy := Rules.MAX_ENERGY:
 		energy = Rules.tenths(value)
 var max_energy := Rules.MAX_ENERGY
 var energy_per_turn := Rules.ENERGY_PER_TURN
-## How much harder than usual it is to hit hand to hand, what its armour takes
-## off a blow, and the share of any fright it doesn't feel.
+## How much harder than usual it is to hit hand to hand, and what its armour takes
+## off a blow.
 var parry := 0.0
 var armour := 0
-var calm := 0.0
+var nerve := Nerve.new()
 ## Experience earned in this battle by its own deeds, and enemies killed.
 var deeds := 0.0
 var kills := 0
@@ -58,19 +61,14 @@ var leaving := false:
 var hurt_by := ""
 ## Whether it has said something on seeing the squad.
 var has_spoken := false
-## Whether it's one of the creatures of the wild lands. See Rules.CREATURES.
+## Whether it's one of the creatures of the wild lands. See Beings.CREATURES.
 var is_creature := false
 ## Half its width, and its height as a share of a person's.
 var girth := RADIUS
 var stature := 1.0
-var fearless := false
 ## Whether it is a beast, that a Druid can panic even if nothing else would.
 var animal := false
 var heavy := false
-var nerve := Rules.WIZARD_NERVE
-var max_nerve := Rules.WIZARD_NERVE
-## Whether it has lost its nerve and will run.
-var broken := false
 ## Whether it was thrown into a swamp, and must struggle to its feet.
 var stuck := false
 ## Whether crows are mobbing it. It aims badly and can't react.
@@ -109,11 +107,11 @@ var ghostly := false:
 	set(value):
 		if value != ghostly:
 			ghostly = value
-			_label.no_depth_test = value
+			_nameplate.no_depth_test = value
 			figure.show_through(value)
 ## Where a bandit means to look for trouble, or INF.
 var suspicion := Vector3.INF
-## How they fight, one of Rules.TEMPERS, or nothing for the rest.
+## How they fight, one of Bands.TEMPERS, or nothing for the rest.
 var temper := ""
 ## Where they were posted before the battle, or INF.
 var post := Vector3.INF
@@ -126,37 +124,37 @@ var named := false:
 		named = value
 		refresh_label()
 
-## A Figure, or a Beast for creatures that aren't shaped like people.
+## A Figure, or a Beast for creatures that aren't shaped like people. See `embody`.
 var figure: AnimatedModel
-var _look := ""
-var _label := Label3D.new()
-var _shape := CollisionShape3D.new()
+## Which model it is.
+var look := ""
+var _nameplate: Nameplate
+var _shape: CollisionShape3D
 ## Its abilities as it does them, by name.
 var _own := {}
 
 
-## look picks one of the squad's models. variety tells bandits apart. `who` is
-## the wizard it is, or nobody in particular.
-func setup(id: String, unit_team: Team, unit_title := "", look := "", variety := 0, who: Wizard = null) -> void:
-	var data: Dictionary = Rules.being(id)
+## Becomes one of Beings.of. `who` is the wizard it is, or nobody in particular.
+## That is enough to ask what it can do. It has no shape until `embody` is called.
+func setup(id: String, unit_team: Team, model := "", who: Wizard = null) -> void:
+	var data: Dictionary = Beings.of(id)
 	class_id = id
 	team = unit_team
-	title = unit_title if unit_title else data["title"]
+	title = data["title"]
 	max_hp = data["hp"]
 	hp = max_hp
 	lowest_hp = hp
 	abilities = data["abilities"]
-	is_chief = data.get("chief", false)
-	is_creature = id in Rules.CREATURES
+	is_creature = id in Beings.CREATURES
 	girth = data.get("girth", RADIUS)
 	stature = data.get("stature", 1.0)
-	fearless = data.get("fearless", false)
+	nerve.fearless = data.get("fearless", false) or team == Team.COMMONS
 	animal = data.get("animal", false)
 	heavy = data.get("heavy", false)
-	turns = data.get("turns", 1)
 	max_mp = data.get("mp", Rules.MOVE_POINTS)
-	parry = (data.get("skill", Rules.AVERAGE) - Rules.AVERAGE) * Rules.AIM_PER_SKILL
+	parry = (data.get("skill", Growth.AVERAGE) - Growth.AVERAGE) * Growth.AIM_PER_SKILL
 	armour = data.get("armour", 0)
+	look = model if model else data.get("model", data.get("look", "bandit"))
 	wizard = who
 	chosen = wizard as Chosen
 	if wizard:
@@ -164,52 +162,28 @@ func setup(id: String, unit_team: Team, unit_title := "", look := "", variety :=
 		abilities = wizard.abilities()
 		_take_after(wizard)
 	mp = max_mp
-	named = is_chief or is_creature or chosen != null
-	collision_layer = 2
-	collision_mask = 0
+	is_chief = data.get("chief", false) or chosen != null
+	turns = CHOSEN_TURNS if chosen else data.get("turns", 1)
+	named = is_chief or is_creature
+
+
+## Gives it a model, a name to hang over it, and a shape to be hit and pointed at.
+## `variety` tells people of one kind apart.
+func embody(variety := 0) -> void:
+	figure = Likeness.of(self, variety)
+	if figure is Commoner:
+		stature = (figure as Commoner).tall
 	var capsule := CapsuleShape3D.new()
 	capsule.radius = girth
 	capsule.height = maxf(HEIGHT * stature, girth * 2.0)
+	collision_layer = 2
+	collision_mask = 0
+	_shape = CollisionShape3D.new()
 	_shape.shape = capsule
 	_shape.position.y = capsule.height / 2
 	add_child(_shape)
-	_look = look if look else data.get("model", data.get("look", "bandit"))
-	if team == Team.COMMONS:
-		var commoner := Commoner.new()
-		figure = commoner
-		add_child(commoner)
-		commoner.dress(data["kind"], variety)
-		stature = commoner.tall
-		(_shape.shape as CapsuleShape3D).height = maxf(HEIGHT * stature, girth * 2.0)
-		_shape.position.y = HEIGHT * stature / 2.0
-		fearless = true
-	elif _look in Beast.KINDS:
-		var beast := Beast.new()
-		figure = beast
-		add_child(beast)
-		beast.setup(_look, fposmod(variety * 0.37, 1.0))
-	else:
-		var person := Figure.new()
-		figure = person
-		add_child(person)
-		person.setup(_look, data["colour"], data["weapon"], -1 if is_chief else variety, wizard.held() if wizard else null)
-		if wizard and "offhand" in wizard.worn and "wear" in Items.of(wizard.worn["offhand"]):
-			person.wear(Items.of(wizard.worn["offhand"])["wear"])
-		if is_chief and _look == "bandit":
-			person.wear_as_chief()
-	if chosen:
-		# They lead whoever they are with, but aren't bandit chiefs.
-		is_chief = true
-		turns = 2
-	_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	_label.position.y = 2.3 if team == Team.WIZARDS else 2.0 * maxf(1.0, stature) + 0.15 * float(is_creature)
-	_label.font = Chart.roman
-	_label.font_size = 46
-	_label.outline_size = 14
-	_label.fixed_size = true
-	_label.pixel_size = 0.0004
-	add_child(_label)
-	refresh_label()
+	_nameplate = Nameplate.new(self)
+	add_child(_nameplate)
 
 
 ## Starts the battle as its wizard is: as strong, as quick and as well armed.
@@ -221,29 +195,28 @@ func _take_after(who: Wizard) -> void:
 	max_energy = who.max_energy()
 	energy = max_energy
 	energy_per_turn = who.breath()
-	max_nerve = who.max_nerve()
-	nerve = max_nerve
+	nerve.fill(who.max_nerve())
 	parry = who.parry()
 	armour = who.armour()
-	calm = clampf(who.boon("calm"), 0.0, 0.9)
+	nerve.calm = clampf(who.boon("calm"), 0.0, 0.9)
 	for id: String in abilities:
 		_own[id] = who.ability(id)
 
 
-## One of Rules.ABILITIES as this unit does it.
+## One of Abilities.ALL as this unit does it.
 func ability(id: String) -> Dictionary:
 	if id not in _own:
-		_own[id] = Rules.ability_of(id, class_id)
-		var skill: int = Rules.being(class_id).get("skill", Rules.AVERAGE)
+		_own[id] = Beings.ability_of(id, class_id)
+		var skill: int = Beings.of(class_id).get("skill", Growth.AVERAGE)
 		if _own[id].get("melee", false):
-			_own[id]["aim"] = (skill - Rules.AVERAGE) * Rules.AIM_PER_SKILL
+			_own[id]["aim"] = (skill - Growth.AVERAGE) * Growth.AIM_PER_SKILL
 	return _own[id]
 
 
 ## The attack that decides how it fights, and what it reacts with. The Foe's
 ## chosen only strike those who come to them.
 func usual_attack() -> String:
-	return Rules.being(class_id)["ranged"] if chosen else abilities[0]
+	return Beings.of(class_id)["ranged"] if chosen else abilities[0]
 
 
 ## Whether its wizard has something with a yes or no effect, like light feet.
@@ -254,7 +227,7 @@ func has_boon(what: String) -> bool:
 ## What a stranger would take them for, "male" or "female", or nothing if they
 ## couldn't say.
 func seems() -> String:
-	return Figure.LOOKS.get(_look, {}).get("seems", "")
+	return Figure.LOOKS.get(look, {}).get("seems", "")
 
 
 func eye() -> Vector3:
@@ -262,7 +235,7 @@ func eye() -> Vector3:
 
 
 func eye_height() -> float:
-	return EYE * stature
+	return Senses.EYE * stature
 
 
 func face(point: Vector3) -> void:
@@ -297,10 +270,6 @@ func step_to(point: Vector3, slower := 1.0, wading := false) -> void:
 	await tween.finished
 
 
-func is_shaken() -> bool:
-	return nerve < max_nerve * Rules.SHAKEN
-
-
 ## Whether it lies on the ground but could still be saved.
 func is_down() -> bool:
 	return dying > 0 or asleep
@@ -308,11 +277,11 @@ func is_down() -> bool:
 
 ## The fallen can still be pointed at, but lie flat.
 func _show_fallen() -> void:
-	if fled:
+	if fled or _shape == null:
 		return
 	collision_layer = 2 if is_down() else 0
-	_label.visible = is_down()
-	_label.position.y = 1.0
+	_nameplate.visible = is_down()
+	_nameplate.lower()
 	if is_down():
 		var flat := CylinderShape3D.new()
 		flat.radius = 0.8
@@ -368,7 +337,7 @@ func perform(id: String) -> void:
 func start_turn() -> void:
 	reserved = ""
 	flying = maxi(0, flying - 1)
-	mp = max_mp * (Rules.STUCK if stuck else 1.0)
+	mp = max_mp * (Elements.STUCK if stuck else 1.0)
 	stuck = false
 	energy = minf(energy + energy_per_turn, max_energy)
 	for id: String in cooldowns.keys():
@@ -380,7 +349,7 @@ func why_not(id: String) -> String:
 	var data := ability(id)
 	if dragging:
 		return "hands full"
-	if data.get("coastal", false) and not Battle.is_by_the_sea():
+	if data.get("coastal", false) and (place == null or not place.coastal):
 		return "only by the sea"
 	if cooldowns.get(id, 0) > 0:
 		return "ready in %d turns" % cooldowns[id] if cooldowns[id] > 1 else "ready next turn"
@@ -419,31 +388,19 @@ func change_hp(amount: int) -> void:
 	if hp == 0 and alive:
 		alive = false
 		collision_layer = 0
-		_label.visible = false
+		_nameplate.visible = false
 		figure.act("fall")
 		lie()
 	elif amount < 0 and alive:
 		figure.act("hit")
 
 
+## Shows how it is now. Whoever changes its title or its nerve calls this.
 func refresh_label() -> void:
-	if team == Team.COMMONS:
-		return
-	if is_down():
-		_label.text = "%s\n%s" % [title, "asleep" if asleep else "dying, %s left" % Words.count(dying, "turn")]
-		_label.modulate = Color("b7c4ff") if asleep else Color("ff6a50")
-		return
-	_label.text = "%s %d/%d" % [title, hp, max_hp] if named else "%d/%d" % [hp, max_hp]
-	if not alert:
-		_label.text += "\nunaware"
-	elif leaving:
-		_label.text += "\nleaving"
-	elif broken:
-		_label.text += "\n%s" % ("fleeing" if team == Team.FOE else "panicking")
-	elif is_shaken():
-		_label.text += "\nshaken"
-	if mobbed:
-		_label.text += "\nmobbed"
-	if flying > 0:
-		_label.text += "\ncan fly"
-	_label.modulate = Color("bfe3ff") if team == Team.WIZARDS else Color("ffb3a1")
+	if _nameplate:
+		_nameplate.refresh()
+
+
+## For those who are only there to be looked at.
+func hide_name() -> void:
+	_nameplate.visible = false

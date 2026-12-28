@@ -19,11 +19,11 @@ func _init(in_battle: Battle, middle: Vector3, data: Dictionary, wondered_at: bo
 
 
 func _draw() -> Node3D:
-	return battle.fx.fog(at, radius)
+	return battle.fx.skies.fog(at, radius)
 
 
 func covers(p: Vector3) -> bool:
-	return absf(p.y - at.y) < Rules.FOG_HEIGHT and across(p, at) < radius and not in_gap(p)
+	return absf(p.y - at.y) < Elements.FOG_HEIGHT and Paths.across(p, at) < radius and not in_gap(p)
 
 
 func describe(p: Vector3) -> String:
@@ -36,13 +36,13 @@ func smothers_fire() -> bool:
 
 ## Whether a gust going that way would go through it.
 func is_across(path: PackedVector3Array) -> bool:
-	return across(Geometry3D.get_closest_point_to_segment(at, path[0], path[1]), at) < radius
+	return Paths.across(Geometry3D.get_closest_point_to_segment(at, path[0], path[1]), at) < radius
 
 
 func blow(path: PackedVector3Array) -> void:
 	if is_across(path):
 		gaps.append_array(path)
-		battle.fx.part_fog(view, gaps, Rules.GUST_WIDTH)
+		battle.fx.skies.part_fog(view, gaps, Elements.GUST_WIDTH)
 
 
 func show_on_floor() -> void:
@@ -53,14 +53,14 @@ func in_gap(p: Vector3) -> bool:
 	var flat := Vector2(p.x, p.z)
 	for i in range(0, gaps.size(), 2):
 		var nearest := Geometry2D.get_closest_point_to_segment(flat, Vector2(gaps[i].x, gaps[i].z), Vector2(gaps[i + 1].x, gaps[i + 1].z))
-		if nearest.distance_to(flat) < Rules.GUST_WIDTH:
+		if nearest.distance_to(flat) < Elements.GUST_WIDTH:
 			return true
 	return false
 
 
 ## Metres of fog on a straight line between two points. The bank is a dome.
 func between(from: Vector3, to: Vector3) -> float:
-	var squash := Vector3(1.0 / radius, 1.0 / Rules.FOG_HEIGHT, 1.0 / radius)
+	var squash := Vector3(1.0 / radius, 1.0 / Elements.FOG_HEIGHT, 1.0 / radius)
 	var start := (from - at) * squash
 	var along := (to - from) * squash
 	var a := along.length_squared()
@@ -83,3 +83,7 @@ func between(from: Vector3, to: Vector3) -> float:
 		if not in_gap(from.lerp(to, lerpf(enter, leave, (i + 0.5) / steps))):
 			thick += 1
 	return length * thick / steps
+
+
+func keeps_off_crows() -> String:
+	return "fog"

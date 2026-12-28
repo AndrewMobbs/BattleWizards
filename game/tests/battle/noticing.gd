@@ -64,7 +64,7 @@ func test_shows_range() -> void:
 	battle.choose_ability("firebolt")
 	check(battle.overlays.spell_range.mesh != null, "choosing a spell shows its range")
 	check(battle.overlays.marks.size() == 1, "and marks the bandit it can hit")
-	var reach := Rules.furthest(Rules.ABILITIES["firebolt"])
+	var reach := Abilities.furthest(Abilities.ALL["firebolt"])
 	var furthest := 0.0
 	for p in battle.overlays.spell_range.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
 		furthest = maxf(furthest, p.distance_to(pair[0].global_position))

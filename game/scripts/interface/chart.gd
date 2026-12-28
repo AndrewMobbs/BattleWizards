@@ -10,10 +10,6 @@ const RED := Color("b5402e")
 const GOLD := Color("d6a63c")
 const GREEN := Color("7f8f4e")
 
-static var italic: Font = load("res://fonts/fell_italic.woff2")
-static var roman: Font = load("res://fonts/fell.woff2")
-static var capitals: Font = load("res://fonts/fell_small_capitals.woff2")
-
 var on: CanvasItem
 
 
@@ -375,7 +371,7 @@ func scale_bar(at: Vector2, unit: float, count: int) -> void:
 	on.draw_rect(Rect2(at + Vector2(0, 6), Vector2(wide, 5)), GOLD)
 	on.draw_rect(Rect2(at + Vector2(0, 6), Vector2(wide, 5)), INK, false, 1.0, true)
 	for i in count + 1:
-		write(str(i), at + Vector2(i * unit, 27), 15, roman, INK, 0.0, Color(PAPER, 0.5))
+		write(str(i), at + Vector2(i * unit, 27), 15, Fonts.roman, INK, 0.0, Color(PAPER, 0.5))
 	var top := at + Vector2(wide / 2, -74)
 	for side: float in [-1.0, 1.0]:
 		var foot := at + Vector2(wide / 2 + side * unit / 2, 0)
@@ -439,7 +435,7 @@ func initial(box: Rect2, letter: String, dye: Color) -> void:
 		on.draw_circle(at, 2.6, Color("e0896f"))
 	on.draw_rect(box, INK, false, 1.4, true)
 	on.draw_rect(box.grow(-4), INK, false, 1.0, true)
-	write(letter, box.get_center() + Vector2(0, 21) * size, roundi(66 * size), roman, Color("f6dc92"), 0.0, Color(INK, 0.9))
+	write(letter, box.get_center() + Vector2(0, 21) * size, roundi(66 * size), Fonts.roman, Color("f6dc92"), 0.0, Color(INK, 0.9))
 
 
 ## A line that fades towards its ends, with the college's star in the middle.

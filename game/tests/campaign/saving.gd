@@ -9,7 +9,7 @@ func test_old_games() -> void:
 	realm.wizards[2].learn(70)
 	realm.save(PATH)
 	var again := Realm.load_from(PATH)
-	check(again.wizards[2].worn == {"ring": "andvaranaut"} and again.wizards[2].talents == realm.wizards[2].talents and again.wizards[2].level == 2 and again.store == realm.store, "belongings and learning are saved")
+	check(again.wizards[2].worn == {"ring": "andvaranaut"} and again.wizards[2].talents == realm.wizards[2].talents and again.wizards[2].level == 2 and again.college.store == realm.college.store, "belongings and learning are saved")
 	# As they were before wizards had any of this.
 	var file := FileAccess.open(PATH, FileAccess.READ)
 	var data: Dictionary = file.get_var()
@@ -24,13 +24,13 @@ func test_old_games() -> void:
 	file.close()
 	again = Realm.load_from(PATH)
 	DirAccess.remove_absolute(PATH)
-	check(again.wizards.all(func(wizard: Wizard) -> bool: return wizard.made.size() == Rules.ATTRIBUTES.size()) and not again.store.is_empty(), "and wizards in older games come into their own")
+	check(again.wizards.all(func(wizard: Wizard) -> bool: return wizard.made.size() == Growth.ATTRIBUTES.size()) and not again.college.store.is_empty(), "and wizards in older games come into their own")
 	check(ChosenPlans.living(again).size() == 5, "as do the Foe's")
 
 
 func test_saving() -> void:
 	for week in 9:
-		realm.threats = realm.threats.filter(func(threat: Dictionary) -> bool: return threat["at"] != realm.squad_at)
+		realm.threats = realm.threats.filter(func(threat: Dictionary) -> bool: return threat["at"] != realm.groups.squad_at)
 		realm.end_week()
 	realm.hundreds[9].ruined = {4: 7.0}
 	realm.hundreds[9].mounds.append({"at": Vector3(1, 2, 3), "radius": 1.5, "height": 2.0, "days": 0.0})
@@ -47,36 +47,35 @@ func test_saving() -> void:
 	check(again.hundreds[9].ruined == {4: 7.0} and again.hundreds[9].mounds == realm.hundreds[9].mounds, "with the state of the land")
 	check(again.hundreds[realm.hundreds.find(palace)].ruined == {5: 1.0}, "and of the palace")
 	var old := SavedGame.pack(palace)
-	old.erase("layout")
-	check(SavedGame._unpack_hundred(old).ruined.is_empty(), "but damage to its old plan is forgotten")
+	check(SavedGame.unpack_hundred(old).ruined.is_empty(), "but damage to its old plan is forgotten")
 	for land: String in ["", "moor"]:
 		var farm := Hundred.create("Farm", Hundred.Kind.FARM, 3)
 		farm.land = land
 		farm.ruined = {5: 1.0}
-		check(SavedGame._unpack_hundred(SavedGame.pack(farm)).ruined == {5: 1.0}, "a farm keeps its damage")
+		check(SavedGame.unpack_hundred(SavedGame.pack_hundred(farm)).ruined == {5: 1.0}, "a farm keeps its damage")
 		old = SavedGame.pack(farm)
 		old["layout"] = 1
-		check(SavedGame._unpack_hundred(old).ruined.is_empty() == (land == ""), "unless it has been laid out anew since")
+		check(SavedGame.unpack_hundred(old).ruined.is_empty() == (land == ""), "unless it has been laid out anew since")
 	for by_the_sea: bool in [true, false]:
 		var village := Hundred.outland("Village", "waste", 3)
 		village.ruined = {5: 1.0}
 		old = SavedGame.pack(village)
 		old["layout"] = 3
 		old.erase("coastal")
-		var now := SavedGame._unpack_hundred(old, by_the_sea)
+		var now := SavedGame.unpack_hundred(old, by_the_sea)
 		check(now.coastal == by_the_sea and now.ruined.is_empty() != by_the_sea, "a village that had a shore keeps its damage only if it still has one")
 	for creature: String in ["kelpie", "varg"]:
 		var lair := Hundred.outland("Lair", "moor", 3, creature)
 		lair.ruined = {5: 1.0}
 		old = SavedGame.pack(lair)
 		old["layout"] = 5
-		check(SavedGame._unpack_hundred(old).ruined.is_empty() == (creature == "kelpie"), "a kelpie's lair forgets its damage, because its lake may have gone, and a %s's doesn't" % creature)
+		check(SavedGame.unpack_hundred(old).ruined.is_empty() == (creature == "kelpie"), "a kelpie's lair forgets its damage, because its lake may have gone, and a %s's doesn't" % creature)
 	check(again.chosen.size() == 5 and again.chosen[3].title == realm.chosen[3].title and again.chosen[3].at == realm.chosen[3].at and again.chosen.map(func(who: Chosen) -> Array: return [who.bound, who.refuge]) == realm.chosen.map(func(who: Chosen) -> Array: return [who.bound, who.refuge]) and again.chosen[3].errand == realm.chosen[3].errand and again.chosen[3].made == realm.chosen[3].made, "and of the Foe's chosen")
-	check(again.party.size() == realm.party.size() and again.party[0] in again.wizards, "and the squad")
+	check(again.groups.party.size() == realm.groups.party.size() and again.groups.party[0] in again.wizards, "and the squad")
 	# From there both must go the same way.
 	for each: Realm in [realm, again]:
 		for week in 12:
-			each.threats = each.threats.filter(func(threat: Dictionary) -> bool: return threat["at"] != each.squad_at)
+			each.threats = each.threats.filter(func(threat: Dictionary) -> bool: return threat["at"] != each.groups.squad_at)
 			each.questions.clear()
 			each.end_week()
 	check(realm.hundreds.map(func(h: Hundred) -> int: return h.holder) == again.hundreds.map(func(h: Hundred) -> int: return h.holder), "and it plays on just the same")
@@ -87,7 +86,7 @@ func test_saving() -> void:
 ## make these files again: they are here to stay as they were written.
 func test_games_from_older_versions() -> void:
 	var now := {}
-	for name: String in ["pr10", "pr12", "pr14", "pr16", "pr20_start", "pr20", "pr28_won", "pr55"]:
+	for name: String in ["pr10", "pr12", "pr14", "pr16", "pr20_start", "pr20", "pr28_won", "pr55", "pr64"]:
 		var game := Realm.load_from("res://tests/saves/%s.realm" % name)
 		check(game != null, "a game from %s can be loaded" % name)
 		now[name] = _digest(game)
@@ -103,14 +102,14 @@ func test_games_from_older_versions() -> void:
 ## What someone would miss if it didn't come back.
 func _digest(game: Realm) -> Dictionary:
 	return {
-		"week": game.week, "riches": game.riches, "ending": game.ending, "recruited": game.recruited,
-		"threats": str(game.threats), "plots": str(game.plots), "news": str(game.news), "store": str(game.store), "found": str(game.found),
-		"events": game.events.size(), "unread": game.unread, "known": str(game.known), "keys_hidden": game.keys_hidden, "luck": str(game.rng.state),
+		"week": game.week, "riches": game.riches, "ending": game.ending, "recruited": game.college.recruited,
+		"threats": str(game.threats), "plots": str(game.plots), "news": str(game.news), "store": str(game.college.store), "found": str(game.college.found),
+		"events": game.events.size(), "unread": game.unread, "known": str(game.college.known), "keys_hidden": game.keys_hidden, "luck": str(game.rng.state),
 		"holders": str(game.hundreds.map(func(hundred: Hundred) -> int: return hundred.holder)),
-		"places": str(game.hundreds.map(func(hundred: Hundred) -> Array: return [hundred.title, hundred.kind, hundred.seed, hundred.style, hundred.land, hundred.lair, hundred.layout, hundred.last_plan])).sha256_text(),
+		"places": str(game.hundreds.map(func(hundred: Hundred) -> Array: return [hundred.title, hundred.kind, hundred.seed, hundred.style, hundred.land, hundred.lair, hundred.last_plan])).sha256_text(),
 		"damage": str(game.hundreds.map(func(hundred: Hundred) -> Array: return [hundred.ruined, hundred.worn, hundred.blows, hundred.mounds, hundred.swamps, hundred.scorches, hundred.labour]).filter(func(marks: Array) -> bool: return marks.slice(0, 6).any(func(kind: Variant) -> bool: return not kind.is_empty()))),
 		"counties": game.counties.map(func(county: County) -> String: return "%d %.2f %.2f %d %d" % [county.ruler, game.consent(game.counties.find(county)), county.corruption, county.guard, county.gifts]),
-		"groups": game.bands.map(func(band: Band) -> String: return "%d %d %s" % [band.at, band.steps, band.wizards.map(func(wizard: Wizard) -> String: return wizard.title)]),
+		"groups": game.groups.all.map(func(band: Band) -> String: return "%d %d %s" % [band.at, band.steps, band.wizards.map(func(wizard: Wizard) -> String: return wizard.title)]),
 		"wizards": game.wizards.map(func(wizard: Wizard) -> String: return "%s, %s, %s: level %d, %s experience, %d and %d to spend, knows %s, ready %s, studying %s %s, talents %s, %s, wearing %s, %.1f days %s, %d battles, %d kills" % [
 				wizard.title, wizard.class_id, wizard.look, wizard.level, wizard.experience, wizard.points, wizard.picks, wizard.spells, wizard.memorised, wizard.studying, wizard.studied, wizard.talents, wizard.made, wizard.worn, wizard.recovery, wizard.note, wizard.battles, wizard.kills]),
 		"chosen": game.chosen.map(func(one: Chosen) -> String: return "%s, level %d, at %d, doing %d, dead %s, met %s, seen %d, hates %s, %.1f days" % [one.title, one.level, one.at, one.errand, one.dead, one.met, one.sighted, one.grudge, one.recovery]),
@@ -130,12 +129,70 @@ func test_saving_safely() -> void:
 	for what: String in SavedGame.FIELDS + SavedGame.LISTS:
 		check(realm.get(what) != null, "a realm has the %s that is saved" % what)
 	# Nothing about the realm may be forgotten without a reason.
-	const LEFT_OUT := {"bands": "saved by hand", "band": "saved by hand", "rng": "saved by hand", "party": "the band's", "squad_at": "the band's", "steps": "the band's",
-			"home": "never changes", "hunting": "asked again", "prowess": "never changes"}
-	for name in SavedGame._variables(realm):
+	const LEFT_OUT := {"groups": "saved by hand", "college": "saved by hand", "rng": "saved by hand", "home": "never changes", "prowess": "never changes", "_realm": "whose they are", "realm": "whose they are"}
+	for name in SavedGame.variables_of(realm):
 		check(name in SavedGame.FIELDS or name in SavedGame.LISTS or name in LEFT_OUT, "%s is saved" % name)
+	for name in SavedGame.variables_of(realm.college):
+		check(name in SavedGame.COLLEGE_FIELDS or name in LEFT_OUT, "the college's %s is saved" % name)
 	var examples := {"hundreds": realm.hundreds[0], "counties": realm.counties[0], "wizards": realm.wizards[0], "chosen": realm.chosen[0]}
 	for list: String in SavedGame.RENAMED:
 		for old: String in SavedGame.RENAMED[list]:
 			var now: String = SavedGame.RENAMED[list][old]
-			check(now == "" or now in SavedGame._variables(examples[list]), "%s of %s was renamed to something" % [old, list])
+			check(now == "" or now in SavedGame.variables_of(examples[list]), "%s of %s was renamed to something" % [old, list])
+
+
+## Writes a realm with something changed about its data, as damage would.
+func _write_changed(path: String, change: Callable) -> void:
+	realm.save(path)
+	var data: Dictionary = FileAccess.open(path, FileAccess.READ).get_var()
+	change.call(data)
+	var file := FileAccess.open(path, FileAccess.WRITE)
+	file.store_var(data)
+	file.close()
+
+
+func test_damaged_games_are_refused() -> void:
+	const PATH := "user://test_damaged.realm"
+	for what: String in SavedGame.ALWAYS:
+		_write_changed(PATH, func(data: Dictionary) -> void: data.erase(what))
+		check(Realm.load_from(PATH) == null and what in SavedGame.trouble, "a game without its %s is refused, and says so" % what)
+		_write_changed(PATH, func(data: Dictionary) -> void: data[what] = "nonsense")
+		check(Realm.load_from(PATH) == null and what in SavedGame.trouble, "as is one where it is something else")
+	_write_changed(PATH, func(data: Dictionary) -> void: data["hundreds"].pop_back())
+	check(Realm.load_from(PATH) == null, "and one with a hundred too few")
+	_write_changed(PATH, func(data: Dictionary) -> void: data["bands"][0]["wizards"] = ["nobody"])
+	check(Realm.load_from(PATH) == null, "and one with a wizard in a group who doesn't exist")
+	_write_changed(PATH, func(_data: Dictionary) -> void: pass)
+	check(Realm.load_from(PATH) != null and SavedGame.trouble == "", "but a whole one is read, and there is no trouble")
+	DirAccess.remove_absolute(PATH)
+	check(not realm.save("user://no/such/folder/game.realm"), "a game that can't be written says so")
+
+
+func test_earlier_games_are_kept() -> void:
+	const PATH := "user://test_spare.realm"
+	for week: int in [1, 2, 3, 4]:
+		realm.week = week
+		check(realm.save(PATH, SavedGame.SPARES), "a game can be saved over others")
+	check(Realm.load_from(PATH).week == 4 and Realm.load_from(SavedGame.spare(PATH, 1)).week == 3 and Realm.load_from(SavedGame.spare(PATH, 2)).week == 2, "the two before the last are kept")
+	check(not FileAccess.file_exists(SavedGame.spare(PATH, 3)), "and no more")
+	for name: String in [PATH, SavedGame.spare(PATH, 1)]:
+		FileAccess.open(name, FileAccess.WRITE).store_string("nonsense")
+	check(Realm.load_from(PATH) == null, "a damaged game can't be read")
+	var why := SavedGame.trouble
+	check(SavedGame.read_spare(PATH).week == 2, "but the newest good one can")
+	check(why != "" and why == SavedGame.trouble, "and why it was needed isn't forgotten")
+	for name: String in [PATH, SavedGame.spare(PATH, 1), SavedGame.spare(PATH, 2)]:
+		DirAccess.remove_absolute(name)
+
+
+func test_each_kind_of_place_has_its_own_plan() -> void:
+	for place: Hundred in Hundred.examples():
+		place.ruined = {5: 1.0}
+		var packed := SavedGame.pack_hundred(place)
+		var map := place.make_map()
+		check(place.layout() == map.layout(), "%s has the plan of the map that is made for it" % place.title)
+		map.free()
+		check(not SavedGame.unpack_hundred(packed, place.coastal, place.lie).ruined.is_empty(), "%s keeps its damage" % place.title)
+		packed[SavedGame.PLAN] -= 1
+		packed["ruined"] = {5: 1.0, "barn: 20 0 45": 2.0}
+		check(SavedGame.unpack_hundred(packed, place.coastal, place.lie).ruined == {"barn: 20 0 45": 2.0}, "but if its kind of map has a new plan, only what is known by name")

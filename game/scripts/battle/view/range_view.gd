@@ -11,9 +11,9 @@ static func draw(map: BattleMap, unit: Unit, data: Dictionary) -> ArrayMesh:
 	const STEPS := 96
 	# The line, then the glow beyond it, as strong as the ability is there.
 	var reaches: Array[float] = [data["range"] - minf(0.12, data["range"] * 0.05), data["range"]]
-	if not Rules.is_close(data):
+	if not Abilities.is_close(data):
 		for share: float in [0.15, 0.3, 0.5, 0.7, 1.0]:
-			reaches.append(lerpf(data["range"], Rules.furthest(data), share))
+			reaches.append(lerpf(data["range"], Abilities.furthest(data), share))
 	var rows: Array[PackedVector3Array] = []
 	var level_with := _level_with(map, unit, reaches[-1])
 	for reach in reaches:
@@ -27,8 +27,8 @@ static func draw(map: BattleMap, unit: Unit, data: Dictionary) -> ArrayMesh:
 	for band in rows.size() - 1:
 		var outer := rows[band + 1]
 		var inner := rows[band]
-		var strong := Color(COLOUR, 0.95 if band == 0 else 0.3 * Rules.strength(data, reaches[band + 1]))
-		var weak := Color(COLOUR, 0.95 if band == 0 else 0.3 * Rules.strength(data, reaches[band]))
+		var strong := Color(COLOUR, 0.95 if band == 0 else 0.3 * Abilities.strength(data, reaches[band + 1]))
+		var weak := Color(COLOUR, 0.95 if band == 0 else 0.3 * Abilities.strength(data, reaches[band]))
 		for i in STEPS:
 			if not (_joins(inner[i], inner[i + 1]) and _joins(outer[i], outer[i + 1]) and _joins(inner[i], outer[i]) and _joins(inner[i + 1], outer[i + 1])):
 				continue

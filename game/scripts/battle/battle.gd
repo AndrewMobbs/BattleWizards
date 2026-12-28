@@ -3,22 +3,11 @@ extends Node3D
 ## Runs a battle: whose turn it is, what the player orders, and how it ends.
 ## Everything else is in the parts below, each of which knows the battle.
 
-## Set before the scene loads. M switches between them.
-static var in_town := false
-## Where the battle is, which remembers the damage. Null for the plain map.
-static var hundred: Hundred
-static var hundreds: Array[Hundred] = []
-## Set when the battle is part of the strategic game. See Realm.mission().
-static var mission: Mission
-## Everyone is seen and alert, and nobody reacts. For the performance demo, and
-## for tests of other rules.
-static var scripted := false
-## The same luck and the same enemies every time, for tests and demos.
-static var rehearsed := false
-## The enemy's plan last time in a place that isn't one of the hundreds.
-static var last_plan := -1
+## How the next battle is set out. Give it here before the scene loads.
+static var next: Setup
 
-var map: BattleMap = hundred.make_map() if hundred else TownMap.new() if in_town else BattleMap.new()
+var setup: Setup = next if next else Setup.new()
+var map: BattleMap = setup.make_map()
 var nav: NavField
 var rng := RandomNumberGenerator.new()
 
@@ -38,6 +27,7 @@ var flying := Flying.new(self)
 var spawner := Spawner.new(self)
 var foe_turn := FoeTurn.new(self)
 var commons := Commons.new(self)
+var ending := Ending.new(self)
 
 # What the player sees and points at.
 var fx := Effects.new()
@@ -68,8 +58,8 @@ var line_from := Vector3.INF
 
 
 func _ready() -> void:
-	if rehearsed or scripted:
-		rng.seed = 20261223
+	if setup.is_rehearsal():
+		rng.seed = setup.luck
 	else:
 		rng.randomize()
 	add_child(map)
@@ -80,8 +70,8 @@ func _ready() -> void:
 	add_child(hud)
 	map.build()
 	add_child(Daylight.new(map))
-	if hundred:
-		hundred.restore_land(map)
+	if setup.hundred:
+		setup.hundred.restore_land(map)
 	fires.survey()
 	cutaway = Cutaway.new(self)
 	rig.limit = map.half_size + 2.0
@@ -100,28 +90,27 @@ func _ready() -> void:
 	hud.sprint_toggled.connect(toggle_sprint)
 	await physics_settled()
 	await _prepare_effects()
-	if not rehearsed and not scripted:
+	if not setup.is_rehearsal():
 		add_child(Fineness.new())
 	watch.look()
 	busy = false
 	select(units[0])
-	if hundred:
+	if setup.hundred:
 		_restore_marks()
-	hud.say("Drive them off" if hundred == null else hundred.describe())
+	hud.say("Drive them off" if setup.hundred == null else setup.hundred.describe())
 
 
 ## Brings back what earlier battles here did to the ground.
 func _restore_marks() -> void:
-	for swamp in hundred.swamps_left():
+	for swamp in setup.hundred.swamps_left():
 		lingering.make_swamp(swamp["at"], swamp["radius"])
-	for scorch in hundred.scorches_left():
+	for scorch in setup.hundred.scorches_left():
 		fx.scorch(scorch["at"], scorch["radius"], scorch["strength"])
-	fx.scorches.clear()
 
 
 ## Has the place remember what this battle did to it.
 func leave_marks() -> void:
-	hundred.remember(map, fx.scorches, lingering.made_swamps())
+	setup.hundred.remember(map, lingering.made_swamps())
 	commons.leave_marks()
 
 
@@ -150,11 +139,6 @@ func _prepare_effects() -> void:
 	await get_tree().create_timer(0.3).timeout
 	rehearsal.queue_free()
 	hud.set_loading(false)
-
-
-## Whether the battle is in a hundred on the coast, even if no water shows.
-static func is_by_the_sea() -> bool:
-	return hundred != null and hundred.coastal
 
 
 func living(team: Unit.Team) -> Array[Unit]:
@@ -216,18 +200,19 @@ func toggle_reserve(id: String) -> void:
 
 ## What a wizard can do besides use an ability: help the fallen, leave, or
 ## drink something from their belt.
-func _tasks(unit: Unit) -> Array[Dictionary]:
+func tasks_for(unit: Unit) -> Array[Dictionary]:
 	var list := fallen.tasks(unit)
 	if unit.wizard == null or unit.dragging:
 		return list
 	for slot: String in ["belt_1", "belt_2"]:
 		if slot in unit.wizard.worn:
 			var item := Items.of(unit.wizard.worn[slot])
-			list.append({"name": item["name"], "cost": Rules.DRINK_COST, "reason": "not enough movement points" if unit.mp < Rules.DRINK_COST else "", "act": _drink.bind(unit, slot)})
+			list.append({"name": item["name"], "cost": Rules.DRINK_COST, "reason": "not enough movement points" if unit.mp < Rules.DRINK_COST else "", "act": drink_from.bind(unit, slot)})
 	return list
 
 
-func _drink(unit: Unit, slot: String) -> void:
+## Drinks what is in a slot of their belt.
+func drink_from(unit: Unit, slot: String) -> void:
 	var item := Items.of(unit.wizard.worn[slot])
 	var drink: Dictionary = item["drink"]
 	unit.wizard.worn.erase(slot)
@@ -250,7 +235,7 @@ func show_sheet() -> void:
 func do_task(index: int) -> void:
 	if busy or over or not player_turn or selected == null or not selected.alive:
 		return
-	var tasks := _tasks(selected)
+	var tasks := tasks_for(selected)
 	if index >= tasks.size():
 		return
 	if tasks[index]["reason"]:
@@ -290,16 +275,16 @@ func refresh() -> void:
 	overlays.clear()
 	walks.forget()
 	var names := "Turn %d: %s" % [turn, "your wizards" if player_turn else "the enemy"]
-	if not scripted and player_turn:
+	if setup.hiding and player_turn:
 		names += "    Enemies in sight: %d" % watch.spotted.size()
-	hud.set_turn(names, player_turn and not busy and not over, _is_squad_done())
+	hud.set_turn(names, player_turn and not busy and not over, living(Unit.Team.WIZARDS).all(func(wizard: Unit) -> bool: return wizard.is_spent()))
 	var active := selected if player_turn and is_instance_valid(selected) and selected.alive else null
 	var tasks: Array[Dictionary] = []
 	if active:
 		if active.reserved and active.why_not(active.reserved):
 			# Something else has used up what was saved.
 			active.reserved = ""
-		tasks = _tasks(active)
+		tasks = tasks_for(active)
 	hud.show_unit(active, ability, sprint, tasks)
 	overlays.ring.visible = active != null
 	cutaway.update()
@@ -318,7 +303,7 @@ func refresh() -> void:
 func _show_range(unit: Unit) -> void:
 	var data: Dictionary = unit.ability(ability)
 	if "douses" in data or data["kind"] in ["storm", "fog"]:
-		overlays.show_fires(lingering.blazes)
+		overlays.show_fires(lingering.of(Blaze))
 	overlays.spell_range.mesh = RangeView.draw(map, unit, data)
 	for other in units:
 		var cast := Cast.new(self, unit, ability, other.global_position, other)
@@ -330,7 +315,7 @@ func _show_range(unit: Unit) -> void:
 		var there := cast.faded().data
 		var words := "%d%%" % roundi(aim.chance(unit, ability, other) * 100)
 		if there["damage"] > 0:
-			words += "  -%d" % Rules.through_armour(there, there["damage"], other.armour)
+			words += "  -%d" % Abilities.through_armour(there, there["damage"], other.armour)
 		overlays.mark(other, Overlays.ENEMY_COLOUR, words)
 
 
@@ -392,16 +377,16 @@ func perform(cast: Cast) -> bool:
 	refresh()
 	if is_enemy:
 		unit.spotted = true
-	var watched := is_enemy and not scripted and not cast.is_attack()
+	var watched := is_enemy and setup.camera and not cast.is_attack()
 	if cast.is_attack():
 		await show_attack(unit, cast.target)
 	elif watched:
 		await rig.frame(unit.global_position, cast.where())
 	await unit.perform(cast.id)
-	if not is_enemy and not scripted and Rules.is_kind(cast.data, "loud"):
-		watch.noise(unit.global_position, Rules.FIGHT_NOISE, unit.global_position)
+	if not is_enemy and setup.hiding and Abilities.is_kind(cast.data, "loud"):
+		watch.noise(unit.global_position, Senses.FIGHT_NOISE, unit.global_position)
 	elif cast.is_attack():
-		commons.hear(unit.global_position, Rules.FIGHT_NOISE)
+		commons.hear(unit.global_position, Senses.FIGHT_NOISE)
 	await cast.spell.happen(cast)
 	if watched:
 		await get_tree().create_timer(0.5).timeout
@@ -425,7 +410,7 @@ func strike(unit: Unit, id: String, target: Unit, aim_factor := 1.0) -> void:
 ## Brings an attacker and target into view together and marks the target. The
 ## player's own attacks only move the camera if one of the two is off screen.
 func show_attack(attacker: Unit, target: Unit) -> void:
-	if scripted:
+	if not setup.camera:
 		return
 	overlays.mark(target, Overlays.ENEMY_COLOUR)
 	if player_turn and attacker.team == Unit.Team.WIZARDS and rig.shows(attacker.global_position) and rig.shows(target.global_position):
@@ -437,7 +422,7 @@ func show_attack(attacker: Unit, target: Unit) -> void:
 
 ## Leaves time to see the result, then lets the camera go back.
 func attack_shown() -> void:
-	if scripted:
+	if not setup.camera:
 		await get_tree().create_timer(0.3).timeout
 		return
 	await get_tree().create_timer(0.7).timeout
@@ -467,7 +452,7 @@ func end_turn() -> void:
 		lingering.suffer(wizard)
 		lingering.peck(wizard)
 		check_over()
-		if wizard.broken and wizard.alive:
+		if wizard.nerve.broken and wizard.alive:
 			await morale.panic(wizard)
 			check_over()
 		elif wizard.alive:
@@ -495,18 +480,18 @@ func check_over() -> void:
 		won = true
 		fallen.settle(true)
 		var gone := units.filter(func(u: Unit) -> bool: return u.fled and u.team != Unit.Team.COMMONS).size()
-		hud.set_banner("The enemy is beaten", fallen.report() + ("\n%d of them ran for it" % gone if gone else "") + commons.report() + _after())
+		hud.set_banner("The enemy is beaten", fallen.report() + ("\n%d of them ran for it" % gone if gone else "") + commons.report() + ending.choices())
 	elif living(Unit.Team.WIZARDS).is_empty():
 		over = true
 		fallen.settle(false)
 		var escaped := units.any(func(u: Unit) -> bool: return u.fled and u.team == Unit.Team.WIZARDS)
-		hud.set_banner("Your squad has withdrawn" if escaped else "Your squad has fallen", fallen.report() + commons.report() + _after())
+		hud.set_banner("Your squad has withdrawn" if escaped else "Your squad has fallen", fallen.report() + commons.report() + ending.choices())
 
 
 # --- Input ---
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventKey and event.keycode == KEY_SHIFT:
+	if event is InputEventKey and event.keycode in Keys.BATTLE["sprint"]["keys"]:
 		if event.pressed and not event.echo:
 			_only_shift = true
 		elif not event.pressed and _only_shift:
@@ -516,108 +501,33 @@ func _unhandled_input(event: InputEvent) -> void:
 	if (event is InputEventKey or event is InputEventMouseButton) and event.pressed:
 		_only_shift = false
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-		_click(pointer.pick(event.position))
-	elif event is InputEventKey and event.pressed and not event.echo:
-		match event.keycode:
-			KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6, KEY_7, KEY_8, KEY_9:
-				var i: int = event.keycode - KEY_1
-				if selected and i < selected.abilities.size():
-					if event.shift_pressed:
-						toggle_reserve(selected.abilities[i])
-					else:
-						choose_ability(selected.abilities[i])
-				elif selected:
-					do_task(i - selected.abilities.size())
-			KEY_SPACE:
-				end_turn()
-			KEY_TAB:
-				if event.shift_pressed:
-					_select_freshest()
-				else:
-					_select_next()
-			KEY_ESCAPE:
-				ability = ""
-				refresh()
-			KEY_BRACKETLEFT:
-				cutaway.step(-1)
-			KEY_BRACKETRIGHT:
-				cutaway.step(1)
-			KEY_C:
-				show_sheet()
-			KEY_H:
-				hud.toggle_help()
-			KEY_P:
-				spawner.toggle_crowd()
-			KEY_R:
-				_fight_again()
-			KEY_M:
-				_travel()
+		click(pointer.pick(event.position))
+	else:
+		_obey(Keys.pressed(event, Keys.BATTLE), event)
 
 
-## Starts again, or if the battle is over, comes back to the same place later.
-func _fight_again() -> void:
-	if mission and over:
-		_go_home()
-		return
-	if over:
-		if hundred == null:
-			_choose_hundred(1 if in_town else 0)
-		leave_marks()
-		hundred.pass_days(Rules.DAYS_AWAY)
-	get_tree().reload_current_scene()
+## Does what a key asks for, by its name in Keys.
+func _obey(order: String, event: InputEvent) -> void:
+	if order in ["choose", "reserve"] and selected:
+		var i: int = Keys.BATTLE[order]["keys"].find(event.keycode)
+		if i >= selected.abilities.size():
+			do_task(i - selected.abilities.size())
+		elif order == "reserve":
+			toggle_reserve(selected.abilities[i])
+		else:
+			choose_ability(selected.abilities[i])
+	var orders := {
+		"end_turn": end_turn, "next": _select_next, "freshest": _select_freshest, "cancel": _put_away,
+		"floor_down": cutaway.step.bind(-1), "floor_up": cutaway.step.bind(1), "sheet": show_sheet, "help": hud.toggle_help,
+		"crowd": spawner.toggle_crowd, "restart": ending.fight_again, "travel": ending.travel,
+	}
+	if order in orders:
+		orders[order].call()
 
 
-## Goes on to the next place. A battle that isn't over leaves no trace.
-func _travel() -> void:
-	if mission:
-		hud.say("There is a battle to fight here first")
-		return
-	if over and hundred:
-		leave_marks()
-	for each in hundreds:
-		each.pass_days(Rules.DAYS_AWAY)
-	_choose_hundred((hundreds.find(hundred) if hundred else 1 if in_town else 0) + 1)
-	get_tree().reload_current_scene()
-
-
-## Sets out the battle that a campaign asks for. Then load the scene.
-static func prepare(for_mission: Mission) -> void:
-	mission = for_mission
-	hundred = for_mission.hundred
-
-
-## Takes the news of the battle back to the strategic game.
-func _go_home() -> void:
-	leave_marks()
-	var outcome := Outcome.new()
-	outcome.victory = won
-	for unit: Unit in fallen.fates:
-		outcome.fates[unit.wizard] = fallen.fates[unit]
-		outcome.health[unit.wizard] = Fallen.soundness(unit)
-		outcome.deeds[unit.wizard] = minf(unit.deeds, Rules.MOST_FOR_DEEDS)
-		unit.wizard.kills += unit.kills
-	for unit in units:
-		if unit.team == Unit.Team.FOE and not unit.alive:
-			outcome.beaten += Rules.worth(unit.class_id) if unit.chosen == null else Rules.WORTH_OF_CHOSEN * (0.4 if unit.fled else 1.0)
-		if unit.chosen:
-			outcome.servants[unit.chosen] = Outcome.Parting.of(not unit.alive and not unit.fled, float(unit.hp) / unit.max_hp)
-			if unit.hurt_by:
-				unit.chosen.grudge = unit.hurt_by
-	outcome.wronged = {Faction.PLAYER: commons.deaths.get(Unit.Team.WIZARDS, 0), mission.enemy: commons.deaths.get(Unit.Team.FOE, 0)}
-	Realm.current.finish_battle(mission, outcome)
-	mission = null
-	hundred = null
-	get_tree().change_scene_to_file("res://scenes/realm.tscn")
-
-
-func _after() -> String:
-	return "\n\nPress R to go back to the map" if mission else "\n\nPress R to come back in four weeks, or M to go elsewhere"
-
-
-func _choose_hundred(index: int) -> void:
-	if hundreds.is_empty():
-		hundreds = Hundred.examples()
-	hundred = hundreds[index % hundreds.size()]
+func _put_away() -> void:
+	ability = ""
+	refresh()
 
 
 func _select_next() -> void:
@@ -643,15 +553,12 @@ func _select_freshest() -> void:
 
 
 ## Whether nobody in the squad has much left to do this turn.
-func _is_squad_done() -> bool:
-	return living(Unit.Team.WIZARDS).all(func(wizard: Unit) -> bool: return wizard.is_spent())
-
-
-func _click(found: Dictionary) -> void:
+## What a click there does. `found` is from Pointer.pick.
+func click(found: Dictionary) -> void:
 	if busy or over or not player_turn or found.is_empty():
 		return
 	var unit: Unit = found.get("unit")
-	if ability and Rules.is_kind(selected.ability(ability), "line") and line_from == Vector3.INF:
+	if ability and Abilities.is_kind(selected.ability(ability), "line") and line_from == Vector3.INF:
 		# The first click sets one end, and the second the other.
 		var problem := Cast.new(self, selected, ability, found["point"]).problem()
 		if problem:
@@ -665,7 +572,7 @@ func _click(found: Dictionary) -> void:
 	elif ability:
 		use_ability(selected, ability, found["point"], unit)
 	elif unit and unit.is_down():
-		_tend(unit)
+		tend_to(unit)
 	elif unit and unit.team == Unit.Team.WIZARDS:
 		select(unit)
 	elif unit and unit.team == Unit.Team.COMMONS:
@@ -677,8 +584,8 @@ func _click(found: Dictionary) -> void:
 
 
 ## Clicking a fallen wizard does whatever the selected one can for them.
-func _tend(unit: Unit) -> void:
-	var tasks := _tasks(selected)
+func tend_to(unit: Unit) -> void:
+	var tasks := tasks_for(selected)
 	for i in tasks.size():
 		if unit in tasks[i]["act"].get_bound_arguments():
 			do_task(i)

@@ -124,14 +124,13 @@ func _input(event: InputEvent) -> void:
 		return
 	if event is InputEventKey:
 		get_viewport().set_input_as_handled()
-		if event.pressed and not event.echo:
-			match event.keycode:
-				KEY_T, KEY_ESCAPE:
-					close()
-				KEY_UP:
-					_turn_to(Atlas.castle_of(posmod(county - 1, Atlas.COUNTIES.size())))
-				KEY_DOWN, KEY_TAB:
-					_turn_to(Atlas.castle_of(posmod(county + 1, Atlas.COUNTIES.size())))
+		match Keys.pressed(event, Keys.COUNTY_SHEET):
+			"close":
+				close()
+			"back":
+				_turn_to(Atlas.castle_of(posmod(county - 1, Atlas.COUNTIES.size())))
+			"on":
+				_turn_to(Atlas.castle_of(posmod(county + 1, Atlas.COUNTIES.size())))
 
 
 func refresh() -> void:
@@ -153,7 +152,7 @@ func refresh() -> void:
 ## Who rules a county, in a few words.
 static func rule_of(in_realm: Realm, which: int) -> String:
 	var ruler := in_realm.counties[which].ruler
-	return "%s: %s" % [Atlas.COUNTIES[which]["name"], "ruled by %s" % Allegiance.NAMES[ruler] if ruler != Faction.NOBODY else "independent" if in_realm.held_by(Faction.NOBODY, which) == Atlas.HUNDREDS else "contested"]
+	return "%s: %s" % [Atlas.COUNTIES[which]["name"], "ruled by %s" % Faction.cause_of(ruler) if ruler != Faction.NOBODY else "independent" if in_realm.held_by(Faction.NOBODY, which) == Atlas.HUNDREDS else "contested"]
 
 
 ## Who holds a hundred, in a few words.
@@ -161,20 +160,20 @@ static func hold_of(in_realm: Realm, at: int) -> String:
 	var holder := in_realm.holder(at)
 	if holder == Faction.NOBODY:
 		return "Independent%s" % (" castle" if Atlas.is_castle(at) else "")
-	return "Held by %s%s" % [Allegiance.NAMES[holder], ", with the castle" if Atlas.is_castle(at) else ""]
+	return "Held by %s%s" % [Faction.cause_of(holder), ", with the castle" if Atlas.is_castle(at) else ""]
 
 
 func _tell_state() -> void:
 	Trim.clear(_state)
 	var state := realm.counties[county]
-	_line(_state, Gazetteer.of_county(county), Chart.italic, 19)
+	_line(_state, Gazetteer.of_county(county), Fonts.italic, 19)
 	_state.add_child(_heading("How it stands"))
 	_line(_state, _capital(rule_of(realm, county).get_slice(": ", 1)))
 	_line(_state, Allegiance.describe(Allegiance.of_county(realm, county)))
 	if Allegiance.mood(realm, county):
 		_line(_state, Allegiance.mood(realm, county))
 	for side: Faction.Side in state.hatred:
-		_line(_state, "They hate %s for their dead: %d%% less likely to fall to them" % [Allegiance.NAMES[side], roundi(state.hatred[side] * Attacks.HATRED * 100.0)])
+		_line(_state, "They hate %s for their dead: %d%% less likely to fall to them" % [Faction.cause_of(side), roundi(state.hatred[side] * Attacks.HATRED * 100.0)])
 	if state.corruption >= 10.0:
 		_line(_state, "%s: corruption %d%%" % [Realm.stage(state.corruption), roundi(state.corruption)])
 	if state.guard:
@@ -191,16 +190,16 @@ func _tell_places() -> void:
 			pointed_at.emit(at))
 		name.tooltip_text = "Show on the county map"
 		name.size_flags_horizontal = SIZE_SHRINK_BEGIN
-		name.add_theme_font_override("font", Chart.capitals)
+		name.add_theme_font_override("font", Fonts.capitals)
 		name.add_theme_font_size_override("font_size", 20)
 		Trim.light_up(name, at == _hundred)
 		_places.add_child(name)
 		_entries[at] = name
 		var hundred := realm.hundreds[at]
 		var has_law := hundred.lair == "" or realm.holder(at) != Faction.NOBODY
-		_line(_places, "%s. %s" % [hold_of(realm, at), Order.describe(hundred) if has_law else "The %s has its lair here" % Rules.CREATURES[hundred.lair]["title"].to_lower()])
+		_line(_places, "%s. %s" % [hold_of(realm, at), Order.describe(hundred) if has_law else "The %s has its lair here" % Beings.CREATURES[hundred.lair]["title"].to_lower()])
 		_line(_places, Allegiance.describe(hundred.support))
-		_line(_places, Gazetteer.of_hundred(at), Chart.italic)
+		_line(_places, Gazetteer.of_hundred(at), Fonts.italic)
 		for told: String in [Waters.describe(at), Roads.describe(at)]:
 			if told:
 				_line(_places, told)
@@ -210,12 +209,12 @@ func _tell_places() -> void:
 func _tell_past() -> void:
 	Trim.clear(_past)
 	for week in Annals.of_county(realm, county):
-		var when := _line(_past, "This week" if week["week"] == realm.week else "Week %d" % week["week"], Chart.capitals, 19)
+		var when := _line(_past, "This week" if week["week"] == realm.week else "Week %d" % week["week"], Fonts.capitals, 19)
 		when.add_theme_color_override("font_color", Chart.RED)
 		for told: String in week["told"]:
 			_line(_past, told)
 	if _past.get_child_count() == 0:
-		_line(_past, "The war hasn't come here yet.", Chart.italic, 19)
+		_line(_past, "The war hasn't come here yet.", Fonts.italic, 19)
 
 
 func _offer_government() -> void:
@@ -252,7 +251,7 @@ func _list_names() -> void:
 		button.draw.connect(func() -> void:
 			var ruler := realm.counties[i].ruler
 			var at := Vector2(button.size.x - 20, button.size.y / 2.0)
-			button.draw_circle(at, 8.0, Chart.PAPER if ruler == Faction.NOBODY else Color(CountyMap.SIDES[ruler], 1.0), true, -1.0, true)
+			button.draw_circle(at, 8.0, Chart.PAPER if ruler == Faction.NOBODY else Color(Faction.SIDES[ruler]["wash"], 1.0), true, -1.0, true)
 			button.draw_arc(at, 8.0, 0, TAU, 24, Chart.INK, 1.4, true))
 		button.tooltip_text = rule_of(realm, i)
 		_names.add_child(button)

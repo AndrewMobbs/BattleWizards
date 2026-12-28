@@ -8,9 +8,6 @@ signal end_turn_pressed
 signal task_pressed(index: int)
 signal sprint_toggled
 
-const HELP := "Left click: select, move or cast    1-9: abilities    Shift+1-9: reserve    Shift: sprint on or off    Tab: next wizard    Shift+Tab: most movement left    Space: end turn    Esc: cancel" \
-	+ "\nWASD: pan    Q/E or right-drag: rotate and tilt    Wheel: zoom    [ and ]: hide or show floors    P: crowd test    M: go to the next hundred    R: restart    C: character sheet    H: hide this"
-
 const SPACE := 14.0
 ## The width of the small button that reserves an ability.
 const PIN := 22.0
@@ -41,7 +38,7 @@ var _gauges := {
 	"Nerve": Gauge.new("Nerve", Color("7f8f4e")),
 }
 var _loading := PanelContainer.new()
-var _sheet := CharacterSheet.new()
+var sheet := CharacterSheet.new()
 
 
 func _ready() -> void:
@@ -55,7 +52,7 @@ func _ready() -> void:
 	top.add_theme_constant_override("separation", 0)
 	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	Trim.capitals(_turn, 25)
-	_help.text = HELP
+	_help.text = Keys.help(Keys.BATTLE)
 	_help.visible = not (Realm.current.keys_hidden if Realm.current else _keys_hidden)
 	_help.add_theme_font_size_override("font_size", 15)
 	_help.add_theme_color_override("font_color", Trim.DIM)
@@ -89,7 +86,7 @@ func _ready() -> void:
 	_end.text = "End turn"
 	_end.focus_mode = Control.FOCUS_NONE
 	_end.custom_minimum_size = Vector2(158, 56)
-	_end.add_theme_font_override("font", Chart.capitals)
+	_end.add_theme_font_override("font", Fonts.capitals)
 	_end.add_theme_font_size_override("font_size", 25)
 	root.add_child(_end)
 	_end.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT, Control.PRESET_MODE_MINSIZE, 20)
@@ -117,8 +114,8 @@ func _ready() -> void:
 	_loading.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_loading.visible = false
 	add_child(_loading)
-	_sheet.visible = false
-	add_child(_sheet)
+	sheet.visible = false
+	add_child(sheet)
 	var text := Label.new()
 	Trim.capitals(text, 40)
 	text.text = "Preparing the battle"
@@ -196,14 +193,19 @@ func set_tooltip(text: String, at := Vector2.ZERO) -> void:
 
 ## Opens the character sheet to look at. Nobody changes clothes in a battle.
 func show_sheet(wizard: Wizard) -> void:
-	_sheet.open([wizard] as Array[Wizard], wizard)
+	sheet.open([wizard] as Array[Wizard], wizard)
+
+
+## The last thing that the player was told.
+func said() -> String:
+	return _message.text
 
 
 ## Shows or hides the list of keys, and leaves it that way for later battles.
 func toggle_help() -> void:
 	_help.visible = not _help.visible
 	if Realm.current:
-		Realm.current.keys_hidden = not _help.visible
+		Realm.current.remember_keys(not _help.visible)
 	else:
 		_keys_hidden = not _help.visible
 	_top.reset_size()
@@ -221,7 +223,7 @@ func show_unit(unit: Unit, active_ability: String, sprinting: bool, tasks: Array
 	_gauges["Health"].show_amount(unit.hp, unit.max_hp, "%d/%d" % [unit.hp, unit.max_hp])
 	_gauges["Movement"].show_amount(unit.mp, unit.max_mp, _amount(unit.mp, kept.x), kept.x)
 	_gauges["Energy"].show_amount(unit.energy, unit.max_energy, _amount(unit.energy, kept.y), kept.y)
-	_gauges["Nerve"].show_amount(unit.nerve, unit.max_nerve, "%d/%d" % [roundi(unit.nerve), roundi(unit.max_nerve)])
+	_gauges["Nerve"].show_amount(unit.nerve.left, unit.nerve.most, "%d/%d" % [roundi(unit.nerve.left), roundi(unit.nerve.most)])
 	var sprint := _button("", "Sprint", "on" if sprinting else "off", sprinting)
 	_on_press(sprint, func() -> void: sprint_toggled.emit())
 	for i in unit.abilities.size():

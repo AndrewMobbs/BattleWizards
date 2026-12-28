@@ -21,9 +21,9 @@ func _init(for_battle: Battle) -> void:
 
 
 func sees(watcher: Unit, target: Unit) -> bool:
-	if battle.scripted:
+	if not battle.setup.hiding:
 		return true
-	return _sees_point(watcher, target.global_position, target.stature, target.girth)
+	return sees_point(watcher, target.global_position, target.stature, target.girth)
 
 
 ## Whether the squad knows where a bandit is, with their own eyes or a bird's.
@@ -31,8 +31,8 @@ func _found(foe: Unit, wizards: Array[Unit]) -> bool:
 	return battle.lingering.scried(foe.global_position) or wizards.any(func(wizard: Unit) -> bool: return sees(wizard, foe))
 
 
-func _sees_point(watcher: Unit, feet: Vector3, tall := 1.0, wide := Unit.RADIUS) -> bool:
-	return _could_see(watcher, feet, Rules.SIGHT if watcher.alert else Rules.UNAWARE_SIGHT) and battle.aim.exposure(watcher.eye(), feet, false, tall, wide) > 0.0
+func sees_point(watcher: Unit, feet: Vector3, tall := 1.0, wide := Unit.RADIUS) -> bool:
+	return _could_see(watcher, feet, Senses.SIGHT if watcher.alert else Senses.UNAWARE_SIGHT) and battle.aim.exposure(watcher.eye(), feet, false, tall, wide) > 0.0
 
 
 ## Whether a place is near enough, and in front of someone who isn't on guard.
@@ -40,9 +40,9 @@ func _could_see(watcher: Unit, feet: Vector3, reach: float) -> bool:
 	var gap := feet - watcher.global_position
 	if gap.length() > reach:
 		return false
-	if not watcher.alert and gap.length() > Rules.ALWAYS_NOTICED:
+	if not watcher.alert and gap.length() > Senses.ALWAYS_NOTICED:
 		gap.y = 0.0
-		if watcher.facing().angle_to(gap) > Rules.UNAWARE_ARC:
+		if watcher.facing().angle_to(gap) > Senses.UNAWARE_ARC:
 			return false
 	return true
 
@@ -61,7 +61,7 @@ func look() -> void:
 	_forget_the_dead()
 	for foe: Unit in last_seen.keys():
 		var place: Vector3 = last_seen[foe]
-		if battle.lingering.scried(place) or wizards.any(func(wizard: Unit) -> bool: return _sees_point(wizard, place)):
+		if battle.lingering.scried(place) or wizards.any(func(wizard: Unit) -> bool: return sees_point(wizard, place)):
 			last_seen.erase(foe)
 	_mark()
 
@@ -109,9 +109,9 @@ func alarm(foe: Unit, place: Vector3, shout := false) -> void:
 		battle.fx.floating_text(foe.eye(), "!", Color("ffd34d"))
 	if foe.is_creature:
 		# One howl wakes the whole lair, so they can't be killed one by one asleep.
-		noise(foe.global_position, Rules.PACK_CRY, place)
+		noise(foe.global_position, Bands.PACK_CRY, place)
 	elif shout:
-		noise(foe.global_position, Rules.CHIEF_REACH if foe.is_chief else Rules.SHOUT, place)
+		noise(foe.global_position, Nerve.CHIEF_REACH if foe.is_chief else Senses.SHOUT, place)
 
 
 ## Someone who has been hurt cries out, and everyone who sees it knows that there
@@ -119,19 +119,19 @@ func alarm(foe: Unit, place: Vector3, shout := false) -> void:
 func cry_out(foe: Unit) -> void:
 	witness(foe)
 	if not foe.is_creature:
-		noise(foe.global_position, Rules.SHOUT, _trouble(foe))
+		noise(foe.global_position, Senses.SHOUT, _trouble(foe))
 
 
 ## Whoever has one of their own struck down or hurt in front of them doesn't go
 ## on standing there. They needn't have been looking just that way.
 func witness(victim: Unit) -> void:
-	if battle.scripted:
+	if not battle.setup.hiding:
 		return
 	for foe in battle.living(Unit.Team.FOE):
 		if foe.alert or foe == victim:
 			continue
 		var gap := victim.global_position - foe.global_position
-		if gap.length() > Rules.UNAWARE_SIGHT or gap.length() > Rules.WITNESS and foe.facing().angle_to(Vector3(gap.x, 0, gap.z)) > PI / 2.0:
+		if gap.length() > Senses.UNAWARE_SIGHT or gap.length() > Senses.WITNESS and foe.facing().angle_to(Vector3(gap.x, 0, gap.z)) > PI / 2.0:
 			continue
 		if battle.aim.exposure_of(foe.eye(), victim) > 0.0:
 			alarm(foe, _trouble(victim))
@@ -145,9 +145,9 @@ func _trouble(victim: Unit) -> Vector3:
 ## Fog doesn't come from nowhere. Whoever sees a sudden bank of it calls out,
 ## and looks to it unless they know of someone elsewhere.
 func beware_of_fog() -> void:
-	if battle.scripted:
+	if not battle.setup.hiding:
 		return
-	for fog in battle.lingering.fogs:
+	for fog: FogBank in battle.lingering.of(FogBank):
 		if fog.suspect:
 			for foe in battle.living(Unit.Team.FOE):
 				if _sees_bank(foe, fog):
@@ -157,7 +157,7 @@ func beware_of_fog() -> void:
 func _sees_bank(watcher: Unit, fog: FogBank) -> bool:
 	var across := (fog.at - watcher.global_position).cross(Vector3.UP).normalized() * fog.radius * 0.8
 	for place: Vector3 in [fog.at, fog.at + across, fog.at - across]:
-		if _could_see(watcher, place, Rules.SIGHT) and battle.aim.exposure(watcher.eye(), place, true, Rules.FOG_HEIGHT / 2.0) > 0.0:
+		if _could_see(watcher, place, Senses.SIGHT) and battle.aim.exposure(watcher.eye(), place, true, Elements.FOG_HEIGHT / 2.0) > 0.0:
 			return true
 	return false
 
@@ -172,7 +172,7 @@ func noise(at: Vector3, reach: float, place: Vector3) -> void:
 
 ## Wizards that the bandits can aim at now.
 func targets() -> Array[Unit]:
-	return battle.living(Unit.Team.WIZARDS).filter(func(wizard: Unit) -> bool: return battle.scripted or wizard in exposed)
+	return battle.living(Unit.Team.WIZARDS).filter(func(wizard: Unit) -> bool: return not battle.setup.hiding or wizard in exposed)
 
 
 ## Places worth searching.
@@ -181,7 +181,7 @@ func leads(foe: Unit) -> Array[Vector3]:
 	for wizard: Unit in known:
 		if wizard.alive:
 			places.append(known[wizard])
-	if battle.scripted:
+	if not battle.setup.hiding:
 		for wizard in battle.living(Unit.Team.WIZARDS):
 			places.append(wizard.global_position)
 	if places.is_empty() and foe.suspicion != Vector3.INF:
@@ -195,13 +195,13 @@ func leads(foe: Unit) -> Array[Vector3]:
 func reaction(watcher: Unit, mover: Unit) -> String:
 	var best := ""
 	var best_value := 0.0
-	if not watcher.alert or watcher.broken or watcher.is_shaken() or watcher.mobbed or not sees(watcher, mover):
+	if not watcher.alert or watcher.nerve.broken or watcher.nerve.is_shaken() or watcher.mobbed or not sees(watcher, mover):
 		return best
 	for id: String in watcher.abilities:
-		if not Rules.is_kind(watcher.ability(id), "quick") or watcher.why_not(id):
+		if not Abilities.is_kind(watcher.ability(id), "quick") or watcher.why_not(id):
 			continue
 		var chance := battle.aim.chance(watcher, id, mover) * (1.0 if watcher.has_boon("steady_hand") else Rules.REACTION_AIM)
-		var damage: int = Rules.faded(watcher.ability(id), watcher.global_position.distance_to(mover.global_position))["damage"]
+		var damage: int = Abilities.faded(watcher.ability(id), watcher.global_position.distance_to(mover.global_position))["damage"]
 		if chance >= Rules.REACTION_MIN_CHANCE and chance * damage > best_value:
 			best = id
 			best_value = chance * damage
@@ -210,7 +210,7 @@ func reaction(watcher: Unit, mover: Unit) -> String:
 
 ## Whether an enemy stands close enough to strike a unit at this spot.
 func holds(watcher: Unit, mover: Unit, at: Vector3) -> bool:
-	return watcher.alert and not watcher.broken and not watcher.mobbed and watcher.dragging == null and watcher.melee() != "" \
+	return watcher.alert and not watcher.nerve.broken and not watcher.mobbed and watcher.dragging == null and watcher.melee() != "" \
 			and watcher.global_position.distance_to(at) <= watcher.ability(watcher.melee())["range"] \
 			and battle.aim.exposure_of(watcher.eye(), mover) > 0.0
 
@@ -239,7 +239,7 @@ func _forget_the_dead() -> void:
 
 func _forget_empty_places(foe: Unit) -> void:
 	for wizard: Unit in known.keys():
-		if wizard not in exposed and _sees_point(foe, known[wizard]):
+		if wizard not in exposed and sees_point(foe, known[wizard]):
 			known.erase(wizard)
 	if foe.suspicion != Vector3.INF and foe.global_position.distance_to(foe.suspicion) < 2.0:
 		foe.suspicion = Vector3.INF

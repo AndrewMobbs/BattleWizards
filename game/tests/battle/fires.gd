@@ -3,11 +3,6 @@ extends BattleTest
 ## puts them out, and who gets out of the way.
 
 
-func after() -> void:
-	await super()
-	Battle.hundred = null
-
-
 func farm() -> void:
 	await go_to(Hundred.create("Trial", Hundred.Kind.FARM))
 
@@ -65,7 +60,7 @@ func beside(part: Kindling.Part) -> Vector3:
 		for z in range(-8, 9):
 			for id in battle.nav.nodes_over(part.middle + Vector3(x, 0, z) * 0.25):
 				var at := battle.nav.position_of(id)
-				if part.gap_to(at + Vector3.UP * 0.9) < Rules.FIRE_HEAT - 0.2 and battle.map.building_at(at) == null and is_open(at, part):
+				if part.gap_to(at + Vector3.UP * 0.9) < Elements.FIRE_HEAT - 0.2 and battle.map.building_at(at) == null and is_open(at, part):
 					return at
 	return Vector3.INF
 
@@ -101,7 +96,7 @@ func test_wall_of_flame_lights_a_house() -> void:
 	lone_foe()
 	var part := part_of("house")
 	var at := beside(part)
-	battle.lingering.light_flames(battle.lingering.flame_line(at, at + away(at, part).cross(Vector3.UP) * 2.0), Rules.ABILITIES["wall_of_flame"])
+	battle.lingering.light_flames(battle.lingering.flame_line(at, at + away(at, part).cross(Vector3.UP) * 2.0), Abilities.ALL["wall_of_flame"])
 	await burn()
 	check(not battle.fires.blazes().is_empty(), "a wall of flame beside a house sets light to it")
 
@@ -126,7 +121,7 @@ func test_spreads_and_falls() -> void:
 	check(took == told, "the house comes down when they were told, in %d turns and not %d" % [told, took])
 	check(took >= 4 and took <= 7, "which is a while: %d" % took)
 	check(house not in battle.fires.blazes(), "and that is the end of the fire")
-	check(battle.map.pieces.all(func(piece: Piece) -> bool: return piece.building != building or Kindling.of(piece) == Rules.Tinder.NONE), "with nothing that burns left standing")
+	check(battle.map.pieces.all(func(piece: Piece) -> bool: return piece.building != building or Kindling.of(piece) == Elements.Tinder.NONE), "with nothing that burns left standing")
 	var barn := light("barn")
 	told = barn.turns_left()
 	var quick := await turns_to_fall(barn)
@@ -143,7 +138,7 @@ func test_scenery_burns() -> void:
 		await burn()
 	check(not is_instance_valid(piece) or piece.is_queued_for_deletion(), "and burns away")
 	for each in battle.map.pieces:
-		check(each.building != null or each.called != "tree" or Kindling.of(each) == Rules.Tinder.NONE, "but living trees don't")
+		check(each.building != null or each.called != "tree" or Kindling.of(each) == Elements.Tinder.NONE, "but living trees don't")
 
 
 func test_stone_does_not_burn() -> void:
@@ -168,7 +163,7 @@ func test_burns_people_beside_it() -> void:
 	foe.mp = 0.0
 	check(blaze.covers(foe.global_position), "beside the wall is too near")
 	battle.lingering.suffer(foe)
-	check(foe.hp == 1000 - Rules.FIRE_DAMAGE, "and it burns an enemy there, leaving %d" % foe.hp)
+	check(foe.hp == 1000 - Elements.FIRE_DAMAGE, "and it burns an enemy there, leaving %d" % foe.hp)
 	await place(mage, at + away(at, part_of("house")) * 3.0)
 	battle.lingering.suffer(mage)
 	check(mage.hp == 1000, "but not somebody three metres off")
@@ -217,14 +212,14 @@ func test_storm_and_fog_put_it_out() -> void:
 		await battle.fires.burn()
 		var smoke := blaze.smoke
 		if spell == "fog":
-			battle.lingering.spread_fog(blaze.middle(), Rules.ABILITIES["fog"])
+			battle.lingering.spread_fog(blaze.middle(), Abilities.ALL["fog"])
 		else:
-			battle.lingering.raise_storm(blaze.middle(), Rules.ABILITIES["raise_storm"])
+			battle.lingering.raise_storm(blaze.middle(), Abilities.ALL["raise_storm"])
 		check(battle.fires.blazes().is_empty(), "%s over a house puts out the fire" % spell)
-		check(smoke in battle.lingering.fogs, "the smoke hangs about")
+		check(smoke in battle.lingering.of(FogBank), "the smoke hangs about")
 		for i in 2:
 			battle.lingering.pass_turn()
-		check(smoke not in battle.lingering.fogs, "and then it clears")
+		check(smoke not in battle.lingering.of(FogBank), "and then it clears")
 		await cast_at("fireball", part_of("house").middle)
 		check(battle.fires.blazes().is_empty(), "nothing catches while the %s lasts" % spell)
 
@@ -264,9 +259,8 @@ func test_enemies_run_out() -> void:
 
 
 func test_villagers_run_out() -> void:
-	Commons.in_rehearsals = true
+	setup.villagers = true
 	await go_to(Hundred.create("Farm", Hundred.Kind.FARM, 11))
-	Commons.in_rehearsals = false
 	for foe in battle.living(Unit.Team.FOE):
 		foe.global_position += Vector3.UP * 60
 	var inside := battle.commons.people.filter(func(villager: Commons.Villager) -> bool: return battle.map.building_at(villager.unit.global_position) != null)
@@ -293,7 +287,7 @@ func test_smoke_hides() -> void:
 	check(smoke.radius < early, "it shrinks once the fire is out")
 	for i in 2:
 		battle.lingering.pass_turn()
-	check(battle.lingering.fogs.is_empty(), "and then it is gone")
+	check(battle.lingering.of(FogBank).is_empty(), "and then it is gone")
 
 
 func test_scorching_is_remembered() -> void:
@@ -308,7 +302,7 @@ func test_scorching_is_remembered() -> void:
 			worst = index
 	var black := battle.fires.kindling.parts[worst].piece.charred
 	check(black > 0.2, "fire blackens a wall: %.2f" % black)
-	place_name.remember(battle.map, [], [])
+	place_name.remember(battle.map, [])
 	await go_to(place_name)
 	check(battle.fires.blazes().is_empty(), "it has gone out by the next battle")
 	check(is_equal_approx(battle.fires.kindling.parts[worst].piece.charred, black), "but the wall is still black")

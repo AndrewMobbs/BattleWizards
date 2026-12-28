@@ -94,11 +94,11 @@ func _draw() -> void:
 	if id:
 		draw_texture_rect(_picture, box.grow(-4), false)
 	elif caption:
-		draw_string(Chart.italic, Vector2(3, SIDE / 2 + 5), caption, HORIZONTAL_ALIGNMENT_CENTER, SIDE - 6, 15, Color(Chart.INK, 0.6))
+		draw_string(Fonts.italic, Vector2(3, SIDE / 2 + 5), caption, HORIZONTAL_ALIGNMENT_CENTER, SIDE - 6, 15, Color(Chart.INK, 0.6))
 	if in_hand:
 		draw_rect(box.grow(-1.5), Chart.RED, false, 3.0)
 	if tag:
 		var strip := Rect2(3, SIDE - 19, SIDE - 6, 16)
 		draw_rect(strip, Color("f8ebc9", 0.94))
 		draw_line(strip.position, Vector2(strip.end.x, strip.position.y), Color(Chart.INK, 0.45), 1.0)
-		draw_string(Chart.roman, Vector2(0, SIDE - 6), tag, HORIZONTAL_ALIGNMENT_CENTER, SIDE, 15, Chart.INK)
+		draw_string(Fonts.roman, Vector2(0, SIDE - 6), tag, HORIZONTAL_ALIGNMENT_CENTER, SIDE, 15, Chart.INK)

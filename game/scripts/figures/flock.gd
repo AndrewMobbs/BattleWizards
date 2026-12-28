@@ -9,7 +9,7 @@ const ARRIVAL := 0.8
 const STAGGER := 0.07
 const LEAVING := 1.8
 
-var target: Unit
+var target: Node3D
 var from := Vector3.ZERO
 var _crows: Array[Crow.Mobber] = []
 var _age := 0.0
@@ -17,7 +17,7 @@ var _age := 0.0
 var _gone := -1.0
 
 
-func _init(caster_eye: Vector3, at: Unit) -> void:
+func _init(caster_eye: Vector3, at: Node3D) -> void:
 	from = caster_eye
 	target = at
 	for i in COUNT:

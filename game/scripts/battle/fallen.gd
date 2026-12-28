@@ -55,7 +55,7 @@ func tasks(unit: Unit) -> Array[Dictionary]:
 				list.append(_task(unit, "Sleep-thorn: %s" % other.title, Rules.THORN_COST, put_to_sleep.bind(unit, other)))
 			elif not battle.units.any(func(who: Unit) -> bool: return who.dragging == other):
 				list.append(_task(unit, "Drag %s" % other.title, Rules.GRAB_COST, take_hold.bind(unit, other)))
-	if battle.map.at_edge(unit.global_position) and not battle.scripted:
+	if battle.map.at_edge(unit.global_position):
 		list.append(_task(unit, "Really leave?" if _leaving == unit else "Leave the battle", 0.0, leave.bind(unit)))
 	return list
 
@@ -76,7 +76,7 @@ func put_to_sleep(unit: Unit, other: Unit) -> void:
 	await unit.perform("mend")
 	other.dying = 0
 	other.asleep = true
-	unit.deeds += Rules.DEED_SAVE
+	unit.deeds += Growth.DEED_SAVE
 	battle.fx.burst(other.global_position + Vector3.UP * 0.4, Color(0.45, 0.6, 1.0), 30, 1.5, 0.15, 1.2)
 	battle.hud.say("%s sleeps, and will live if they can be brought home" % other.title)
 
@@ -145,7 +145,7 @@ static func soundness(unit: Unit) -> float:
 
 ## The weeks of rest that someone needs for their wounds so far.
 static func weeks_of_rest(unit: Unit) -> int:
-	return ceili(Realm.WOUND_DAYS * (1.0 - soundness(unit)) / 7.0)
+	return ceili(Aftermath.WOUND_DAYS * (1.0 - soundness(unit)) / 7.0)
 
 
 func report() -> String:

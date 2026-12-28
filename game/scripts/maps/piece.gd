@@ -24,13 +24,15 @@ var blows: Array[Vector3] = []
 var stone := false
 var unbreakable := false
 ## How well it burns, for a part of a building. See Kindling for the rest.
-var tinder := Rules.Tinder.NONE
+var tinder := Elements.Tinder.NONE
 ## How much of it is burnt black, from 0 to 1.
 var charred := 0.0
 ## Whether it is always back by the next visit, because there is no other way in.
 var kept_up := false
-## Its number on the map, which is the same whenever the map is built.
+## Its number on the map, in the order that they are made.
 var index := -1
+## What it is called in saved games. See PieceNames.
+var id := ""
 ## What is left where it stood: rubble, stones, a stump, or nothing.
 var remains := ""
 ## What people call it when they say where someone is, if it's worth a mention.
@@ -214,3 +216,21 @@ func _draw_outline() -> void:
 			m.face(corners, uvs, Vector3.UP, Masonry.ASHLAR))
 	_outline = add_look(mesh, Masonry.material("cut_outline"))
 	_outline.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+## How far a point is from the nearest solid part of it.
+func gap_to(p: Vector3) -> float:
+	var local := global_transform.affine_inverse() * p
+	var nearest := INF
+	for child in get_children():
+		var shape := child as CollisionShape3D
+		if shape:
+			var q := shape.transform.affine_inverse() * local
+			var drum := shape.shape as CylinderShape3D
+			if drum:
+				var beyond := Vector2(Vector2(q.x, q.z).length() - drum.radius, absf(q.y) - drum.height / 2.0)
+				nearest = minf(nearest, beyond.max(Vector2.ZERO).length())
+				continue
+			var half: Vector3 = (shape.shape as BoxShape3D).size / 2.0
+			nearest = minf(nearest, q.distance_to(q.clamp(-half, half)))
+	return nearest

@@ -50,10 +50,10 @@ func open(treaty: Treaty, choices: Dictionary) -> void:
 	var initial := _drawn(Vector2(INITIAL, INITIAL), _draw_initial.bind(treaty.preface[0]))
 	initial.size_flags_vertical = SIZE_SHRINK_BEGIN
 	preface.add_child(initial)
-	preface.add_child(_words(treaty.preface.substr(1), Chart.roman, 21))
+	preface.add_child(_words(treaty.preface.substr(1), Fonts.roman, 21))
 	var verses := _side_by_side()
 	for verse: String in treaty.verses:
-		var words := _words(verse, Chart.italic, 23)
+		var words := _words(verse, Fonts.italic, 23)
 		words.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		verses.add_child(words)
 	var body := _side_by_side()
@@ -148,18 +148,18 @@ func _section(title: String, lines: PackedStringArray, numbered: bool) -> VBoxCo
 	var section := VBoxContainer.new()
 	section.size_flags_horizontal = SIZE_EXPAND_FILL
 	section.add_theme_constant_override("separation", 5)
-	section.add_child(_words(title, Chart.capitals, 26, Chart.RED))
+	section.add_child(_words(title, Fonts.capitals, 26, Chart.RED))
 	for i in lines.size():
 		if not numbered:
-			section.add_child(_words(lines[i], Chart.roman, 18))
+			section.add_child(_words(lines[i], Fonts.roman, 18))
 			continue
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 8)
-		var numeral := _words(["I", "II", "III", "IV"][i] + ".", Chart.roman, 18, Chart.RED)
+		var numeral := _words(["I", "II", "III", "IV"][i] + ".", Fonts.roman, 18, Chart.RED)
 		numeral.custom_minimum_size.x = 28
 		numeral.size_flags_horizontal = SIZE_FILL
 		row.add_child(numeral)
-		row.add_child(_words(lines[i], Chart.roman, 18))
+		row.add_child(_words(lines[i], Fonts.roman, 18))
 		section.add_child(row)
 	return section
 
@@ -173,9 +173,9 @@ func _signature(name_of: String, role: String, wax: Color, seals: Array[Control]
 	hand.size_flags_horizontal = SIZE_EXPAND_FILL
 	hand.size_flags_vertical = SIZE_SHRINK_CENTER
 	hand.add_theme_constant_override("separation", 2)
-	hand.add_child(_words(name_of if name_of else " ", Chart.italic, 36))
+	hand.add_child(_words(name_of if name_of else " ", Fonts.italic, 36))
 	hand.add_child(HSeparator.new())
-	hand.add_child(_words(role, Chart.roman, 17))
+	hand.add_child(_words(role, Fonts.roman, 17))
 	row.add_child(hand)
 	var seal := _drawn(Vector2(92, 104), _draw_seal.bind(wax))
 	seal.pivot_offset = Vector2(46, 44)
@@ -193,7 +193,7 @@ func _draw_title(on: Control, title: String) -> void:
 	var chart := Chart.new(on)
 	var frame := Rect2(on.size.x / 2.0 - 310, 24, 620, 54)
 	chart.strapwork(frame, Color("8a6f9c"))
-	chart.write(title, frame.get_center() + Vector2(0, 13), 42, Chart.capitals, Chart.INK, 1.0, Color.TRANSPARENT)
+	chart.write(title, frame.get_center() + Vector2(0, 13), 42, Fonts.capitals, Chart.INK, 1.0, Color.TRANSPARENT)
 
 
 func _draw_initial(on: Control, letter: String) -> void:

@@ -2,9 +2,6 @@ class_name StrikeSpell
 extends PersonSpell
 ## A blow, or anything loosed at one person that may miss.
 
-## What spirit magic looks like. It is thicker than smoke.
-const SPIRIT := Color(0.010, 0.004, 0.016, 1.9)
-
 
 func happen(cast: Cast) -> void:
 	if cast.target.alive:
@@ -20,7 +17,7 @@ func goes_with_moving() -> bool:
 
 ## What it would take from somebody who is hit, in health.
 func harm(data: Dictionary, target: Unit) -> float:
-	return Rules.through_armour(data, data["damage"], target.armour)
+	return Abilities.through_armour(data, data["damage"], target.armour)
 
 
 ## The most that it could take from anyone.
@@ -47,7 +44,7 @@ func strike(cast: Cast, aim_factor := 1.0) -> void:
 	var distance := unit.global_position.distance_to(target.global_position)
 	var showing := battle.aim.clear_shot(unit, cast.data, target)
 	var steady := aim_factor * battle.aim.steadiness(unit)
-	var likely := Rules.hit_chance(cast.data, distance, showing, target.parry) * steady
+	var likely := Abilities.hit_chance(cast.data, distance, showing, target.parry) * steady
 	# Struck through a wall, nobody can tell where it came from.
 	var unseen := battle.aim.is_guided(unit, cast.data, target) and battle.aim.exposure_of(unit.eye(), target) <= 0.0
 	if target.team == Unit.Team.FOE:
@@ -55,7 +52,7 @@ func strike(cast: Cast, aim_factor := 1.0) -> void:
 	var luck := battle.rng.randf()
 	var hit := luck < likely
 	# It would have hit someone who parries no better than most.
-	var parried := not hit and luck < Rules.hit_chance(cast.data, distance, showing) * steady
+	var parried := not hit and luck < Abilities.hit_chance(cast.data, distance, showing) * steady
 	var struck: Unit = null
 	if not cast.data.get("melee", false):
 		var to := battle.aim.mark(unit.eye(), target)
@@ -64,14 +61,15 @@ func strike(cast: Cast, aim_factor := 1.0) -> void:
 			if not unseen:
 				struck = _astray(cast, to)
 				to = chest(struck) if struck else battle.aim.first_met(unit.eye(), to)
-		if unseen and cast.data["bolt"] == "falcon":
+		if unseen and Bolts.KINDS[cast.data["bolt"]].get("find_a_way", false):
 			if not hit:
 				to = battle.aim.first_met(chest(target), to)
-			await battle.fx.bolts.falcon_round(Flight.new(battle).find(unit.palm(to), to), hit)
+			var way := Flight.new(battle).find(unit.palm(to), to)
+			await battle.fx.bolts.loose(cast.data["bolt"], way[0], way[-1], unit.global_position, hit, 0.0, way)
 		elif unseen:
-			battle.fx.bolts.dark_cloud(unit.eye(), SPIRIT)
+			battle.fx.bolts.dark_cloud(unit.eye(), Bolts.SPIRIT)
 			await battle.get_tree().create_timer(0.4).timeout
-			battle.fx.bolts.dark_cloud(to, SPIRIT)
+			battle.fx.bolts.dark_cloud(to, Bolts.SPIRIT)
 		else:
 			await loose(cast, to, hit)
 	if hit:
@@ -149,12 +147,15 @@ func bystanders(cast: Cast) -> Array[Unit]:
 func loose(cast: Cast, to: Vector3, hit: bool) -> void:
 	var fx := cast.battle.fx
 	var palm := cast.unit.palm(to)
-	await fx.bolts.loose("bullet" if cast.unit.has_gun() and cast.data["bolt"] == "arrow" else cast.data["bolt"], palm, to, cast.unit.global_position, hit, fx.lift(cast.unit.eye(), to, palm))
+	var bolt: String = cast.data["bolt"]
+	if cast.unit.has_gun():
+		bolt = Bolts.KINDS[bolt].get("with_a_gun", bolt)
+	await fx.bolts.loose(bolt, palm, to, cast.unit.global_position, hit, fx.lift(cast.unit.eye(), to, palm))
 
 
 ## What a hit does.
 func landed(cast: Cast) -> void:
-	var damage := Rules.through_armour(cast.data, cast.data["damage"], cast.target.armour)
+	var damage := Abilities.through_armour(cast.data, cast.data["damage"], cast.target.armour)
 	cast.battle.hud.say(_attempt(cast) + "hit for %d" % damage)
 	cast.battle.harm.strike(cast.unit, cast.target, damage)
 	cast.battle.fx.bolts.blood(chest(cast.target))
@@ -163,7 +164,7 @@ func landed(cast: Cast) -> void:
 
 
 func describe(cast: Cast) -> String:
-	var through := Rules.through_armour(cast.data, cast.data["damage"], cast.target.armour)
+	var through := Abilities.through_armour(cast.data, cast.data["damage"], cast.target.armour)
 	return "%s: %d%% to hit, %d damage%s" % [cast.target.title, chance(cast), through, " through armour" if through < cast.data["damage"] else ""] + guide(cast)
 
 

@@ -25,7 +25,7 @@ func _ready() -> void:
 	camera.fov = 45.0
 	camera.far = 200.0
 	add_child(camera)
-	_apply()
+	settle()
 
 
 func look_at_point(p: Vector3) -> void:
@@ -86,12 +86,12 @@ func _extra() -> float:
 
 func _process(delta: float) -> void:
 	var pan := Vector3.ZERO
-	if Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP): pan.z -= 1
-	if Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN): pan.z += 1
-	if Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT): pan.x -= 1
-	if Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT): pan.x += 1
-	if Input.is_key_pressed(KEY_Q): yaw += 1.8 * delta
-	if Input.is_key_pressed(KEY_E): yaw -= 1.8 * delta
+	if Keys.held(Keys.BATTLE["pan_up"]): pan.z -= 1
+	if Keys.held(Keys.BATTLE["pan_down"]): pan.z += 1
+	if Keys.held(Keys.BATTLE["pan_left"]): pan.x -= 1
+	if Keys.held(Keys.BATTLE["pan_right"]): pan.x += 1
+	if Keys.held(Keys.BATTLE["turn_left"]): yaw += 1.8 * delta
+	if Keys.held(Keys.BATTLE["turn_right"]): yaw -= 1.8 * delta
 	if pan != Vector3.ZERO:
 		_follow = null
 		_back_to = Vector3.INF
@@ -109,7 +109,7 @@ func _process(delta: float) -> void:
 		if focus.distance_to(_back_to) < 0.05:
 			_back_to = Vector3.INF
 	_further = lerpf(_further, _extra(), 1.0 - exp(-7.0 * delta))
-	_apply()
+	settle()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -123,6 +123,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		tilt = clampf(tilt + event.relative.y * 0.005, MIN_TILT, MAX_TILT)
 
 
-func _apply() -> void:
+## Puts the camera where it should be now.
+func settle() -> void:
 	position = focus
 	camera.transform = Transform3D(Basis.from_euler(Vector3(-tilt, yaw, 0)), Vector3.ZERO).translated_local(Vector3(0, 0, distance + _further))

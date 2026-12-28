@@ -43,7 +43,9 @@ var stirred := 0.0
 var lawless := false
 ## How much support each cause has among its people, by faction. See Allegiance.
 var support := {}
-## Days since each broken piece was broken, by its number.
+## Days since each broken piece was broken, by its Piece.id. This and the next three
+## may still have its number instead, in a place that nobody has been to since they
+## were saved in that way.
 var ruined := {}
 ## The health left in pieces that were only damaged.
 var worn := {}
@@ -64,10 +66,6 @@ var broken := 0
 var mourned: Array[int] = []
 ## How the enemy were placed last time. See Muster.Plan.
 var last_plan := -1
-## Which plan of its map the damage was done to. The Foe's palace, the farms of the
-## tamer counties, most towns and the inland villages of the wild ones have each had two,
-## and then the rivers and roads came. A kelpie with a river then lost its lake.
-var layout := 6
 
 
 static func create(called: String, of_kind: Kind, from_seed := 0) -> Hundred:
@@ -118,18 +116,53 @@ func make_map() -> BattleMap:
 	return BattleMap.new()
 
 
-## Makes the place as good as new.
-func forget_damage() -> void:
-	for each: Variant in [ruined, worn, blows, burnt, mounds, swamps, scorches]:
-		each.clear()
+## Which plan its map is built to now. See BattleMap.layout.
+func layout() -> int:
+	if land and kind in [Kind.FARM, Kind.WILD]:
+		return OutlandMap.layout()
+	match kind:
+		Kind.TOWN: return TownMap.layout() if title == OLD_TOWN else MarketTown.layout()
+		Kind.FARM, Kind.WILD: return CountryMap.layout()
+		Kind.CASTLE: return PalaceMap.layout() if style == "palace" else CastleMap.layout()
+	return BattleMap.layout()
+
+
+## Forgets whatever may no longer make sense, once the place is laid out anew: the
+## marks on the ground, and damage to pieces that are only known by number.
+func forget_old_plan() -> void:
+	for marks: Array in [mounds, swamps, scorches]:
+		marks.clear()
+	for marks: Dictionary in _damage():
+		for piece: Variant in marks.keys():
+			if piece is int:
+				marks.erase(piece)
+
+
+func _damage() -> Array[Dictionary]:
+	return [ruined, worn, blows, burnt]
+
+
+## Puts names to the pieces that are only known by number, and forgets about those
+## that this place no longer has.
+func _recognise(map: BattleMap) -> void:
+	var ids := {}
+	for piece in map.pieces:
+		ids[piece.id] = piece.id
+		ids[piece.index] = piece.id
+	for marks in _damage():
+		for piece: Variant in marks.keys():
+			var mark: Variant = marks[piece]
+			marks.erase(piece)
+			if piece in ids:
+				marks[ids[piece]] = mark
 
 
 ## Lets time go by. The pieces that get mended are chosen on the next visit,
 ## because only the map knows what stands on what.
 func pass_days(days: float, effort := 1.0) -> void:
 	labour += days * REPAIRS[kind] * effort
-	for index: int in ruined:
-		ruined[index] += days
+	for piece: Variant in ruined:
+		ruined[piece] += days
 	for each: Array in [[mounds, MOUND_DAYS], [swamps, SWAMP_DAYS], [scorches, SCORCH_DAYS]]:
 		for mark: Dictionary in each[0].duplicate():
 			mark["days"] += days
@@ -140,17 +173,18 @@ func pass_days(days: float, effort := 1.0) -> void:
 ## Makes a new map look as this place was left, less whatever has been mended.
 ## The walkable area must be worked out after this.
 func restore_land(map: BattleMap) -> void:
+	_recognise(map)
 	_mend(map)
 	var gone: Array[Piece] = []
 	for piece in map.pieces:
-		if piece.index in ruined:
+		if piece.id in ruined:
 			gone.append(piece)
-		elif piece.index in worn:
-			piece.hp = worn[piece.index]
-			piece.blows.assign(blows.get(piece.index, []))
+		elif piece.id in worn:
+			piece.hp = worn[piece.id]
+			piece.blows.assign(blows.get(piece.id, []))
 			piece.show_damage()
-			if piece.index in burnt:
-				piece.burn(burnt[piece.index], false)
+			if piece.id in burnt:
+				piece.burn(burnt[piece.id], false)
 	_find_ruins(map, gone)
 	map.remove(gone)
 	broken = gone.size()
@@ -174,15 +208,15 @@ func _mend(map: BattleMap) -> void:
 	var before := ruined.size()
 	for piece in map.pieces:
 		if piece.kept_up:
-			for marks: Dictionary in [ruined, worn, blows, burnt]:
-				marks.erase(piece.index)
-		if piece.index not in ruined:
+			for marks in _damage():
+				marks.erase(piece.id)
+		if piece.id not in ruined:
 			continue
 		if piece.remains == "stump":
-			if ruined[piece.index] >= TREE_DAYS:
-				ruined.erase(piece.index)
-		elif labour >= 1.0 and (piece.support == null or piece.support.index not in ruined):
-			ruined.erase(piece.index)
+			if ruined[piece.id] >= TREE_DAYS:
+				ruined.erase(piece.id)
+		elif labour >= 1.0 and (piece.support == null or piece.support.id not in ruined):
+			ruined.erase(piece.id)
 			labour -= 1.0
 	mended = before - ruined.size()
 	if labour >= 1.0:
@@ -208,22 +242,22 @@ func scorches_left() -> Array[Dictionary]:
 	return left
 
 
-## Notes down everything that a battle has changed on its map, with the burns it
-## added and all the swamps there are now, as {"at", "radius"}.
-func remember(map: BattleMap, new_scorches: Array[Dictionary], all_swamps: Array[Dictionary]) -> void:
+## Notes down everything that a battle has changed on its map, with all the
+## swamps there are now, as {"at", "radius"}.
+func remember(map: BattleMap, all_swamps: Array[Dictionary]) -> void:
 	for piece in map.pieces:
 		if piece.hp < piece.whole:
-			worn[piece.index] = piece.hp
-			blows[piece.index] = Array(piece.blows)
+			worn[piece.id] = piece.hp
+			blows[piece.id] = Array(piece.blows)
 			if piece.charred > 0.0:
-				burnt[piece.index] = piece.charred
-	for index in map.lost:
-		ruined[index] = 0.0
-		worn.erase(index)
-		blows.erase(index)
-		burnt.erase(index)
+				burnt[piece.id] = piece.charred
+	for id in map.lost:
+		ruined[id] = 0.0
+		worn.erase(id)
+		blows.erase(id)
+		burnt.erase(id)
 	mounds.append_array(map.mounds)
-	scorches.append_array(new_scorches)
+	scorches.append_array(map.scorches)
 	# Swamps can be boiled away, so the list is made again each time.
 	var before := swamps
 	swamps = []
@@ -241,3 +275,11 @@ func describe() -> String:
 	if broken:
 		parts.append("%d still in ruins" % broken)
 	return "%s: %s" % [title, ", ".join(parts)]
+
+
+## Everyone who lives here and hasn't been killed. Nobody does in the wild or in a
+## castle. `map` is this place's own.
+func households(map: BattleMap) -> Array[Households.Person]:
+	if kind in [Kind.WILD, Kind.CASTLE]:
+		return []
+	return Households.of(map, kind == Kind.TOWN, hash([title, seed, "households"]), mourned)

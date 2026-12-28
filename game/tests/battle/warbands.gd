@@ -25,8 +25,8 @@ func _band(kinds: Array[String], wizards: int, gap: float) -> Array[Unit]:
 			battle.units[i].global_position = battle.nav.ground_below(at + Vector3((i - wizards / 2.0) * 1.5, 1, gap / 2))
 	for i in men.size():
 		men[i].alert = true
-		men[i].max_nerve = 12.0
-		men[i].nerve = 12.0
+		men[i].nerve.most = 12.0
+		men[i].nerve.left = 12.0
 		men[i].global_position = battle.nav.ground_below(at + Vector3((i - men.size() / 2.0) * 1.5, 1, -gap / 2))
 		men[i].start_turn()
 	await battle.physics_settled()
@@ -44,7 +44,7 @@ func test_bad_odds() -> void:
 	var before := men[0].global_position.distance_to(battle.units[2].global_position)
 	var plan := await FoeAi.plan(battle, men[0])
 	check(not plan.path.is_empty() and plan.path[-1].distance_to(battle.units[2].global_position) > before, "away from the wizards")
-	check(men.all(func(man: Unit) -> bool: return not man.broken), "though nobody has lost their nerve")
+	check(men.all(func(man: Unit) -> bool: return not man.nerve.broken), "though nobody has lost their nerve")
 	for man in men:
 		man.temper = "zealot"
 	battle.warband._waited.clear()
@@ -121,7 +121,7 @@ func test_harm_is_noticed() -> void:
 func test_magic_troubles_some_more() -> void:
 	var men := await _band(["brute"], 1, 8.0)
 	var lost := {}
-	for temper: String in Rules.TEMPERS:
+	for temper: String in Bands.TEMPERS:
 		men[0].temper = temper
 		lost[temper] = battle.morale.felt(men[0], 4.0, true)
 		check(battle.morale.felt(men[0], 4.0) == 4.0, "a plain blow is the same to everyone")
@@ -136,23 +136,22 @@ func test_tempers_go_with_sides() -> void:
 	for each: Array in [[Faction.WITCHFINDERS, "zealot"], [Faction.NOBODY, "folk"], [Faction.FOE, "bandit"], [Faction.OUTLAWS, "outlaw"]]:
 		mission.enemy = each[0]
 		await go_to_mission(mission)
-		check(battle.living(Unit.Team.FOE).all(func(foe: Unit) -> bool: return foe.temper == each[1]), "%s fight as %s" % [Faction.NAMES[each[0]], each[1]])
+		check(battle.living(Unit.Team.FOE).all(func(foe: Unit) -> bool: return foe.temper == each[1]), "%s fight as %s" % [Faction.name_of(each[0]), each[1]])
 		check(not battle.warband.is_guarding(), "a farm is no stronghold")
 		if each[0] in [Faction.FOE, Faction.OUTLAWS]:
-			var names: Dictionary = Rules.PRESSED if each[0] == Faction.FOE else Rules.FOLLOWERS[each[0]]
+			var names: Dictionary = Beings.PRESSED if each[0] == Faction.FOE else Faction.SIDES[each[0]]["followers"]
 			check(battle.living(Unit.Team.FOE).all(func(foe: Unit) -> bool: return foe.title == names[foe.class_id]), "and are called what they are")
-	Battle.mission = null
 	await go_to(Hundred.create("Castle", Hundred.Kind.CASTLE))
 	check(battle.warband.is_guarding(), "a castle is")
 
 
 func test_outlaws_keep_apart() -> void:
 	var men := await _band(["brute", "brute"], 1, 14.0)
-	men[1].global_position = men[0].global_position + Vector3(Rules.BAND_LINK * 0.8, 0, 0)
+	men[1].global_position = men[0].global_position + Vector3(Bands.BAND_LINK * 0.8, 0, 0)
 	for each: Array in [["bandit", 1], ["outlaw", 2]]:
 		for man in men:
 			man.temper = each[0]
-		check(battle.warband._companies().size() == each[1], "%d bands of %s" % [each[1], each[0]])
+		check(battle.warband.in_companies().size() == each[1], "%d bands of %s" % [each[1], each[0]])
 
 
 func test_archers_step_back() -> void:
@@ -211,6 +210,6 @@ func test_sightlines_stay_true() -> void:
 	var node := battle.nav.node_at(battle.living(Unit.Team.FOE)[0].global_position)
 	var p := battle.nav.position_of(node)
 	check(battle.sightlines.shown(node, magus) == battle.aim.exposure(magus.eye(), p) and battle.sightlines.shown(node, magus) > 0.0, "it is worked out as usual")
-	battle.lingering.spread_fog(p, Rules.ABILITIES["fog"])
+	battle.lingering.spread_fog(p, Abilities.ALL["fog"])
 	battle.sightlines.check()
 	check(battle.sightlines.shown(node, magus) == 0.0, "and again when there is fog")

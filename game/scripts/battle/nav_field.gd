@@ -12,7 +12,7 @@ const CLEARANCE := 0.45
 const HEADROOM := 1.75
 const UNIT_SPACING := 0.75
 const TOP := 20.0
-const BOTTOM := -10.0
+const BOTTOM := BattleMap.BOTTOM
 const BUCKET := 0.25
 ## Straight, diagonal and then slanting steps, and how many cells long each is.
 const STEPS: Array[Vector2i] = [
@@ -293,7 +293,8 @@ func steps_from(id: int) -> PackedInt32Array:
 	return _ways[id].near
 
 
-func _nearest_node(p: Vector3) -> int:
+## Whichever node somebody standing here is on, or -1.
+func nearest_node(p: Vector3) -> int:
 	var id := node_at(p)
 	if id >= 0:
 		return id
@@ -333,7 +334,7 @@ func flood(start: Vector3, max_distance: float, others: Array[Vector3], hot := {
 	reach.start = start
 	reach.blocked = blocked_by(others)
 	reach.hot = hot
-	var first := _nearest_node(start)
+	var first := nearest_node(start)
 	if first < 0:
 		return reach
 	reach.cost[first] = 0.0
@@ -365,7 +366,7 @@ func flood(start: Vector3, max_distance: float, others: Array[Vector3], hot := {
 				continue
 			var length := ways.lengths[i]
 			if is_boggy:
-				length *= (drag + (Rules.MIRE_COST if mire.has(next) else 1.0)) / 2.0
+				length *= (drag + (Elements.MIRE_COST if mire.has(next) else 1.0)) / 2.0
 			var total := so_far + length
 			if not is_hot and hot.has(next):
 				total += dread
@@ -382,7 +383,7 @@ func flood(start: Vector3, max_distance: float, others: Array[Vector3], hot := {
 				continue
 			var length := ways.slanting_lengths[i]
 			if is_boggy:
-				length *= (drag + (Rules.MIRE_COST if mire.has(next) else 1.0)) / 2.0
+				length *= (drag + (Elements.MIRE_COST if mire.has(next) else 1.0)) / 2.0
 			var total := so_far + length
 			if not is_hot and hot.has(next):
 				total += dread
@@ -489,7 +490,7 @@ func is_mired(p: Vector3) -> bool:
 
 
 func _drag(id: int) -> float:
-	return Rules.MIRE_COST if mire.has(id) else 1.0
+	return Elements.MIRE_COST if mire.has(id) else 1.0
 
 
 ## What a short straight walk costs, as metres of firm ground.
@@ -505,8 +506,6 @@ func effort_of(path: PackedVector3Array) -> float:
 	return total
 
 
-static func length_of(path: PackedVector3Array) -> float:
-	var total := 0.0
-	for i in range(1, path.size()):
-		total += path[i].distance_to(path[i - 1])
-	return total
+## Whether a search is still going on beside the game.
+func is_searching() -> bool:
+	return not _tasks.is_empty()

@@ -12,7 +12,67 @@ env:
   GODOT: 4.8-stable
 
 jobs:
+  # Preparing the art takes minutes, so it is done once and kept. Scripts aren't
+  # part of the key, because the later steps prepare those again in seconds.
+  prepare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs:
+      key: ${{ steps.name.outputs.key }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Name what is kept
+        id: name
+        run: echo "key=prepared-${GODOT}-${{ hashFiles('game/**/*.glb', 'game/**/*.webp', 'game/**/*.png', 'game/**/*.jpg', 'game/**/*.woff2', 'game/**/*.import') }}" >> "$GITHUB_OUTPUT"
+      - name: Look for the prepared game
+        id: prepared
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/godot
+            game/.godot
+          key: ${{ steps.name.outputs.key }}
+          restore-keys: prepared-${{ env.GODOT }}-
+      - name: Download Godot
+        if: steps.prepared.outputs.cache-hit != 'true'
+        run: |
+          test -x ~/godot/Godot_v${GODOT}_linux.x86_64 && exit 0
+          curl -sSfL -o godot.zip "https://github.com/godotengine/godot/releases/download/${GODOT}/Godot_v${GODOT}_linux.x86_64.zip"
+          unzip -q godot.zip -d ~/godot
+      - name: Prepare the game
+        if: steps.prepared.outputs.cache-hit != 'true'
+        run: ~/godot/Godot_v${GODOT}_linux.x86_64 --headless --path game --import
+
+  # Quick to say no: the order of the folders, the tables, and whether the tools
+  # that measure the game still work.
+  guards:
+    needs: prepare
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache/restore@v4
+        with:
+          path: |
+            ~/godot
+            game/.godot
+          key: ${{ needs.prepare.outputs.key }}
+          fail-on-cache-miss: true
+      - name: Prepare the scripts
+        run: |
+          echo "GODOT_BIN=$HOME/godot/Godot_v${GODOT}_linux.x86_64" >> "$GITHUB_ENV"
+          ~/godot/Godot_v${GODOT}_linux.x86_64 --headless --path game --import
+      - name: Check the folders and the tables
+        run: .github/run_tool.sh --script res://tests/run.gd -- code tables
+      - name: Try the trials
+        run: .github/run_tool.sh --fixed-fps 60 --script res://scripts/tools/trials.gd -- --lair=varg --level=9 --battles=1
+      - name: Try the bots
+        run: .github/run_tool.sh res://scenes/bots.tscn -- --scenes=field,county --out=/tmp/bots
+      - name: Try the demo
+        run: .github/run_tool.sh res://scenes/demo.tscn -- --quick --no-pictures --out=/tmp/demo
+
   tests:
+    needs: prepare
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
@@ -21,18 +81,36 @@ jobs:
         part: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@v4
-      - name: Keep Godot between runs
-        id: godot
-        uses: actions/cache@v4
+      - uses: actions/cache/restore@v4
         with:
-          path: ~/godot
-          key: godot-${{ env.GODOT }}
-      - name: Download Godot
-        if: steps.godot.outputs.cache-hit != 'true'
-        run: |
-          curl -sSfL -o godot.zip "https://github.com/godotengine/godot/releases/download/${GODOT}/Godot_v${GODOT}_linux.x86_64.zip"
-          unzip -q godot.zip -d ~/godot
-      - name: Prepare the project
+          path: |
+            ~/godot
+            game/.godot
+          key: ${{ needs.prepare.outputs.key }}
+          fail-on-cache-miss: true
+      - name: Prepare the scripts
         run: ~/godot/Godot_v${GODOT}_linux.x86_64 --headless --path game --import
       - name: Run the tests
         run: ~/godot/Godot_v${GODOT}_linux.x86_64 --headless --path game --script res://tests/run.gd -- --part=${{ matrix.part }}/4
+
+  # Moves the branch that players update from, once everything has passed. It only
+  # ever goes forward, so a slow run of an older version changes nothing.
+  release:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [guards, tests]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    concurrency: release
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Move the stable branch here
+        run: |
+          if git fetch --quiet origin stable && git merge-base --is-ancestor HEAD FETCH_HEAD; then
+            echo "Players already have this version, or a newer one"
+          else
+            git push origin HEAD:refs/heads/stable
+          fi

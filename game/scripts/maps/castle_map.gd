@@ -24,12 +24,6 @@ const STYLES := {
 	"forest": {"stone": Color(1.05, 0.72, 0.56), "roof": OLD_TILE, "capped": false},
 	"palace": {"stone": Color(0.185, 0.17, 0.185), "roof": Color(0.27, 0.075, 0.085), "capped": true},
 }
-const BANNERS := {
-	Faction.NOBODY: [Color("8a2f2a"), Color("d8b55a")],
-	Faction.PLAYER: [Color("2a5cb8"), Color("f0e6c8")],
-	Faction.FOE: [Color("4a1458"), Color("0c0a10")],
-	Faction.WITCHFINDERS: [Color("e8e2d4"), Color("b8431f")],
-}
 
 ## From the middle to the near and far bank of the moat, the depth of its bed and
 ## of its water, and whether an earth causeway crosses it.
@@ -122,7 +116,7 @@ func _stair_tower() -> WatchTower:
 ## colours, and lights of one colour in the windows, or none if it's black.
 func _dress(glow: Color) -> void:
 	for building in buildings:
-		building.dress(STYLES[style]["stone"], STYLES[style]["roof"], BANNERS[holder], glow)
+		building.dress(STYLES[style]["stone"], STYLES[style]["roof"], Faction.SIDES[holder]["banners"], glow)
 
 
 ## `from` is the start of its inner edge, seen from the courtyard's middle.
@@ -133,6 +127,11 @@ func _rampart(from: Vector3, turn: float, length: int, shift := 0.0) -> Rampart:
 	wall.settle_at(Transform3D(basis, MIDDLE + from - basis * Vector3(shift, 0, 0)))
 	buildings.append(wall)
 	return wall
+
+
+## See BattleMap.layout. This one is for castles.
+static func layout() -> int:
+	return 1
 
 
 func squad_start() -> Array[Vector3]:
@@ -159,7 +158,7 @@ func foes() -> Array[Dictionary]:
 
 
 func enemy_nerve() -> float:
-	return 1.0 if defended else Rules.CASTLE_NERVE
+	return 1.0 if defended else Nerve.CASTLE_NERVE
 
 
 ## The enemy hold the castle or lay siege to it, but don't do both at once.
@@ -206,7 +205,7 @@ func _ground_cover(p: Vector3, _normal: Vector3) -> Color:
 	var apron := Vector2(p.x, p.z + 3.0).length() - 5.0
 	var paved := 1.0 - smoothstep(-0.4, 0.8, minf(way, apron) + wobble * 0.7)
 	var yard := maxf(absf(p.x), absf(p.z - MIDDLE.z)) - COURT
-	var worn := 1.0 - smoothstep(-0.5, 1.8, minf(way - 0.6, _distance_to_house(p) - 1.0) + wobble)
+	var worn := 1.0 - smoothstep(-0.5, 1.8, minf(way - 0.6, distance_to_house(p) - 1.0) + wobble)
 	if yard < 0.0:
 		worn = maxf(worn, 0.75 + wobble * 0.5)
 	worn = maxf(worn, smoothstep(0.25, 0.7, _in_moat(p)))
@@ -227,26 +226,26 @@ func _scatter_props() -> void:
 	_water()
 	_well(Vector3(1.5, 0, -3.5))
 	_footbridge()
-	_cart(Vector3(-3.6, 0, -5.0), 0.5)
-	_horse("draught", Vector3(-4.7, 0, -6.0), -PI / 2, "graze")
-	_horse("riding", Vector3(4.6, 0, 3.6), 0.4, "idle")
+	props.cart(Vector3(-3.6, 0, -5.0), 0.5)
+	props.horse("draught", Vector3(-4.7, 0, -6.0), -PI / 2, "graze")
+	props.horse("riding", Vector3(4.6, 0, 3.6), 0.4, "idle")
 	_rail(Vector3(4.9, 0, 5.0))
 	_hay(Vector3(-6.2, 0, 2.2))
 	_trough(Vector3(3.6, 0, -3.4), PI / 2)
 	for at: Vector3 in [Vector3(6.3, 0, -5.6), Vector3(5.8, 0, -10.4), Vector3(5.5, 0, -5.3), Vector3(-4.4, 0, 0.6), Vector3(9.8, 0, 7.0), Vector3(-9.6, 0, 7.2)]:
-		_barrel(at)
+		props.barrel(at)
 	for at: Vector3 in [Vector3(3.9, 0, -9.8), Vector3(-6.0, 0, 6.4), Vector3(8.4, 0, -4.4), Vector3(6.6, 0, 6.9), Vector3(-3.4, 0, -9.6)]:
 		_crates(at, at.x * 1.7)
 	# Cover for whoever comes along the causeway.
 	for at: Array in [[Vector3(-4.6, 0, 23.6), 0.1], [Vector3(4.4, 0, 23.9), -0.12], [Vector3(-9.6, 0, 24.4), 0.3], [Vector3(10.0, 0, 24.6), -0.2]]:
-		_low_wall(at[0], at[1])
-	_barrel(Vector3(-2.9, 0, 14.6))
+		props.low_wall(at[0], at[1])
+	props.barrel(Vector3(-2.9, 0, 14.6))
 	_crates(Vector3(3.2, 0, 15.2), 0.5)
 	_hang_banners()
 	for at: Array in [[Vector3(-29.5, 0, 28.5), 1.2], [Vector3(29, 0, 27.5), 1.15], [Vector3(-29.6, 0, 9), 1.0], [Vector3(29.8, 0, -12), 1.1], [Vector3(29.6, 0, 6), 0.95], [Vector3(20.5, 0, 29.5), 1.0], [Vector3(-19, 0, 29.8), 1.05]]:
 		var p: Vector3 = at[0]
 		p.y = ground_height(p)
-		_tree(p, at[1])
+		props.tree(p, at[1])
 
 
 ## One down the front of each of the gatehouse's towers.
@@ -273,7 +272,7 @@ func _water() -> void:
 func _footbridge() -> void:
 	var length := (moat.y - moat.x + 1.4) / 3.0
 	for i in 3:
-		var span := _prop(Vector3(MIDDLE.x - moat.x + 0.7 - (i + 0.5) * length, 0, POSTERN_Z), 0.0, 30)
+		var span := props.add(Vector3(MIDDLE.x - moat.x + 0.7 - (i + 0.5) * length, 0, POSTERN_Z), 0.0, 30)
 		span.position.y = 0.0
 		span.called = "footbridge"
 		span.add_block(Vector3(length, 0.16, 2.0), Vector3(0, -0.02, 0))
@@ -289,7 +288,7 @@ func _footbridge() -> void:
 
 ## A long cloth down the front of a wall, in the holder's colours.
 func _banner(wall: Piece) -> void:
-	var dyes: Array = BANNERS[holder]
+	var dyes: Array = Faction.SIDES[holder]["banners"]
 	var cloth := Masonry.shape("banner %s" % holder, func(m: Masonry) -> void:
 		const TALL := 3.6
 		const HALF := 0.62

@@ -77,8 +77,8 @@ func is_stone(level: int) -> bool:
 
 ## How well its roof, floors and any timber walls burn. A house that is all of
 ## stone or brick doesn't, whatever is inside it.
-func tinder() -> Rules.Tinder:
-	return Rules.Tinder.NONE if range(storeys).all(is_stone) else Rules.Tinder.SLOW
+func tinder() -> Elements.Tinder:
+	return Elements.Tinder.NONE if range(storeys).all(is_stone) else Elements.Tinder.SLOW
 
 
 ## The level that shows the whole building.
@@ -251,7 +251,7 @@ func in_the_way(eye: Vector3, people: Array[Vector3], storeys_shown: Array[int])
 			if piece.outwards.dot(Vector3(to_eye.x, 0, to_eye.z).normalized()) > 0.1:
 				found.append(piece)
 				continue
-		if people.any(func(feet: Vector3) -> bool: return _map.gap_to(piece, feet) < 0.3):
+		if people.any(func(feet: Vector3) -> bool: return piece.gap_to(feet) < 0.3):
 			continue
 		if people.any(func(feet: Vector3) -> bool: return _hides(piece, feet + Vector3.UP * 0.9, eye)):
 			found.append(piece)
@@ -264,7 +264,7 @@ func _hides(piece: Piece, body: Vector3, eye: Vector3) -> bool:
 		return false
 	var way := body.direction_to(eye)
 	for i in range(1, ceili(size().length() / 0.4) + 1):
-		if _map.gap_to(piece, body + way * i * 0.4) < SIGHT_LINE:
+		if piece.gap_to(body + way * i * 0.4) < SIGHT_LINE:
 			return true
 	return false
 
@@ -326,7 +326,7 @@ func _outwards(side: int) -> Vector3:
 
 
 ## Sides: 0 back, 1 front, 2 left, 3 right. Each section is 2 m wide.
-func _section(side: int, i: int, y: float) -> Transform3D:
+func section_at(side: int, i: int, y: float) -> Transform3D:
 	var along := i * 2.0 + 1.0
 	match side:
 		0: return place * Transform3D(Basis(), Vector3(along, y, 0))
@@ -337,7 +337,7 @@ func _section(side: int, i: int, y: float) -> Transform3D:
 
 func _wall(side: int, i: int, level: int, kind: String) -> Piece:
 	var wall := new_piece(level)
-	wall.transform = _section(side, i, level * STOREY)
+	wall.transform = section_at(side, i, level * STOREY)
 	wall.outwards = _outwards(side)
 	if level == 0:
 		wall.remains = "rubble"
@@ -645,7 +645,7 @@ func _draw_roof(m: Masonry, extent: Vector3, low: bool, high: bool) -> void:
 ## Closes the end of the roof above one section of a side wall.
 func _gable(side: int, i: int) -> Piece:
 	var gable := new_piece(storeys)
-	gable.transform = _section(side, i, storeys * STOREY)
+	gable.transform = section_at(side, i, storeys * STOREY)
 	var depth := size().y
 	# Sections run from front to back, so local x falls as z rises.
 	var height := func(x: float) -> float:

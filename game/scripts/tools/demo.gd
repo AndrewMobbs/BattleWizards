@@ -32,6 +32,7 @@ var _viewport: RID
 
 
 func _ready() -> void:
+	var setup := Setup.new().rehearse().simplify()
 	for argument in OS.get_cmdline_user_args():
 		if argument.begins_with("--out="):
 			out = argument.trim_prefix("--out=")
@@ -40,12 +41,12 @@ func _ready() -> void:
 		elif argument == "--figures":
 			figures = true
 		elif argument == "--town":
-			Battle.in_town = true
+			setup.in_town = true
 		elif argument == "--no-pictures":
 			pictures = false
 	DirAccess.make_dir_recursive_absolute(out)
 	seed(1)
-	Battle.scripted = true
+	Battle.next = setup
 	# Uncapped, so the numbers show the real headroom.
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 	Pace.uncap()
@@ -152,7 +153,7 @@ func _compare_figures() -> void:
 
 func _crowd(title: String, detail: String, count: int, shadows := true) -> void:
 	Figure.detail = detail
-	var looks := Rules.CLASSES.values() + Rules.FOLK.values()
+	var looks := Beings.CLASSES.values() + Beings.FOLK.values()
 	var crowd: Array[Figure] = []
 	var across := ceili(sqrt(count * 1.6))
 	for i in count:

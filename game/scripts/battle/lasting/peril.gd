@@ -37,6 +37,11 @@ func menaces(p: Vector3) -> bool:
 	return covers(p)
 
 
+## Whether any of it is this near.
+func is_near(at: Vector3, _reach: float) -> bool:
+	return covers(at)
+
+
 ## How much worse a place is for it, when an enemy chooses where to go.
 func dread_at(p: Vector3) -> float:
 	return dread() if covers(p) else 0.0
@@ -67,7 +72,7 @@ func fan(_along: Array[PackedVector3Array], _side: Unit.Team, _path: PackedVecto
 
 ## What the player is told that a gust would do to it.
 func when_fanned() -> String:
-	return "Fans the flames up to %d m further, to burn for %d turns more" % [roundi(Rules.FLAME_SPREAD), lasts]
+	return "Fans the flames up to %d m further, to burn for %d turns more" % [roundi(Elements.FLAME_SPREAD), lasts]
 
 
 func change_ground() -> void:

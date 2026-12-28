@@ -5,7 +5,7 @@ extends RefCounted
 var battle: Battle
 var unit: Unit
 var id := ""
-## The ability as this person has it. See Rules.ABILITIES.
+## The ability as this person has it. See Abilities.ALL.
 var data: Dictionary
 ## The kind of ability, which knows what it does.
 var spell: Spell
@@ -41,22 +41,22 @@ func valued(at_health: float) -> Cast:
 ## The same cast as weak as the distance makes it.
 func faded() -> Cast:
 	var weaker := at(point, target, line_end)
-	weaker.data = Rules.faded(data, spell.gap(self))
+	weaker.data = Abilities.faded(data, spell.gap(self))
 	return weaker
 
 
 ## What is left of its strength at that distance, from 0 to 1.
 func strength() -> float:
-	return Rules.strength(data, spell.gap(self))
+	return Abilities.strength(data, spell.gap(self))
 
 
 func is_at_ground() -> bool:
-	return Rules.is_at(data, Rules.At.GROUND)
+	return Abilities.is_at(data, Abilities.At.GROUND)
 
 
 ## Whether it is aimed at an enemy.
 func is_attack() -> bool:
-	return target != null and Rules.is_at(data, Rules.At.ENEMY)
+	return target != null and Abilities.is_at(data, Abilities.At.ENEMY)
 
 
 ## Where the target stands, or the place it is aimed at.

@@ -10,7 +10,6 @@ extends RefCounted
 
 ## Independence is the cause of nobody but the people themselves.
 const CAUSES: Array[Faction.Side] = [Faction.NOBODY, Faction.PLAYER, Faction.WITCHFINDERS, Faction.FOE]
-const NAMES := {Faction.NOBODY: "independence", Faction.PLAYER: "the college", Faction.WITCHFINDERS: "the witchfinders", Faction.FOE: "the Foe"}
 
 ## Support a week by which people go back to what they always thought, where
 ## nobody rules them.
@@ -146,7 +145,7 @@ static func describe(support: Dictionary) -> String:
 static func _word(words: Array, share: float, cause: Faction.Side) -> String:
 	for level: Array in words:
 		if share >= level[0]:
-			return level[1] % NAMES[cause] if "%s" in level[1] else level[1]
+			return level[1] % Faction.cause_of(cause) if "%s" in level[1] else level[1]
 	return ""
 
 
@@ -185,21 +184,19 @@ static func unrest(realm: Realm, county: int) -> float:
 	return gap * ANGER + maxf(0.0, QUIET - order) * DISORDER
 
 
-static func _rise(realm: Realm, county: int) -> void:
+## The people of a county throw out whoever rules it.
+static func rise_up(realm: Realm, county: int) -> void:
 	var ruler := realm.counties[county].ruler
 	var where: String = Atlas.COUNTIES[county]["name"]
 	var castle := Atlas.castle_of(county)
 	if ruler == Faction.PLAYER:
-		Annals.record(realm, "rose", castle, {"by": ruler})
+		realm.record("rose", castle, {"by": ruler}, "%s has risen against the college" % where)
 		realm.ask("rebels", county)
-		realm.tell("%s has risen against the college" % where)
 	elif realm.rng.randf() < LUCK + _gap(realm, county) * NUMBERS:
-		realm.tell("%s has risen, and thrown out %s" % [where, NAMES[ruler]])
-		Annals.record(realm, "overthrown", castle, {"by": ruler})
+		realm.record("overthrown", castle, {"by": ruler}, "%s has risen, and thrown out %s" % [where, Faction.cause_of(ruler)])
 		overthrow(realm, county)
 	else:
-		Annals.record(realm, "put_down", castle, {"by": ruler})
-		realm.tell("A rising in %s has been put down by %s" % [where, NAMES[ruler]])
+		realm.record("put_down", castle, {"by": ruler}, "A rising in %s has been put down by %s" % [where, Faction.cause_of(ruler)])
 		put_down(realm, county)
 
 
@@ -213,7 +210,7 @@ static func take_heart(realm: Realm, county: int, beaten: Faction.Side) -> void:
 
 ## The ruler of a county is gone, and for a while nobody takes their place.
 static func overthrow(realm: Realm, county: int) -> void:
-	realm._give(county, Faction.NOBODY)
+	realm.hand_over(county, Faction.NOBODY)
 	realm.counties[county].settling = UPHEAVAL
 	realm.counties[county].grip = 0.0
 	for i: int in Atlas.hundreds_of(county):
@@ -238,12 +235,11 @@ static func _settle(realm: Realm, county: int) -> void:
 			Order.stir(realm.hundreds[i], maxf(0.0, Order.RESTORED - realm.hundreds[i].order))
 	match side:
 		Faction.NOBODY:
-			realm.tell("%s settles down under its own Reeve" % where)
-			Annals.record(realm, "settled", Atlas.castle_of(county), {"by": side})
+			realm.record("settled", Atlas.castle_of(county), {"by": side}, "%s settles down under its own Reeve" % where)
 		Faction.PLAYER:
 			realm.ask("joins", county)
 		_:
-			realm.tell("%s goes over to %s" % [where, NAMES[side]])
+			realm.tell("%s goes over to %s" % [where, Faction.cause_of(side)])
 			for i: int in Atlas.hundreds_of(county):
 				if realm.holder(i) == Faction.NOBODY:
 					realm.take(i, side, true)
@@ -258,18 +254,19 @@ static func pass_week(realm: Realm) -> void:
 		var oppressed := state.ruler in [Faction.FOE, Faction.WITCHFINDERS]
 		state.grip = clampf(state.grip + (TIGHTENING if oppressed else -LOOSENING), 0.0, 100.0)
 		for i: int in Atlas.hundreds_of(county):
-			_change_minds(realm, i)
+			change_minds(realm, i)
 		if state.ruler != Faction.NOBODY:
 			state.settling = 0
 			if realm.rng.randf() < unrest(realm, county):
-				_rise(realm, county)
+				rise_up(realm, county)
 		elif state.settling > 0:
 			state.settling -= 1
 			if state.settling == 0:
 				_settle(realm, county)
 
 
-static func _change_minds(realm: Realm, at: int) -> void:
+## A week goes by in a hundred, and its people come to see things differently.
+static func change_minds(realm: Realm, at: int) -> void:
 	var support := realm.hundreds[at].support
 	var county := Atlas.county_of(at)
 	match realm.holder(at):

@@ -19,12 +19,12 @@ func test_everywhere_has_a_story() -> void:
 
 
 func test_deeds_are_written_down() -> void:
-	realm.squad_at = THORNWICK
+	realm.groups.squad_at = THORNWICK
 	realm.finish_battle(realm.mission(), Outcome.of(true, {}, {}, 0.0, {}, {}))
 	check(_told(HARROWDENE) == ["The college's wizards rid Thornwick of its bandits"], "bandits are beaten: %s" % [_told(HARROWDENE)])
 	realm.settle_hundred(THORNWICK, false)
 	realm.week += 1
-	realm._give(AVERELSHIRE, Faction.FOE)
+	realm.hand_over(AVERELSHIRE, Faction.FOE)
 	Allegiance.put_down(realm, AVERELSHIRE)
 	Annals.record_fall(realm, THORNWICK, Faction.FOE, Faction.NOBODY)
 	var weeks := Annals.of_county(realm, HARROWDENE)
@@ -33,8 +33,8 @@ func test_deeds_are_written_down() -> void:
 
 
 func test_risings_are_written_down() -> void:
-	realm._give(AVERELSHIRE, Faction.PLAYER)
-	Allegiance._rise(realm, AVERELSHIRE)
+	realm.hand_over(AVERELSHIRE, Faction.PLAYER)
+	Allegiance.rise_up(realm, AVERELSHIRE)
 	realm.answer_rebels(AVERELSHIRE, "free")
 	check(_told(AVERELSHIRE) == ["Averelshire rose against the college", "The college withdrew, and there was no law"], "a rising and what came of it: %s" % [_told(AVERELSHIRE)])
 	Order.notice(realm)
@@ -70,16 +70,16 @@ func test_the_page_opens() -> void:
 	await tree.process_frame
 	view.select(THORNWICK)
 	view.show_county()
-	check(view._county.visible and view._county.county == HARROWDENE and view._is_reading(), "it opens at the chosen hundred's county")
-	view._county._turn_to(realm.home)
+	check(view.county_sheet.visible and view.county_sheet.county == HARROWDENE and view._is_reading(), "it opens at the chosen hundred's county")
+	view.county_sheet._turn_to(realm.home)
 	var riches := realm.riches
-	var buttons := view._county._state.get_children().filter(func(part: Node) -> bool: return part is Button)
+	var buttons := view.county_sheet._state.get_children().filter(func(part: Node) -> bool: return part is Button)
 	check(buttons.size() == 2, "the college can govern its own county from there, but not give it up")
 	buttons[1].pressed.emit()
 	check(realm.riches < riches and realm.counties[1].guard == 1, "and strengthen its garrison")
 	for county in Atlas.COUNTIES.size():
-		view._county._turn_to(Atlas.castle_of(county))
-	view._county.close()
+		view.county_sheet._turn_to(Atlas.castle_of(county))
+	view.county_sheet.close()
 	check(not view._is_reading(), "and it can be put away")
 	view.queue_free()
 	await tree.process_frame

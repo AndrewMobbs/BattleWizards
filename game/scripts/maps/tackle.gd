@@ -293,7 +293,7 @@ static func _branch(m: Masonry, from: Vector3, to: Vector3, wide: float, light: 
 		var normal := (Vector3.UP + along * 0.35).normalized()
 		var corners := [[from - across, Vector2(0, 0)], [to - across, Vector2(1, 0)], [to + across, Vector2(1, 1)], [from - across, Vector2(0, 0)], [to + across, Vector2(1, 1)], [from + across, Vector2(0, 1)]]
 		for corner: Array in corners:
-			m._add(corner[0], normal, corner[1], Masonry.PINE, Color(light, light, light))
+			m.add_corner(corner[0], normal, corner[1], Masonry.PINE, Color(light, light, light))
 
 
 ## A clump of heather, or of sedge.

@@ -16,6 +16,20 @@ enum Mood {
 	FALL_BACK,
 }
 
+## What makes somewhere good to rally: each metre from the wizards, each metre to go,
+## being in view of one, and being beside a friend who hasn't joined in.
+const RALLY_FAR := 0.3
+const RALLY_EFFORT := 0.1
+const RALLY_IN_VIEW := 2.0
+const RALLY_FRIENDS := 1.5
+## What makes a wizard worth going for all together: each metre away costs, and it
+## counts to be in sight, hurt, within reach of each man, and far from each friend.
+const MARK_DISTANCE := 0.1
+const MARK_IN_SIGHT := 1.0
+const MARK_HURT := 2.0
+const MARK_IN_REACH := 0.3
+const MARK_GUARDED := 0.4
+
 var battle: Battle
 var bands: Array[Company] = []
 ## Where those who came to attack the squad expect to find it, or INF.
@@ -50,7 +64,7 @@ class Company:
 
 	## How far it is to walk from somewhere to the wizard they are after.
 	func distance(node: int) -> float:
-		return way.cost.get(node, Rules.BAND_FURTHEST) if way else 0.0
+		return way.cost.get(node, Bands.BAND_FURTHEST) if way else 0.0
 
 
 func _init(for_battle: Battle) -> void:
@@ -59,20 +73,20 @@ func _init(for_battle: Battle) -> void:
 
 ## Whether somebody fights as one of a band. Creatures don't, and nor do the
 ## Foe's chosen, though they lead one.
-static func has_place_for(unit: Unit) -> bool:
-	return not Battle.scripted and not unit.is_creature and unit.chosen == null
+func has_place_for(unit: Unit) -> bool:
+	return battle.setup.tactics and not unit.is_creature and unit.chosen == null
 
 
 ## Whether the enemy live here or were set to guard it, and not to roam.
 func is_guarding() -> bool:
 	if battle.map.enemy_nerve() > 1.0:
 		return true
-	return Battle.hundred != null and Battle.hundred.kind == Hundred.Kind.TOWN and not (Battle.mission and Battle.mission.defending)
+	return battle.setup.hundred != null and battle.setup.hundred.kind == Hundred.Kind.TOWN and not (battle.setup.mission and battle.setup.mission.defending)
 
 
 ## Whether the enemy came here to attack the squad, and not the other way round.
-static func is_assault() -> bool:
-	return not Battle.scripted and (Battle.mission.defending if Battle.mission else Battle.hundred != null and Battle.hundred.holder == Faction.PLAYER)
+func is_assault() -> bool:
+	return battle.setup.tactics and (battle.setup.mission.defending if battle.setup.mission else battle.setup.hundred != null and battle.setup.hundred.holder == Faction.PLAYER)
 
 
 ## Sends the enemy against the squad from the first turn, if that is why they came.
@@ -90,7 +104,7 @@ func begin() -> void:
 func _look_further() -> void:
 	if objective == Vector3.INF or not battle.watch.known.is_empty():
 		return
-	if battle.living(Unit.Team.FOE).any(func(foe: Unit) -> bool: return foe.global_position.distance_to(objective) < Rules.CHIEF_CORNERED):
+	if battle.living(Unit.Team.FOE).any(func(foe: Unit) -> bool: return foe.global_position.distance_to(objective) < Bands.CHIEF_CORNERED):
 		var squad := battle.living(Unit.Team.WIZARDS)
 		objective = squad[battle.rng.randi() % squad.size()].global_position
 
@@ -100,11 +114,11 @@ func _look_further() -> void:
 func confer() -> void:
 	bands.clear()
 	battle.sightlines.forget()
-	if Battle.scripted:
+	if not battle.setup.tactics:
 		return
 	_look_further()
 	_call_the_others()
-	for men in _companies():
+	for men in in_companies():
 		bands.append(_form(men))
 	await _survey(bands)
 
@@ -116,7 +130,7 @@ func band_of(unit: Unit) -> Company:
 		if unit in band.men:
 			return band
 	for band in bands:
-		if band.men.any(func(man: Unit) -> bool: return man.alive and man.global_position.distance_to(unit.global_position) < Rules.BAND_LINK):
+		if band.men.any(func(man: Unit) -> bool: return man.alive and man.global_position.distance_to(unit.global_position) < Bands.BAND_LINK):
 			band.men.append(unit)
 			return band
 	var alone: Array[Unit] = [unit]
@@ -151,20 +165,20 @@ func _call_the_others() -> void:
 		if foe.alert and not foe.is_creature:
 			var leads := battle.watch.leads(foe)
 			if not leads.is_empty():
-				battle.watch.noise(foe.global_position, Rules.SHOUT, leads[0])
+				battle.watch.noise(foe.global_position, Senses.SHOUT, leads[0])
 
 
 ## Everyone who can fight, in groups that are near enough to act as one. A
 ## leader's voice carries further than theirs.
-func _companies() -> Array[Array]:
-	var left := battle.living(Unit.Team.FOE).filter(func(foe: Unit) -> bool: return foe.alert and not foe.is_creature and not foe.broken and not foe.leaving)
+func in_companies() -> Array[Array]:
+	var left := battle.living(Unit.Team.FOE).filter(func(foe: Unit) -> bool: return foe.alert and not foe.is_creature and not foe.nerve.broken and not foe.leaving)
 	var companies: Array[Array] = []
 	while not left.is_empty():
 		var men: Array[Unit] = [left.pop_back()]
 		var i := 0
 		while i < men.size():
 			for other: Unit in left.duplicate():
-				var reach := Rules.CHIEF_SHOUT if men[i].is_chief or other.is_chief else Rules.BAND_LINK
+				var reach := Nerve.CHIEF_SHOUT if men[i].is_chief or other.is_chief else Bands.BAND_LINK
 				if men[i].global_position.distance_to(other.global_position) < reach * minf(_togetherness(men[i]), _togetherness(other)):
 					men.append(other)
 					left.erase(other)
@@ -174,7 +188,7 @@ func _companies() -> Array[Array]:
 
 
 static func _togetherness(man: Unit) -> float:
-	return Rules.TEMPERS.get(man.temper, {}).get("together", 1.0)
+	return Bands.TEMPERS.get(man.temper, {}).get("together", 1.0)
 
 
 func _form(men: Array[Unit]) -> Company:
@@ -197,7 +211,7 @@ func _facing(band: Company) -> Array[Unit]:
 	var near: Array[Unit] = []
 	for wizard: Unit in battle.watch.known:
 		var at: Vector3 = battle.watch.known[wizard]
-		if wizard.alive and band.men.any(func(man: Unit) -> bool: return man.global_position.distance_to(at) < Rules.SIGHT):
+		if wizard.alive and band.men.any(func(man: Unit) -> bool: return man.global_position.distance_to(at) < Senses.SIGHT):
 			near.append(wizard)
 	return near
 
@@ -211,15 +225,15 @@ func _choose_mark(band: Company) -> Unit:
 		if not wizard.alive:
 			continue
 		var at: Vector3 = battle.watch.known[wizard]
-		var score := -band.middle.distance_to(at) * 0.1
+		var score := -band.middle.distance_to(at) * MARK_DISTANCE
 		if band.leader:
-			score += 1.0 if wizard in battle.watch.exposed else 0.0
-			score += 2.0 * (1.0 - float(wizard.hp) / wizard.max_hp)
+			score += MARK_IN_SIGHT if wizard in battle.watch.exposed else 0.0
+			score += MARK_HURT * (1.0 - float(wizard.hp) / wizard.max_hp)
 			for man in band.men:
-				score += float(_can_strike(man, at)) * 0.3
+				score += float(_can_strike(man, at)) * MARK_IN_REACH
 			for other: Unit in battle.watch.known:
-				if other != wizard and at.distance_to(battle.watch.known[other]) < Rules.PACK_ALONE:
-					score -= 0.4
+				if other != wizard and at.distance_to(battle.watch.known[other]) < Bands.PACK_ALONE:
+					score -= MARK_GUARDED
 		if score > most:
 			most = score
 			best = wizard
@@ -237,26 +251,26 @@ func _can_strike(man: Unit, at: Vector3) -> bool:
 func odds(band: Company) -> float:
 	var ours := 0.0
 	for man in band.men:
-		ours += (Rules.MIGHT_OF_CHOSEN if man.chosen else Rules.MIGHT_OF_CHIEF if man.is_chief else 1.0) * man.hp / man.max_hp * (0.5 if man.is_shaken() else 1.0)
+		ours += (Bands.MIGHT_OF_CHOSEN if man.chosen else Bands.MIGHT_OF_CHIEF if man.is_chief else 1.0) * man.hp / man.max_hp * (0.5 if man.nerve.is_shaken() else 1.0)
 	var theirs := 0.0
 	for wizard in _facing(band):
-		theirs += Rules.MIGHT_OF_WIZARD * wizard.hp / wizard.max_hp
+		theirs += Bands.MIGHT_OF_WIZARD * wizard.hp / wizard.max_hp
 	# Those whom magic troubles more think that there is more of it.
 	theirs *= lerpf(1.0, _temper(band, "magic"), 0.5)
 	return ours / theirs if theirs > 0.0 else INF
 
 
 func _temper(band: Company, what: String) -> float:
-	return band.men.reduce(func(sum: float, man: Unit) -> float: return sum + Rules.TEMPERS[man.temper][what], 0.0) / band.men.size()
+	return band.men.reduce(func(sum: float, man: Unit) -> float: return sum + Bands.TEMPERS[man.temper][what], 0.0) / band.men.size()
 
 
 func _choose_mood(band: Company) -> Mood:
 	var guarding := is_guarding()
 	if band.mark == null and not guarding:
 		return Mood.ATTACK
-	var patience: float = _temper(band, "patience") + (Rules.GUARDS_PATIENCE if guarding else 0.0)
+	var patience: float = _temper(band, "patience") + (Bands.GUARDS_PATIENCE if guarding else 0.0)
 	if band.leader == null:
-		patience *= Rules.LEADERLESS
+		patience *= Bands.LEADERLESS
 	var waited: int = band.men.map(func(man: Unit) -> int: return _waited.get(man, 0)).max()
 	var settled: int = band.men.map(func(man: Unit) -> int: return _set_on_it.get(man, 0)).max()
 	var mood := Mood.ATTACK
@@ -268,11 +282,11 @@ func _choose_mood(band: Company) -> Mood:
 		if waited < patience and not _are_few():
 			mood = Mood.HOLD
 		else:
-			settled = Rules.BAND_COMMITTED
+			settled = Bands.BAND_COMMITTED
 	elif waited >= patience:
 		# They have waited long enough, and won't get a better chance.
-		settled = Rules.BAND_COMMITTED
-	elif odds(band) < _temper(band, "daring") * (Rules.GUARDS_DARING if guarding else 1.0):
+		settled = Bands.BAND_COMMITTED
+	elif odds(band) < _temper(band, "daring") * (Bands.GUARDS_DARING if guarding else 1.0):
 		mood = Mood.FALL_BACK
 	elif not _is_ready(band):
 		mood = Mood.HOLD if guarding else Mood.GATHER if band.leader else Mood.ATTACK
@@ -285,17 +299,17 @@ func _choose_mood(band: Company) -> Mood:
 ## Whether most of the enemy are gone. Then nobody waits to be found.
 func _are_few() -> bool:
 	var side := battle.units.filter(func(unit: Unit) -> bool: return unit.team == Unit.Team.FOE)
-	return battle.living(Unit.Team.FOE).size() <= side.size() * Rules.LAST_FEW
+	return battle.living(Unit.Team.FOE).size() <= side.size() * Nerve.LAST_FEW
 
 
 ## Whether enough of them could strike somebody at once, or a wizard is already
 ## among them.
 func _is_ready(band: Company) -> bool:
 	var places := _facing(band).map(func(wizard: Unit) -> Vector3: return battle.watch.known[wizard])
-	if band.men.any(func(man: Unit) -> bool: return places.any(func(at: Vector3) -> bool: return man.global_position.distance_to(at) < Rules.CHIEF_CORNERED)):
+	if band.men.any(func(man: Unit) -> bool: return places.any(func(at: Vector3) -> bool: return man.global_position.distance_to(at) < Bands.CHIEF_CORNERED)):
 		return true
 	var near := band.men.filter(func(man: Unit) -> bool: return places.any(func(at: Vector3) -> bool: return _can_strike(man, at)))
-	return near.size() >= band.men.size() * Rules.BAND_ENOUGH
+	return near.size() >= band.men.size() * Bands.BAND_ENOUGH
 
 
 ## Works out the ways to everyone's mark and where each of them could go, all at
@@ -343,7 +357,7 @@ func _front(band: Company) -> float:
 
 
 func _find_way(band: Company, found: Dictionary) -> void:
-	found[band] = await battle.nav.flood_in_background(battle.get_tree(), _goal(band), Rules.BAND_FURTHEST, [] as Array[Vector3], battle.lingering.hot, Rules.FLAME_DREAD)
+	found[band] = await battle.nav.flood_in_background(battle.get_tree(), _goal(band), Bands.BAND_FURTHEST, [] as Array[Vector3], battle.lingering.hot, Elements.FLAME_DREAD)
 
 
 func _find_places(man: Unit, found: Dictionary) -> void:
@@ -354,27 +368,21 @@ func _find_places(man: Unit, found: Dictionary) -> void:
 ## go. Best of all is beside friends who haven't joined in yet.
 func _choose_rally(band: Company) -> Vector3:
 	const TRIES := 60
-	var friends := battle.living(Unit.Team.FOE).filter(func(foe: Unit) -> bool: return foe not in band.men and not foe.broken and not foe.leaving)
+	var friends := battle.living(Unit.Team.FOE).filter(func(foe: Unit) -> bool: return foe not in band.men and not foe.nerve.broken and not foe.leaving)
 	var near: Array[int] = []
 	var pacer := Pacer.new(battle.get_tree())
 	for node: int in band.way.cost:
 		if pacer.is_due():
 			await pacer.rest()
-		if battle.nav.position_of(node).distance_to(band.middle) < Rules.BAND_RETREAT and battle.map.is_post(battle.nav.position_of(node)):
+		if battle.nav.position_of(node).distance_to(band.middle) < Bands.BAND_RETREAT and battle.map.is_post(battle.nav.position_of(node)):
 			near.append(node)
-	var best := band.middle
-	var most := -INF
-	for i in mini(TRIES, near.size()):
-		if pacer.is_due():
-			await pacer.rest()
-		var node := near[battle.rng.randi() % near.size()]
-		var p := battle.nav.position_of(node)
-		var score := minf(band.distance(node), Rules.SIGHT) * 0.3 - p.distance_to(band.middle) * 0.1 - battle.lingering.dread_at(p)
+	var search := Search.new(battle, band.way, band.middle)
+	var worth := func(node: int) -> float:
+		var p := search.place(node)
+		var score := minf(band.distance(node), Senses.SIGHT) * RALLY_FAR - p.distance_to(band.middle) * RALLY_EFFORT - battle.lingering.dread_at(p)
 		for wizard: Unit in battle.watch.known:
-			score -= battle.sightlines.shown(node, wizard) * 2.0
+			score -= battle.sightlines.shown(node, wizard) * RALLY_IN_VIEW
 		for friend: Unit in friends:
-			score += maxf(0.0, 1.0 - p.distance_to(friend.global_position) / Rules.CHIEF_SHOUT) * 1.5
-		if score > most:
-			most = score
-			best = p
-	return best
+			score += maxf(0.0, 1.0 - p.distance_to(friend.global_position) / Nerve.CHIEF_SHOUT) * RALLY_FRIENDS
+		return score
+	return search.place(maxi(Search.HERE, await search.best(search.some(TRIES, near), worth)))

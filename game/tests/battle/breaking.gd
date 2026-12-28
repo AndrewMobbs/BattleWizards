@@ -13,9 +13,9 @@ func test_fireball_opens_a_wall() -> void:
 	magus.mp = 30.0
 	var inside := in_house(1, 0, 6.5)
 	battle.refresh()
-	var before := NavField.length_of(battle.nav.path_to(battle.walks.reach, inside))
+	var before := Paths.length_of(battle.nav.path_to(battle.walks.reach, inside))
 	check(await battle.use_ability(magus, "fireball", in_house(1, 0.8, 8.1), null), "the fireball is cast")
-	var after := NavField.length_of(battle.nav.path_to(battle.walks.reach, inside))
+	var after := Paths.length_of(battle.nav.path_to(battle.walks.reach, inside))
 	check(before > 0.0 and after > 0.0 and after < before, "there is a shorter way in: %.1f then %.1f" % [before, after])
 	check(battle.nav.last_rebuild_ms > 0.0, "the rebuild was timed")
 	print("      rebuild after the wall fell: %.1f ms" % battle.nav.last_rebuild_ms)
@@ -90,7 +90,7 @@ func test_stone_breaks() -> void:
 	alone(druid)
 	var foe := lone_foe()
 	var at := await bare_ground()
-	battle.map._low_wall(at, 0.0)
+	battle.map.props.low_wall(at, 0.0)
 	battle.map.pieces.back().index = -1
 	await battle.harm.ground_changed(at, 3.0)
 	await place(druid, at + Vector3(0, 0, 7))
@@ -141,7 +141,7 @@ func test_struck_stone_cracks() -> void:
 	check(strikes_shown(tower)[0].w > 0.0 and strikes_shown(tower)[1].w > 0.0, "and one on the far side leaves its own mark")
 	var shown := strikes_shown(tower)
 	battle.leave_marks()
-	hundred = SavedGame._unpack_hundred(SavedGame.pack(hundred))
+	hundred = SavedGame.unpack_hundred(SavedGame.pack_hundred(hundred))
 	await go_to(hundred)
 	check(strikes_shown(numbered.call(index)) == shown, "it's still cracked when you come back")
 	# What has fallen is put back before cracks are filled.
@@ -152,7 +152,7 @@ func test_struck_stone_cracks() -> void:
 
 func test_stone_breaks_houses() -> void:
 	var walls := battle.map.pieces.filter(func(piece: Piece) -> bool: return piece.outwards != Vector3.ZERO)
-	var strength: int = Rules.ABILITIES["break_stone"]["structure_damage"]
+	var strength: int = Abilities.ALL["break_stone"]["structure_damage"]
 	check(not walls.is_empty() and walls.all(func(wall: Piece) -> bool: return wall.hp <= strength), "one cast is enough for any house wall")
 	for make: String in Croft.MAKES:
 		check(Croft.MAKES[make]["hp"] <= strength, "and for a croft of %s" % make)
@@ -164,7 +164,7 @@ func test_only_stone_breaks() -> void:
 	var druid := wizard("druid")
 	alone(druid)
 	var at := await bare_ground()
-	battle.map._barrel(at)
+	battle.map.props.barrel(at)
 	await place(druid, at + Vector3(0, 0, 6))
 	check(Cast.new(battle, druid, "break_stone", at).problem() != "", "a barrel isn't stone")
 
@@ -174,7 +174,7 @@ func test_units_fall_when_floor_goes() -> void:
 	await place(foe, in_house(9, 3, 3))
 	check(battle.map.level_at(foe.global_position) == 1, "starts upstairs")
 	for piece in battle.map.pieces.duplicate():
-		if piece.level == 1 and battle.map.gap_to(piece, foe.global_position) < 0.3:
+		if piece.level == 1 and piece.gap_to(foe.global_position) < 0.3:
 			battle.map.pieces.erase(piece)
 			piece.queue_free()
 	await battle.harm.ground_changed(foe.global_position, 4.0)

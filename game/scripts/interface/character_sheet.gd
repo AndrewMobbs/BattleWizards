@@ -96,7 +96,7 @@ func _build_person() -> void:
 	Trim.capitals(_title, 48, Chart.INK)
 	_put(_about, Rect2(396, 92, 410, 26))
 	_put(_story, Rect2(312, 119, 500, 46))
-	_story.add_theme_font_override("font", Chart.italic)
+	_story.add_theme_font_override("font", Fonts.italic)
 	_story.add_theme_font_size_override("font_size", 17)
 	_story.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_build_portrait()
@@ -159,7 +159,7 @@ func _build_learning() -> void:
 	_item.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_item.size_flags_vertical = SIZE_EXPAND_FILL
 	_item.clip_text = true
-	_put(Trim.choice("Close", _close), Rect2(1412, 40, 92, 32))
+	_put(Trim.choice("Close", close), Rect2(1412, 40, 92, 32))
 
 
 ## Opens the page about one of a list of wizards. Without a realm nothing can be
@@ -182,7 +182,7 @@ func _turn_to(counter: Counter) -> void:
 	refresh()
 
 
-func _close() -> void:
+func close() -> void:
 	visible = false
 	closed.emit()
 
@@ -192,14 +192,13 @@ func _input(event: InputEvent) -> void:
 		return
 	if event is InputEventKey:
 		get_viewport().set_input_as_handled()
-		if event.pressed and not event.echo:
-			match event.keycode:
-				KEY_C, KEY_ESCAPE:
-					_close()
-				KEY_UP:
-					_turn_page(-1)
-				KEY_DOWN, KEY_TAB:
-					_turn_page(1)
+		match Keys.pressed(event, Keys.CHARACTER_SHEET):
+			"close":
+				close()
+			"back":
+				_turn_page(-1)
+			"on":
+				_turn_page(1)
 
 
 func _turn_page(by: int) -> void:
@@ -212,10 +211,10 @@ func _turn_page(by: int) -> void:
 func refresh() -> void:
 	_list_names()
 	_title.text = who.title.substr(1)
-	_about.text = "%s, level %d.  %s, %s" % [Rules.CLASSES[who.class_id]["title"], who.level, Words.count(who.battles, "battle"), Words.count(who.kills, "kill")]
+	_about.text = "%s, level %d.  %s, %s" % [Beings.CLASSES[who.class_id]["title"], who.level, Words.count(who.battles, "battle"), Words.count(who.kills, "kill")]
 	_story.text = who.story
 	if not who.is_fit():
-		_story.text = "%s for %s%s. %s" % [(who.note if who.note else "wounded").capitalize(), Words.count(ceili(who.recovery / 7.0), "week"), " once they reach the college" if who.is_in_coma() and realm and realm.band_of(who) else "", who.story]
+		_story.text = "%s for %s%s. %s" % [(who.note if who.note else "wounded").capitalize(), Words.count(ceili(who.recovery / 7.0), "week"), " once they reach the college" if who.is_in_coma() and realm and realm.groups.band_of(who) else "", who.story]
 	_story.add_theme_color_override("font_color", Chart.INK if who.is_fit() else Chart.RED)
 	for slot: String in _slots:
 		_slots[slot].id = who.worn.get(slot, "")
@@ -239,10 +238,10 @@ func _groups_among(list: Array[Wizard]) -> Array[Dictionary]:
 	var left := list.duplicate()
 	var bands: Array[Band] = []
 	if realm:
-		bands = realm.bands.duplicate()
-		if realm.band in bands:
-			bands.erase(realm.band)
-			bands.push_front(realm.band)
+		bands = realm.groups.all.duplicate()
+		if realm.groups.band in bands:
+			bands.erase(realm.groups.band)
+			bands.push_front(realm.groups.band)
 	for band in bands:
 		var there := band.wizards.filter(func(wizard: Wizard) -> bool: return wizard in left)
 		if not there.is_empty():
@@ -276,7 +275,7 @@ func _name_button(wizard: Wizard) -> Button:
 		var plate: Plate = button.get_theme_stylebox(state) if wizard == who else Trim.button(Color({"normal": "6b4a30", "hover": "976b43", "pressed": "62432b"}[state]), Color("9a7a45") if state == "normal" else Color("d8b465"), state == "pressed")
 		plate.content_margin_left = 42
 		button.add_theme_stylebox_override(state, plate)
-	var waiting := wizard.has_choices() or realm and realm.should_study(wizard)
+	var waiting := wizard.has_choices() or realm and realm.college.should_study(wizard)
 	button.draw.connect(func() -> void:
 		var chart := Chart.new(button)
 		var middle := button.size.y / 2.0
@@ -301,14 +300,14 @@ func _can_change() -> bool:
 
 ## Belongings are kept at the college, so they can only be changed there.
 func _can_dress() -> bool:
-	return realm != null and realm.is_at_college(who)
+	return realm != null and realm.college.is_at_college(who)
 
 
 func _list_attributes() -> void:
 	Trim.clear(_attributes)
 	var raising := who.points > 0 and _can_change()
 	_attributes_title.text = "Attributes: %d to raise" % who.points if raising else "Attributes"
-	for what: String in Rules.ATTRIBUTES:
+	for what: String in Growth.ATTRIBUTES:
 		var row := HBoxContainer.new()
 		row.custom_minimum_size.y = 27
 		var name := Label.new()
@@ -336,8 +335,8 @@ func _list_attributes() -> void:
 			up.size_flags_vertical = SIZE_SHRINK_CENTER
 			row.add_child(up)
 		var help := Label.new()
-		help.text = Rules.ATTRIBUTES[what]
-		help.add_theme_font_override("font", Chart.italic)
+		help.text = Growth.ATTRIBUTES[what]
+		help.add_theme_font_override("font", Fonts.italic)
 		help.add_theme_font_size_override("font_size", 17)
 		help.add_theme_color_override("font_color", Color(Chart.INK, 0.8))
 		help.size_flags_horizontal = SIZE_EXPAND_FILL
@@ -376,12 +375,12 @@ func _draw_vitals() -> void:
 	for what: String in numbers:
 		var at := Vector2([0.0, 158.0, 340.0][i % 3], (i / 3) * 41.0)
 		Emblem.vital(chart, at + Vector2(17, 18), 13.0, what)
-		_vitals.draw_string(Chart.roman, at + Vector2(40, 25), what, HORIZONTAL_ALIGNMENT_LEFT, -1, 19, Chart.INK)
-		var after := 40.0 + Chart.roman.get_string_size(what, HORIZONTAL_ALIGNMENT_LEFT, -1, 19).x + 8.0
-		_vitals.draw_string(Chart.roman, at + Vector2(after, 26), numbers[what], HORIZONTAL_ALIGNMENT_LEFT, -1, 24, Chart.INK)
+		_vitals.draw_string(Fonts.roman, at + Vector2(40, 25), what, HORIZONTAL_ALIGNMENT_LEFT, -1, 19, Chart.INK)
+		var after := 40.0 + Fonts.roman.get_string_size(what, HORIZONTAL_ALIGNMENT_LEFT, -1, 19).x + 8.0
+		_vitals.draw_string(Fonts.roman, at + Vector2(after, 26), numbers[what], HORIZONTAL_ALIGNMENT_LEFT, -1, 24, Chart.INK)
 		if what == "Energy":
-			after += Chart.roman.get_string_size(numbers[what], HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x + 5.0
-			_vitals.draw_string(Chart.italic, at + Vector2(after, 25), "%+.1f a turn" % who.breath(), HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(Chart.INK, 0.8))
+			after += Fonts.roman.get_string_size(numbers[what], HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x + 5.0
+			_vitals.draw_string(Fonts.italic, at + Vector2(after, 25), "%+.1f a turn" % who.breath(), HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(Chart.INK, 0.8))
 		i += 1
 
 
@@ -397,7 +396,7 @@ func _list_spells() -> void:
 		return
 	var room := Label.new()
 	room.text = "%d of %d spells memorised for battle" % [who.memorised.size(), who.room()]
-	room.add_theme_font_override("font", Chart.italic)
+	room.add_theme_font_override("font", Fonts.italic)
 	_spells.add_child(room)
 	for id in who.spells:
 		var row := _spell_row(id)
@@ -424,27 +423,27 @@ func _list_lessons() -> void:
 	var lessons := who.unknown_spells()
 	if lessons.is_empty():
 		return
-	var problem := realm.why_not_study(who)
-	var busy := realm.is_studying(who)
+	var problem := realm.college.why_not_study(who)
+	var busy := realm.college.is_studying(who)
 	var state := Label.new()
-	state.text = "To learn, in %s at the college" % Words.count(Rules.STUDY_WEEKS, "week")
+	state.text = "To learn, in %s at the college" % Words.count(Growth.STUDY_WEEKS, "week")
 	if who.studying:
-		state.text = "%s %s, %s left" % ["Learning" if busy else "Interrupted while learning", Rules.ABILITIES[who.studying]["name"], Words.count(who.weeks_to_learn(who.studying), "week")]
+		state.text = "%s %s, %s left" % ["Learning" if busy else "Interrupted while learning", Abilities.ALL[who.studying]["name"], Words.count(who.weeks_to_learn(who.studying), "week")]
 	elif problem:
 		state.text += ". " + problem
-	elif realm.is_crafting(who):
+	elif realm.college.is_crafting(who):
 		state.text += ". It means putting down the %s" % Items.of(who.crafting)["name"].to_lower()
 	state.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	state.add_theme_font_override("font", Chart.italic)
+	state.add_theme_font_override("font", Fonts.italic)
 	_spells.add_child(state)
 	for id: String in lessons:
 		var row := _spell_row(id, true)
 		var button := Trim.choice("Learning" if busy and who.studying == id else "Learn", func() -> void:
-			realm.study(who, id)
+			realm.college.study(who, id)
 			refresh())
 		button.disabled = problem != "" or busy and who.studying == id
 		button.tooltip_text = "%s to go" % Words.count(who.weeks_to_learn(id), "week")
-		Trim.shrink(button, problem == "" and not busy and not realm.is_crafting(who))
+		Trim.shrink(button, problem == "" and not busy and not realm.college.is_crafting(who))
 		button.add_theme_font_size_override("font_size", 17)
 		button.custom_minimum_size = Vector2(82, 25)
 		if problem:
@@ -459,14 +458,14 @@ func _spell_row(id: String, brief := false) -> HBoxContainer:
 	var data := who.ability(id)
 	var parts := PackedStringArray()
 	if data["damage"] > 0:
-		parts.append("%s %d" % ["heals" if Rules.is_kind(data, "heals") else "damage", data["damage"]])
+		parts.append("%s %d" % ["heals" if Abilities.is_kind(data, "heals") else "damage", data["damage"]])
 	if data.get("fright", 0.0) > 0.0:
 		parts.append("nerve -%s" % String.num(data["fright"], 1))
 	if data.get("heart", 0.0) > 0.0:
 		parts.append("nerve +%s" % String.num(data["heart"], 1))
 	if data.get("melee", false):
-		parts.append("%d%% to hit" % roundi(Rules.hit_chance(data, 0.0, 1.0) * 100))
-	elif not brief and Rules.is_at(data, Rules.At.ENEMY) and absf(data["aim"]) >= 0.005:
+		parts.append("%d%% to hit" % roundi(Abilities.hit_chance(data, 0.0, 1.0) * 100))
+	elif not brief and Abilities.is_at(data, Abilities.At.ENEMY) and absf(data["aim"]) >= 0.005:
 		parts.append("aim %+d%%" % roundi(data["aim"] * 100))
 	parts.append("%s m" % String.num(data["range"], 1).trim_suffix(".0"))
 	if data["cooldown"] > 0:
@@ -499,7 +498,7 @@ func _list_talents() -> void:
 	if who.picks > 0 and _can_change():
 		var ask := Label.new()
 		ask.text = "Choose %s" % ("a talent" if who.picks == 1 else "%d talents" % who.picks)
-		ask.add_theme_font_override("font", Chart.italic)
+		ask.add_theme_font_override("font", Fonts.italic)
 		_talents.add_child(ask)
 		for id in Talents.ahead_of(who):
 			var problem := Talents.why_not(who, id)
@@ -516,7 +515,7 @@ func _list_talents() -> void:
 	elif who.talents.is_empty():
 		var none := Label.new()
 		none.text = "None yet. The first comes at level 2."
-		none.add_theme_font_override("font", Chart.italic)
+		none.add_theme_font_override("font", Fonts.italic)
 		_talents.add_child(none)
 
 
@@ -529,7 +528,7 @@ func _talent_label(id: String) -> Label:
 
 
 func _talent_text(id: String) -> String:
-	return "%s: %s" % [Talents.ALL[id]["name"], ", ".join(Rules.describe_boons(Talents.ALL[id]["boons"]))]
+	return "%s: %s" % [Talents.ALL[id]["name"], ", ".join(Growth.describe_boons(Talents.ALL[id]["boons"]))]
 
 
 func _list_store() -> void:
@@ -554,7 +553,7 @@ func _list_store() -> void:
 
 
 func _list_belongings() -> void:
-	for id in realm.store:
+	for id in realm.college.store:
 		var square := _square(id)
 		square.locked = not _can_dress()
 		if square.locked:
@@ -570,7 +569,7 @@ func _list_goods() -> void:
 		if realm.riches < Items.of(id)["price"]:
 			square.modulate.a = 0.45
 		square.pressed.connect(func() -> void:
-			realm.buy(id)
+			realm.college.buy(id)
 			refresh())
 
 
@@ -579,15 +578,15 @@ func _list_goods() -> void:
 func _list_crafts() -> void:
 	for id in Items.crafts():
 		var square := _square(id, _describe_craft)
-		square.in_hand = realm.is_crafting(who) and who.crafting == id
+		square.in_hand = realm.college.is_crafting(who) and who.crafting == id
 		if who.level < Items.of(id)["level"]:
 			square.tag = "level %d" % Items.of(id)["level"]
 		else:
 			square.tag = "%d wk left" % who.weeks_to_craft(id) if id in who.crafted else "%d, %d wk" % [Items.of(id)["price"], Items.of(id)["weeks"]]
-		if realm.why_not_make(who, id):
+		if realm.college.why_not_make(who, id):
 			square.modulate.a = 0.45
 		square.pressed.connect(func() -> void:
-			realm.craft(who, id)
+			realm.college.craft(who, id)
 			refresh())
 
 
@@ -607,21 +606,21 @@ func _describe_craft(id: String) -> void:
 	var needs := "%s with the %s, and %d riches for materials." % [Words.count(item["weeks"], "week"), item["maker"], item["price"]]
 	if id in who.crafted:
 		needs = "%s left with the %s. The materials are paid for." % [Words.count(who.weeks_to_craft(id), "week"), item["maker"]]
-	var problem := realm.why_not_make(who, id)
+	var problem := realm.college.why_not_make(who, id)
 	# It comes first, so that a long description can't push it off the page.
 	_item.text = "%s%s\n%s" % [needs, " %s." % problem if problem else "", _item.text]
 
 
 ## How things stand between this wizard and the craftsmen.
 func _describe_workshop() -> String:
-	var problem := realm.why_not_craft(who)
-	if realm.is_crafting(who):
+	var problem := realm.college.why_not_craft(who)
+	if realm.college.is_crafting(who):
 		return "%s is making a %s with the %s, with %s left. They can change to something else and lose nothing." % [who.title, Items.of(who.crafting)["name"].to_lower(), Items.of(who.crafting)["maker"], Words.count(who.weeks_to_craft(who.crafting), "week")]
 	if problem:
 		return "%s can't make anything now. %s." % [who.title, problem]
-	if realm.is_studying(who):
-		return "%s is learning %s. Making something would put that aside, but nothing learned is lost." % [who.title, Rules.ABILITIES[who.studying]["name"]]
-	return "Click something to have %s make it with the college's craftsmen. They stay at the college until it's done%s." % [who.title, ", and leave their group" if realm.band_of(who) else ""]
+	if realm.college.is_studying(who):
+		return "%s is learning %s. Making something would put that aside, but nothing learned is lost." % [who.title, Abilities.ALL[who.studying]["name"]]
+	return "Click something to have %s make it with the college's craftsmen. They stay at the college until it's done%s." % [who.title, ", and leave their group" if realm.groups.band_of(who) else ""]
 
 
 func _describe_item(id: String) -> void:
@@ -635,11 +634,11 @@ func _describe_item(id: String) -> void:
 			_item.text = "%s is away. Belongings can only be changed at the college." % who.title
 		else:
 			_item.text = "Belongings can be changed between battles, at the college."
-		_item.add_theme_font_override("font", Chart.italic)
+		_item.add_theme_font_override("font", Fonts.italic)
 		return
 	var item := Items.of(id)
 	_item_name.text = item["name"] + (", an artefact" if item.get("artefact", false) else "")
-	_item.add_theme_font_override("font", Chart.roman)
+	_item.add_theme_font_override("font", Fonts.roman)
 	_item.text = "%s\n%s" % [". ".join(Items.describe(id)), item["about"]]
 
 
@@ -655,14 +654,14 @@ func _put_on(from: ItemSlot, slot: String) -> void:
 			if Items.fits(id, each) and (slot == "" or slot in who.worn and each not in who.worn):
 				slot = each
 	if from.slot:
-		realm.take_back(who, from.slot)
-	realm.give(who, id, slot)
+		realm.college.take_back(who, from.slot)
+	realm.college.give(who, id, slot)
 	refresh()
 
 
 func _take_off(slot: String) -> void:
 	if _can_dress() and slot:
-		realm.take_back(who, slot)
+		realm.college.take_back(who, slot)
 		refresh()
 
 
@@ -736,15 +735,15 @@ func _draw_person() -> void:
 	var seal := Vector2(850, 84)
 	chart.seal(seal, dye)
 	for pressed: Array in [[Vector2(1, 1.4), dye.darkened(0.6)], [Vector2.ZERO, dye.lightened(0.7)]]:
-		chart.write(str(who.level), seal + pressed[0] + Vector2(0, 11), 38, Chart.roman, pressed[1], 0.0, Color.TRANSPARENT)
+		chart.write(str(who.level), seal + pressed[0] + Vector2(0, 11), 38, Fonts.roman, pressed[1], 0.0, Color.TRANSPARENT)
 	chart.strapwork(PORTRAIT, dye.lerp(Chart.PAPER, 0.25))
 	var tube := Rect2(PORTRAIT.position.x - 20, 577, PORTRAIT.size.x + 40, 15)
 	var room := Gauge.empty(_painting, tube)
-	var full := who.level >= Rules.HIGHEST_LEVEL
+	var full := who.level >= Growth.HIGHEST_LEVEL
 	var share := 1.0 if full else clampf(float(who.experience) / who.next_level(), 0.0, 1.0)
 	Gauge.pour(_painting, Rect2(room.position, Vector2(room.size.x * share, room.size.y)), dye.lightened(0.1))
 	var words := "Nothing left for the college to teach" if full else "%d of %d experience for level %d" % [who.experience, who.next_level(), who.level + 1]
-	chart.write(words, Vector2(tube.get_center().x, 610), 17, Chart.italic, Chart.INK, 0.0, Color.TRANSPARENT)
+	chart.write(words, Vector2(tube.get_center().x, 610), 17, Fonts.italic, Chart.INK, 0.0, Color.TRANSPARENT)
 	if not _can_change():
 		# Nothing from the college is laid out here, so there's room to spare.
 		chart.rule(Vector2(602, 648), 250.0)

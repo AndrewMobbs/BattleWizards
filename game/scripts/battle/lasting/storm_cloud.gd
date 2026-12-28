@@ -14,11 +14,11 @@ func _init(in_battle: Battle, over: Vector3, data: Dictionary, side: Unit.Team) 
 	damage = data["damage"]
 	turns = data["turns"]
 	by = side
-	view = battle.fx.storm(at, radius)
+	view = battle.fx.skies.storm(at, radius)
 
 
 func covers(p: Vector3) -> bool:
-	return across(p, at) < radius
+	return Paths.across(p, at) < radius
 
 
 func describe(p: Vector3) -> String:
@@ -39,7 +39,7 @@ func find_nodes(found: Dictionary) -> void:
 	for dz in range(-r, r + 1):
 		for dx in range(-r, r + 1):
 			for id in battle.nav.nodes_over(at + Vector3(dx, 0, dz) * NavField.CELL):
-				if across(battle.nav.position_of(id), at) < wide:
+				if Paths.across(battle.nav.position_of(id), at) < wide:
 					found[id] = true
 
 
@@ -48,8 +48,12 @@ func deed() -> String:
 
 
 func show_harm(unit: Unit) -> void:
-	battle.fx.lightning(unit.global_position + Vector3.UP * unit.stature)
+	battle.fx.skies.lightning(unit.global_position + Vector3.UP * unit.stature)
 
 
 func dread() -> float:
 	return FoeAi.IN_STORM
+
+
+func keeps_off_crows() -> String:
+	return "a storm"

@@ -50,7 +50,7 @@ func _ready() -> void:
 	torus.inner_radius = 0.45
 	torus.outer_radius = 0.55
 	ring.mesh = torus
-	_splash.texture_albedo = Effects.soft_spot(Color(0.30, 0.68, 1.0, 0.85))
+	_splash.texture_albedo = Matter.soft_spot(Color(0.30, 0.68, 1.0, 0.85))
 	_splash.visible = false
 	add_child(_splash)
 
@@ -177,7 +177,7 @@ func _mark_on(target: Unit, colour: Color, words: String) -> MeshInstance3D:
 	var label := Label3D.new()
 	label.text = words
 	label.modulate = Color("ffd9a0")
-	label.font = Chart.roman
+	label.font = Fonts.roman
 	label.font_size = 54
 	label.outline_size = 16
 	label.fixed_size = true

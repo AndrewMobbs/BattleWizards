@@ -25,7 +25,7 @@ func survey() -> void:
 
 
 func blazes() -> Array[Blaze]:
-	return battle.lingering.blazes
+	return battle.lingering.of(Blaze)
 
 
 ## The fire in a building or a piece of scenery, or null.
@@ -103,8 +103,8 @@ func burn() -> void:
 		if wet[index] <= 0:
 			wet.erase(index)
 	var caught: Dictionary[Unit.Team, PackedInt32Array] = {}
-	for flame in battle.lingering.flames:
-		caught.get_or_add(flame.by, PackedInt32Array()).append_array(would_catch(flame.points, Rules.FLAME_WIDTH + LICKS))
+	for flame: WallOfFlame in battle.lingering.of(WallOfFlame):
+		caught.get_or_add(flame.by, PackedInt32Array()).append_array(would_catch(flame.points, Elements.FLAME_WIDTH + LICKS))
 	var falling: Dictionary[Blaze, PackedInt32Array] = {}
 	for blaze in blazes():
 		for index: int in blaze.alight:
@@ -140,12 +140,12 @@ func _bring_down(blaze: Blaze, burned: PackedInt32Array) -> void:
 		middle += piece.global_position / pieces.size()
 	var reach := 0.0
 	for piece in pieces:
-		reach = maxf(reach, LastingSpell.across(piece.global_position, middle))
+		reach = maxf(reach, Paths.across(piece.global_position, middle))
 	if blaze.is_collapsing:
 		battle.hud.say(("The %s comes down in flames" if blaze.thing is Building else "The %s has burned away") % blaze.called)
-		battle.watch.noise(middle, Rules.BLAST_NOISE, middle)
+		battle.watch.noise(middle, Senses.BLAST_NOISE, middle)
 	if battle.rig.shows(middle):
-		battle.fx.sparks(middle, clampf(reach, 1.0, 5.0))
+		battle.fx.fire.sparks(middle, clampf(reach, 1.0, 5.0))
 	var culprit := battle.harm.culprit
 	battle.harm.culprit = blaze.by
 	battle.harm.by_magic = false
@@ -195,7 +195,7 @@ func turns_left(blaze: Blaze) -> int:
 			fallen.append_array(above.get(index, []))
 			health.erase(index)
 			alight.erase(index)
-		if 1.0 - float(health.size()) / numbers.size() >= Rules.FIRE_COLLAPSE:
+		if 1.0 - float(health.size()) / numbers.size() >= Elements.FIRE_COLLAPSE:
 			return turn
 		for index: int in next:
 			if index in health:
@@ -216,13 +216,13 @@ func within(at: Vector3, radius: float) -> PackedInt32Array:
 
 ## Whether anything burns within `radius` of a place on the map, however high up.
 func within_ring(at: Vector3, radius: float) -> bool:
-	return blazes().any(func(blaze: Blaze) -> bool: return blaze.alight.keys().any(func(index: int) -> bool: return LastingSpell.across(kindling.parts[index].middle, at) < radius)) \
-			or battle.lingering.flames.any(func(flame: WallOfFlame) -> bool: return Array(flame.points).any(func(point: Vector3) -> bool: return LastingSpell.across(point, at) < radius))
+	return blazes().any(func(blaze: Blaze) -> bool: return blaze.alight.keys().any(func(index: int) -> bool: return Paths.across(kindling.parts[index].middle, at) < radius)) \
+			or battle.lingering.of(WallOfFlame).any(func(flame: WallOfFlame) -> bool: return Array(flame.points).any(func(point: Vector3) -> bool: return Paths.across(point, at) < radius))
 
 
 ## Whether there is any fire there to put out, of either sort.
 func is_burning_near(at: Vector3, radius: float) -> bool:
-	return not within(at, radius).is_empty() or battle.lingering.flames.any(func(flame: WallOfFlame) -> bool: return flame.is_near(at, radius))
+	return not within(at, radius).is_empty() or battle.lingering.of(WallOfFlame).any(func(flame: WallOfFlame) -> bool: return flame.is_near(at, radius))
 
 
 ## Puts out everything within `radius` of a place. Returns whether it did.
@@ -230,7 +230,7 @@ func douse(at: Vector3, radius: float) -> bool:
 	if not is_burning_near(at, radius):
 		return false
 	put_out(within(at, radius))
-	for flame: WallOfFlame in battle.lingering.flames.duplicate():
+	for flame: WallOfFlame in battle.lingering.of(WallOfFlame).duplicate():
 		flame.put_out(func(point: Vector3) -> bool: return point.distance_to(at) <= radius)
 	return true
 
@@ -239,7 +239,7 @@ func put_out(numbers: PackedInt32Array) -> void:
 	if numbers.is_empty():
 		return
 	for index in numbers:
-		wet[index] = Rules.SOAKED
+		wet[index] = Elements.SOAKED
 	for blaze in blazes().duplicate():
 		var before: int = blaze.alight.size()
 		for index in numbers:
@@ -278,3 +278,15 @@ func would_drive(blaze: Blaze, path: PackedVector3Array, eye: Vector3) -> Packed
 
 func drive(numbers: PackedInt32Array, by: Unit.Team) -> void:
 	_light(numbers, by)
+
+
+## Leaves a burn on the ground, for good.
+func scorch(at: Vector3, radius: float) -> void:
+	battle.map.scorches.append({"at": at, "radius": radius, "days": 0.0})
+	battle.fx.scorch(at, radius)
+
+
+## Burnt ground along a line, which stays after the fire is out.
+func char_line(points: PackedVector3Array) -> void:
+	for i in range(0, points.size(), 4):
+		scorch(points[i], 0.85)

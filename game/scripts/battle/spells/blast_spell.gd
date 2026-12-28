@@ -15,8 +15,9 @@ func happen(cast: Cast) -> void:
 	var at := battle.aim.impact_point(cast.unit.eye(), cast.point + astray)
 	await battle.fx.projectile(cast.unit.eye(), at, Color(1.0, 0.45, 0.1), 0.45, 18.0)
 	battle.fx.explosion(at, data["radius"])
+	battle.fires.scorch(at, data["radius"])
 	battle.map.startle(at, data["radius"] * 4.0)
-	battle.watch.noise(at, Rules.BLAST_NOISE, at)
+	battle.watch.noise(at, Senses.BLAST_NOISE, at)
 	battle.morale.blast(at, data["radius"], cast.unit.team)
 	var caught := victims(battle, at, data)
 	for unit in caught:
@@ -83,7 +84,7 @@ static func victims(battle: Battle, at: Vector3, data: Dictionary) -> Dictionary
 		if unit.alive:
 			var distance := at.distance_to(unit.global_position + Vector3.UP * 0.9)
 			if distance < data["radius"] + 0.5:
-				var damage := Rules.blast_damage(data["damage"], maxf(0.0, distance - 0.5), data["radius"], battle.aim.exposure_of(at, unit, true))
+				var damage := Abilities.blast_damage(data["damage"], maxf(0.0, distance - 0.5), data["radius"], battle.aim.exposure_of(at, unit, true))
 				if damage > 0:
 					caught[unit] = damage
 	return caught

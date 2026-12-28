@@ -17,14 +17,14 @@ func happen(cast: Cast) -> void:
 	battle.fx.burst(at, DUST, 24, 3.0, 0.2, 0.7)
 	await battle.get_tree().create_timer(0.25).timeout
 	battle.fx.burst(at, DUST, 50, 5.0, 0.35, 1.0)
-	battle.watch.noise(at, Rules.BLAST_NOISE, at)
+	battle.watch.noise(at, Senses.BLAST_NOISE, at)
 	battle.map.startle(at, radius * 4.0)
 	for victim in _near_splinters(cast):
 		battle.harm.strike(cast.unit, victim, cast.data["damage"])
 	var destroyed := battle.map.blast(at, radius, cast.data["structure_damage"], true)
 	var standing := battle.map.crackable_near(at, radius)
 	if not standing.is_empty():
-		battle.fx.chips(standing[0], at, cast.unit.global_position)
+		battle.fx.rubble.chips(standing[0], at, cast.unit.global_position)
 	battle.hud.say("It cracks" if destroyed.is_empty() else "It breaks apart")
 	await battle.harm.bring_down(destroyed, at, radius)
 	await battle.get_tree().create_timer(0.4).timeout

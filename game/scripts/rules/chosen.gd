@@ -17,7 +17,7 @@ const TOUGHER := 1.35
 const HEALTH_PER_LEVEL := 8
 ## They try to leave a battle once they have less of their health than this.
 const LEAVES_AT := 0.35
-## What each is like, in the order of Rules.ATTRIBUTES. `lines` are what they
+## What each is like, in the order of Growth.ATTRIBUTES. `lines` are what they
 ## say on meeting the college's wizards for the first time, to someone who has
 ## hurt them before, and on leaving a battle.
 const FIVE := {
@@ -65,7 +65,7 @@ static func every() -> Array[Chosen]:
 		chosen.story = who["story"]
 		chosen.worn = who["gear"].duplicate()
 		var i := 0
-		for attribute: String in Rules.ATTRIBUTES:
+		for attribute: String in Growth.ATTRIBUTES:
 			chosen.made[attribute] = who["made"][i]
 			i += 1
 		chosen.level = FIRST_LEVEL
@@ -75,7 +75,7 @@ static func every() -> Array[Chosen]:
 
 ## The Foe holds nothing back from them.
 func abilities() -> Array:
-	return Rules.CLASSES[class_id]["abilities"]
+	return Beings.CLASSES[class_id]["abilities"]
 
 
 func max_hp() -> int:
@@ -84,11 +84,11 @@ func max_hp() -> int:
 
 ## They learn from every fight they walk away from.
 func rise() -> void:
-	if level >= Rules.HIGHEST_LEVEL:
+	if level >= Growth.HIGHEST_LEVEL:
 		return
 	level += 1
 	var what: String = ["craft", "vigour", "will", "speed"][level % 4]
-	made[what] = mini(made[what] + 1, Rules.HIGHEST_ATTRIBUTE)
+	made[what] = mini(made[what] + 1, Growth.HIGHEST_ATTRIBUTE)
 
 
 ## What one is worth in a battle settled without being fought, in ordinary enemies.

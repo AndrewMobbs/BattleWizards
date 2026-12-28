@@ -91,13 +91,13 @@ func _fold(kind: String, count: int, stony: bool) -> void:
 	for side in 4:
 		var facing := basis * Basis(Vector3.UP, side * PI / 2)
 		for i in along:
-			var at := _map._on_ground(_placed, middle + facing * Vector3((i - (along - 1) / 2.0) * step, 0, half))
+			var at := _map.on_ground(_placed, middle + facing * Vector3((i - (along - 1) / 2.0) * step, 0, half))
 			if side == gate and i == 1:
 				if not stony:
 					# The hurdle that closes it, swung open.
 					_hurdle(at + facing * Vector3(-step / 2, 0, step / 2 + 0.05), turn + side * PI / 2 + PI / 2)
 			elif stony:
-				_map._low_wall(at, turn + side * PI / 2)
+				_map.props.low_wall(at, turn + side * PI / 2)
 			else:
 				_hurdle(at, turn + side * PI / 2)
 	# Spread over the fold, but clear of the gate.
@@ -114,7 +114,7 @@ func _hurdle(at: Vector3, turn: float) -> void:
 
 
 static func raise_hurdle(map: BattleMap, at: Vector3, turn: float) -> Piece:
-	var hurdle := map._prop(at, turn, 8)
+	var hurdle := map.props.add(at, turn, 8)
 	hurdle.add_block(Vector3(2.0, 1.25, 0.12), Vector3(0, 0.50, 0))
 	map.give_look(hurdle, "hurdle %d" % (map.pieces.size() % 3), Farmyard.hurdle)
 	return hurdle
@@ -126,7 +126,7 @@ func _pigs(home: Building, count: int) -> void:
 	if at == Vector3.INF:
 		return
 	var turn := _outwards(home, at) + _rng.randf_range(-0.2, 0.2)
-	var sty := _map._thing(_map._on_ground(_placed, at), turn, "sty", "sty", 40, Vector3(2.5, 1.45, 1.6), Farmyard.sty, "stones", 1)
+	var sty := _map.put_thing(_map.on_ground(_placed, at), turn, "sty", "sty", 40, Vector3(2.5, 1.45, 1.6), Farmyard.sty, "stones", 1)
 	# Moves the cover to the back, where the roof is, and leaves the run open.
 	(sty.get_child(0) as Node3D).position.z = -0.55
 	for x: float in [-1.15, 1.15]:
@@ -154,7 +154,7 @@ func _fowls(home: Building, count: int) -> void:
 	var at := _beside(home, 1.9, 1.5)
 	if at == Vector3.INF:
 		return
-	_map._thing(_map._on_ground(_placed, at), _outwards(home, at) + _rng.randf_range(-0.4, 0.4), "hen house", "hen house", 12, Vector3(1.3, 1.7, 0.95), Farmyard.hen_house, "timbers", 1)
+	_map.put_thing(_map.on_ground(_placed, at), _outwards(home, at) + _rng.randf_range(-0.4, 0.4), "hen house", "hen house", 12, Vector3(1.3, 1.7, 0.95), Farmyard.hen_house, "timbers", 1)
 	for i in count:
 		var by := _near(at, 1.4, 5.0, 0.7)
 		if by != Vector3.INF:
@@ -175,7 +175,7 @@ func roam(land: String, lair: String) -> void:
 	for i in TRIES:
 		var edge := _map.half_size - 5.0
 		var at := Vector3(_rng.randf_range(-edge, edge), 0, _rng.randf_range(-edge, edge))
-		if at.distance_to(start) < OUT_OF_SIGHT or not _map._is_free(_placed, at, 2.5):
+		if at.distance_to(start) < OUT_OF_SIGHT or not _map.is_free(_placed, at, 2.5):
 			continue
 		match kind:
 			"deer":
@@ -206,13 +206,13 @@ func _nudge(most: float) -> Vector3:
 func _room(radius: float, from_heart: float, spread: float) -> Vector3:
 	for i in TRIES:
 		var out := Vector3(from_heart + _rng.randf_range(0, spread), 0, 0).rotated(Vector3.UP, _rng.randf() * TAU)
-		var at := _map._heart + out
-		var clear := _map._is_free(_placed, at, radius + 1.2)
+		var at := _map.heart() + out
+		var clear := _map.is_free(_placed, at, radius + 1.2)
 		var low := _map.ground_height(at)
 		var high := low
 		for k in 8:
 			var p := at + Vector3(radius, 0, 0).rotated(Vector3.UP, TAU * k / 8)
-			clear = clear and _map._is_free(_placed, p, 1.6)
+			clear = clear and _map.is_free(_placed, p, 1.6)
 			low = minf(low, _map.ground_height(p))
 			high = maxf(high, _map.ground_height(p))
 		if clear and high - low < radius * 0.75:
@@ -251,15 +251,15 @@ func _outwards(home: Building, at: Vector3) -> float:
 
 ## Like the map's own rule, but things can stand in the yard and near a house.
 func _is_clear(at: Vector3, gap: float) -> bool:
-	return maxf(absf(at.x), absf(at.z)) < _map.half_size - 2.5 and at.z < _map.squad_start()[0].z - 4.0 and _map._distance_to_house(at) > 1.1 \
-			and _map._track(at) > 1.6 and _map._is_dry(at) and not _placed.any(func(other: Vector3) -> bool: return Vector2(other.x - at.x, other.z - at.z).length() < gap) \
+	return maxf(absf(at.x), absf(at.z)) < _map.half_size - 2.5 and at.z < _map.squad_start()[0].z - 4.0 and _map.distance_to_house(at) > 1.1 \
+			and _map.metres_from_track(at) > 1.6 and _map.is_dry(at) and not _placed.any(func(other: Vector3) -> bool: return Vector2(other.x - at.x, other.z - at.z).length() < gap) \
 			and not _map.pieces.any(func(piece: Piece) -> bool: return piece.level == Piece.OUTSIDE and piece.position.distance_to(at) < piece.reach + 0.6)
 
 
 func _at_door(at: Vector3) -> bool:
-	for building: Building in _map._buildings_near(at):
+	for building: Building in _map.buildings_near(at):
 		for door in building.doors:
-			var way := building._section(door.x, door.y, 0.0).origin
+			var way := building.section_at(door.x, door.y, 0.0).origin
 			if Vector2(way.x - at.x, way.z - at.z).length() < 3.4:
 				return true
 	return false
@@ -268,13 +268,13 @@ func _at_door(at: Vector3) -> bool:
 ## Those that block the way stand still, and can be sheltered behind.
 func _stand(kind: String, at: Vector3, turn: float) -> void:
 	var resting := "graze" if _rng.randf() < 0.65 else "idle"
-	stand_still(_map, kind, _map._on_ground(_placed, at), turn, resting, _rng.randi())
+	stand_still(_map, kind, _map.on_ground(_placed, at), turn, resting, _rng.randi())
 
 
 static func stand_still(map: BattleMap, kind: String, at: Vector3, turn: float, resting: String, luck: int) -> void:
 	var looks: Dictionary = Animal.KINDS[kind]
 	var size: Vector3 = looks["size"]
-	var stand := map._prop(at, turn, 0)
+	var stand := map.props.add(at, turn, 0)
 	stand.make_unbreakable()
 	stand.called = looks["called"]
 	stand.add_block(Vector3(size.x, size.y, size.z), Vector3(0, size.y / 2, 0))
@@ -285,7 +285,7 @@ static func stand_still(map: BattleMap, kind: String, at: Vector3, turn: float, 
 func _loose(kind: String, at: Vector3, resting: String) -> void:
 	var holder := Node3D.new()
 	_map.add_child(holder)
-	holder.position = _map._on_ground(_placed, at)
+	holder.position = _map.on_ground(_placed, at)
 	holder.rotation.y = _rng.randf() * TAU
 	_bring(_map, kind, holder, resting, _rng.randi())
 

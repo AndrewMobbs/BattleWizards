@@ -2,7 +2,8 @@ class_name LastingSpell
 extends RefCounted
 ## Something that a spell leaves behind on the battlefield, for a few turns or
 ## until something ends it. Each kind says for itself what others do to it. To
-## add one, extend this and have Lingering.add put it on the map.
+## add one, extend this and have Lingering.add put it on the map. Lingering.of finds
+## all of one kind.
 
 const FOREVER := -1
 
@@ -14,6 +15,16 @@ var view: Node3D
 
 func _init(in_battle: Battle) -> void:
 	battle = in_battle
+
+
+## The class that it is looked up by. One that is only a variety of another says so.
+func kind() -> Script:
+	return get_script()
+
+
+## Called once it is on the map.
+func arrive() -> void:
+	pass
 
 
 ## Whether somebody standing there is in it.
@@ -34,6 +45,11 @@ func smothers_fire() -> bool:
 ## Whether that puts out whatever burns at a place, which may be up on a roof.
 func soaks(p: Vector3) -> bool:
 	return smothers_fire() and covers(p)
+
+
+## What crows won't fly into, if this is that: "fog".
+func keeps_off_crows() -> String:
+	return ""
 
 
 ## Called when something else has been cast near or far.
@@ -68,8 +84,3 @@ func vanish() -> void:
 
 func left() -> String:
 	return "gone after this turn" if turns <= 1 else "%d turns left" % turns
-
-
-## How far two places are apart on the map, whatever their heights.
-static func across(a: Vector3, b: Vector3) -> float:
-	return Vector2(a.x - b.x, a.z - b.z).length()

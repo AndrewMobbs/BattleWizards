@@ -23,7 +23,7 @@ func play() -> void:
 		if foe.is_chief:
 			order.erase(foe)
 			order.push_front(foe)
-			if foe.alert and not foe.broken and not foe.leaving and not Battle.scripted and not led:
+			if foe.alert and not foe.nerve.broken and not foe.leaving and battle.setup.tactics and not led:
 				led = true
 				await battle.morale.lead(foe)
 	for foe in order:
@@ -41,15 +41,15 @@ func _take_turn(foe: Unit) -> void:
 	if not foe.alert:
 		await _stand_guard(foe)
 		return
-	if foe.chosen and not Battle.scripted:
+	if foe.chosen and battle.setup.tactics:
 		await _speak(foe)
 		if has_had_enough(foe):
 			await _withdraw(foe)
 			battle.check_over()
 			return
-	if foe.broken:
+	if foe.nerve.broken:
 		battle.morale.rest(foe)
-		if foe.broken and not battle.morale.is_cornered(foe):
+		if foe.nerve.broken and not battle.morale.is_cornered(foe):
 			if foe.spotted:
 				battle.rig.follow(foe)
 			if battle.map.enemy_nerve() > 1.0:
@@ -83,7 +83,7 @@ func _say(foe: Unit, words: String) -> void:
 ## The chosen don't die for the Foe if they can help it: they leave when they
 ## are badly hurt or their people are gone, unless there is nowhere left to go.
 func has_had_enough(foe: Unit) -> bool:
-	if Battle.mission and Battle.mission.cornered:
+	if battle.setup.mission and battle.setup.mission.cornered:
 		return false
 	return foe.leaving or foe.hp < foe.max_hp * Chosen.LEAVES_AT or not battle.living(Unit.Team.FOE).any(func(other: Unit) -> bool: return other.chosen == null)
 
@@ -111,7 +111,7 @@ func _cast(foe: Unit) -> void:
 
 ## Moves an enemy and lets it cast a spell and attack, once each.
 func act(foe: Unit) -> void:
-	if foe.max_energy > 0.0 and not Battle.scripted:
+	if foe.max_energy > 0.0 and battle.setup.tactics:
 		await _cast(foe)
 		if battle.over or not foe.alive:
 			return
@@ -133,7 +133,7 @@ func act(foe: Unit) -> void:
 		await battle.get_tree().create_timer(0.25).timeout
 		if not battle.over and foe.alive:
 			await Tactics.step_back(battle, foe)
-	elif plan.target == null and not foe.is_shaken():
+	elif plan.target == null and not foe.nerve.is_shaken():
 		await shoot_at_large(foe)
 
 
@@ -162,7 +162,7 @@ func shoot_blind(foe: Unit, id: String, mark: Vector3) -> void:
 	await foe.perform(id)
 	var struck: Unit = null
 	for wizard in battle.living(Unit.Team.WIZARDS):
-		if battle.aim.passes(foe.eye(), mark, wizard, Rules.BLIND_WIDTH) and battle.rng.randf() < battle.aim.exposure_of(foe.eye(), wizard, true) \
+		if battle.aim.passes(foe.eye(), mark, wizard, Bands.BLIND_WIDTH) and battle.rng.randf() < battle.aim.exposure_of(foe.eye(), wizard, true) \
 				and (struck == null or foe.global_position.distance_to(wizard.global_position) < foe.global_position.distance_to(struck.global_position)):
 			struck = wizard
 	var data := foe.ability(id)
@@ -170,8 +170,8 @@ func shoot_blind(foe: Unit, id: String, mark: Vector3) -> void:
 	var shot := Cast.new(battle, foe, id)
 	await (shot.spell as StrikeSpell).loose(shot, end, struck != null)
 	if struck:
-		data = Rules.faded(data, foe.global_position.distance_to(struck.global_position))
-		var damage := Rules.through_armour(data, data["damage"], struck.armour)
+		data = Abilities.faded(data, foe.global_position.distance_to(struck.global_position))
+		var damage := Abilities.through_armour(data, data["damage"], struck.armour)
 		battle.hud.say("%s shoots into the fog, and hits %s for %d" % [foe.title, struck.title, damage])
 		battle.fx.bolts.blood(end)
 		battle.harm.hurt(struck, damage)
@@ -193,7 +193,8 @@ func _stand_guard(foe: Unit) -> void:
 	var path := PackedVector3Array()
 	if battle.units.find(foe) % 2 == 0 and foe.watching == Vector3.INF and battle.map.level_at(foe.global_position) <= 0:
 		var reach: NavField.Reach = await battle.routes(foe, 5.0)
-		path = battle.nav.path_to(reach, battle.nav.position_of(reach.cost.keys()[battle.rng.randi() % reach.cost.size()]))
+		for node in Search.new(battle, reach, foe.global_position).some(1):
+			path = battle.nav.path_to(reach, battle.nav.position_of(node))
 	if path.size() > 1:
 		await battle.walking.along(foe, path)
 	elif foe.alive:

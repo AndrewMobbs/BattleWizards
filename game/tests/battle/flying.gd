@@ -42,7 +42,7 @@ func test_who_can_be_given_it() -> void:
 	check("can fly" in cast_on(augur, warlock).spell.preview(cast_on(augur, warlock)), "the player is told what it does")
 	check(await battle.use_ability(augur, "fly", warlock.global_position, warlock), "it is cast")
 	check(warlock.flying > 0 and augur.flying == 0, "on the one it was meant for")
-	check(Rules.ABILITIES["fly"]["cooldown"] == 5 and augur.cooldowns["fly"] == 5, "and takes five turns to come back")
+	check(Abilities.ALL["fly"]["cooldown"] == 5 and augur.cooldowns["fly"] == 5, "and takes five turns to come back")
 	augur.cooldowns.clear()
 	augur.start_turn()
 	check(cast_on(augur, warlock).problem() == "Can already fly", "nobody needs it twice")
@@ -93,7 +93,7 @@ func test_out_of_a_house() -> void:
 	check(battle.map.level_at(who.global_position) == 1, "they are upstairs")
 	lift(who)
 	var landing := battle.walks.landing
-	check(NavField.length_of(landing.way_out) > 4.0, "the way out by the door counts")
+	check(Paths.length_of(landing.way_out) > 4.0, "the way out by the door counts")
 	check(not landing.cost.is_empty() and landing.cost.keys().all(battle.nav.is_under_the_sky), "they can only land in the open")
 	var indoors := in_house(6, 3, 3)
 	check(not battle.walks.is_flight(indoors) and not battle.walks.route(indoors).is_empty(), "but can still walk about indoors")
@@ -126,9 +126,9 @@ func test_into_a_castle() -> void:
 	check(not battle.walks.landing.cost.keys().any(func(id: int) -> bool: return battle.map.is_deep(battle.nav.position_of(id))), "but not into the moat")
 	var way := battle.walks.route(yard)
 	var clear := true
-	var whole := NavField.length_of(way)
+	var whole := Paths.length_of(way)
 	for i in range(1, 60):
-		var feet := Flight.along(way, whole * i / 60.0)
+		var feet := Paths.along(way, whole * i / 60.0)
 		clear = clear and battle.aim.exposure(feet + Vector3.UP * 1.0, feet) > 0.99
 		clear = clear and feet.y > battle.nav.ground_below(Vector3(feet.x, 19.0, feet.z), 0.9).y - 0.05
 	check(clear, "the way goes over the wall and not through it")
@@ -181,12 +181,12 @@ func test_through_a_storm() -> void:
 	alone(who)
 	battle.living(Unit.Team.FOE)[0].mp = 0.0
 	await place(who, at)
-	battle.lingering.raise_storm(at + Vector3(-6, 0, 0), Rules.ABILITIES["raise_storm"])
+	battle.lingering.raise_storm(at + Vector3(-6, 0, 0), Abilities.ALL["raise_storm"])
 	lift(who)
 	var landing := battle.walks.landing
 	check(not landing.cost.keys().any(func(id: int) -> bool: return battle.lingering.hot.has(id)), "nobody can land in a storm")
 	var beyond := battle.nav.position_of(landing.cost.keys().reduce(func(a: int, b: int) -> int: return a if battle.nav.position_of(a).distance_to(at + Vector3(-13, 0, 0)) < battle.nav.position_of(b).distance_to(at + Vector3(-13, 0, 0)) else b))
 	check("DANGER" in battle.previews.at(beyond, null), "the player is warned about flying through it")
 	await battle.order_move(beyond)
-	check(who.hp == who.max_hp - Rules.ABILITIES["raise_storm"]["damage"], "it strikes them once on the way")
+	check(who.hp == who.max_hp - Abilities.ALL["raise_storm"]["damage"], "it strikes them once on the way")
 	check(who.global_position.distance_to(beyond) < 0.1, "but they get to the other side")

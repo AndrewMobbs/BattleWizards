@@ -11,7 +11,7 @@ func height(_radius: float) -> float:
 func happen(cast: Cast) -> void:
 	var battle := cast.battle
 	battle.lingering.raise_storm(cast.point, cast.data, cast.unit.team)
-	battle.watch.noise(cast.point, Rules.BLAST_NOISE, cast.point)
+	battle.watch.noise(cast.point, Senses.BLAST_NOISE, cast.point)
 	battle.map.startle(cast.point, cast.data["radius"] * 4.0)
 	battle.hud.say("A storm comes in from the sea")
 	await battle.get_tree().create_timer(0.7).timeout
@@ -58,4 +58,4 @@ func options(cast: Cast, wizards: Array[Unit]) -> Array[Cast]:
 
 ## Everyone whom it would strike at once, friend or foe.
 func _caught(cast: Cast) -> Array[Unit]:
-	return cast.battle.units.filter(func(unit: Unit) -> bool: return unit.alive and LastingSpell.across(unit.global_position, cast.point) < cast.data["radius"])
+	return cast.battle.units.filter(func(unit: Unit) -> bool: return unit.alive and Paths.across(unit.global_position, cast.point) < cast.data["radius"])

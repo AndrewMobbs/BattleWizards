@@ -90,10 +90,10 @@ func build(map: BattleMap) -> void:
 
 ## Thatch burns on any walls, and boards go up with it. Turf doesn't, but it
 ## comes down with whatever holds it up.
-func tinder() -> Rules.Tinder:
+func tinder() -> Elements.Tinder:
 	if _roof_layer() in [Masonry.THATCH, Masonry.OLD_THATCH]:
-		return Rules.Tinder.QUICK
-	return Rules.Tinder.SLOW if make in WOODEN else Rules.Tinder.NONE
+		return Elements.Tinder.QUICK
+	return Elements.Tinder.SLOW if make in WOODEN else Elements.Tinder.NONE
 
 
 func is_stone(level: int) -> bool:
@@ -104,9 +104,9 @@ func _wall(side: int, i: int, _level: int, kind: String) -> Piece:
 	var made: Dictionary = MAKES[make]
 	var wall := new_piece(0)
 	wall.outwards = _outwards(side)
-	wall.transform = _section(side, i, 0.0)
+	wall.transform = section_at(side, i, 0.0)
 	wall.hp = made["hp"]
-	wall.tinder = tinder() if make in WOODEN else Rules.Tinder.NONE
+	wall.tinder = tinder() if make in WOODEN else Elements.Tinder.NONE
 	wall.remains = made["remains"]
 	var out := 1.0 if side % 2 == 1 else -1.0
 	# The end walls are longer by the thickness of the others, to fill the corners.
@@ -284,7 +284,7 @@ func _roof(side: int, i: int) -> Piece:
 	var made: Dictionary = MAKES[make]
 	var roof := new_piece(1)
 	roof.hp = 40
-	roof.tinder = tinder() if _roof_layer() != Masonry.GRASS else Rules.Tinder.NONE
+	roof.tinder = tinder() if _roof_layer() != Masonry.GRASS else Elements.Tinder.NONE
 	var half := size().y / 2.0
 	var left: float = made["verge"] if i == 0 else 0.0
 	var right: float = made["verge"] if i == bays.x - 1 else 0.0
@@ -419,8 +419,8 @@ func _gable(side: int, i: int) -> Piece:
 	var made: Dictionary = MAKES[make]
 	var gable := new_piece(1)
 	gable.hp = 40
-	gable.tinder = tinder() if make in WOODEN else Rules.Tinder.NONE
-	gable.transform = _section(side, i, LOW)
+	gable.tinder = tinder() if make in WOODEN else Elements.Tinder.NONE
+	gable.transform = section_at(side, i, LOW)
 	var depth := size().y
 	# Sections run from front to back, so local x falls as z rises.
 	var height := func(x: float) -> float:

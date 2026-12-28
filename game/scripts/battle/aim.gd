@@ -15,9 +15,9 @@ func _init(for_battle: Battle) -> void:
 func exposure(from: Vector3, feet: Vector3, through_fog := false, tall := 1.0, wide := Unit.RADIUS) -> float:
 	var seen := 0
 	for to in _body(from, feet, tall, wide):
-		if not through_fog and not battle.lingering.fogs.is_empty() and battle.lingering.hides(from, to):
+		if not through_fog and not battle.lingering.of(FogBank).is_empty() and battle.lingering.hides(from, to):
 			continue
-		if _is_clear(from, to):
+		if is_clear(from, to):
 			seen += 1
 	return seen / 9.0
 
@@ -31,11 +31,11 @@ func exposure_of(from: Vector3, unit: Unit, through_fog := false) -> float:
 ## nearest to it. Otherwise it would be seen to go through their cover.
 func mark(from: Vector3, unit: Unit) -> Vector3:
 	var chest := StrikeSpell.chest(unit)
-	if _is_clear(from, chest):
+	if is_clear(from, chest):
 		return chest
 	var best := chest
 	for to in _body(from, unit.global_position, unit.stature, unit.girth):
-		if (best == chest or to.distance_to(chest) < best.distance_to(chest)) and _is_clear(from, to):
+		if (best == chest or to.distance_to(chest) < best.distance_to(chest)) and is_clear(from, to):
 			best = to
 	return best
 
@@ -51,14 +51,14 @@ func _body(from: Vector3, feet: Vector3, tall: float, wide: float) -> PackedVect
 
 
 ## Whether nothing solid lies between two points.
-func _is_clear(from: Vector3, to: Vector3) -> bool:
+func is_clear(from: Vector3, to: Vector3) -> bool:
 	return battle.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(from, to, 1)).is_empty()
 
 
 ## How likely an ability is to hit someone from here, from 0 to 1.
 func chance(attacker: Unit, id: String, target: Unit) -> float:
 	var distance := attacker.global_position.distance_to(target.global_position)
-	return Rules.hit_chance(attacker.ability(id), distance, clear_shot(attacker, attacker.ability(id), target), target.parry) * steadiness(attacker)
+	return Abilities.hit_chance(attacker.ability(id), distance, clear_shot(attacker, attacker.ability(id), target), target.parry) * steadiness(attacker)
 
 
 ## Share of the target an attack can reach. Spirit magic and crows need no line
@@ -77,7 +77,7 @@ func is_guided(attacker: Unit, data: Dictionary, target: Unit) -> bool:
 
 ## How well someone aims in the state they are in, from 0 to 1.
 func steadiness(attacker: Unit) -> float:
-	return (Rules.SHAKEN_AIM if attacker.is_shaken() else 1.0) * (Rules.CROW_AIM if attacker.mobbed else 1.0)
+	return (Nerve.SHAKEN_AIM if attacker.nerve.is_shaken() else 1.0) * (Rules.CROW_AIM if attacker.mobbed else 1.0)
 
 
 ## Where a thrown spell really lands: the first thing it meets on the way.

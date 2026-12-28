@@ -16,7 +16,7 @@ func happen(cast: Cast) -> void:
 	var given := _given(cast, cast.target)
 	fx.burst(cast.target.global_position + Vector3.UP, Color(0.4, 0.8, 0.9), 25, 2.5, 0.2, 0.8)
 	fx.floating_text(cast.target.eye(), "+%d" % given, Color("9ff0c0"))
-	cast.unit.deeds += given * Rules.DEED_PER_HEALTH_MENDED
+	cast.unit.deeds += given * Growth.DEED_PER_HEALTH_MENDED
 	cast.target.change_hp(given)
 
 

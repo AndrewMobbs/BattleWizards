@@ -5,31 +5,32 @@ extends BattleTest
 
 ## Any place to fight will do, so long as it counts as being by the sea.
 func by_the_sea() -> void:
-	Battle.hundred = Hundred.create("Trial", Hundred.Kind.HOUSE)
-	Battle.hundred.coastal = true
+	_as_if_in(true)
 
 
-func after() -> void:
-	await super()
-	Battle.hundred = null
+func _as_if_in(coastal: bool) -> void:
+	battle.setup.hundred = Hundred.create("Trial", Hundred.Kind.HOUSE)
+	battle.setup.hundred.coastal = coastal
+	for unit in battle.units:
+		unit.place = battle.setup.hundred
 
 
 func storm_at(at: Vector3) -> StormCloud:
-	return battle.lingering.raise_storm(at, Rules.ABILITIES["raise_storm"])
+	return battle.lingering.raise_storm(at, Abilities.ALL["raise_storm"])
 
 
 func hardy(unit: Unit) -> void:
 	unit.max_hp = 1000
 	unit.hp = 1000
-	unit.max_nerve = 1000.0
-	unit.nerve = 1000.0
+	unit.nerve.most = 1000.0
+	unit.nerve.left = 1000.0
 
 
 func test_only_by_the_sea() -> void:
 	var witch := wizard("sea_witch")
 	check("raise_storm" in witch.abilities, "a sea witch can know it")
 	check(witch.why_not("raise_storm") == "only by the sea", "it can't be cast on the plain map")
-	Battle.hundred = Hundred.create("Trial", Hundred.Kind.HOUSE)
+	_as_if_in(false)
 	check(witch.why_not("raise_storm") != "", "or inland")
 	by_the_sea()
 	check(witch.why_not("raise_storm") == "", "but it can on the coast")
@@ -63,7 +64,7 @@ func test_strikes_for_three_turns() -> void:
 		battle.lingering.suffer(foe)
 		battle.lingering.pass_turn()
 	check(foe.hp == 1000 - harm * 4, "it strikes in each of three turns, and then it is gone, leaving %d" % foe.hp)
-	check(battle.lingering.storms.is_empty() and battle.lingering.hot.is_empty(), "with nothing left of it")
+	check(battle.lingering.of(StormCloud).is_empty() and battle.lingering.hot.is_empty(), "with nothing left of it")
 
 
 func test_strikes_whoever_walks_in() -> void:
@@ -157,10 +158,10 @@ func test_with_other_spells() -> void:
 	await place(foe, at)
 	hardy(foe)
 	var druid := wizard("druid")
-	battle.lingering.light_flames(battle.lingering.flame_line(at + Vector3.LEFT * 3, at + Vector3.RIGHT * 3), Rules.ABILITIES["wall_of_flame"])
-	battle.lingering.mob(druid, foe, Rules.ABILITIES["crows"])
+	battle.lingering.light_flames(battle.lingering.flame_line(at + Vector3.LEFT * 3, at + Vector3.RIGHT * 3), Abilities.ALL["wall_of_flame"])
+	battle.lingering.mob(druid, foe, Abilities.ALL["crows"])
 	storm_at(at)
-	check(battle.lingering.flames.is_empty(), "a storm puts out fire")
+	check(battle.lingering.of(WallOfFlame).is_empty(), "a storm puts out fire")
 	check(not foe.mobbed, "and drives off crows")
 	check(battle.lingering.flame_line(at + Vector3.LEFT, at + Vector3.RIGHT).is_empty(), "and nothing can be lit in it")
 
@@ -179,7 +180,7 @@ func test_enemy_witch_casts_it() -> void:
 	var spell := FoeAi.spell(battle, widow)
 	check(spell != null and spell.id == "raise_storm", "the Widow raises a storm over the squad, by the sea")
 	if spell:
-		check(LastingSpell.across(spell.point, widow.global_position) > 4.5, "and not over herself")
-	Battle.hundred.coastal = false
+		check(Paths.across(spell.point, widow.global_position) > 4.5, "and not over herself")
+	battle.setup.hundred.coastal = false
 	spell = FoeAi.spell(battle, widow)
 	check(spell == null or spell.id != "raise_storm", "but not inland")

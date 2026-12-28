@@ -36,7 +36,6 @@ func _initialize() -> void:
 			return
 		_asked[parts[0]] = parts[1]
 	Engine.time_scale = 20.0
-	Battle.rehearsed = true
 	_run()
 
 
@@ -70,7 +69,8 @@ func _fight(which: int) -> Dictionary:
 		mission.hundred.holder = Faction.PLAYER
 	for i in int(_asked["party"]):
 		mission.party.append(_wizard(i))
-	Battle.prepare(mission)
+	# With luck of its own, or every castle would be held in the same way.
+	Battle.next = Setup.of(mission).rehearse(1000 + which)
 	var battle: Battle = load("res://scenes/main.tscn").instantiate()
 	root.add_child(battle)
 	while battle.busy:
@@ -107,8 +107,9 @@ func _wizard(index: int) -> Wizard:
 	var wizard := Wizard.create(who[0], who[1])
 	while wizard.level < int(_asked["level"]):
 		wizard.learn(wizard.next_level() - wizard.experience)
-	while wizard.points > 0:
-		wizard.raise("craft" if wizard.can_raise("craft") else "vigour")
+	for what: String in ["craft", "vigour", "will", "speed", "skill", "might"]:
+		while wizard.can_raise(what):
+			wizard.raise(what)
 	for id: String in wizard.unknown_spells().slice(0, wizard.room()):
 		wizard.learn_spell(id)
 	return wizard

@@ -4,7 +4,7 @@ extends RefCounted
 ## together until they are back.
 
 var at := 0
-var steps := Realm.STEPS
+var steps := Groups.STEPS
 var wizards: Array[Wizard] = []
 
 

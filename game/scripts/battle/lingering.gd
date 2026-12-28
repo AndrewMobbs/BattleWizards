@@ -9,17 +9,12 @@ extends Node3D
 const BERTH := 0.35
 
 var battle: Battle
-var flames: Array[WallOfFlame] = []
-var storms: Array[StormCloud] = []
-var fogs: Array[FogBank] = []
-## Buildings and scenery on fire. See Fires.
-var blazes: Array[Blaze] = []
-var swamps: Array[Swamp] = []
-var sights: Array[WatchingBirds] = []
-var mobs: Array[CrowMob] = []
-## All of them, by class. Each kind has a list of its own, because fog is looked
-## through hundreds of times for every step that somebody takes.
-var _lists := {WallOfFlame: flames, StormCloud: storms, Blaze: blazes, FogBank: fogs, SmokeBank: fogs, Swamp: swamps, WatchingBirds: sights, CrowMob: mobs}
+## All of them, and the same by kind, because fog is looked through hundreds of times
+## for every step that somebody takes.
+var _all: Array[LastingSpell] = []
+var _by_kind: Dictionary[Script, Array] = {}
+## Those of them that hurt people.
+var _perils: Array[Peril] = []
 ## Places to stand or walk that are on fire or in a storm, as nodes of the walkable area.
 var hot := {}
 
@@ -30,12 +25,12 @@ func _init(for_battle: Battle) -> void:
 
 ## Puts something new on the map, and lets everything there answer it.
 func add(spell: LastingSpell) -> void:
-	_lists[spell.get_script()].append(spell)
+	_all.append(spell)
+	of(spell.kind()).append(spell)
+	if spell is Peril:
+		_perils.append(spell)
 	add_child(spell.view)
-	var blaze := spell as Blaze
-	if blaze:
-		blaze.smoke = SmokeBank.new(battle, blaze)
-		add(blaze.smoke)
+	spell.arrive()
 	for other in every():
 		if other != spell:
 			other.meet(spell)
@@ -44,18 +39,24 @@ func add(spell: LastingSpell) -> void:
 
 ## Takes something away for good.
 func remove(spell: LastingSpell) -> void:
-	_lists[spell.get_script()].erase(spell)
+	_all.erase(spell)
+	of(spell.kind()).erase(spell)
+	if spell is Peril:
+		_perils.erase(spell)
 	spell.vanish()
 	spell.change_ground()
 
 
 func every() -> Array[LastingSpell]:
-	var found: Array[LastingSpell] = []
-	for kind: Script in _lists:
-		# Smoke is kept with the fog.
-		if kind != SmokeBank:
-			found.append_array(_lists[kind])
-	return found
+	return _all.duplicate()
+
+
+## Everything of one kind, which is the class of any lasting spell. Smoke counts as
+## fog. It isn't a copy, so nobody else may change it.
+func of(kind: Script) -> Array:
+	if kind not in _by_kind:
+		_by_kind[kind] = Array([], TYPE_OBJECT, &"RefCounted", kind)
+	return _by_kind[kind]
 
 
 ## Counts down at the start of each of the player's turns.
@@ -112,8 +113,8 @@ func _ready() -> void:
 ## and stops at the first thing in its way.
 func flame_line(from: Vector3, to: Vector3) -> PackedVector3Array:
 	var points := PackedVector3Array()
-	var flat := Vector3(to.x - from.x, 0.0, to.z - from.z).limit_length(Rules.FLAME_LENGTH)
-	var steps := ceili(flat.length() / Rules.FLAME_STEP)
+	var flat := Vector3(to.x - from.x, 0.0, to.z - from.z).limit_length(Elements.FLAME_LENGTH)
+	var steps := ceili(flat.length() / Elements.FLAME_STEP)
 	var y := from.y
 	for i in steps + 1:
 		var p := from + flat * (float(i) / maxi(1, steps))
@@ -127,8 +128,8 @@ func flame_line(from: Vector3, to: Vector3) -> PackedVector3Array:
 	return points
 
 
-func flames_at(p: Vector3) -> Array[WallOfFlame]:
-	return flames.filter(func(flame: WallOfFlame) -> bool: return flame.covers(p))
+func flames_at(p: Vector3) -> Array:
+	return of(WallOfFlame).filter(func(flame: WallOfFlame) -> bool: return flame.covers(p))
 
 
 ## `by` is the side that is to blame for whomever it burns.
@@ -145,7 +146,7 @@ func fanned(path: PackedVector3Array, eye: Vector3) -> Dictionary[Peril, Array]:
 	var found: Dictionary[Peril, Array] = {}
 	if path[0].is_equal_approx(path[1]):
 		return found
-	for peril in perils():
+	for peril in _perils:
 		if peril.is_fanned(path, eye):
 			found[peril] = peril.tongues(path, eye)
 	return found
@@ -159,32 +160,28 @@ func raise_storm(at: Vector3, data: Dictionary, by := Unit.Team.WIZARDS) -> Stor
 	return storm
 
 
-func storms_at(p: Vector3) -> Array[StormCloud]:
-	return storms.filter(func(storm: StormCloud) -> bool: return storm.covers(p))
+func storms_at(p: Vector3) -> Array:
+	return of(StormCloud).filter(func(storm: StormCloud) -> bool: return storm.covers(p))
 
 
 # --- Whatever hurts those who are in it ---
 
 func perils() -> Array[Peril]:
-	var found: Array[Peril] = []
-	found.append_array(flames)
-	found.append_array(storms)
-	found.append_array(blazes)
-	return found
+	return _perils.duplicate()
 
 
 func perils_at(p: Vector3) -> Array[Peril]:
-	return perils().filter(func(peril: Peril) -> bool: return peril.covers(p))
+	return _perils.filter(func(peril: Peril) -> bool: return peril.covers(p))
 
 
 ## Whether somebody could stay there.
 func is_safe(p: Vector3) -> bool:
-	return not perils().any(func(peril: Peril) -> bool: return peril.menaces(p))
+	return not _perils.any(func(peril: Peril) -> bool: return peril.menaces(p))
 
 
 ## Hurts someone who is in a fire or a storm, once for each that isn't in `already`.
 func suffer(unit: Unit, already: Array[Peril] = []) -> void:
-	for crows: CrowMob in mobs.duplicate():
+	for crows: CrowMob in of(CrowMob).duplicate():
 		crows.leave_if_they_must()
 	for peril in perils_at(unit.global_position):
 		if peril in already or not unit.alive:
@@ -201,7 +198,7 @@ func suffer(unit: Unit, already: Array[Peril] = []) -> void:
 ## Called when fires, storms or the ground under them change.
 func find_hot_ground() -> void:
 	var found := {}
-	for peril in perils():
+	for peril in _perils:
 		peril.find_nodes(found)
 	hot = found
 
@@ -209,15 +206,15 @@ func find_hot_ground() -> void:
 ## How far out of the way someone would go rather than be hurt, in metres.
 func dread(unit: Unit) -> float:
 	var worst := 0
-	for peril in perils():
+	for peril in _perils:
 		worst = maxi(worst, peril.damage)
-	return Rules.FLAME_DREAD * (5.0 if worst >= unit.hp or unit.is_shaken() else 1.0)
+	return Elements.FLAME_DREAD * (5.0 if worst >= unit.hp or unit.nerve.is_shaken() else 1.0)
 
 
 ## How much worse a place is for whatever would hurt somebody there.
 func dread_at(p: Vector3) -> float:
 	var sum := 0.0
-	for peril in perils():
+	for peril in _perils:
 		sum += peril.dread_at(p)
 	return sum
 
@@ -232,30 +229,30 @@ func spread_fog(at: Vector3, data: Dictionary, suspect := true) -> void:
 ## Where a gust blown towards a point would go.
 func gust_path(from: Vector3, towards: Vector3) -> PackedVector3Array:
 	var along := Vector3(towards.x - from.x, 0.0, towards.z - from.z).normalized()
-	return PackedVector3Array([from, from + along * Rules.ABILITIES["gust"]["range"]])
+	return PackedVector3Array([from, from + along * Abilities.ALL["gust"]["range"]])
 
 
 ## Whether there is fog or smoke in a gust's way.
 func is_fog_across(path: PackedVector3Array) -> bool:
-	return fogs.any(func(fog: FogBank) -> bool: return fog.is_across(path))
+	return of(FogBank).any(func(fog: FogBank) -> bool: return fog.is_across(path))
 
 
 func in_fog(p: Vector3) -> bool:
-	return fogs.any(func(fog: FogBank) -> bool: return fog.covers(p))
+	return of(FogBank).any(func(fog: FogBank) -> bool: return fog.covers(p))
 
 
 ## Whether there is too much fog between two points to see through.
 func hides(from: Vector3, to: Vector3) -> bool:
 	var thickness := 0.0
-	for fog in fogs:
+	for fog: FogBank in of(FogBank):
 		thickness += fog.between(from, to)
-	return thickness > Rules.FOG_SIGHT
+	return thickness > Elements.FOG_SIGHT
 
 
 ## The swamps that somebody made, as {"at", "radius"}, and not those of the land.
 func made_swamps() -> Array[Dictionary]:
 	var made: Array[Dictionary] = []
-	for swamp in swamps:
+	for swamp: Swamp in of(Swamp):
 		if not swamp.natural:
 			made.append({"at": swamp.at, "radius": swamp.radius})
 	return made
@@ -272,7 +269,7 @@ func make_swamp(at: Vector3, radius: float, natural := false) -> void:
 ## Called when a swamp or the ground under one changes.
 func find_mire() -> void:
 	var found := {}
-	for swamp in swamps:
+	for swamp: Swamp in of(Swamp):
 		var r := ceili(swamp.radius / NavField.CELL)
 		for dz in range(-r, r + 1):
 			for dx in range(-r, r + 1):
@@ -288,7 +285,7 @@ func find_mire() -> void:
 
 func paint_swamps() -> void:
 	var shapes := PackedVector3Array()
-	for swamp in swamps:
+	for swamp: Swamp in of(Swamp):
 		shapes.append(Vector3(swamp.at.x, swamp.at.z, swamp.spread))
 	var ground := Masonry.material("ground")
 	# The shader has room for the latest twelve.
@@ -314,13 +311,13 @@ func scry(caster: Unit, at: Vector3, data: Dictionary) -> void:
 
 ## Whether that side's birds are watching a spot.
 func scried(p: Vector3, by := Unit.Team.WIZARDS) -> bool:
-	return sights.any(func(sight: WatchingBirds) -> bool: return sight.caster.team == by and sight.covers(p))
+	return of(WatchingBirds).any(func(sight: WatchingBirds) -> bool: return sight.caster.team == by and sight.covers(p))
 
 
 ## Whether an Augur close to `unit` can guide its spell to someone that the
 ## Augur's own birds are watching.
 func guided(unit: Unit, target: Unit) -> bool:
-	return sights.any(func(sight: WatchingBirds) -> bool:
+	return of(WatchingBirds).any(func(sight: WatchingBirds) -> bool:
 		return sight.caster.alive and sight.caster.team == unit.team and sight.covers(target.global_position) \
 				and sight.caster.global_position.distance_to(unit.global_position) <= Rules.GUIDE_REACH)
 
@@ -333,29 +330,27 @@ func mob(caster: Unit, target: Unit, data: Dictionary) -> void:
 
 ## Has any crows around someone tear at them, at the start of their turn.
 func peck(unit: Unit) -> void:
-	for crows: CrowMob in mobs.duplicate():
+	for crows: CrowMob in of(CrowMob).duplicate():
 		if crows.target == unit and unit.alive:
 			crows.peck()
 
 
 func _process(_delta: float) -> void:
-	for crows: CrowMob in mobs.duplicate():
+	for crows: CrowMob in of(CrowMob).duplicate():
 		if not crows.target.alive:
 			remove(crows)
 
 
 ## Why crows won't go near a spot, or empty if they will.
 func keeps_crows_off(p: Vector3) -> String:
-	for fog in fogs:
-		if fog.covers(p):
-			return "Crows won't fly into %s" % ("smoke" if fog is SmokeBank else "fog")
-	if not storms_at(p).is_empty():
-		return "Crows won't fly into a storm"
-	return "" if flames_at(p).is_empty() and not blazes.any(func(blaze: Blaze) -> bool: return blaze.covers(p)) else "Crows won't fly into fire"
+	for spell in _all:
+		if spell.keeps_off_crows() and spell.covers(p):
+			return "Crows won't fly into %s" % spell.keeps_off_crows()
+	return ""
 
 
 func crows_left(unit: Unit) -> String:
-	for crows in mobs:
+	for crows: CrowMob in of(CrowMob):
 		if crows.target == unit:
 			return "Mobbed by crows: %s" % crows.left()
 	return ""

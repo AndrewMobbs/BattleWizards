@@ -23,6 +23,7 @@ const ALL := {
 	"dread": {"name": "Dread", "school": "warlock", "about": "Knows what everyone is afraid of", "boons": {"spells": {"unsettle": {"fright": 1.5}}}},
 	"deep_draught": {"name": "Deep draught", "school": "warlock", "about": "Takes more, and keeps more", "boons": {"spells": {"drain": {"damage": 10, "gain": 1.5}}}},
 }
+const SHAPE := {"name": TYPE_STRING, "about": TYPE_STRING, "boons": TYPE_DICTIONARY, "school?": TYPE_STRING, "level?": TYPE_INT}
 
 
 ## What a wizard could choose now.
@@ -45,7 +46,7 @@ static func why_not(wizard: Wizard, id: String) -> String:
 	var spells: Array = ALL[id]["boons"].get("spells", {}).keys()
 	var known := spells.filter(func(spell: String) -> bool: return spell in wizard.spells)
 	if not spells.is_empty() and known.is_empty():
-		return "learn %s first" % " or ".join(spells.map(func(spell: String) -> String: return Rules.ABILITIES[spell]["name"]))
+		return "learn %s first" % " or ".join(spells.map(func(spell: String) -> String: return Abilities.ALL[spell]["name"]))
 	var from: int = ALL[id].get("level", 1)
 	if not known.is_empty():
 		from = maxi(from, known.map(wizard.level_to_improve).min())

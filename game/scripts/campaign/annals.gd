@@ -7,16 +7,15 @@ extends RefCounted
 ## Each entry is saved as what happened, in which week, in which hundred, and where
 ## it matters which side did it ("by"), to which side ("from"), to whom ("who") and
 ## how many ("count"). What is about a whole county is put down under its castle. To
-## add a kind, record it where it happens and say in `_words` how it reads.
+## add a kind, call Realm.record where it happens and say in `_words` how it reads.
 
-
-static func record(realm: Realm, what: String, at: int, details := {}) -> void:
-	realm.annals.append({"what": what, "week": realm.week, "at": at}.merged(details))
+## What the annals don't say, as whatever came of it says as much.
+const LEFT_OUT := ["won"]
 
 
 ## A hundred has changed hands, or been freed by the witchfinders.
 static func record_fall(realm: Realm, at: int, by: Faction.Side, from: Faction.Side, keeps := true) -> void:
-	record(realm, "fell" if keeps else "freed", at, {"by": by, "from": from})
+	realm.record("fell" if keeps else "freed", at, {"by": by, "from": from})
 
 
 ## Everything that is known of a county, the latest first: the week, and what
@@ -41,8 +40,8 @@ static func tell(entry: Dictionary) -> String:
 static func _words(entry: Dictionary) -> String:
 	var place := Atlas.in_a_sentence(entry["at"])
 	var county: String = Atlas.COUNTIES[Atlas.county_of(entry["at"])]["name"]
-	var by: String = Allegiance.NAMES.get(entry.get("by"), "bandits")
-	var from: String = Allegiance.NAMES.get(entry.get("from"), "bandits")
+	var by: String = Faction.cause_of(entry.get("by", Faction.OUTLAWS))
+	var from: String = Faction.cause_of(entry.get("from", Faction.OUTLAWS))
 	match entry["what"]:
 		"fell":
 			return "%s took %s%s" % [by, place, "" if entry["from"] == Faction.NOBODY else " from %s" % from]

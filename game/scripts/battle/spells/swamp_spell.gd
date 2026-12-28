@@ -22,7 +22,7 @@ func happen(cast: Cast) -> void:
 
 
 func describe(_cast: Cast) -> String:
-	return "Turn the ground to swamp, which takes %d times the movement to cross" % roundi(Rules.MIRE_COST)
+	return "Turn the ground to swamp, which takes %d times the movement to cross" % roundi(Elements.MIRE_COST)
 
 
 func options(cast: Cast, wizards: Array[Unit]) -> Array[Cast]:

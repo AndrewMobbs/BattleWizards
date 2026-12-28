@@ -16,8 +16,10 @@ rem In one block, so that an update to this file cannot upset it while it runs.
   rem Godot sometimes rewrites its project file, which would stop the update.
   git diff --quiet -- game/project.godot
   if errorlevel 1 git stash push --quiet -m "Set aside by play.cmd" -- game/project.godot
-  git pull --ff-only
+  rem The stable branch only has versions that passed every check on GitHub.
+  git fetch --quiet origin stable && git merge --ff-only --quiet FETCH_HEAD
   if errorlevel 1 echo Could not update, so this is the version you already have.
+  git log -1 --date=short --format="%%ad, %%h" >game\version.txt
   echo Preparing the game...
   %ENGINE% --headless --path game --import >"%LOG%" 2>&1
   if errorlevel 1 echo Preparing reported a problem. See "%LOG%"

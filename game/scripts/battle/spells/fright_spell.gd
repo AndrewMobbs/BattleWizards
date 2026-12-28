@@ -4,15 +4,15 @@ extends StrikeSpell
 
 
 func harm(data: Dictionary, target: Unit) -> float:
-	return minf(data["fright"], target.nerve) * Rules.WORTH_OF_FRIGHT
+	return minf(data["fright"], target.nerve.left) * Bands.WORTH_OF_FRIGHT
 
 
 func most_harm(data: Dictionary) -> float:
-	return data["fright"] * Rules.WORTH_OF_FRIGHT
+	return data["fright"] * Bands.WORTH_OF_FRIGHT
 
 
 func unfit(cast: Cast) -> String:
-	return "It knows no fear" if cast.target.fearless else ""
+	return "It knows no fear" if cast.target.nerve.fearless else ""
 
 
 func landed(cast: Cast) -> void:
@@ -20,17 +20,17 @@ func landed(cast: Cast) -> void:
 	var target := cast.target
 	battle.hud.say("%s unsettles %s" % [cast.unit.title, target.title])
 	battle.fx.floating_text(chest(target), "-%d nerve" % roundi(_taken(cast)), Color("c9a2ff"))
-	var was_broken := target.broken
+	var was_broken := target.nerve.broken
 	battle.morale.frighten(target, cast.data["fright"], false, true)
-	if target.broken and not was_broken:
-		cast.unit.deeds += Rules.DEED_ROUT
+	if target.nerve.broken and not was_broken:
+		cast.unit.deeds += Growth.DEED_ROUT
 
 
 func describe(cast: Cast) -> String:
 	var target := cast.target
-	var breaks := target.nerve - cast.battle.morale.felt(target, cast.data["fright"], true) <= Rules.BREAKING_POINT
-	return "%s: %d%% to take %d of their %d nerve%s" % [target.title, chance(cast), roundi(_taken(cast)), roundi(target.nerve), ", enough to break them" if breaks else ""] + guide(cast)
+	var breaks := target.nerve.left - cast.battle.morale.felt(target, cast.data["fright"], true) <= Nerve.BREAKING_POINT
+	return "%s: %d%% to take %d of their %d nerve%s" % [target.title, chance(cast), roundi(_taken(cast)), roundi(target.nerve.left), ", enough to break them" if breaks else ""] + guide(cast)
 
 
 func _taken(cast: Cast) -> float:
-	return minf(cast.target.nerve, cast.battle.morale.felt(cast.target, cast.data["fright"], true))
+	return minf(cast.target.nerve.left, cast.battle.morale.felt(cast.target, cast.data["fright"], true))

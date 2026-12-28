@@ -3,13 +3,8 @@ extends BattleTest
 
 
 func _open_battle() -> void:
-	Commons.in_rehearsals = true
+	setup.villagers = true
 	await super()
-
-
-func after() -> void:
-	await super()
-	Commons.in_rehearsals = false
 
 
 func _farm(seed := 11) -> Hundred:
@@ -46,13 +41,13 @@ func test_people_live_where_they_would() -> void:
 		var map := place.make_map()
 		tree.root.add_child(map)
 		map.build()
-		var people := Households.of(map, place)
-		var again := Households.of(map, place)
+		var people := place.households(map)
+		var again := place.households(map)
 		check(people.size() >= 2 and people.size() <= 12, "a family or a few in the %s: %d" % [land, people.size()])
 		check(people.map(func(person: Households.Person) -> int: return person.luck) == again.map(func(person: Households.Person) -> int: return person.luck), "and always the same ones")
 		most = maxi(most, people.size())
 		place.mourned.append(people[0].number)
-		check(Households.of(map, place).size() == people.size() - 1, "less any who were killed")
+		check(place.households(map).size() == people.size() - 1, "less any who were killed")
 		map.free()
 	var town := Hundred.create("Market Averel", Hundred.Kind.TOWN)
 	await go_to(town)
@@ -103,7 +98,7 @@ func test_birds_find_only_villagers() -> void:
 	foe.global_position = spots[0] + Vector3(0, 0, 500)
 	check(await battle.use_ability(augur, "scry", spots[1], null), "the birds are sent")
 	check(villager.scried and foe not in battle.watch.spotted, "they find a villager, and no enemy")
-	check(battle.hud._message.text == "The birds find no new enemies", "and don't say that nobody is there: %s" % battle.hud._message.text)
+	check(battle.hud.said() == "The birds find no new enemies", "and don't say that nobody is there: %s" % battle.hud.said())
 
 
 func test_player_is_warned() -> void:
@@ -162,7 +157,7 @@ func test_falling_house() -> void:
 	check(battle.map.would_fall(room + Vector3.UP * 3.0, 3.0, 9999).size() > 0 and above.all(func(piece: Piece) -> bool: return piece in battle.map.pieces), "asking what would fall harms nothing")
 	var health := villager.hp
 	battle.harm.culprit = Unit.Team.FOE
-	battle.map._topple(above)
+	battle.map.fell(above)
 	await battle.harm.bring_down(above, room, 3.0)
 	check(villager.hp < health, "and it hurts them when it falls")
 	battle.harm.hurt(villager, 500)
@@ -178,7 +173,7 @@ func test_villagers_take_shelter() -> void:
 	check(not outside.is_empty(), "somebody is out of doors")
 	await battle.commons.play()
 	check(outside.all(func(villager: Commons.Villager) -> bool: return not villager.roused), "nobody runs until there is something to run from")
-	battle.commons.hear(outside[0].unit.global_position, Rules.FIGHT_NOISE)
+	battle.commons.hear(outside[0].unit.global_position, Senses.FIGHT_NOISE)
 	check(outside[0].roused and outside[0].unit.figure._resting == "cower", "at a fight close by they drop where they are")
 	for i in 5:
 		await battle.commons.play()
@@ -200,4 +195,4 @@ func test_killing_villagers_is_not_a_deed() -> void:
 	check(mage.kills == 0 and mage.deeds == 0.0, "there is no credit in it")
 	check(battle.commons.deaths == {Unit.Team.WIZARDS: 1} and not battle.over, "but it is counted")
 	battle.leave_marks()
-	check(battle.commons.people[0].number in Battle.hundred.mourned, "and the place remembers them")
+	check(battle.commons.people[0].number in battle.setup.hundred.mourned, "and the place remembers them")

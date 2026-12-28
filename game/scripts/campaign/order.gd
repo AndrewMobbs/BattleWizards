@@ -113,8 +113,7 @@ static func pass_week(realm: Realm) -> void:
 			elif is_lawless(realm, i):
 				if has_lord and realm.rng.randf() < CHANCE_TO_RESTORE:
 					relieve(realm, i)
-					Annals.record(realm, "restored", i)
-					realm.tell("The Reeve's men have driven the bandits out of %s" % Atlas.name_of(i))
+					realm.record("restored", i, {}, "The Reeve's men have driven the bandits out of %s" % Atlas.name_of(i))
 			elif has_lord and not troubled:
 				# With bandits next door, it's all they can do to keep things as they are.
 				_mend(realm.hundreds[i], CASTLE, MOST_BY_CASTLE)
@@ -126,7 +125,7 @@ static func notice(realm: Realm) -> void:
 	for at in realm.hundreds.size():
 		var lawless := is_lawless(realm, at)
 		if lawless and not realm.hundreds[at].lawless and realm.counties[Atlas.county_of(at)].settling == 0:
-			Annals.record(realm, "lawless", at)
+			realm.record("lawless", at)
 		realm.hundreds[at].lawless = lawless
 
 

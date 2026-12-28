@@ -4,9 +4,11 @@ extends TestCase
 ## the plain map unless it goes elsewhere.
 
 var battle: Battle
+## How the next battle is set out.
+var setup: Setup
 
 
-## Whether everyone is seen and alert and nobody reacts. See Battle.scripted.
+## Whether everyone is seen and alert and nobody reacts. See Setup.simplify.
 func is_scripted() -> bool:
 	return false
 
@@ -16,10 +18,10 @@ func is_in_town() -> bool:
 
 
 func before() -> void:
-	Battle.scripted = is_scripted()
-	Battle.in_town = is_in_town()
-	Battle.hundred = null
-	Battle.mission = null
+	setup = Setup.new().rehearse()
+	if is_scripted():
+		setup.simplify()
+	setup.in_town = is_in_town()
 	await _open_battle()
 
 
@@ -29,7 +31,9 @@ func after() -> void:
 
 
 func _open_battle() -> void:
+	Battle.next = setup
 	battle = load("res://scenes/main.tscn").instantiate()
+	Battle.next = null
 	tree.root.add_child(battle)
 	while battle.busy:
 		await tree.process_frame
@@ -80,7 +84,7 @@ func clearing(radius: float) -> Vector3:
 	for z in range(14, -18, -1):
 		for x in range(-16, 17):
 			var p := Vector3(x, 0, z)
-			var clear := battle.map._distance_to_house(p) > radius + 2.0
+			var clear := battle.map.distance_to_house(p) > radius + 2.0
 			for piece in battle.map.pieces:
 				if piece.level == Piece.OUTSIDE and flat_gap(piece.position, p) < radius + 1.3:
 					clear = false
@@ -131,7 +135,7 @@ func bare_ground() -> Vector3:
 	var at := Vector3.INF
 	for z in range(10, -11, -1):
 		for x in range(-10, 11):
-			if at == Vector3.INF and battle.map._distance_to_house(Vector3(x, 0, z)) > 8.0:
+			if at == Vector3.INF and battle.map.distance_to_house(Vector3(x, 0, z)) > 8.0:
 				at = Vector3(x, 0, z)
 	check(at != Vector3.INF, "there is open ground")
 	for piece: Piece in battle.map.pieces.duplicate():
@@ -142,18 +146,19 @@ func bare_ground() -> Vector3:
 	return battle.nav.ground_below(at + Vector3.UP * 5)
 
 
-## Starts a new battle in a hundred, in place of the present one.
 ## Fights the battle that a campaign asks for.
 func go_to_mission(mission: Mission) -> void:
 	await after()
-	Battle.prepare(mission)
+	setup.mission = mission
+	setup.hundred = mission.hundred
 	await _open_battle()
 
 
 ## Leaves for another place, with a new battle there.
 func go_to(hundred: Hundred) -> void:
 	await after()
-	Battle.hundred = hundred
+	setup.mission = null
+	setup.hundred = hundred
 	await _open_battle()
 
 

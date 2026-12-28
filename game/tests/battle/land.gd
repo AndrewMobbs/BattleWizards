@@ -1,6 +1,8 @@
 extends BattleTest
 ## Places that look the same each time, remember their damage and are mended.
 
+var _names := []
+
 
 ## Where every piece stands, and what kind each is.
 func layout() -> Array:
@@ -41,11 +43,11 @@ func test_damage_lasts() -> void:
 	var mound := Vector3(12, 0, 14)
 	mound.y = battle.map.ground_height(mound)
 	battle.map.raise_ground(mound, 1.5, 2.0)
-	battle.lingering.make_swamp(Vector3(-12, 0, 14), Rules.ABILITIES["swamp"]["radius"])
+	battle.lingering.make_swamp(Vector3(-12, 0, 14), Abilities.ALL["swamp"]["radius"])
 	battle.leave_marks()
 	await go_to(hundred)
 	check(battle.map.pieces.size() == whole - gone.size(), "it is still broken on the next visit")
-	check(not battle.map.pieces.any(func(piece: Piece) -> bool: return piece.index in gone), "and the same pieces are missing")
+	check(not battle.map.pieces.any(func(piece: Piece) -> bool: return piece.id in gone), "and the same pieces are missing")
 	check(absf(battle.map.ground_height(mound) - mound.y - 2.0) < 0.1, "the mound is still there")
 	check(battle.nav.is_mired(battle.nav.ground_below(Vector3(-12, 8, 14))), "and so is the swamp")
 	# A visit that changes nothing should leave the same record.
@@ -54,13 +56,51 @@ func test_damage_lasts() -> void:
 	check(before == [hundred.ruined.size(), hundred.mounds.size(), hundred.swamps.size(), hundred.scorches.size()], "coming back does not double anything")
 
 
+## Until December 2026 damage was saved by number.
+func test_damage_by_number() -> void:
+	var hundred := Hundred.create("Farm", Hundred.Kind.FARM, 3)
+	hundred.ruined = {4: 3.0, 5000: 1.0}
+	hundred.worn = {6: 11}
+	hundred.blows = {6: [Vector3.ONE]}
+	hundred.pass_days(1)
+	var map := hundred.make_map()
+	tree.root.add_child(map)
+	map.build()
+	var names := map.pieces.map(func(piece: Piece) -> String: return piece.id)
+	hundred.restore_land(map)
+	check(hundred.ruined.get(names[4]) == 4.0 and not map.pieces.any(func(piece: Piece) -> bool: return piece.id == names[4]), "the same piece is missing, and is known by name from now on")
+	check(hundred.ruined.keys().all(func(piece: Variant) -> bool: return piece is String), "and one that was never there is forgotten")
+	check(hundred.worn == {names[6]: 11} and names[6] in hundred.blows and map.pieces.any(func(piece: Piece) -> bool: return piece.id == names[6] and piece.hp == 11), "what was only damaged still is")
+	map.free()
+
+
+## Something new on a map must not move the damage to what was there before.
+func test_a_map_can_change() -> void:
+	for changed: bool in [false, true]:
+		var map := CountryMap.new(3, false)
+		tree.root.add_child(map)
+		map.lay_ground()
+		for building in map.buildings:
+			building.build(map)
+		if changed:
+			map.pieces.reverse()
+			map.props.barrel(Vector3(1, 0, 20))
+		map.props.barrel(Vector3(2, 0, 20))
+		PieceNames.give(map)
+		var names := map.pieces.map(func(piece: Piece) -> String: return piece.id)
+		if changed:
+			check(_names.all(func(id: String) -> bool: return id in names), "every piece is still called the same, in another order and with one more")
+		_names = names
+		map.free()
+
+
 func test_repairs_go_upwards() -> void:
 	var hundred := Hundred.create("Farm", Hundred.Kind.FARM, 3)
 	await go_to(hundred)
 	var home := battle.map.buildings[battle.map.main_building]
 	for piece in battle.map.pieces:
 		if piece.building == home:
-			hundred.ruined[piece.index] = 0.0
+			hundred.ruined[piece.id] = 0.0
 	var all := hundred.ruined.size()
 	var last := all
 	for visit in 3:
@@ -68,7 +108,7 @@ func test_repairs_go_upwards() -> void:
 		await go_to(hundred)
 		check(hundred.mended == 20 and hundred.ruined.size() == last - 20, "eighty days mend twenty pieces")
 		last = hundred.ruined.size()
-		var floating := battle.map.pieces.filter(func(piece: Piece) -> bool: return is_instance_valid(piece.support) and piece.support.index in hundred.ruined)
+		var floating := battle.map.pieces.filter(func(piece: Piece) -> bool: return is_instance_valid(piece.support) and piece.support.id in hundred.ruined)
 		check(floating.is_empty(), "and nothing is put back before what holds it up")
 	hundred.pass_days(4000)
 	await go_to(hundred)
@@ -78,13 +118,13 @@ func test_repairs_go_upwards() -> void:
 func test_land_recovers() -> void:
 	var wild := Hundred.create("Wild", Hundred.Kind.WILD, 5)
 	await go_to(wild)
-	var tree := -1
-	var rock := -1
+	var tree := ""
+	var rock := ""
 	for piece in battle.map.pieces:
 		if piece.remains == "stump":
-			tree = piece.index
+			tree = piece.id
 		elif piece.remains == "stones":
-			rock = piece.index
+			rock = piece.id
 	wild.ruined = {tree: 0.0, rock: 0.0}
 	wild.mounds = [{"at": Vector3(12, 0, 14), "radius": 1.5, "height": 2.0, "days": 0.0}]
 	wild.swamps = [{"at": Vector3(-12, 0, 14), "radius": 4.0, "days": 0.0}]
@@ -100,13 +140,13 @@ func test_land_recovers() -> void:
 func test_mission() -> void:
 	Realm.current = Realm.create(5)
 	var realm := Realm.current
-	realm.squad_at = 12
-	realm.party[0].recovery = 9.0
+	realm.groups.squad_at = 12
+	realm.groups.party[0].recovery = 9.0
 	var about := realm.mission()
 	await go_to_mission(about)
 	var squad := battle.living(Unit.Team.WIZARDS)
 	check(squad.size() == 5, "only the fit go into battle")
-	check(squad[0].wizard == realm.party[1] and squad[0].title == realm.party[1].title, "each as themselves")
+	check(squad[0].wizard == realm.groups.party[1] and squad[0].title == realm.groups.party[1].title, "each as themselves")
 	var foes := battle.living(Unit.Team.FOE)
 	check(foes.size() == realm.garrison(12) and foes[0].is_chief, "against the garrison and its leader")
 	battle.harm.hurt(squad[0], Rules.SCRATCHES)
@@ -122,12 +162,12 @@ func test_mission() -> void:
 	var scratched := squad[0].wizard
 	var hurt := squad[1].wizard
 	var fallen := squad[2].wizard
-	battle._go_home()
+	battle.ending.fight_again()
 	check(realm.holder(12) == Faction.PLAYER, "and the hundred is taken")
 	check(scratched.is_fit(), "scratches need no rest")
-	check(not hurt.is_fit() and hurt in realm.party, "the wounded need rest")
-	check(fallen.recovery == Realm.COMA_DAYS and fallen in realm.party, "and those in a coma have to be carried")
-	check(Battle.mission == null, "the battle leaves nothing behind")
+	check(not hurt.is_fit() and hurt in realm.groups.party, "the wounded need rest")
+	check(fallen.recovery == Aftermath.COMA_DAYS and fallen in realm.groups.party, "and those in a coma have to be carried")
+	check(Battle.next == null, "the battle leaves nothing behind")
 	await tree.process_frame
 	await tree.process_frame
 	if tree.current_scene:
@@ -138,7 +178,7 @@ func test_mission() -> void:
 func test_wizards_differ() -> void:
 	Realm.current = Realm.create(5)
 	var realm := Realm.current
-	realm.squad_at = 12
+	realm.groups.squad_at = 12
 	var ruy := Wizard.create("magus", 1)
 	var isolde := Wizard.create("magus", 0)
 	isolde.worn["belt_1"] = "healing_draught"
@@ -146,7 +186,7 @@ func test_wizards_differ() -> void:
 	ruy.worn["offhand"] = "buckler"
 	ruy.worn["body"] = "mail_shirt"
 	ruy.talents.assign(["light_feet"])
-	realm.party.assign([ruy, isolde])
+	realm.groups.party.assign([ruy, isolde])
 	await go_to_mission(realm.mission())
 	var squad := battle.living(Unit.Team.WIZARDS)
 	check(squad[0].hp == ruy.max_hp() and squad[0].max_mp == ruy.movement() and squad[1].energy == isolde.max_energy(), "they start the battle as they are")
@@ -168,10 +208,10 @@ func test_wizards_differ() -> void:
 		await strike_with(strike, foe, squad[0])
 	check(before - squad[0].hp == 31, "mail turns part of a blow, which took %d" % (before - squad[0].hp))
 	squad[1].change_hp(-60)
-	var tasks := battle._tasks(squad[1])
+	var tasks := battle.tasks_for(squad[1])
 	check(tasks.any(func(task: Dictionary) -> bool: return task["name"] == "Healing draught"), "a draught can be drunk")
 	before = squad[1].hp
-	await battle._drink(squad[1], "belt_1")
+	await battle.drink_from(squad[1], "belt_1")
 	check(squad[1].hp == before + 40 and isolde.worn.get("belt_1") == null, "once, and it mends")
 	squad[0].energy = 2.0
 	foe.hp = 5
@@ -181,8 +221,7 @@ func test_wizards_differ() -> void:
 	battle.select(squad[1])
 	battle.busy = false
 	battle.show_sheet()
-	check(battle.hud._sheet.visible and battle.hud._sheet.who == isolde and battle.hud._sheet._slots["weapon"].locked, "the sheet can be read in a battle, not changed")
-	Battle.mission = null
+	check(battle.hud.sheet.visible and battle.hud.sheet.who == isolde and battle.hud.sheet._slots["weapon"].locked, "the sheet can be read in a battle, not changed")
 	Realm.current = null
 
 
@@ -265,28 +304,22 @@ func test_turf_wall_breached() -> void:
 	var wall: Piece = walls[1]
 	var roofs := battle.map.pieces.filter(func(piece: Piece) -> bool: return piece.support == wall).size()
 	var at := wall.global_position + Vector3.UP
-	var index := wall.index
+	var id := wall.id
 	await cast_at("fireball", at)
-	check(index not in battle.map.lost, "turf stands up to one fireball")
+	check(id not in battle.map.lost, "turf stands up to one fireball")
 	for i in 2:
-		if index not in battle.map.lost:
+		if id not in battle.map.lost:
 			await cast_at("fireball", at)
-	check(index in battle.map.lost and roofs > 0, "but not to more, and the roof comes down with it")
+	check(id in battle.map.lost and roofs > 0, "but not to more, and the roof comes down with it")
 	battle.leave_marks()
 	await go_to(hundred)
-	check(not battle.map.pieces.any(func(piece: Piece) -> bool: return piece.index == index), "and it is still down on the next visit")
+	check(not battle.map.pieces.any(func(piece: Piece) -> bool: return piece.id == id), "and it is still down on the next visit")
 
 
 ## Every plan on every kind of ground puts the enemy somewhere they could be.
 func test_enemies_vary() -> void:
 	for hundred: Hundred in [Hundred.examples()[1], Hundred.examples()[2], Hundred.examples()[4], Hundred.examples()[5], Hundred.examples()[6]]:
-		battle.queue_free()
-		await tree.process_frame
-		Battle.hundred = hundred
-		battle = load("res://scenes/main.tscn").instantiate()
-		tree.root.add_child(battle)
-		while battle.busy:
-			await tree.process_frame
+		await go_to(hundred)
 		var squad: Array[Vector3] = []
 		squad.assign(battle.living(Unit.Team.WIZARDS).map(func(u: Unit) -> Vector3: return u.global_position))
 		var muster := Muster.new(battle.map, battle.nav, squad, battle.rng)
@@ -326,9 +359,9 @@ func test_boats_stay_dry() -> void:
 				check(boards.y > maxf(battle.map.ground_height(boards), 0.0), "the %s on the %s is dry inside" % [boat.called, land[0]])
 
 
-## Damage is saved by the number of each piece, so a map has to be built in the
-## same order for ever, or old ruins turn up in the wrong places. New maps and
-## changes to those that nobody can have saved go on record with --record.
+## Damage is saved by what each piece is called, and used to be by its number, so a
+## change to either loses some in people's games. The first part of a record is the
+## order that the map is built in, and the second what the pieces are called.
 func test_maps_on_record() -> void:
 	var places := {}
 	for hundred in Hundred.examples():
@@ -349,9 +382,12 @@ func test_maps_on_record() -> void:
 		var map: BattleMap = places[place].make_map()
 		tree.root.add_child(map)
 		map.build()
-		now[place] = "%d pieces, %s" % [map.pieces.size(), str(map.pieces.map(_signature)).sha256_text().left(16)]
+		var names := map.pieces.map(func(piece: Piece) -> String: return piece.id)
+		check(names.all(func(id: String) -> bool: return id != "" and names.count(id) == 1), "every piece in %s has a name to itself" % place)
+		names.sort()
+		now[place] = "%d pieces, %s, %s" % [map.pieces.size(), str(map.pieces.map(_signature)).sha256_text().left(16), str(names).sha256_text().left(16)]
 		map.free()
-	check_record("maps", now, "Ruins in saved games would move.")
+	check_record("maps", now, "Raise the layout() of this kind of map. If the last part has changed, pieces have gone, moved or been renamed, and saved games lose the damage to those.")
 
 
 func _signature(piece: Piece) -> Array:

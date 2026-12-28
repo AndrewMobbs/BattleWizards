@@ -29,7 +29,7 @@ var LOOKS := {
 	"no_overlays": func() -> void: battle.overlays.visible = false,
 	"no_hud": func() -> void: battle.hud.visible = false,
 	"plain_ground": func() -> void:
-		for chunk in battle.map._chunk_meshes:
+		for chunk in battle.map.chunk_meshes:
 			chunk.material_override = StandardMaterial3D.new(),
 	"plain_walls": func() -> void: _plaster(Masonry.material("scenery")),
 	"scale_77": func() -> void: _scale(0.77),
@@ -84,7 +84,6 @@ func _ready() -> void:
 	DisplayServer.window_set_size(size)
 	_view = get_viewport().get_viewport_rid()
 	RenderingServer.viewport_set_measure_render_time(_view, true)
-	Battle.rehearsed = true
 	for place: String in PLACES:
 		if _wants(place):
 			await _walk_round(place)
@@ -120,14 +119,14 @@ func _process(delta: float) -> void:
 
 func _begin(place: int) -> void:
 	seed(SEED)
-	Battle.mission = null
-	Battle.hundred = Hundred.examples()[place]
+	Battle.next = Setup.new().rehearse()
+	Battle.next.hundred = Hundred.examples()[place]
 	var began := Time.get_ticks_usec()
 	battle = load("res://scenes/main.tscn").instantiate()
 	add_child(battle)
 	while battle.busy:
 		await get_tree().process_frame
-	_answered("Load %s" % Battle.hundred.title, began)
+	_answered("Load %s" % battle.setup.hundred.title, began)
 	for look in looks:
 		LOOKS[look].call()
 	await _rest(1.0)
@@ -290,15 +289,15 @@ func _walk(goal: Vector3) -> void:
 func _spells() -> void:
 	await _begin(PLACES["field"])
 	# A storm can only be raised by the sea.
-	Battle.hundred.coastal = true
+	battle.setup.hundred.coastal = true
 	var house := battle.map.house
 	var wall: Vector3 = house * Vector3(5, 0.8, 8.1)
 	var foes := battle.living(Unit.Team.FOE)
 	for foe in foes:
 		foe.max_hp = 10000
 		foe.hp = 10000
-		foe.max_nerve = 10000.0
-		foe.nerve = 10000.0
+		foe.nerve.most = 10000.0
+		foe.nerve.left = 10000.0
 	for i in 6:
 		battle.units[i].global_position = battle.nav.ground_below(house * Vector3(1 + i * 1.6, 0.1, 16), 3.0)
 	for i in 4:
@@ -306,7 +305,7 @@ func _spells() -> void:
 	await battle.physics_settled()
 	battle.watch.look()
 	for unit in battle.units:
-		unit.max_nerve = 10000.0
+		unit.nerve.most = 10000.0
 	var known := {}
 	# Nobody could see to cast anything else once there is fog.
 	for last: bool in [false, true]:
@@ -328,9 +327,9 @@ func _spells() -> void:
 			await get_tree().process_frame
 		await _time("Choose a spell, until its range is drawn", battle.choose_ability.bind(id), func() -> bool: return battle.overlays.spell_range.mesh != null)
 		var data := unit.ability(id)
-		var target: Unit = null if Rules.is_at(data, Rules.At.GROUND) else battle.units[1 if unit == battle.units[0] else 0] if data["kind"] in ["heal", "hearten"] else unit if data["kind"] == "fly" else foes[1]
+		var target: Unit = null if Abilities.is_at(data, Abilities.At.GROUND) else battle.units[1 if unit == battle.units[0] else 0] if data["kind"] in ["heal", "hearten"] else unit if data["kind"] == "fly" else foes[1]
 		var at: Vector3 = target.global_position if target else house * Vector3(9, 0.8, 8.1) if data["kind"] == "break" else wall if data["kind"] == "blast" else house * Vector3(6, 0.1, 11)
-		var end: Vector3 = house * Vector3(10, 0.1, 12) if Rules.is_kind(data, "line") else Vector3.INF
+		var end: Vector3 = house * Vector3(10, 0.1, 12) if Abilities.is_kind(data, "line") else Vector3.INF
 		await _measure("spells: %s" % data["name"].to_lower(), _cast.bind(unit, id, at, target, end))
 	await _measure("spells: all that last", _rest.bind(3.0))
 	await _end()
@@ -338,7 +337,7 @@ func _spells() -> void:
 
 func _cast(unit: Unit, id: String, at: Vector3, target: Unit, end: Vector3) -> void:
 	if not await battle.use_ability(unit, id, at, target, end):
-		print("  %s didn't cast %s: %s" % [unit.title, id, battle.hud._message.text])
+		print("  %s didn't cast %s: %s" % [unit.title, id, battle.hud.said()])
 	await _rest(1.0)
 
 
@@ -386,7 +385,7 @@ func _county() -> void:
 	await _measure("county: a character sheet", func() -> void:
 		await _time("Open a character sheet", view.show_sheet, func() -> bool: return true)
 		await _rest(1.5))
-	view._sheet._close()
+	view.sheet.close()
 	await _measure("county: ending weeks", func() -> void:
 		for i in 6:
 			realm.threats.clear()

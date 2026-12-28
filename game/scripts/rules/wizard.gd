@@ -13,7 +13,7 @@ const NAMES := {
 const LOOKS := {"magus": ["lady", "mercenary"], "druid": ["herdsman", "hillwoman"], "sea_witch": ["fishwife"], "augur": ["falconer", "seeress"], "warlock": ["scholar", "masker"]}
 
 ## Who each of them is when they come to the college. Attributes are in the
-## order of Rules.ATTRIBUTES, and everyone's add up to the same.
+## order of Growth.ATTRIBUTES, and everyone's add up to the same.
 const PEOPLE := {
 	"Isolde": {"made": [3, 3, 5, 4, 9, 8], "gear": {"neck": "ember_pomander", "boots": "riding_boots"}, "story": "Used to being obeyed. Left a great house by night, and it burned the same evening."},
 	"Ruy": {"made": [6, 8, 5, 5, 4, 4], "gear": {"weapon": "longsword", "body": "buff_coat"}, "story": "A captain of mercenaries, until the company found out why the enemy's powder always caught."},
@@ -46,7 +46,7 @@ var look := ""
 var recovery := 0.0
 ## Anything worth knowing: COMA, or taken by the enemy.
 var note := ""
-## Points in each of Rules.ATTRIBUTES. Empty in games saved before there were any.
+## Points in each of Growth.ATTRIBUTES. Empty in games saved before there were any.
 var made := {}
 var story := ""
 var level := 1
@@ -91,7 +91,7 @@ static func create(id: String, index: int) -> Wizard:
 ## battle outside the strategic game.
 static func looking(id: String, like: String) -> Wizard:
 	var wizard := create(id, LOOKS[id].find(like))
-	wizard.level = Rules.MOST_SPELLS
+	wizard.level = Growth.MOST_SPELLS
 	wizard.know_everything()
 	return wizard
 
@@ -114,7 +114,7 @@ func become_someone(index := 0) -> void:
 				points_in[from] -= 1
 				points_in[to] += 1
 	var i := 0
-	for each: String in Rules.ATTRIBUTES:
+	for each: String in Growth.ATTRIBUTES:
 		made[each] = points_in[i]
 		i += 1
 	worn = who["gear"].duplicate()
@@ -131,7 +131,7 @@ func is_in_coma() -> bool:
 
 
 func describe() -> String:
-	var kind: String = Rules.CLASSES[class_id]["title"]
+	var kind: String = Beings.CLASSES[class_id]["title"]
 	if is_fit():
 		return "%s, %s, level %d" % [title, kind, level]
 	var weeks := ceili(recovery / 7.0)
@@ -171,24 +171,24 @@ func boon(what: String) -> float:
 
 ## An attribute with whatever they wear.
 func attribute(what: String) -> int:
-	return clampi(made.get(what, Rules.AVERAGE) + int(boon(what)), 1, 12)
+	return clampi(made.get(what, Growth.AVERAGE) + int(boon(what)), 1, 12)
 
 
 ## How far above the average they are.
 func above(what: String) -> int:
-	return attribute(what) - Rules.AVERAGE
+	return attribute(what) - Growth.AVERAGE
 
 
 func max_hp() -> int:
-	return maxi(30, Rules.CLASSES[class_id]["hp"] + above("vigour") * Rules.HEALTH_PER_VIGOUR + int(boon("health")))
+	return maxi(30, Beings.CLASSES[class_id]["hp"] + above("vigour") * Growth.HEALTH_PER_VIGOUR + int(boon("health")))
 
 
 func movement() -> float:
-	return maxf(5.0, Rules.MOVE_POINTS + above("speed") * Rules.MOVE_PER_SPEED + boon("move"))
+	return maxf(5.0, Rules.MOVE_POINTS + above("speed") * Growth.MOVE_PER_SPEED + boon("move"))
 
 
 func max_energy() -> float:
-	return maxf(4.0, Rules.MAX_ENERGY + above("will") * Rules.ENERGY_PER_WILL + boon("energy"))
+	return maxf(4.0, Rules.MAX_ENERGY + above("will") * Growth.ENERGY_PER_WILL + boon("energy"))
 
 
 func breath() -> float:
@@ -196,7 +196,7 @@ func breath() -> float:
 
 
 func max_nerve() -> float:
-	return maxf(4.0, Rules.WIZARD_NERVE + above("will") * Rules.NERVE_PER_WILL + boon("nerve"))
+	return maxf(4.0, Nerve.WIZARD_NERVE + above("will") * Growth.NERVE_PER_WILL + boon("nerve"))
 
 
 func armour() -> int:
@@ -205,25 +205,25 @@ func armour() -> int:
 
 ## How much harder they are to hit hand to hand than an average person.
 func parry() -> float:
-	return above("skill") * Rules.AIM_PER_SKILL + boon("parry")
+	return above("skill") * Growth.AIM_PER_SKILL + boon("parry")
 
 
-## One of Rules.ABILITIES as this wizard does it.
+## One of Abilities.ALL as this wizard does it.
 func ability(id: String) -> Dictionary:
-	var data: Dictionary = Rules.ability_of(id, class_id)
+	var data: Dictionary = Beings.ability_of(id, class_id)
 	var all := boons()
 	if id == "strike":
 		var weapon: Dictionary = Items.of(worn["weapon"]) if "weapon" in worn else {}
 		data.merge(weapon.get("melee", Items.BARE_HANDS), true)
 		data["name"] = weapon.get("name", Items.BARE_HANDS["name"])
 	if data.get("melee", false):
-		data["damage"] = maxi(1, roundi(data["damage"] * (1.0 + above("might") * Rules.BLOW_PER_MIGHT)))
-		data["aim"] = above("skill") * Rules.AIM_PER_SKILL + all.get("blow_aim", 0.0)
+		data["damage"] = maxi(1, roundi(data["damage"] * (1.0 + above("might") * Growth.BLOW_PER_MIGHT)))
+		data["aim"] = above("skill") * Growth.AIM_PER_SKILL + all.get("blow_aim", 0.0)
 	else:
-		data["aim"] = above("craft") * Rules.AIM_PER_CRAFT + all.get("aim", 0.0)
+		data["aim"] = above("craft") * Growth.AIM_PER_CRAFT + all.get("aim", 0.0)
 		for what: String in ["damage", "gain", "fright", "heart"]:
 			if data.get(what, 0) > 0:
-				data[what] *= 1.0 + above("craft") * Rules.SPELL_PER_CRAFT
+				data[what] *= 1.0 + above("craft") * Growth.SPELL_PER_CRAFT
 	var better: Dictionary = all.get("spells", {}).get(id, {})
 	for what: String in better:
 		data[what] += better[what]
@@ -237,16 +237,16 @@ func ability(id: String) -> Dictionary:
 
 ## What they can do in a battle.
 func abilities() -> Array:
-	return Rules.CLASSES[class_id]["abilities"].filter(func(id: String) -> bool: return id in memorised or id not in Rules.spells_of(class_id))
+	return Beings.CLASSES[class_id]["abilities"].filter(func(id: String) -> bool: return id in memorised or id not in Beings.spells_of(class_id))
 
 
 ## How many spells they can have ready besides their standard attack.
 func room() -> int:
-	return mini(level, Rules.MOST_SPELLS) - 1
+	return mini(level, Growth.MOST_SPELLS) - 1
 
 
 func unknown_spells() -> Array:
-	return Rules.spells_of(class_id).filter(func(id: String) -> bool: return id not in spells)
+	return Beings.spells_of(class_id).filter(func(id: String) -> bool: return id not in spells)
 
 
 func learn_spell(id: String) -> void:
@@ -286,7 +286,7 @@ func _fill_memory() -> void:
 
 
 func weeks_to_learn(id: String) -> int:
-	return Rules.STUDY_WEEKS - int(studied.get(id, 0))
+	return Growth.STUDY_WEEKS - int(studied.get(id, 0))
 
 
 # --- Crafting ---
@@ -304,23 +304,23 @@ func has_work() -> bool:
 # --- Getting better ---
 
 func next_level() -> int:
-	return Rules.EXPERIENCE[mini(level, Rules.EXPERIENCE.size()) - 1]
+	return Growth.EXPERIENCE[mini(level, Growth.EXPERIENCE.size()) - 1]
 
 
 ## Returns how many levels it took them up.
 func learn(amount: int) -> int:
-	if level >= Rules.HIGHEST_LEVEL:
+	if level >= Growth.HIGHEST_LEVEL:
 		return 0
 	experience += amount
 	var risen := 0
-	while level < Rules.HIGHEST_LEVEL and experience >= next_level():
+	while level < Growth.HIGHEST_LEVEL and experience >= next_level():
 		experience -= next_level()
 		level += 1
 		risen += 1
 		points += 1
 		if level % 2 == 0:
 			picks += 1
-	if level == Rules.HIGHEST_LEVEL:
+	if level == Growth.HIGHEST_LEVEL:
 		experience = 0
 	_fill_memory()
 	return risen
@@ -331,7 +331,7 @@ func has_choices() -> bool:
 
 
 func can_raise(what: String) -> bool:
-	return points > 0 and made[what] < Rules.HIGHEST_ATTRIBUTE
+	return points > 0 and made[what] < Growth.HIGHEST_ATTRIBUTE
 
 
 func raise(what: String) -> void:

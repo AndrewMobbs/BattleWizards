@@ -41,6 +41,8 @@ const LOOKS := {
 	"huldra": {"weapon": "", "height": 1.0, "seems": "female"},
 }
 
+const LOOK_SHAPE := {"weapon": TYPE_STRING, "height": TYPE_FLOAT, "seems?": TYPE_STRING, "shadow?": TYPE_BOOL}
+
 ## Bandits share one model, told apart by dye, weapon and gear.
 const BANDIT_DYES: Array[Color] = [
 	Color("5a4636"), Color("5b5a48"), Color("6b4038"), Color("454c55"), Color("6e6248"), Color("4c4238"), Color("5d5142"),

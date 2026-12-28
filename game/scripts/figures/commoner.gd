@@ -5,13 +5,11 @@ extends Figure
 ## of their clothes, their hair and skin, their height and build, and what they
 ## wear on their heads. Whoever has the same model is drawn with one material.
 
-enum Kind { MAN, WOMAN, CHILD }
-
-const MODELS := {Kind.MAN: "husbandman", Kind.WOMAN: "goodwife", Kind.CHILD: "child"}
+const MODELS := {Beings.Villager.MAN: "husbandman", Beings.Villager.WOMAN: "goodwife", Beings.Villager.CHILD: "child"}
 const COMMON_DETAIL := "8k"
 ## The heights each kind can be, as a share of the model's, and how much stouter
 ## or thinner than usual.
-const HEIGHTS := {Kind.MAN: Vector2(0.92, 1.03), Kind.WOMAN: Vector2(0.86, 0.96), Kind.CHILD: Vector2(0.58, 0.78)}
+const HEIGHTS := {Beings.Villager.MAN: Vector2(0.92, 1.03), Beings.Villager.WOMAN: Vector2(0.86, 0.96), Beings.Villager.CHILD: Vector2(0.58, 0.78)}
 const BUILDS := Vector2(0.94, 1.09)
 ## What working people could afford: undyed wool, and what madder, woad, weld
 ## and walnut gave. Nobody here wears black, which cost too much.
@@ -25,9 +23,9 @@ const GREY := Color("9a958c")
 const SKINS: Array[Color] = [Color(1.0, 1.0, 1.0), Color(1.12, 1.10, 1.08), Color(0.86, 0.82, 0.78), Color(0.94, 0.88, 0.84)]
 ## What each kind might have on their heads, as often as it is listed.
 const HEADGEAR := {
-	Kind.MAN: ["", "felt_hat", "felt_hat", "straw_hat", "cap", "cap", "hood"],
-	Kind.WOMAN: ["", "coif", "coif", "kerchief", "kerchief", "straw_hat"],
-	Kind.CHILD: ["", "", "", "cap", "coif", "hood"],
+	Beings.Villager.MAN: ["", "felt_hat", "felt_hat", "straw_hat", "cap", "cap", "hood"],
+	Beings.Villager.WOMAN: ["", "coif", "coif", "kerchief", "kerchief", "straw_hat"],
+	Beings.Villager.CHILD: ["", "", "", "cap", "coif", "hood"],
 }
 ## Where the head turns on the neck, in the model at rest, and how much larger a
 ## child's is. See art/human/villagers.py.
@@ -36,13 +34,13 @@ const CHILD_HEAD := 1.24
 
 static var _headgear := {}
 
-var kind := Kind.MAN
+var kind := Beings.Villager.MAN
 ## Their height as a share of the model's.
 var tall := 1.0
 
 
 ## The same `luck` always gives the same person.
-func dress(as_kind: Kind, luck: int) -> void:
+func dress(as_kind: Beings.Villager, luck: int) -> void:
 	kind = as_kind
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash([luck, "commoner"])
@@ -54,9 +52,9 @@ func dress(as_kind: Kind, luck: int) -> void:
 	_skeleton = model.find_children("*", "Skeleton3D", true, false)[0]
 	body.material_override = _paint("human/" + MODELS[kind], "figure_dyed")
 	var wool := WOOLS[rng.randi() % WOOLS.size()]
-	var second := (APRONS if kind == Kind.WOMAN else HOSE)[rng.randi() % (APRONS if kind == Kind.WOMAN else HOSE).size()]
+	var second := (APRONS if kind == Beings.Villager.WOMAN else HOSE)[rng.randi() % (APRONS if kind == Beings.Villager.WOMAN else HOSE).size()]
 	var hair := HAIR[rng.randi() % HAIR.size()]
-	if kind != Kind.CHILD and rng.randf() < 0.25:
+	if kind != Beings.Villager.CHILD and rng.randf() < 0.25:
 		hair = hair.lerp(GREY, rng.randf_range(0.5, 1.0))
 	_dye(body, "cloth", wool)
 	_dye(body, "second", second)
@@ -65,7 +63,7 @@ func dress(as_kind: Kind, luck: int) -> void:
 	var on_head: String = HEADGEAR[kind][rng.randi() % HEADGEAR[kind].size()]
 	if on_head:
 		_put_on(on_head, WOOLS[rng.randi() % WOOLS.size()].darkened(0.15))
-	if kind == Kind.MAN and rng.randf() < 0.55:
+	if kind == Beings.Villager.MAN and rng.randf() < 0.55:
 		_put_on("beard", hair)
 	_open_hand()
 	_rest_after_actions()
@@ -94,7 +92,7 @@ func _put_on(item: String, colour: Color) -> void:
 	if item not in ["straw_hat", "coif", "kerchief"]:
 		_dye(worn, "dye", colour)
 	_strap("head", worn, Vector3.ZERO, Vector3.ZERO)
-	if kind == Kind.CHILD:
+	if kind == Beings.Villager.CHILD:
 		worn.transform = worn.transform * Transform3D(Basis.from_scale(Vector3.ONE * CHILD_HEAD), NECK * (1.0 - CHILD_HEAD))
 
 
