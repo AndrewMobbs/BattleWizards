@@ -8,7 +8,7 @@ The scripts are in folders, lowest first. Each may use those above it in this ta
 
 | Folder | What is in it |
 |---|---|
-| `rules` | Every balance number, class, enemy and ability (`rules.gd`), wizards and what they carry and learn, the Foe's chosen, the sides. `shape.gd` says what a line of a table must look like, and `paths.gd` measures lines across the ground |
+| `rules` | Every balance number, by subject: `abilities.gd` (blows and spells), `beings.gd` (classes, enemies, villagers and creatures), `nerve.gd`, `bands.gd` (how enemies fight together and what they weigh), `elements.gd` (fire, fog and swamp), `growth.gd` (attributes, experience and boons), `senses.gd`, and `rules.gd` for what a turn is made of. Then wizards and what they carry and learn, the Foe's chosen and the sides. `shape.gd` says what a line of a table must look like, and `paths.gd` measures lines across the ground |
 | `figures`, `effects` | Animated people and creatures, and everything that flies, burns or bursts |
 | `maps`, `maps/buildings` | The places fought over. `masonry.gd` turns boxes, beams and leaves into the visible shape of scenery, and `piece.gd` is anything that can be broken |
 | `campaign` | The strategic game (`realm.gd`), with the groups of wizards (`groups.gd`), work and goods at the college (`college.gd`), what a battle leaves behind (`aftermath.gd`), the lie of the land (`atlas.gd`, `waters.gd`, `roads.gd`), counties and their history (`gazetteer.gd` from before the war, `annals.gd` since), order, allegiance, attacks, the plans of the chosen, reports, questions for the player and saved games |
@@ -25,11 +25,14 @@ The campaign hands a battle a `Mission` and gets an `Outcome` back. Neither side
 | `spells/` | What each kind of ability does, in a class of its own. A `Cast` is one use of one |
 | `lasting/`, `lingering.gd` | Fire, storms, fog, swamps, birds and crows that stay for a while, and how they answer each other |
 | `fires.gd`, `lasting/blaze.gd` | What catches fire, how that spreads, when it brings a building down and what puts it out. `maps/kindling.gd` knows what burns |
+| `setup.gd`, `ending.gd` | What a battle is told before it starts, and how it is wound up |
 | `aim.gd`, `harm.gd` | Who can be seen and hit, and what happens to those who are struck, thrown or dropped |
 | `watch.gd`, `morale.gd`, `fallen.gd` | Who has seen whom, nerve and panic, and the dying |
 | `foe_ai.gd`, `foe_turn.gd` | What enemies choose, and how they carry it out |
 | `pack.gd`, `warband.gd` | What creatures, and people, decide to do together |
 | `tactics.gd`, `sightlines.gd` | Where one of a band goes, and what can be seen from there |
+| `search.gd` | Finds the best place that somebody could get to. Whoever asks says what makes one good |
+| `unit.gd`, `view/likeness.gd`, `view/nameplate.gd` | Somebody in the battle, their model, and the name over their head |
 | `muster.gd`, `spawner.gd` | Where enemies are posted, and putting everyone on the map |
 | `nav_field.gd`, `walk_plan.gd`, `walking.gd` | The hidden fine grid for finding paths, where the selected wizard can walk, and walking there |
 | `flying.gd` | Where a wizard can fly to with the Augur's spell, and flying there |
@@ -38,14 +41,14 @@ The campaign hands a battle a `Mission` and gets an `Outcome` back. Neither side
 
 ### To add something
 
-The tables in `rules`, `Figure.LOOKS` and the counties have a shape beside them, such as `Rules.KIND_SHAPE`. A test holds every line against it, so a misspelt or missing entry fails there. A new entry goes into the shape first.
+The tables in `rules`, `Figure.LOOKS` and the counties have a shape beside them, such as `Abilities.KIND_SHAPE`. A test holds every line against it, so a misspelt or missing entry fails there. A new entry goes into the shape first.
 
-- **An ability** that does what others do is a line in `Rules.ABILITIES`. Add its name to the `abilities` of a class or an enemy.
-- **A new kind of ability** is a class in `battle/spells`, a line in `Rules.KINDS` and one in `Spells`. Extend `StrikeSpell` if it is aimed at an enemy and may miss, `PersonSpell` if it is aimed at anyone, and `GroundSpell` if it is aimed at a place. It says when it is allowed, what happens, what the player is told, and when an enemy would cast it.
-- **Something that stays** is a class in `battle/lasting` and a list in `Lingering`. It says for itself what fire, wind and other spells do to it. If it hurts whoever is in it, extend `Peril`, and the enemy will keep out of it.
-- **A class of wizard** is a line in `Rules.CLASSES`, with names in `Wizard.NAMES`, a colour and a badge in `Emblem`, and a landscape in `Vignette`.
-- **A way of fighting** is a line in `Rules.TEMPERS`, given to a side in `Faction.SIDES`.
-- **An enemy** is a line in `Rules.FOLK`, or in `Rules.CREATURES` with its model in `Beast.KINDS` or `Figure.LOOKS`.
+- **An ability** that does what others do is a line in `Abilities.ALL`. Add its name to the `abilities` of a class or an enemy.
+- **A new kind of ability** is a class in `battle/spells`, a line in `Abilities.KINDS` and one in `Spells`. Extend `StrikeSpell` if it is aimed at an enemy and may miss, `PersonSpell` if it is aimed at anyone, and `GroundSpell` if it is aimed at a place. It says when it is allowed, what happens, what the player is told, and when an enemy would cast it.
+- **Something that stays** is a class in `battle/lasting`, put on the map with `Lingering.add` and found with `Lingering.of`. It says for itself what fire, wind and other spells do to it. If it hurts whoever is in it, extend `Peril`, and the enemy will keep out of it.
+- **A class of wizard** is a line in `Beings.CLASSES`, with names in `Wizard.NAMES`, a colour and a badge in `Emblem`, and a landscape in `Vignette`.
+- **A way of fighting** is a line in `Bands.TEMPERS`, given to a side in `Faction.SIDES`.
+- **An enemy** is a line in `Beings.FOLK`, or in `Beings.CREATURES` with its model in `Beast.KINDS` or `Figure.LOOKS`.
 - **A building** extends `Building`. It says whether people can stand on it, whether it opens to view, where lookouts go and how it is dressed for whoever holds it, so that maps don't have to know what it is.
 - **Something that burns** is a line in `Kindling.SCENERY`, or a building whose `tinder()` says so. How fast fire spreads and how long things last are in `Rules`, by `Tinder`.
 - **An item or a talent** is a line in `items.gd` or `talents.gd`. An item with a `maker` is made at the college, and one with only a `price` is sold there.

@@ -152,7 +152,7 @@ func test_struck_stone_cracks() -> void:
 
 func test_stone_breaks_houses() -> void:
 	var walls := battle.map.pieces.filter(func(piece: Piece) -> bool: return piece.outwards != Vector3.ZERO)
-	var strength: int = Rules.ABILITIES["break_stone"]["structure_damage"]
+	var strength: int = Abilities.ALL["break_stone"]["structure_damage"]
 	check(not walls.is_empty() and walls.all(func(wall: Piece) -> bool: return wall.hp <= strength), "one cast is enough for any house wall")
 	for make: String in Croft.MAKES:
 		check(Croft.MAKES[make]["hp"] <= strength, "and for a croft of %s" % make)

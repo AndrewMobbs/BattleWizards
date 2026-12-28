@@ -77,8 +77,8 @@ func is_stone(level: int) -> bool:
 
 ## How well its roof, floors and any timber walls burn. A house that is all of
 ## stone or brick doesn't, whatever is inside it.
-func tinder() -> Rules.Tinder:
-	return Rules.Tinder.NONE if range(storeys).all(is_stone) else Rules.Tinder.SLOW
+func tinder() -> Elements.Tinder:
+	return Elements.Tinder.NONE if range(storeys).all(is_stone) else Elements.Tinder.SLOW
 
 
 ## The level that shows the whole building.

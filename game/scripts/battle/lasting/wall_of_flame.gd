@@ -2,7 +2,7 @@ class_name WallOfFlame
 extends Peril
 
 ## Paths that avoid it keep this far from its middle.
-const BERTH := Rules.FLAME_WIDTH + Lingering.BERTH
+const BERTH := Elements.FLAME_WIDTH + Lingering.BERTH
 
 ## Everywhere that it burns.
 var points: PackedVector3Array
@@ -30,7 +30,7 @@ func covers(p: Vector3) -> bool:
 ## Whether a fire made of these points would burn someone standing at `p`.
 static func would_burn(fire: PackedVector3Array, p: Vector3) -> bool:
 	for point in fire:
-		if absf(point.y - p.y) < 1.0 and Paths.across(point, p) < Rules.FLAME_WIDTH:
+		if absf(point.y - p.y) < 1.0 and Paths.across(point, p) < Elements.FLAME_WIDTH:
 			return true
 	return false
 
@@ -88,7 +88,7 @@ func _in_wind(path: PackedVector3Array, eye: Vector3) -> PackedVector3Array:
 	for point in points:
 		var nearest := Geometry3D.get_closest_point_to_segment(point, path[0], path[1])
 		# It climbs a slope, but not a wall.
-		if absf(point.y - path[0].y) < 2.0 + Paths.across(point, path[0]) * 0.25 and Paths.across(point, nearest) < Rules.GUST_WIDTH and battle.aim.exposure(eye, point, true) > 0.0:
+		if absf(point.y - path[0].y) < 2.0 + Paths.across(point, path[0]) * 0.25 and Paths.across(point, nearest) < Elements.GUST_WIDTH and battle.aim.exposure(eye, point, true) > 0.0:
 			reached.append(point)
 	return reached
 
@@ -104,7 +104,7 @@ func tongues(path: PackedVector3Array, eye: Vector3) -> Array[PackedVector3Array
 	var starts := {}
 	var furthest := {}
 	for point in _in_wind(path, eye):
-		var off := (point - path[0]).dot(side) / Rules.TONGUE_GAP
+		var off := (point - path[0]).dot(side) / Elements.TONGUE_GAP
 		var row := roundi(off)
 		# Of those that are level, the one nearest the middle of its row.
 		var far := (point - path[0]).dot(wind) - absf(off - row) * 0.1
@@ -113,7 +113,7 @@ func tongues(path: PackedVector3Array, eye: Vector3) -> Array[PackedVector3Array
 			starts[row] = point
 	var found: Array[PackedVector3Array] = []
 	for start: Vector3 in starts.values():
-		var line := battle.lingering.flame_line(start, start + wind * Rules.FLAME_SPREAD)
+		var line := battle.lingering.flame_line(start, start + wind * Elements.FLAME_SPREAD)
 		if line.size() > 1:
 			found.append(line)
 	return found

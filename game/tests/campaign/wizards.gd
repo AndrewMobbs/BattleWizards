@@ -74,7 +74,7 @@ func test_wizards_are_individuals() -> void:
 	check(ruy.ability("strike")["aim"] > isolde.ability("strike")["aim"], "and more surely")
 	check(isolde.ability("firebolt")["damage"] > ruy.ability("firebolt")["damage"], "but her fire is hotter")
 	check(ruy.max_nerve() < isolde.max_nerve(), "and she has more nerve")
-	check(Rules.ABILITIES["firebolt"]["damage"] == 40, "and nobody else's fire has changed")
+	check(Abilities.ALL["firebolt"]["damage"] == 40, "and nobody else's fire has changed")
 	var younger := Wizard.create("magus", 5)
 	check(younger.title == "Ruy the Younger" and younger.made != ruy.made, "a namesake is someone else")
 
@@ -105,7 +105,7 @@ func test_belongings() -> void:
 	for id: String in Items.KINDS:
 		check(not Items.describe(id).is_empty() or "drink" in Items.of(id), "%s says what it does" % id)
 		for what: String in Items.of(id).get("boons", {}):
-			check(what in Rules.ATTRIBUTES or what in Rules.BOONS or what == "spells", "%s does something the rules know" % id)
+			check(what in Growth.ATTRIBUTES or what in Growth.BOONS or what == "spells", "%s does something the rules know" % id)
 	for id: String in Items.artefacts():
 		var costs: bool = Array(Items.of(id)["boons"].values()).any(func(much: Variant) -> bool: return not much is Dictionary and much < 0)
 		check(costs, "%s has its price" % Items.of(id)["name"])
@@ -115,18 +115,18 @@ func test_learning() -> void:
 	var who := Wizard.create("magus", 1)
 	check(who.learn(59) == 0 and who.learn(1) == 1 and who.level == 2, "sixty points make a second level")
 	check(who.learn(179) == 0 and who.learn(1) == 1, "and three times as many more a third")
-	check(range(1, Rules.EXPERIENCE.size()).all(func(i: int) -> bool: return Rules.EXPERIENCE[i] > Rules.EXPERIENCE[i - 1]) and Rules.EXPERIENCE.size() == Rules.HIGHEST_LEVEL - 1, "each level takes longer than the last")
+	check(range(1, Growth.EXPERIENCE.size()).all(func(i: int) -> bool: return Growth.EXPERIENCE[i] > Growth.EXPERIENCE[i - 1]) and Growth.EXPERIENCE.size() == Growth.HIGHEST_LEVEL - 1, "each level takes longer than the last")
 	who = Wizard.create("magus", 1)
 	who.learn(60)
 	check(who.points == 1 and who.picks == 1, "with an attribute to raise and a talent to choose")
 	var before := who.max_hp()
 	who.raise("vigour")
-	check(who.max_hp() == before + Rules.HEALTH_PER_VIGOUR and who.points == 0, "vigour is health")
+	check(who.max_hp() == before + Growth.HEALTH_PER_VIGOUR and who.points == 0, "vigour is health")
 	who.raise("vigour")
-	check(who.max_hp() == before + Rules.HEALTH_PER_VIGOUR, "but only as many points as there are")
+	check(who.max_hp() == before + Growth.HEALTH_PER_VIGOUR, "but only as many points as there are")
 	who.take_talent("light_feet")
 	check(who.talents == ["light_feet"] and who.picks == 0, "a talent can be chosen")
-	check(who.learn(100000) == Rules.HIGHEST_LEVEL - 2 and who.level == Rules.HIGHEST_LEVEL, "there is a last level")
+	check(who.learn(100000) == Growth.HIGHEST_LEVEL - 2 and who.level == Growth.HIGHEST_LEVEL, "there is a last level")
 	# A lair teaches everyone who comes home, and has something to find.
 	for i in realm.hundreds.size():
 		if realm.creature_at(i) == "troll":
@@ -165,7 +165,7 @@ func test_talents_wait() -> void:
 	who.learn(420 + 560)
 	check("deep_well" in Talents.open_to(who) and "quick_match" in Talents.open_to(who), "and some until level 6")
 	who.take_talent("quick_match")
-	check(who.ability("fireball")["cooldown"] == Rules.ABILITIES["fireball"]["cooldown"] - 1, "a talent changes a spell")
+	check(who.ability("fireball")["cooldown"] == Abilities.ALL["fireball"]["cooldown"] - 1, "a talent changes a spell")
 	who.learned_at.clear()
 	check("white_heat" in Talents.open_to(who), "spells from older games count as learned long ago")
 
@@ -240,7 +240,7 @@ func test_studying() -> void:
 	who.learn(180)
 	check(who.memorised.size() == 2, "or they reach the next level")
 	who.learn(100000)
-	check(who.room() == Rules.MOST_SPELLS - 1, "nobody holds more than five, with their standard attack")
+	check(who.room() == Growth.MOST_SPELLS - 1, "nobody holds more than five, with their standard attack")
 	check(realm.chosen.all(func(foe: Chosen) -> bool: return foe.abilities().size() > 2), "the Foe's chosen know all of theirs")
 	const PATH := "user://test_study.realm"
 	realm.wizards[1].learn(60)

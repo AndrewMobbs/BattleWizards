@@ -58,7 +58,7 @@ func _is_clear(from: Vector3, to: Vector3) -> bool:
 ## How likely an ability is to hit someone from here, from 0 to 1.
 func chance(attacker: Unit, id: String, target: Unit) -> float:
 	var distance := attacker.global_position.distance_to(target.global_position)
-	return Rules.hit_chance(attacker.ability(id), distance, clear_shot(attacker, attacker.ability(id), target), target.parry) * steadiness(attacker)
+	return Abilities.hit_chance(attacker.ability(id), distance, clear_shot(attacker, attacker.ability(id), target), target.parry) * steadiness(attacker)
 
 
 ## Share of the target an attack can reach. Spirit magic and crows need no line
@@ -77,7 +77,7 @@ func is_guided(attacker: Unit, data: Dictionary, target: Unit) -> bool:
 
 ## How well someone aims in the state they are in, from 0 to 1.
 func steadiness(attacker: Unit) -> float:
-	return (Rules.SHAKEN_AIM if attacker.nerve.is_shaken() else 1.0) * (Rules.CROW_AIM if attacker.mobbed else 1.0)
+	return (Nerve.SHAKEN_AIM if attacker.nerve.is_shaken() else 1.0) * (Rules.CROW_AIM if attacker.mobbed else 1.0)
 
 
 ## Where a thrown spell really lands: the first thing it meets on the way.

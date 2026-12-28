@@ -315,7 +315,7 @@ func _show_range(unit: Unit) -> void:
 		var there := cast.faded().data
 		var words := "%d%%" % roundi(aim.chance(unit, ability, other) * 100)
 		if there["damage"] > 0:
-			words += "  -%d" % Rules.through_armour(there, there["damage"], other.armour)
+			words += "  -%d" % Abilities.through_armour(there, there["damage"], other.armour)
 		overlays.mark(other, Overlays.ENEMY_COLOUR, words)
 
 
@@ -383,10 +383,10 @@ func perform(cast: Cast) -> bool:
 	elif watched:
 		await rig.frame(unit.global_position, cast.where())
 	await unit.perform(cast.id)
-	if not is_enemy and setup.hiding and Rules.is_kind(cast.data, "loud"):
-		watch.noise(unit.global_position, Rules.FIGHT_NOISE, unit.global_position)
+	if not is_enemy and setup.hiding and Abilities.is_kind(cast.data, "loud"):
+		watch.noise(unit.global_position, Senses.FIGHT_NOISE, unit.global_position)
 	elif cast.is_attack():
-		commons.hear(unit.global_position, Rules.FIGHT_NOISE)
+		commons.hear(unit.global_position, Senses.FIGHT_NOISE)
 	await cast.spell.happen(cast)
 	if watched:
 		await get_tree().create_timer(0.5).timeout
@@ -570,7 +570,7 @@ func _click(found: Dictionary) -> void:
 	if busy or over or not player_turn or found.is_empty():
 		return
 	var unit: Unit = found.get("unit")
-	if ability and Rules.is_kind(selected.ability(ability), "line") and line_from == Vector3.INF:
+	if ability and Abilities.is_kind(selected.ability(ability), "line") and line_from == Vector3.INF:
 		# The first click sets one end, and the second the other.
 		var problem := Cast.new(self, selected, ability, found["point"]).problem()
 		if problem:

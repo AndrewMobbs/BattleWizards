@@ -113,7 +113,7 @@ static func _beside(battle: Battle, wizards: Array[Unit], search: Search, within
 
 ## Whoever someone with a ranged attack is most likely to hit from where they
 ## stand, or null if nobody is a better chance than `least`.
-static func shot(battle: Battle, unit: Unit, least := Rules.WORTH_A_SHOT) -> Unit:
+static func shot(battle: Battle, unit: Unit, least := Bands.WORTH_A_SHOT) -> Unit:
 	var id := unit.usual_attack()
 	if unit.ability(id).get("melee", false) or unit.why_not(id):
 		return null
@@ -131,7 +131,7 @@ static func shot(battle: Battle, unit: Unit, least := Rules.WORTH_A_SHOT) -> Uni
 ## can't be spent on another.
 static func spell(battle: Battle, unit: Unit) -> Cast:
 	var best: Cast = null
-	var most := Rules.WORTH_A_SPELL
+	var most := Bands.WORTH_A_SPELL
 	var wizards := battle.watch.targets()
 	for id: String in unit.abilities:
 		if unit.why_not(id):
@@ -139,7 +139,7 @@ static func spell(battle: Battle, unit: Unit) -> Cast:
 		var any := Cast.new(battle, unit, id)
 		for cast in any.spell.options(any, wizards):
 			var worth: float = cast.worth - cast.data["energy"] * ENERGY
-			if worth > most and Rules.strength(cast.data, unit.global_position.distance_to(cast.point)) >= STRONG_ENOUGH and cast.problem() == "":
+			if worth > most and Abilities.strength(cast.data, unit.global_position.distance_to(cast.point)) >= STRONG_ENOUGH and cast.problem() == "":
 				best = cast
 				most = worth
 	return best
@@ -155,9 +155,9 @@ static func _stalk(battle: Battle, unit: Unit, wizards: Array[Unit]) -> PackedVe
 		var score := -maxf(0.0, p.distance_to(battle.pack.prey.global_position) - Pack.spring(unit) * SURE_SPRING)
 		for other in pack:
 			var gap := p.distance_to(other.global_position)
-			score -= maxf(0.0, gap - Rules.PACK_SPREAD) * APART / pack.size()
+			score -= maxf(0.0, gap - Bands.PACK_SPREAD) * APART / pack.size()
 			# One fireball shouldn't catch them all.
-			if other != unit and gap < Rules.PACK_ROOM:
+			if other != unit and gap < Bands.PACK_ROOM:
 				score -= CROWDED
 		for wizard in wizards:
 			score -= battle.aim.exposure(wizard.eye(), p, false, unit.stature, unit.girth) * IN_THE_OPEN
@@ -176,12 +176,12 @@ static func _command(battle: Battle, unit: Unit) -> PackedVector3Array:
 		var p := search.place(node)
 		var score := -CHIEF_EFFORT * search.cost(node)
 		for man: Unit in men:
-			score += clampf(2.0 - p.distance_to(man.global_position) / Rules.CHIEF_REACH, 0.0, 1.0)
+			score += clampf(2.0 - p.distance_to(man.global_position) / Nerve.CHIEF_REACH, 0.0, 1.0)
 		if band.rally != Vector3.INF:
 			score -= p.distance_to(band.rally) * CHIEF_RALLIES
 		for wizard in wizards:
 			score -= battle.aim.exposure(wizard.eye(), p) * CHIEF_IN_VIEW
-			score -= maxf(0.0, Rules.CHIEF_KEEPS_AWAY - p.distance_to(wizard.global_position)) * CHIEF_TOO_NEAR
+			score -= maxf(0.0, Bands.CHIEF_KEEPS_AWAY - p.distance_to(wizard.global_position)) * CHIEF_TOO_NEAR
 		return score - battle.lingering.dread_at(p)
 	return search.way(await search.best(search.here_or_some(SAMPLES), worth))
 
@@ -200,7 +200,7 @@ static func look_for_someone(battle: Battle, unit: Unit) -> PackedVector3Array:
 		if bank:
 			# Nobody walks into fog on a mere suspicion. They wait outside it, and
 			# archers stay out of reach.
-			var gap := Rules.FOG_WAIT + Vector2.ONE * bank.radius
+			var gap := Bands.FOG_WAIT + Vector2.ONE * bank.radius
 			if not ability.get("melee", false):
 				gap = Vector2(gap.y, maxf(gap.y + 1.0, ability["range"] - 1.0))
 			return await go_to(battle, unit, func(p: Vector3) -> bool:
@@ -228,7 +228,7 @@ static func _bank_to_watch(battle: Battle, unit: Unit) -> FogBank:
 static func blind_aim(battle: Battle, unit: Unit) -> Vector3:
 	var id := unit.usual_attack()
 	var data := unit.ability(id)
-	if not battle.setup.tactics or not Rules.is_kind(data, "quick") or data.get("melee", false) or unit.why_not(id):
+	if not battle.setup.tactics or not Abilities.is_kind(data, "quick") or data.get("melee", false) or unit.why_not(id):
 		return Vector3.INF
 	for fog: FogBank in battle.lingering.of(FogBank):
 		var about := fog.at
@@ -236,12 +236,12 @@ static func blind_aim(battle: Battle, unit: Unit) -> Vector3:
 		var known := battle.watch.known.values().filter(fog.covers)
 		if not known.is_empty():
 			about = known[battle.rng.randi() % known.size()]
-			error = Rules.BLIND_ERROR
+			error = Bands.BLIND_ERROR
 		elif not fog.suspect:
 			continue
 		var way := Vector3.FORWARD.rotated(Vector3.UP, battle.rng.randf() * TAU)
 		var feet := battle.nav.ground_below(about + way * error * sqrt(battle.rng.randf()) + Vector3.UP)
-		if feet == Vector3.INF or Rules.strength(data, unit.global_position.distance_to(feet)) <= 0.0 or battle.aim.exposure(unit.eye(), feet, true) <= 0.0:
+		if feet == Vector3.INF or Abilities.strength(data, unit.global_position.distance_to(feet)) <= 0.0 or battle.aim.exposure(unit.eye(), feet, true) <= 0.0:
 			continue
 		var own := battle.living(unit.team).any(func(other: Unit) -> bool: return other != unit and battle.aim.passes(unit.eye(), feet + Vector3.UP * 1.1, other, 1.2))
 		if not own:
@@ -304,20 +304,20 @@ static func ready(unit: Unit, cost: float) -> Array:
 static func weigh(battle: Battle, unit: Unit, wizard: Unit, distance: float, exposure: float, usable: Array, most: float, out: Plan) -> float:
 	for id: String in usable:
 		var ability: Dictionary = unit.ability(id)
-		var data := Rules.faded(ability, distance)
+		var data := Abilities.faded(ability, distance)
 		var kind := Spells.of(ability["kind"]) as StrikeSpell
-		var value := Rules.hit_chance(ability, distance, exposure, wizard.parry) * kind.harm(data, wizard)
-		if value < Rules.WORTH_A_SHOT * kind.most_harm(ability):
+		var value := Abilities.hit_chance(ability, distance, exposure, wizard.parry) * kind.harm(data, wizard)
+		if value < Bands.WORTH_A_SHOT * kind.most_harm(ability):
 			continue
 		if unit.mobbed:
 			value *= Rules.CROW_AIM
 		value += kind.gain(ability, unit)
 		if unit.chosen and wizard.title == unit.chosen.grudge:
-			value *= Rules.GRUDGE
+			value *= Bands.GRUDGE
 		if wizard == battle.morale.pointed_out:
-			value *= Rules.POINTED_OUT
+			value *= Bands.POINTED_OUT
 		if unit.is_creature and wizard == battle.pack.prey:
-			value *= Rules.PACK_PREY
+			value *= Bands.PACK_PREY
 		if wizard.hp <= data["damage"]:
 			value *= FINISHING
 		if value > most:

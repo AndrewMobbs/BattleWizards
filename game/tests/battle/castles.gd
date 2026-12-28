@@ -575,9 +575,9 @@ func test_castle_defended() -> void:
 func test_strongholds_hold() -> void:
 	var bandits := func() -> Array: return battle.living(Unit.Team.FOE).filter(func(foe: Unit) -> bool: return not foe.is_chief)
 	await go_to(Hundred.create("Castle", Hundred.Kind.CASTLE))
-	check(bandits.call().all(func(foe: Unit) -> bool: return foe.nerve.most >= Rules.FOE_NERVE.x * Rules.CASTLE_NERVE), "those who hold a castle are braver")
+	check(bandits.call().all(func(foe: Unit) -> bool: return foe.nerve.most >= Nerve.FOE_NERVE.x * Nerve.CASTLE_NERVE), "those who hold a castle are braver")
 	var palace: PalaceMap = await go_to_palace()
-	check(bandits.call().all(func(foe: Unit) -> bool: return foe.nerve.most >= Rules.FOE_NERVE.x * Rules.PALACE_NERVE), "and in the palace braver still")
+	check(bandits.call().all(func(foe: Unit) -> bool: return foe.nerve.most >= Nerve.FOE_NERVE.x * Nerve.PALACE_NERVE), "and in the palace braver still")
 	for unit in battle.units:
 		if unit != battle.units[0] and unit != bandits.call()[0]:
 			unit.alive = false

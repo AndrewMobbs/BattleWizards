@@ -104,7 +104,7 @@ func burn() -> void:
 			wet.erase(index)
 	var caught: Dictionary[Unit.Team, PackedInt32Array] = {}
 	for flame: WallOfFlame in battle.lingering.of(WallOfFlame):
-		caught.get_or_add(flame.by, PackedInt32Array()).append_array(would_catch(flame.points, Rules.FLAME_WIDTH + LICKS))
+		caught.get_or_add(flame.by, PackedInt32Array()).append_array(would_catch(flame.points, Elements.FLAME_WIDTH + LICKS))
 	var falling: Dictionary[Blaze, PackedInt32Array] = {}
 	for blaze in blazes():
 		for index: int in blaze.alight:
@@ -143,7 +143,7 @@ func _bring_down(blaze: Blaze, burned: PackedInt32Array) -> void:
 		reach = maxf(reach, Paths.across(piece.global_position, middle))
 	if blaze.is_collapsing:
 		battle.hud.say(("The %s comes down in flames" if blaze.thing is Building else "The %s has burned away") % blaze.called)
-		battle.watch.noise(middle, Rules.BLAST_NOISE, middle)
+		battle.watch.noise(middle, Senses.BLAST_NOISE, middle)
 	if battle.rig.shows(middle):
 		battle.fx.sparks(middle, clampf(reach, 1.0, 5.0))
 	var culprit := battle.harm.culprit
@@ -195,7 +195,7 @@ func turns_left(blaze: Blaze) -> int:
 			fallen.append_array(above.get(index, []))
 			health.erase(index)
 			alight.erase(index)
-		if 1.0 - float(health.size()) / numbers.size() >= Rules.FIRE_COLLAPSE:
+		if 1.0 - float(health.size()) / numbers.size() >= Elements.FIRE_COLLAPSE:
 			return turn
 		for index: int in next:
 			if index in health:
@@ -239,7 +239,7 @@ func put_out(numbers: PackedInt32Array) -> void:
 	if numbers.is_empty():
 		return
 	for index in numbers:
-		wet[index] = Rules.SOAKED
+		wet[index] = Elements.SOAKED
 	for blaze in blazes().duplicate():
 		var before: int = blaze.alight.size()
 		for index in numbers:

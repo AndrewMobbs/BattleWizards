@@ -19,7 +19,7 @@ const CLEAR_OF_FIGHTING := 1.5
 const FAR_FROM_FIGHTING := 20.0
 ## The share of grown people and of children who are out of doors when a battle
 ## begins, how far from home, and how far from the squad at the least.
-const OUTDOORS := {Rules.Villager.MAN: 0.75, Rules.Villager.WOMAN: 0.6, Rules.Villager.CHILD: 0.5}
+const OUTDOORS := {Beings.Villager.MAN: 0.75, Beings.Villager.WOMAN: 0.6, Beings.Villager.CHILD: 0.5}
 const FROM_HOME := Vector2(2.5, 9.0)
 const FROM_SQUAD := 10.0
 ## How far apart members of a family stand who are out together, and the chance
@@ -83,7 +83,7 @@ func settle_in() -> void:
 		if place == Vector3.INF:
 			continue
 		var unit := Unit.new()
-		unit.setup(Rules.COMMON_KINDS[person.kind], Unit.Team.COMMONS)
+		unit.setup(Beings.COMMON_KINDS[person.kind], Unit.Team.COMMONS)
 		unit.title = person.called
 		unit.embody(person.luck)
 		battle.add_child(unit)
@@ -172,7 +172,7 @@ func flee_fire(blaze: Blaze) -> void:
 		_broken[blaze.thing] = true
 	for villager in people:
 		var here := villager.unit.global_position
-		if villager.unit.alive and (blaze.menaces(here) or here.distance_to(blaze.middle()) < Rules.FIGHT_NOISE * NERVOUS):
+		if villager.unit.alive and (blaze.menaces(here) or here.distance_to(blaze.middle()) < Senses.FIGHT_NOISE * NERVOUS):
 			_rouse(villager)
 			if blaze.menaces(here):
 				villager.hidden = false

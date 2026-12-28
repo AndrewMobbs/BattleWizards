@@ -46,7 +46,7 @@ static func why_not(wizard: Wizard, id: String) -> String:
 	var spells: Array = ALL[id]["boons"].get("spells", {}).keys()
 	var known := spells.filter(func(spell: String) -> bool: return spell in wizard.spells)
 	if not spells.is_empty() and known.is_empty():
-		return "learn %s first" % " or ".join(spells.map(func(spell: String) -> String: return Rules.ABILITIES[spell]["name"]))
+		return "learn %s first" % " or ".join(spells.map(func(spell: String) -> String: return Abilities.ALL[spell]["name"]))
 	var from: int = ALL[id].get("level", 1)
 	if not known.is_empty():
 		from = maxi(from, known.map(wizard.level_to_improve).min())

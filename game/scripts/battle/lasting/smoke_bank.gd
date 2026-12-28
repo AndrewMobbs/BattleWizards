@@ -20,7 +20,7 @@ func _draw() -> Node3D:
 
 
 static func _size(blaze: Blaze) -> float:
-	return clampf(1.2 + 0.55 * sqrt(blaze.alight.size()), Rules.SMOKE.x, Rules.SMOKE.y)
+	return clampf(1.2 + 0.55 * sqrt(blaze.alight.size()), Elements.SMOKE.x, Elements.SMOKE.y)
 
 
 static func _place(battle_here: Battle, blaze: Blaze) -> Vector3:

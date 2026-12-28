@@ -24,7 +24,7 @@ func test_old_games() -> void:
 	file.close()
 	again = Realm.load_from(PATH)
 	DirAccess.remove_absolute(PATH)
-	check(again.wizards.all(func(wizard: Wizard) -> bool: return wizard.made.size() == Rules.ATTRIBUTES.size()) and not again.college.store.is_empty(), "and wizards in older games come into their own")
+	check(again.wizards.all(func(wizard: Wizard) -> bool: return wizard.made.size() == Growth.ATTRIBUTES.size()) and not again.college.store.is_empty(), "and wizards in older games come into their own")
 	check(ChosenPlans.living(again).size() == 5, "as do the Foe's")
 
 

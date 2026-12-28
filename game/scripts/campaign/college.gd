@@ -75,7 +75,7 @@ func _go_on_studying(wizard: Wizard) -> void:
 	wizard.studied[id] = wizard.studied.get(id, 0) + 1
 	if wizard.weeks_to_learn(id) <= 0:
 		wizard.learn_spell(id)
-		realm.tell("%s has learned %s" % [wizard.title, Rules.ABILITIES[id]["name"]])
+		realm.tell("%s has learned %s" % [wizard.title, Abilities.ALL[id]["name"]])
 
 
 ## Why a wizard can't work with the craftsmen now, or nothing. Unlike reading, it

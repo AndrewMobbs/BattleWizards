@@ -173,7 +173,7 @@ func test_villagers_take_shelter() -> void:
 	check(not outside.is_empty(), "somebody is out of doors")
 	await battle.commons.play()
 	check(outside.all(func(villager: Commons.Villager) -> bool: return not villager.roused), "nobody runs until there is something to run from")
-	battle.commons.hear(outside[0].unit.global_position, Rules.FIGHT_NOISE)
+	battle.commons.hear(outside[0].unit.global_position, Senses.FIGHT_NOISE)
 	check(outside[0].roused and outside[0].unit.figure._resting == "cower", "at a fight close by they drop where they are")
 	for i in 5:
 		await battle.commons.play()

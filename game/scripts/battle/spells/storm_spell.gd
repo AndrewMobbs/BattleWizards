@@ -11,7 +11,7 @@ func height(_radius: float) -> float:
 func happen(cast: Cast) -> void:
 	var battle := cast.battle
 	battle.lingering.raise_storm(cast.point, cast.data, cast.unit.team)
-	battle.watch.noise(cast.point, Rules.BLAST_NOISE, cast.point)
+	battle.watch.noise(cast.point, Senses.BLAST_NOISE, cast.point)
 	battle.map.startle(cast.point, cast.data["radius"] * 4.0)
 	battle.hud.say("A storm comes in from the sea")
 	await battle.get_tree().create_timer(0.7).timeout

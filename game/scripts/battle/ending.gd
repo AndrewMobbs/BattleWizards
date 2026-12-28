@@ -86,11 +86,11 @@ func _outcome() -> Outcome:
 	for unit: Unit in fates:
 		outcome.fates[unit.wizard] = fates[unit]
 		outcome.health[unit.wizard] = Fallen.soundness(unit)
-		outcome.deeds[unit.wizard] = minf(unit.deeds, Rules.MOST_FOR_DEEDS)
+		outcome.deeds[unit.wizard] = minf(unit.deeds, Growth.MOST_FOR_DEEDS)
 		unit.wizard.kills += unit.kills
 	for unit in battle.units:
 		if unit.team == Unit.Team.FOE and not unit.alive:
-			outcome.beaten += Rules.worth(unit.class_id) if unit.chosen == null else Rules.WORTH_OF_CHOSEN * (0.4 if unit.fled else 1.0)
+			outcome.beaten += Beings.worth(unit.class_id) if unit.chosen == null else Growth.WORTH_OF_CHOSEN * (0.4 if unit.fled else 1.0)
 		if unit.chosen:
 			outcome.servants[unit.chosen] = Outcome.Parting.of(not unit.alive and not unit.fled, float(unit.hp) / unit.max_hp)
 			if unit.hurt_by:

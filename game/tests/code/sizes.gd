@@ -21,7 +21,6 @@ const LARGE_SCRIPTS := {
 	"maps/market_town.gd": 638,
 	"maps/outland_map.gd": 689,
 	"maps/palace_map.gd": 629,
-	"rules/rules.gd": 649,
 }
 ## "script, function": lines.
 const LONG_FUNCTIONS := {

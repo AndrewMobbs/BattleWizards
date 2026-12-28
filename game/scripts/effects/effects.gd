@@ -333,7 +333,7 @@ func flames(points: PackedVector3Array, blown := false) -> Node3D:
 
 ## The box that the fire is drawn in. The shader needs evenly spaced points.
 func _fire(points: PackedVector3Array) -> MeshInstance3D:
-	const SPACING := Rules.FLAME_STEP
+	const SPACING := Elements.FLAME_STEP
 	const MOST := 40
 	var from := points[0]
 	var along := points[points.size() - 1] - from
@@ -470,7 +470,7 @@ func fog(at: Vector3, radius: float) -> Node3D:
 		# Evenly spread over the circle, lower towards the edge.
 		var out := sqrt((i + 0.5) / many.multimesh.instance_count) * 0.85
 		var place := Vector3(out * radius, 0, 0).rotated(Vector3.UP, i * 2.39996)
-		place.y = Rules.FOG_HEIGHT * randf_range(0.15, 0.75) * sqrt(1.0 - out * out)
+		place.y = Elements.FOG_HEIGHT * randf_range(0.15, 0.75) * sqrt(1.0 - out * out)
 		many.multimesh.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ONE * radius * randf_range(0.55, 0.8)), at + place))
 		many.multimesh.set_instance_custom_data(i, Color(randf(), 0, 0))
 	many.custom_aabb = AABB(at, Vector3.ZERO).grow(radius * 1.5)

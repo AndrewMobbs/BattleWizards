@@ -151,7 +151,7 @@ func _sign(realm: Realm) -> void:
 		if wizard.battles > most:
 			most = wizard.battles
 			signed = wizard.title
-			signed_as = "%s, for the college" % Rules.CLASSES[wizard.class_id]["title"]
+			signed_as = "%s, for the college" % Beings.CLASSES[wizard.class_id]["title"]
 	if peace == Peace.RULED:
 		countersigned_as = "There was nobody else to sign"
 	elif realm.ruled_by(Faction.WITCHFINDERS):

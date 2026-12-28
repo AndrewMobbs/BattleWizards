@@ -102,7 +102,7 @@ static func plan(battle: Battle, unit: Unit) -> FoeAi.Plan:
 static func _score(battle: Battle, unit: Unit, band: Warband.Company, node: int, cost: float, out: FoeAi.Plan) -> float:
 	var melee: bool = unit.ability(unit.usual_attack()).get("melee", false)
 	var at := unit.global_position if node == Search.HERE else battle.nav.position_of(node)
-	var temper: Dictionary = Rules.TEMPERS[unit.temper]
+	var temper: Dictionary = Bands.TEMPERS[unit.temper]
 	var ready := FoeAi.ready(unit, cost)
 	var targets := battle.watch.targets()
 	var most := 0.0
@@ -113,7 +113,7 @@ static func _score(battle: Battle, unit: Unit, band: Warband.Company, node: int,
 		var place: Vector3 = battle.watch.known[wizard]
 		var gap := at.distance_to(place)
 		nearest = minf(nearest, gap)
-		danger += (battle.aim.exposure(place + Vector3.UP * wizard.eye_height(), at) if node == Search.HERE else battle.sightlines.shown(node, wizard)) * clampf(2.0 - gap / Rules.DANGER_REACH, 0.2, 1.0)
+		danger += (battle.aim.exposure(place + Vector3.UP * wizard.eye_height(), at) if node == Search.HERE else battle.sightlines.shown(node, wizard)) * clampf(2.0 - gap / Bands.DANGER_REACH, 0.2, 1.0)
 		if wizard not in targets:
 			continue
 		if gap > FoeAi.ARMS_REACH and unit.global_position.distance_to(place) <= FoeAi.ARMS_REACH:
@@ -132,7 +132,7 @@ static func _score(battle: Battle, unit: Unit, band: Warband.Company, node: int,
 	for other in band.men:
 		if other != unit and other.alive:
 			# One fireball shouldn't catch them all.
-			score -= CROWDED * float(at.distance_to(other.global_position) < Rules.PACK_ROOM)
+			score -= CROWDED * float(at.distance_to(other.global_position) < Bands.PACK_ROOM)
 	if not melee and nearest < ARMS_LENGTH:
 		score -= maxf(0.0, ARMS_LENGTH - nearest) * TOO_NEAR
 	var to_go := band.distance(battle.nav.node_at(at, 1.2) if node == Search.HERE else node)
@@ -145,9 +145,9 @@ static func _score(battle: Battle, unit: Unit, band: Warband.Company, node: int,
 			score -= COMING_UP * maxf(0.0, to_go - (Pack.spring(unit) * SURE_SPRING if melee else unit.ability(unit.usual_attack())["range"] * SURE_RANGE))
 		Warband.Mood.HOLD:
 			if unit.post != Vector3.INF:
-				score -= COMING_UP * maxf(0.0, at.distance_to(unit.post) - Rules.GUARDS_LEASH)
+				score -= COMING_UP * maxf(0.0, at.distance_to(unit.post) - Bands.GUARDS_LEASH)
 		Warband.Mood.FALL_BACK:
-			score -= GOING_BACK * maxf(0.0, at.distance_to(band.rally) - Rules.PACK_ROOM)
+			score -= GOING_BACK * maxf(0.0, at.distance_to(band.rally) - Bands.PACK_ROOM)
 	return score
 
 
@@ -157,7 +157,7 @@ static func step_back(battle: Battle, unit: Unit) -> void:
 	if not battle.warband.has_place_for(unit) or unit.is_creature or unit.mp < 1.0 or not unit.spotted or unit.ability(unit.usual_attack()).get("melee", false):
 		return
 	var band: Warband.Company = await battle.warband.band_of(unit)
-	if band.leader == null or not band.leader.alive or Rules.TEMPERS[unit.temper]["care"] < Rules.CARELESS:
+	if band.leader == null or not band.leader.alive or Bands.TEMPERS[unit.temper]["care"] < Bands.CARELESS:
 		return
 	battle.sightlines.check()
 	var here := battle.nav.node_at(unit.global_position)

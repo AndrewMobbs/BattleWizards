@@ -333,7 +333,7 @@ func _describe(at: int) -> void:
 		lines.append(Order.describe(realm.hundreds[at]))
 	lines.append(Allegiance.describe(realm.hundreds[at].support))
 	if realm.creature_at(at):
-		lines.append("The %s has its lair here" % Rules.CREATURES[realm.creature_at(at)]["title"].to_lower())
+		lines.append("The %s has its lair here" % Beings.CREATURES[realm.creature_at(at)]["title"].to_lower())
 	for told: String in [Waters.describe(at), Roads.describe(at)]:
 		if told:
 			lines.append(told)
@@ -471,7 +471,7 @@ func _doing(wizard: Wizard, here: bool) -> String:
 	if here and wizard.is_in_coma():
 		return " once home"
 	if realm.college.is_studying(wizard):
-		return ", learning %s, %s left" % [Rules.ABILITIES[wizard.studying]["name"], Words.count(wizard.weeks_to_learn(wizard.studying), "week")]
+		return ", learning %s, %s left" % [Abilities.ALL[wizard.studying]["name"], Words.count(wizard.weeks_to_learn(wizard.studying), "week")]
 	if realm.college.is_crafting(wizard):
 		return ", making a %s, %s left" % [Items.of(wizard.crafting)["name"].to_lower(), Words.count(wizard.weeks_to_craft(wizard.crafting), "week")]
 	return ", could learn a spell" if realm.college.should_study(wizard) else ", free to make something" if realm.college.could_craft(wizard) else ""

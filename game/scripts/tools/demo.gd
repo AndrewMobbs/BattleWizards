@@ -153,7 +153,7 @@ func _compare_figures() -> void:
 
 func _crowd(title: String, detail: String, count: int, shadows := true) -> void:
 	Figure.detail = detail
-	var looks := Rules.CLASSES.values() + Rules.FOLK.values()
+	var looks := Beings.CLASSES.values() + Beings.FOLK.values()
 	var crowd: Array[Figure] = []
 	var across := ceili(sqrt(count * 1.6))
 	for i in count:

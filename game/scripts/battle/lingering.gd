@@ -113,8 +113,8 @@ func _ready() -> void:
 ## and stops at the first thing in its way.
 func flame_line(from: Vector3, to: Vector3) -> PackedVector3Array:
 	var points := PackedVector3Array()
-	var flat := Vector3(to.x - from.x, 0.0, to.z - from.z).limit_length(Rules.FLAME_LENGTH)
-	var steps := ceili(flat.length() / Rules.FLAME_STEP)
+	var flat := Vector3(to.x - from.x, 0.0, to.z - from.z).limit_length(Elements.FLAME_LENGTH)
+	var steps := ceili(flat.length() / Elements.FLAME_STEP)
 	var y := from.y
 	for i in steps + 1:
 		var p := from + flat * (float(i) / maxi(1, steps))
@@ -208,7 +208,7 @@ func dread(unit: Unit) -> float:
 	var worst := 0
 	for peril in _perils:
 		worst = maxi(worst, peril.damage)
-	return Rules.FLAME_DREAD * (5.0 if worst >= unit.hp or unit.nerve.is_shaken() else 1.0)
+	return Elements.FLAME_DREAD * (5.0 if worst >= unit.hp or unit.nerve.is_shaken() else 1.0)
 
 
 ## How much worse a place is for whatever would hurt somebody there.
@@ -229,7 +229,7 @@ func spread_fog(at: Vector3, data: Dictionary, suspect := true) -> void:
 ## Where a gust blown towards a point would go.
 func gust_path(from: Vector3, towards: Vector3) -> PackedVector3Array:
 	var along := Vector3(towards.x - from.x, 0.0, towards.z - from.z).normalized()
-	return PackedVector3Array([from, from + along * Rules.ABILITIES["gust"]["range"]])
+	return PackedVector3Array([from, from + along * Abilities.ALL["gust"]["range"]])
 
 
 ## Whether there is fog or smoke in a gust's way.
@@ -246,7 +246,7 @@ func hides(from: Vector3, to: Vector3) -> bool:
 	var thickness := 0.0
 	for fog: FogBank in of(FogBank):
 		thickness += fog.between(from, to)
-	return thickness > Rules.FOG_SIGHT
+	return thickness > Elements.FOG_SIGHT
 
 
 ## The swamps that somebody made, as {"at", "radius"}, and not those of the land.

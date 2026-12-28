@@ -7,19 +7,19 @@ func is_scripted() -> bool:
 
 
 func test_rules() -> void:
-	var bow: Dictionary = Rules.ABILITIES["bow"]
-	check(Rules.hit_chance(bow, 5, 1.0) > Rules.hit_chance(bow, 18, 1.0), "closer shots are more accurate")
-	check(Rules.hit_chance(bow, 5, 0.3) < Rules.hit_chance(bow, 5, 1.0), "cover lowers the chance to hit")
-	var at := func(d: float) -> float: return Rules.hit_chance(bow, d, 1.0)
+	var bow: Dictionary = Abilities.ALL["bow"]
+	check(Abilities.hit_chance(bow, 5, 1.0) > Abilities.hit_chance(bow, 18, 1.0), "closer shots are more accurate")
+	check(Abilities.hit_chance(bow, 5, 0.3) < Abilities.hit_chance(bow, 5, 1.0), "cover lowers the chance to hit")
+	var at := func(d: float) -> float: return Abilities.hit_chance(bow, d, 1.0)
 	check(at.call(20.0) - at.call(20.1) < 0.02, "no cliff at the edge of the range")
 	check(at.call(21.0) < at.call(20.0) and at.call(25.0) < 0.2 and at.call(25.0) > 0.1, "accuracy dies away beyond it")
 	check(at.call(20.0) - at.call(22.0) > at.call(22.0) - at.call(24.0), "fastest at first")
 	check(at.call(30.0) == 0.0, "and ends at nothing")
-	check(Rules.faded(bow, 20.0)["damage"] == bow["damage"] and Rules.faded(bow, 25.0)["damage"] == 8, "so does damage")
-	check(Rules.strength(Rules.ABILITIES["sword"], 1.8) == 0.0, "melee has no such fade")
-	check(Rules.faded(Rules.ABILITIES["break_stone"], 20.0)["structure_damage"] < 60, "and other effects weaken too")
-	check(Rules.blast_damage(9, 0, 3, 1) == 9, "full damage at the centre")
-	check(Rules.blast_damage(9, 3, 3, 1) == 0, "no damage at the edge")
+	check(Abilities.faded(bow, 20.0)["damage"] == bow["damage"] and Abilities.faded(bow, 25.0)["damage"] == 8, "so does damage")
+	check(Abilities.strength(Abilities.ALL["sword"], 1.8) == 0.0, "melee has no such fade")
+	check(Abilities.faded(Abilities.ALL["break_stone"], 20.0)["structure_damage"] < 60, "and other effects weaken too")
+	check(Abilities.blast_damage(9, 0, 3, 1) == 9, "full damage at the centre")
+	check(Abilities.blast_damage(9, 3, 3, 1) == 0, "no damage at the edge")
 	check(Rules.fall_damage(0.9) == 0 and Rules.fall_damage(3.0) == 30, "falls hurt beyond a safe drop")
 
 

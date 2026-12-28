@@ -158,7 +158,7 @@ func foes() -> Array[Dictionary]:
 
 
 func enemy_nerve() -> float:
-	return 1.0 if defended else Rules.CASTLE_NERVE
+	return 1.0 if defended else Nerve.CASTLE_NERVE
 
 
 ## The enemy hold the castle or lay siege to it, but don't do both at once.

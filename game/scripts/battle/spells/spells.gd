@@ -1,6 +1,6 @@
 class_name Spells
 extends RefCounted
-## Every kind of ability, by the names that Rules.KINDS and Rules.ABILITIES use.
+## Every kind of ability, by the names that Abilities.KINDS and Abilities.ALL use.
 
 static var _kinds: Dictionary[String, Spell] = {
 	"attack": StrikeSpell.new(),

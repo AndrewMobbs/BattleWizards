@@ -54,9 +54,9 @@ func show(cast: Cast, _refused: bool) -> void:
 	for lines: Array[PackedVector3Array] in _fanned(cast).values():
 		tongues.append_array(lines)
 	if not tongues.is_empty():
-		cast.battle.overlays.show_bands(tongues, Rules.FLAME_WIDTH, Overlays.HARM_COLOUR)
+		cast.battle.overlays.show_bands(tongues, Elements.FLAME_WIDTH, Overlays.HARM_COLOUR)
 	elif _is_for_fog(cast) or (cast.target == null and not _fanned(cast).is_empty()):
-		cast.battle.overlays.show_band(cast.battle.map.along_ground(_path(cast)), Rules.GUST_WIDTH, Overlays.CALM_COLOUR)
+		cast.battle.overlays.show_band(cast.battle.map.along_ground(_path(cast)), Elements.GUST_WIDTH, Overlays.CALM_COLOUR)
 
 
 func describe(cast: Cast) -> String:
@@ -150,7 +150,7 @@ func _swept(cast: Cast, people: Array[Unit]) -> Array[Unit]:
 		var there := other.global_position
 		var nearest := Geometry3D.get_closest_point_to_segment(there, path[0], path[1])
 		return other != cast.target and absf(there.y - path[0].y) < 2.0 \
-				and Vector2(there.x - nearest.x, there.z - nearest.z).length() < Rules.GUST_WIDTH and battle.aim.exposure_of(unit.eye(), other) > 0.0)
+				and Vector2(there.x - nearest.x, there.z - nearest.z).length() < Elements.GUST_WIDTH and battle.aim.exposure_of(unit.eye(), other) > 0.0)
 	caught.sort_custom(func(a: Unit, b: Unit) -> bool: return a.global_position.distance_to(path[0]) > b.global_position.distance_to(path[0]))
 	return caught
 
@@ -168,7 +168,7 @@ func _blow_over_ground(cast: Cast) -> void:
 	if _is_for_fog(cast):
 		cast.battle.lingering.blow(path)
 		cast.battle.hud.say("The wind tears a gap in it")
-	await cast.battle.fx.bolts.loose("wind", cast.unit.eye(), path[1] + Vector3.UP * Rules.EYE, cast.unit.global_position, true)
+	await cast.battle.fx.bolts.loose("wind", cast.unit.eye(), path[1] + Vector3.UP * Senses.EYE, cast.unit.global_position, true)
 
 
 ## Every fire that it reaches, with the tongues that it would blow out of it.
@@ -215,11 +215,11 @@ func _fan(cast: Cast, path: PackedVector3Array) -> void:
 	if spread.is_empty():
 		return
 	var middle := spread[spread.size() / 2]
-	battle.watch.noise(middle, Rules.FIGHT_NOISE, middle)
-	battle.map.startle(middle, Rules.FLAME_LENGTH)
+	battle.watch.noise(middle, Senses.FIGHT_NOISE, middle)
+	battle.map.startle(middle, Elements.FLAME_LENGTH)
 	for unit in battle.units:
 		if unit.alive:
 			battle.lingering.suffer(unit, already[unit])
-	if battle.lingering.heat(spread, Rules.FLAME_WIDTH):
+	if battle.lingering.heat(spread, Elements.FLAME_WIDTH):
 		battle.hud.say("The swamp boils away in steam")
 	await battle.get_tree().create_timer(0.6).timeout

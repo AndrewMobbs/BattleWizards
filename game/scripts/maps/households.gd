@@ -16,15 +16,15 @@ const AT_HOME := 0.45
 const TOO_BROKEN := 0.3
 ## What people do in a town.
 const TRADES := {
-	Rules.Villager.MAN: ["Baker", "Cooper", "Weaver", "Smith", "Carter", "Tailor", "Potter", "Labourer"],
-	Rules.Villager.WOMAN: ["Alewife", "Spinner", "Baker", "Dyer", "Midwife", "Maid", "Weaver", "Fishwife"],
+	Beings.Villager.MAN: ["Baker", "Cooper", "Weaver", "Smith", "Carter", "Tailor", "Potter", "Labourer"],
+	Beings.Villager.WOMAN: ["Alewife", "Spinner", "Baker", "Dyer", "Midwife", "Maid", "Weaver", "Fishwife"],
 }
-const COUNTRY := {Rules.Villager.MAN: ["Farmer", "Farmhand"], Rules.Villager.WOMAN: ["Farmer's wife", "Dairymaid"]}
+const COUNTRY := {Beings.Villager.MAN: ["Farmer", "Farmhand"], Beings.Villager.WOMAN: ["Farmer's wife", "Dairymaid"]}
 
 
 ## One person, before the battle has anything to do with them.
 class Person:
-	var kind := Rules.Villager.MAN
+	var kind := Beings.Villager.MAN
 	var called := ""
 	## Which of the map's buildings they live in, and their number in the place.
 	var home: Building
@@ -60,14 +60,14 @@ static func of(map: BattleMap, town: bool, luck: int, mourned: Array[int]) -> Ar
 
 
 static func _family(rng: RandomNumberGenerator, town: bool, home: Building) -> Array[Person]:
-	var kinds: Array[Rules.Villager] = []
+	var kinds: Array[Beings.Villager] = []
 	var luck := rng.randf()
 	if luck < 0.85:
-		kinds.append(Rules.Villager.MAN)
+		kinds.append(Beings.Villager.MAN)
 	if luck > 0.12:
-		kinds.append(Rules.Villager.WOMAN)
+		kinds.append(Beings.Villager.WOMAN)
 	for i in rng.randi_range(0, 1) if town else rng.randi_range(1, 3):
-		kinds.append(Rules.Villager.CHILD)
+		kinds.append(Beings.Villager.CHILD)
 	var people: Array[Person] = []
 	var trades: Dictionary = TRADES if town else COUNTRY
 	for kind in kinds:
@@ -75,11 +75,11 @@ static func _family(rng: RandomNumberGenerator, town: bool, home: Building) -> A
 		person.kind = kind
 		person.home = home
 		person.luck = rng.randi() % 1000000
-		if kind == Rules.Villager.CHILD:
+		if kind == Beings.Villager.CHILD:
 			person.called = "Child"
 		else:
 			# A farmer's wife needs a farmer.
-			var married := kinds.has(Rules.Villager.MAN)
+			var married := kinds.has(Beings.Villager.MAN)
 			person.called = trades[kind][rng.randi() % trades[kind].size() if town else 0 if married else 1]
 		people.append(person)
 	return people

@@ -198,7 +198,7 @@ func lookouts() -> Array[Vector3]:
 
 
 func enemy_nerve() -> float:
-	return 1.0 if defended else Rules.PALACE_NERVE
+	return 1.0 if defended else Nerve.PALACE_NERVE
 
 
 func is_post(p: Vector3) -> bool:

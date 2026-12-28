@@ -61,7 +61,7 @@ var leaving := false:
 var hurt_by := ""
 ## Whether it has said something on seeing the squad.
 var has_spoken := false
-## Whether it's one of the creatures of the wild lands. See Rules.CREATURES.
+## Whether it's one of the creatures of the wild lands. See Beings.CREATURES.
 var is_creature := false
 ## Half its width, and its height as a share of a person's.
 var girth := RADIUS
@@ -111,7 +111,7 @@ var ghostly := false:
 			figure.show_through(value)
 ## Where a bandit means to look for trouble, or INF.
 var suspicion := Vector3.INF
-## How they fight, one of Rules.TEMPERS, or nothing for the rest.
+## How they fight, one of Bands.TEMPERS, or nothing for the rest.
 var temper := ""
 ## Where they were posted before the battle, or INF.
 var post := Vector3.INF
@@ -134,10 +134,10 @@ var _shape: CollisionShape3D
 var _own := {}
 
 
-## Becomes one of Rules.being. `who` is the wizard it is, or nobody in particular.
+## Becomes one of Beings.of. `who` is the wizard it is, or nobody in particular.
 ## That is enough to ask what it can do. It has no shape until `embody` is called.
 func setup(id: String, unit_team: Team, model := "", who: Wizard = null) -> void:
-	var data: Dictionary = Rules.being(id)
+	var data: Dictionary = Beings.of(id)
 	class_id = id
 	team = unit_team
 	title = data["title"]
@@ -145,14 +145,14 @@ func setup(id: String, unit_team: Team, model := "", who: Wizard = null) -> void
 	hp = max_hp
 	lowest_hp = hp
 	abilities = data["abilities"]
-	is_creature = id in Rules.CREATURES
+	is_creature = id in Beings.CREATURES
 	girth = data.get("girth", RADIUS)
 	stature = data.get("stature", 1.0)
 	nerve.fearless = data.get("fearless", false) or team == Team.COMMONS
 	animal = data.get("animal", false)
 	heavy = data.get("heavy", false)
 	max_mp = data.get("mp", Rules.MOVE_POINTS)
-	parry = (data.get("skill", Rules.AVERAGE) - Rules.AVERAGE) * Rules.AIM_PER_SKILL
+	parry = (data.get("skill", Growth.AVERAGE) - Growth.AVERAGE) * Growth.AIM_PER_SKILL
 	armour = data.get("armour", 0)
 	look = model if model else data.get("model", data.get("look", "bandit"))
 	wizard = who
@@ -203,20 +203,20 @@ func _take_after(who: Wizard) -> void:
 		_own[id] = who.ability(id)
 
 
-## One of Rules.ABILITIES as this unit does it.
+## One of Abilities.ALL as this unit does it.
 func ability(id: String) -> Dictionary:
 	if id not in _own:
-		_own[id] = Rules.ability_of(id, class_id)
-		var skill: int = Rules.being(class_id).get("skill", Rules.AVERAGE)
+		_own[id] = Beings.ability_of(id, class_id)
+		var skill: int = Beings.of(class_id).get("skill", Growth.AVERAGE)
 		if _own[id].get("melee", false):
-			_own[id]["aim"] = (skill - Rules.AVERAGE) * Rules.AIM_PER_SKILL
+			_own[id]["aim"] = (skill - Growth.AVERAGE) * Growth.AIM_PER_SKILL
 	return _own[id]
 
 
 ## The attack that decides how it fights, and what it reacts with. The Foe's
 ## chosen only strike those who come to them.
 func usual_attack() -> String:
-	return Rules.being(class_id)["ranged"] if chosen else abilities[0]
+	return Beings.of(class_id)["ranged"] if chosen else abilities[0]
 
 
 ## Whether its wizard has something with a yes or no effect, like light feet.
@@ -235,7 +235,7 @@ func eye() -> Vector3:
 
 
 func eye_height() -> float:
-	return Rules.EYE * stature
+	return Senses.EYE * stature
 
 
 func face(point: Vector3) -> void:
@@ -337,7 +337,7 @@ func perform(id: String) -> void:
 func start_turn() -> void:
 	reserved = ""
 	flying = maxi(0, flying - 1)
-	mp = max_mp * (Rules.STUCK if stuck else 1.0)
+	mp = max_mp * (Elements.STUCK if stuck else 1.0)
 	stuck = false
 	energy = minf(energy + energy_per_turn, max_energy)
 	for id: String in cooldowns.keys():

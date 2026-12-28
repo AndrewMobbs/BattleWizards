@@ -212,7 +212,7 @@ func _turn_page(by: int) -> void:
 func refresh() -> void:
 	_list_names()
 	_title.text = who.title.substr(1)
-	_about.text = "%s, level %d.  %s, %s" % [Rules.CLASSES[who.class_id]["title"], who.level, Words.count(who.battles, "battle"), Words.count(who.kills, "kill")]
+	_about.text = "%s, level %d.  %s, %s" % [Beings.CLASSES[who.class_id]["title"], who.level, Words.count(who.battles, "battle"), Words.count(who.kills, "kill")]
 	_story.text = who.story
 	if not who.is_fit():
 		_story.text = "%s for %s%s. %s" % [(who.note if who.note else "wounded").capitalize(), Words.count(ceili(who.recovery / 7.0), "week"), " once they reach the college" if who.is_in_coma() and realm and realm.groups.band_of(who) else "", who.story]
@@ -308,7 +308,7 @@ func _list_attributes() -> void:
 	Trim.clear(_attributes)
 	var raising := who.points > 0 and _can_change()
 	_attributes_title.text = "Attributes: %d to raise" % who.points if raising else "Attributes"
-	for what: String in Rules.ATTRIBUTES:
+	for what: String in Growth.ATTRIBUTES:
 		var row := HBoxContainer.new()
 		row.custom_minimum_size.y = 27
 		var name := Label.new()
@@ -336,7 +336,7 @@ func _list_attributes() -> void:
 			up.size_flags_vertical = SIZE_SHRINK_CENTER
 			row.add_child(up)
 		var help := Label.new()
-		help.text = Rules.ATTRIBUTES[what]
+		help.text = Growth.ATTRIBUTES[what]
 		help.add_theme_font_override("font", Fonts.italic)
 		help.add_theme_font_size_override("font_size", 17)
 		help.add_theme_color_override("font_color", Color(Chart.INK, 0.8))
@@ -427,9 +427,9 @@ func _list_lessons() -> void:
 	var problem := realm.college.why_not_study(who)
 	var busy := realm.college.is_studying(who)
 	var state := Label.new()
-	state.text = "To learn, in %s at the college" % Words.count(Rules.STUDY_WEEKS, "week")
+	state.text = "To learn, in %s at the college" % Words.count(Growth.STUDY_WEEKS, "week")
 	if who.studying:
-		state.text = "%s %s, %s left" % ["Learning" if busy else "Interrupted while learning", Rules.ABILITIES[who.studying]["name"], Words.count(who.weeks_to_learn(who.studying), "week")]
+		state.text = "%s %s, %s left" % ["Learning" if busy else "Interrupted while learning", Abilities.ALL[who.studying]["name"], Words.count(who.weeks_to_learn(who.studying), "week")]
 	elif problem:
 		state.text += ". " + problem
 	elif realm.college.is_crafting(who):
@@ -459,14 +459,14 @@ func _spell_row(id: String, brief := false) -> HBoxContainer:
 	var data := who.ability(id)
 	var parts := PackedStringArray()
 	if data["damage"] > 0:
-		parts.append("%s %d" % ["heals" if Rules.is_kind(data, "heals") else "damage", data["damage"]])
+		parts.append("%s %d" % ["heals" if Abilities.is_kind(data, "heals") else "damage", data["damage"]])
 	if data.get("fright", 0.0) > 0.0:
 		parts.append("nerve -%s" % String.num(data["fright"], 1))
 	if data.get("heart", 0.0) > 0.0:
 		parts.append("nerve +%s" % String.num(data["heart"], 1))
 	if data.get("melee", false):
-		parts.append("%d%% to hit" % roundi(Rules.hit_chance(data, 0.0, 1.0) * 100))
-	elif not brief and Rules.is_at(data, Rules.At.ENEMY) and absf(data["aim"]) >= 0.005:
+		parts.append("%d%% to hit" % roundi(Abilities.hit_chance(data, 0.0, 1.0) * 100))
+	elif not brief and Abilities.is_at(data, Abilities.At.ENEMY) and absf(data["aim"]) >= 0.005:
 		parts.append("aim %+d%%" % roundi(data["aim"] * 100))
 	parts.append("%s m" % String.num(data["range"], 1).trim_suffix(".0"))
 	if data["cooldown"] > 0:
@@ -529,7 +529,7 @@ func _talent_label(id: String) -> Label:
 
 
 func _talent_text(id: String) -> String:
-	return "%s: %s" % [Talents.ALL[id]["name"], ", ".join(Rules.describe_boons(Talents.ALL[id]["boons"]))]
+	return "%s: %s" % [Talents.ALL[id]["name"], ", ".join(Growth.describe_boons(Talents.ALL[id]["boons"]))]
 
 
 func _list_store() -> void:
@@ -620,7 +620,7 @@ func _describe_workshop() -> String:
 	if problem:
 		return "%s can't make anything now. %s." % [who.title, problem]
 	if realm.college.is_studying(who):
-		return "%s is learning %s. Making something would put that aside, but nothing learned is lost." % [who.title, Rules.ABILITIES[who.studying]["name"]]
+		return "%s is learning %s. Making something would put that aside, but nothing learned is lost." % [who.title, Abilities.ALL[who.studying]["name"]]
 	return "Click something to have %s make it with the college's craftsmen. They stay at the college until it's done%s." % [who.title, ", and leave their group" if realm.groups.band_of(who) else ""]
 
 
@@ -740,7 +740,7 @@ func _draw_person() -> void:
 	chart.strapwork(PORTRAIT, dye.lerp(Chart.PAPER, 0.25))
 	var tube := Rect2(PORTRAIT.position.x - 20, 577, PORTRAIT.size.x + 40, 15)
 	var room := Gauge.empty(_painting, tube)
-	var full := who.level >= Rules.HIGHEST_LEVEL
+	var full := who.level >= Growth.HIGHEST_LEVEL
 	var share := 1.0 if full else clampf(float(who.experience) / who.next_level(), 0.0, 1.0)
 	Gauge.pour(_painting, Rect2(room.position, Vector2(room.size.x * share, room.size.y)), dye.lightened(0.1))
 	var words := "Nothing left for the college to teach" if full else "%d of %d experience for level %d" % [who.experience, who.next_level(), who.level + 1]

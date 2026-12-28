@@ -5,7 +5,7 @@ extends BattleTest
 ## Lights a fire across the way between two points four metres to either side.
 func fire_at(centre: Vector3, along := Vector3.RIGHT) -> WallOfFlame:
 	var start := battle.nav.ground_below(centre - along * 4 + Vector3.UP * 5)
-	return battle.lingering.light_flames(battle.lingering.flame_line(start, centre + along * 4), Rules.ABILITIES["wall_of_flame"])
+	return battle.lingering.light_flames(battle.lingering.flame_line(start, centre + along * 4), Abilities.ALL["wall_of_flame"])
 
 
 func test_flames_burn() -> void:
@@ -102,7 +102,7 @@ func test_gust_fans_fire() -> void:
 	check(battle.lingering.hot.has(battle.nav.node_at(battle.nav.ground_below(at + Vector3.FORWARD * 2))), "and people keep out of it")
 	battle.lingering.raise_storm(at + Vector3.FORWARD * 3, {"radius": 2.0, "damage": 35, "turns": 3})
 	check(flame.covers(at) and not flame.covers(battle.nav.ground_below(at + Vector3.FORWARD * 2)), "a small storm puts out the part under it")
-	battle.lingering.raise_storm(at, Rules.ABILITIES["raise_storm"])
+	battle.lingering.raise_storm(at, Abilities.ALL["raise_storm"])
 	check(battle.lingering.of(WallOfFlame).is_empty(), "and a full one all of it")
 
 
@@ -156,7 +156,7 @@ func test_gust_needs_way_to_fire() -> void:
 		if battle.nav.node_at(out) >= 0 and battle.aim.exposure(augur.eye(), out, true) == 0.0 and absf(out.y - augur.global_position.y) < 1.5:
 			break
 	check(battle.aim.exposure(augur.eye(), out, true) == 0.0, "a wall is in the way")
-	battle.lingering.light_flames(PackedVector3Array([out, out + Vector3.RIGHT * 0.25]), Rules.ABILITIES["wall_of_flame"])
+	battle.lingering.light_flames(PackedVector3Array([out, out + Vector3.RIGHT * 0.25]), Abilities.ALL["wall_of_flame"])
 	check(Cast.new(battle, augur, "gust", out).problem() != "", "a gust can't fan a fire through a wall")
 
 
@@ -202,7 +202,7 @@ func test_fog_blocks_sight() -> void:
 
 
 func test_fog_is_suspicious() -> void:
-	check(Rules.ABILITIES["fog"]["cooldown"] == 5, "fog takes five turns to come back")
+	check(Abilities.ALL["fog"]["cooldown"] == 5, "fog takes five turns to come back")
 	var foe := lone_foe("brute")
 	var witch := wizard("sea_witch")
 	alone(witch)
@@ -253,14 +253,14 @@ func test_blind_shots() -> void:
 		var aim := FoeAi.blind_aim(battle, foe)
 		if aim != Vector3.INF:
 			loosed += 1
-			hits += int(battle.aim.passes(foe.eye(), aim, witch, Rules.BLIND_WIDTH))
+			hits += int(battle.aim.passes(foe.eye(), aim, witch, Bands.BLIND_WIDTH))
 	print("    %d shots into fog, %d on target" % [loosed, hits])
 	check(loosed > 200 and hits > loosed * 0.05 and hits < loosed * 0.35, "shots into fog sometimes find someone")
 	battle.watch.known[witch] = at
 	var better := 0
 	for i in 300:
 		var aim := FoeAi.blind_aim(battle, foe)
-		better += int(aim != Vector3.INF and battle.aim.passes(foe.eye(), aim, witch, Rules.BLIND_WIDTH))
+		better += int(aim != Vector3.INF and battle.aim.passes(foe.eye(), aim, witch, Bands.BLIND_WIDTH))
 	check(better > hits, "and more often where someone was last seen")
 	battle.watch.known.clear()
 	foe.mp = foe.max_mp
@@ -452,11 +452,11 @@ func test_gust_parts_fog() -> void:
 	await place(augur, at + Vector3.BACK * 6)
 	var beyond := battle.nav.ground_below(at + Vector3.FORWARD * 6 + Vector3.UP * 5)
 	check(Cast.new(battle, augur, "gust", at).problem() != "", "a gust needs a target when there is no fog")
-	battle.lingering.spread_fog(at, Rules.ABILITIES["fog"])
+	battle.lingering.spread_fog(at, Abilities.ALL["fog"])
 	check(battle.aim.exposure(augur.eye(), beyond) == 0.0, "fog is in the way")
 	check(await battle.use_ability(augur, "gust", at, null), "a gust can be aimed at the fog")
 	check(battle.aim.exposure(augur.eye(), beyond) > 0.5, "and lets them see through the gap")
-	var across := at + Vector3.LEFT * 6 + Vector3.UP * Rules.EYE
+	var across := at + Vector3.LEFT * 6 + Vector3.UP * Senses.EYE
 	check(battle.lingering.hides(across, across + Vector3.RIGHT * 12), "but not through the rest of it")
 
 
@@ -494,7 +494,7 @@ func test_swamp_slows() -> void:
 func test_swamp_and_paths() -> void:
 	var foe := lone_foe()
 	var at := await bare_ground()
-	battle.lingering.make_swamp(at, Rules.ABILITIES["swamp"]["radius"])
+	battle.lingering.make_swamp(at, Abilities.ALL["swamp"]["radius"])
 	await place(foe, at + Vector3.FORWARD * 5.5)
 	var goal := battle.nav.position_of(battle.nav.node_at(battle.nav.ground_below(at + Vector3.BACK * 5.5)))
 	var path := battle.nav.path_to(await battle.routes(foe, 60.0), goal)
@@ -508,7 +508,7 @@ func test_swamp_and_paths() -> void:
 func test_fire_boils_swamp() -> void:
 	lone_foe()
 	var at := await bare_ground()
-	battle.lingering.make_swamp(at, Rules.ABILITIES["swamp"]["radius"])
+	battle.lingering.make_swamp(at, Abilities.ALL["swamp"]["radius"])
 	var magus := wizard("magus")
 	await place(magus, at + Vector3.BACK * 7)
 	await battle.use_ability(magus, "wall_of_flame", at + Vector3.LEFT * 4, null, at + Vector3.RIGHT * 4)
@@ -517,7 +517,7 @@ func test_fire_boils_swamp() -> void:
 	battle.lingering.pass_turn()
 	check(battle.lingering.of(FogBank).is_empty(), "which clears after a turn")
 	fire_at(at)
-	battle.lingering.make_swamp(at, Rules.ABILITIES["swamp"]["radius"])
+	battle.lingering.make_swamp(at, Abilities.ALL["swamp"]["radius"])
 	check(battle.lingering.flames_at(at).is_empty(), "a swamp puts out fire already there")
 	magus.start_turn()
 	magus.cooldowns.clear()
@@ -529,12 +529,12 @@ func test_fire_boils_swamp() -> void:
 func test_gust_into_swamp() -> void:
 	var foe := lone_foe()
 	var at := await bare_ground()
-	battle.lingering.make_swamp(at, Rules.ABILITIES["swamp"]["radius"])
+	battle.lingering.make_swamp(at, Abilities.ALL["swamp"]["radius"])
 	await place(foe, at + Vector3.BACK * 4.6)
 	await battle.harm.push(foe, at + Vector3.BACK * 9, 3.0)
 	check(foe.stuck and battle.nav.is_mired(foe.global_position), "someone blown into a swamp is stuck")
 	foe.start_turn()
-	check(foe.mp == Rules.MOVE_POINTS * Rules.STUCK, "and loses half of their next turn's movement")
+	check(foe.mp == Rules.MOVE_POINTS * Elements.STUCK, "and loses half of their next turn's movement")
 	foe.start_turn()
 	check(foe.mp == Rules.MOVE_POINTS, "but not the one after")
 
@@ -553,7 +553,7 @@ func test_crows_mob() -> void:
 	await place(druid, at + Vector3.BACK * 5)
 	await place(foe, at + Vector3.FORWARD * 5)
 	foe.alert = true
-	foe.abilities = Rules.FOLK["archer"]["abilities"]
+	foe.abilities = Beings.FOLK["archer"]["abilities"]
 	battle.watch.look()
 	var aim := battle.aim.chance(foe, "bow", druid)
 	check(battle.watch.reaction(foe, druid) == "bow", "an archer would react")
@@ -577,12 +577,12 @@ func test_crows_driven_off() -> void:
 	var at := await bare_ground()
 	await place(druid, at + Vector3.BACK * 6)
 	await place(foe, at)
-	battle.lingering.mob(druid, foe, Rules.ABILITIES["crows"])
-	battle.lingering.spread_fog(at, Rules.ABILITIES["fog"])
+	battle.lingering.mob(druid, foe, Abilities.ALL["crows"])
+	battle.lingering.spread_fog(at, Abilities.ALL["fog"])
 	check(not foe.mobbed, "fog drives them off")
 	check(battle.lingering.keeps_crows_off(at) != "", "and they won't fly into it")
 	await place(foe, at + Vector3.FORWARD * 7)
-	battle.lingering.mob(druid, foe, Rules.ABILITIES["crows"])
+	battle.lingering.mob(druid, foe, Abilities.ALL["crows"])
 	await battle.walking.along(foe, PackedVector3Array([foe.global_position, battle.nav.ground_below(at + Vector3.FORWARD * 3)]))
 	check(not foe.mobbed, "he can shake them off by running into it")
 	battle.lingering.pass_turn()
@@ -590,13 +590,13 @@ func test_crows_driven_off() -> void:
 	battle.lingering.pass_turn()
 	await place(foe, at)
 	foe.hp = foe.max_hp
-	battle.lingering.mob(druid, foe, Rules.ABILITIES["crows"])
+	battle.lingering.mob(druid, foe, Abilities.ALL["crows"])
 	fire_at(at)
 	battle.lingering.suffer(foe)
 	check(not foe.mobbed, "fire drives them off")
 	for flame: WallOfFlame in battle.lingering.of(WallOfFlame).duplicate():
 		battle.lingering.remove(flame)
-	battle.lingering.mob(druid, foe, Rules.ABILITIES["crows"])
+	battle.lingering.mob(druid, foe, Abilities.ALL["crows"])
 	battle.harm.hurt(foe, 500)
 	await tree.process_frame
 	await tree.process_frame
@@ -683,7 +683,7 @@ func test_own_attacks() -> void:
 		names[attack["name"]] = true
 		if id != "magus":
 			for what: String in ["mp", "energy", "range", "damage", "cooldown"]:
-				check(attack[what] == Rules.ABILITIES["staff_bolt"][what], "which works as before")
+				check(attack[what] == Abilities.ALL["staff_bolt"][what], "which works as before")
 	var before := battle.fx.bolts.get_child_count()
 	for kind: String in Bolts.KINDS:
 		for hit: bool in [true, false]:
@@ -772,7 +772,7 @@ func test_spells_fade_away() -> void:
 		check(battle.lingering.of(WallOfFlame).size() == 1, "still burning after %d turns" % i)
 		battle.lingering.pass_turn()
 	check(battle.lingering.of(WallOfFlame).is_empty() and battle.lingering.hot.is_empty(), "burned out after three")
-	var far := Rules.faded(Rules.ABILITIES["fog"], 25.0)
+	var far := Abilities.faded(Abilities.ALL["fog"], 25.0)
 	check(far["radius"] < 5.0, "fog cast from too far away is smaller")
 
 

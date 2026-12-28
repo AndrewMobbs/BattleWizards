@@ -16,7 +16,7 @@ func _as_if_in(coastal: bool) -> void:
 
 
 func storm_at(at: Vector3) -> StormCloud:
-	return battle.lingering.raise_storm(at, Rules.ABILITIES["raise_storm"])
+	return battle.lingering.raise_storm(at, Abilities.ALL["raise_storm"])
 
 
 func hardy(unit: Unit) -> void:
@@ -158,8 +158,8 @@ func test_with_other_spells() -> void:
 	await place(foe, at)
 	hardy(foe)
 	var druid := wizard("druid")
-	battle.lingering.light_flames(battle.lingering.flame_line(at + Vector3.LEFT * 3, at + Vector3.RIGHT * 3), Rules.ABILITIES["wall_of_flame"])
-	battle.lingering.mob(druid, foe, Rules.ABILITIES["crows"])
+	battle.lingering.light_flames(battle.lingering.flame_line(at + Vector3.LEFT * 3, at + Vector3.RIGHT * 3), Abilities.ALL["wall_of_flame"])
+	battle.lingering.mob(druid, foe, Abilities.ALL["crows"])
 	storm_at(at)
 	check(battle.lingering.of(WallOfFlame).is_empty(), "a storm puts out fire")
 	check(not foe.mobbed, "and drives off crows")

@@ -365,7 +365,7 @@ func flood(start: Vector3, max_distance: float, others: Array[Vector3], hot := {
 				continue
 			var length := ways.lengths[i]
 			if is_boggy:
-				length *= (drag + (Rules.MIRE_COST if mire.has(next) else 1.0)) / 2.0
+				length *= (drag + (Elements.MIRE_COST if mire.has(next) else 1.0)) / 2.0
 			var total := so_far + length
 			if not is_hot and hot.has(next):
 				total += dread
@@ -382,7 +382,7 @@ func flood(start: Vector3, max_distance: float, others: Array[Vector3], hot := {
 				continue
 			var length := ways.slanting_lengths[i]
 			if is_boggy:
-				length *= (drag + (Rules.MIRE_COST if mire.has(next) else 1.0)) / 2.0
+				length *= (drag + (Elements.MIRE_COST if mire.has(next) else 1.0)) / 2.0
 			var total := so_far + length
 			if not is_hot and hot.has(next):
 				total += dread
@@ -489,7 +489,7 @@ func is_mired(p: Vector3) -> bool:
 
 
 func _drag(id: int) -> float:
-	return Rules.MIRE_COST if mire.has(id) else 1.0
+	return Elements.MIRE_COST if mire.has(id) else 1.0
 
 
 ## What a short straight walk costs, as metres of firm ground.

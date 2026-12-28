@@ -19,7 +19,7 @@ func test_chosen_cast() -> void:
 	for each: Array in [["Lady Rohese", ["fireball", "wall_of_flame"]], ["Brother Fenn", ["swamp", "crows"]], ["The Widow Carrow", ["fog"]]]:
 		var who := await bring(each[0], at + Vector3(0, 0, -6))
 		battle.watch.look()
-		check(who.turns == 2 and who.max_hp > Rules.CLASSES[who.class_id]["hp"], "%s is a hard one to beat" % who.title)
+		check(who.turns == 2 and who.max_hp > Beings.CLASSES[who.class_id]["hp"], "%s is a hard one to beat" % who.title)
 		var spell := FoeAi.spell(battle, who)
 		check(spell != null and spell.id in each[1], "%s casts what they are known for" % who.title)
 		if spell:
@@ -128,7 +128,7 @@ func test_wither_heals() -> void:
 		await battle.strike(blade, "wither", target)
 		if target.hp < target.max_hp:
 			break
-	check(target.hp < target.max_hp and blade.hp == before + Rules.ABILITIES["wither"]["life"], "what it takes from one it gives to the other")
+	check(target.hp < target.max_hp and blade.hp == before + Abilities.ALL["wither"]["life"], "what it takes from one it gives to the other")
 
 
 func test_school_of_the_foe() -> void:
@@ -145,7 +145,7 @@ func test_school_of_the_foe() -> void:
 	check(foes.filter(func(foe: Unit) -> bool: return foe.chosen != null).size() == 2, "with the chosen who are there")
 	check(foes.all(func(foe: Unit) -> bool: return foe.chosen or foe.class_id in ["sworn", "acolyte", "adept"]), "and nobody at the palace is a mere bandit")
 	check(foes.any(func(foe: Unit) -> bool: return foe.class_id == "adept"), "someone teaches them")
-	check(battle.units[0].nerve.is_shaken() == (Realm.IN_THE_DARK < Rules.SHAKEN) and battle.units[0].nerve.left < battle.units[0].nerve.most, "six are too many for the light this far away")
+	check(battle.units[0].nerve.is_shaken() == (Realm.IN_THE_DARK < Nerve.SHAKEN) and battle.units[0].nerve.left < battle.units[0].nerve.most, "six are too many for the light this far away")
 	var first := foes[0].chosen
 	var second := foes[1].chosen
 	battle.harm.hurt(foes[0], 999)

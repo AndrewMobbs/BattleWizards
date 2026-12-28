@@ -72,7 +72,7 @@ func fan(_along: Array[PackedVector3Array], _side: Unit.Team, _path: PackedVecto
 
 ## What the player is told that a gust would do to it.
 func when_fanned() -> String:
-	return "Fans the flames up to %d m further, to burn for %d turns more" % [roundi(Rules.FLAME_SPREAD), lasts]
+	return "Fans the flames up to %d m further, to burn for %d turns more" % [roundi(Elements.FLAME_SPREAD), lasts]
 
 
 func change_ground() -> void:

@@ -5,7 +5,7 @@ extends RefCounted
 ##
 ## There is one of each kind, which remembers nothing. All that it needs is in
 ## the Cast. To add a kind, extend this or a class nearer to it, and name it in
-## Rules.KINDS and in Spells.
+## Abilities.KINDS and in Spells.
 
 const OUT_OF_RANGE := "Out of range"
 
@@ -78,7 +78,7 @@ func _only_bystanders(cast: Cast) -> String:
 ## What harm to somebody is worth to whoever casts this, in health.
 static func gain_from(cast: Cast, unit: Unit, harm: float) -> float:
 	if unit.team == cast.unit.team:
-		return -harm * Rules.OWN_SIDE
+		return -harm * Bands.OWN_SIDE
 	if unit.team == Unit.Team.COMMONS:
 		return -harm * Faction.SIDES[cast.battle.setup.mission.enemy if cast.battle.setup.mission else Faction.FOE]["care"]
 	return harm
@@ -101,7 +101,7 @@ func preview(cast: Cast) -> String:
 	var refused := cast.problem()
 	show(cast, refused != "")
 	if refused == OUT_OF_RANGE:
-		return "%s: %.0f m away, dies out at %.0f m" % [refused, gap(cast), Rules.furthest(cast.data)]
+		return "%s: %.0f m away, dies out at %.0f m" % [refused, gap(cast), Abilities.furthest(cast.data)]
 	if refused:
 		return refused
 	var text := describe(cast.faded()) + cast.battle.commons.warn(cast.faded())

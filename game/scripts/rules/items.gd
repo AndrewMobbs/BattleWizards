@@ -1,7 +1,7 @@
 class_name Items
 extends RefCounted
 ## Everything a wizard can wear or carry. Each item changes the same things that
-## attributes and talents do. See Rules.BOONS.
+## attributes and talents do. See Growth.BOONS.
 
 ## Where each kind of thing goes, in the order the character sheet shows them.
 const SLOTS := {
@@ -89,7 +89,7 @@ const KINDS := {
 			"about": "A ribbon made from the sound of a cat's footfall. It held the wolf once. Now nothing holds its owner.", "boons": {"light_feet": 1, "speed": 2, "armour": -4}},
 }
 
-## `boons` can hold anything in Rules.ATTRIBUTES and Rules.BOONS, and `spells`.
+## `boons` can hold anything in Growth.ATTRIBUTES and Growth.BOONS, and `spells`.
 const SHAPE := {
 	"name": TYPE_STRING, "kind": TYPE_STRING, "about": TYPE_STRING, "model?": TYPE_STRING, "wear?": TYPE_STRING,
 	"price?": TYPE_INT, "maker?": TYPE_STRING, "weeks?": TYPE_INT, "level?": TYPE_INT, "artefact?": TYPE_BOOL, "boons?": TYPE_DICTIONARY,
@@ -149,5 +149,5 @@ static func describe(id: String) -> PackedStringArray:
 	var lines := PackedStringArray()
 	if "melee" in item:
 		lines.append("%d damage, %d movement, reaches %.1f m" % [item["melee"]["damage"], item["melee"]["mp"], item["melee"]["range"]])
-	lines.append_array(Rules.describe_boons(item.get("boons", {})))
+	lines.append_array(Growth.describe_boons(item.get("boons", {})))
 	return lines

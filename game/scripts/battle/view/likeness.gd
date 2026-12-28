@@ -15,7 +15,7 @@ static func of(unit: Unit, variety: int) -> AnimatedModel:
 static func _villager(unit: Unit, variety: int) -> Commoner:
 	var commoner := Commoner.new()
 	unit.add_child(commoner)
-	commoner.dress(Rules.being(unit.class_id)["kind"], variety)
+	commoner.dress(Beings.of(unit.class_id)["kind"], variety)
 	return commoner
 
 
@@ -27,7 +27,7 @@ static func _beast(unit: Unit, variety: int) -> Beast:
 
 
 static func _person(unit: Unit, variety: int) -> Figure:
-	var data := Rules.being(unit.class_id)
+	var data := Beings.of(unit.class_id)
 	var person := Figure.new()
 	var wizard := unit.wizard
 	unit.add_child(person)

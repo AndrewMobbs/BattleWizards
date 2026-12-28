@@ -15,19 +15,19 @@ func everyone() -> void:
 	if battle.setup.mission:
 		_spawn_for_mission(places)
 		return
-	for i in Rules.SQUAD.size():
-		spawn(Rules.SQUAD[i]["class"], Unit.Team.WIZARDS, places[i], false, Rules.SQUAD[i]["look"], null if battle.setup.is_rehearsal() else Wizard.looking(Rules.SQUAD[i]["class"], Rules.SQUAD[i]["look"]))
+	for i in Beings.SQUAD.size():
+		spawn(Beings.SQUAD[i]["class"], Unit.Team.WIZARDS, places[i], false, Beings.SQUAD[i]["look"], null if battle.setup.is_rehearsal() else Wizard.looking(Beings.SQUAD[i]["class"], Beings.SQUAD[i]["look"]))
 	if battle.setup.hundred and battle.setup.hundred.lair:
-		_spawn_creatures(places, battle.setup.hundred.lair, Rules.USUAL_ENEMIES)
+		_spawn_creatures(places, battle.setup.hundred.lair, Beings.USUAL_ENEMIES)
 		return
 	if battle.setup.hundred and battle.setup.hundred.holder == Faction.FOE:
-		_spawn_followers(places, Rules.PALACE_ENEMIES, [Chosen.every()[battle.rng.randi() % Chosen.FIVE.size()]], 1.0)
+		_spawn_followers(places, Beings.PALACE_ENEMIES, [Chosen.every()[battle.rng.randi() % Chosen.FIVE.size()]], 1.0)
 		return
-	for foe in _enemies(places, Rules.USUAL_ENEMIES):
+	for foe in _enemies(places, Beings.USUAL_ENEMIES):
 		var unit := spawn(foe["class"], Unit.Team.FOE, foe["at"], foe.get("exact", false))
 		_keep_watch(unit, foe)
 		if battle.setup.hundred and battle.setup.hundred.land:
-			unit.title = Rules.followers(Faction.NOBODY, battle.setup.hundred.land)[foe["class"]]
+			unit.title = Beings.followers(Faction.NOBODY, battle.setup.hundred.land)[foe["class"]]
 			unit.refresh_label()
 
 
@@ -50,7 +50,7 @@ func _spawn_for_mission(places: Array[Vector3]) -> void:
 	for foe in _enemies(places, battle.setup.mission.count):
 		var unit := spawn(foe["class"], Unit.Team.FOE, foe["at"], foe.get("exact", false), Faction.SIDES[battle.setup.mission.enemy].get("livery", {}).get(foe["class"], ""))
 		_keep_watch(unit, foe)
-		unit.title = Rules.followers(battle.setup.mission.enemy, battle.setup.hundred.land)[foe["class"]]
+		unit.title = Beings.followers(battle.setup.mission.enemy, battle.setup.hundred.land)[foe["class"]]
 		unit.refresh_label()
 
 
@@ -66,14 +66,14 @@ func _spawn_followers(squad: Array[Vector3], count: int, chosen: Array, initiate
 			continue
 		var id: String = post["class"]
 		if battle.rng.randf() < initiates:
-			id = Rules.FOLK[id]["initiate"]
+			id = Beings.FOLK[id]["initiate"]
 			if not led and count >= 8:
 				# With so many, someone is there to look after them.
 				id = "adept"
 		led = led or id in ["chief", "adept"]
 		var unit := spawn(id, Unit.Team.FOE, post["at"], post.get("exact", false))
-		if id in Rules.PRESSED and not battle.setup.mission.defending and not battle.setup.mission.hunting:
-			unit.title = Rules.PRESSED[id]
+		if id in Beings.PRESSED and not battle.setup.mission.defending and not battle.setup.mission.hunting:
+			unit.title = Beings.PRESSED[id]
 			unit.refresh_label()
 		_keep_watch(unit, post)
 
@@ -90,7 +90,7 @@ func _keep_watch(unit: Unit, post: Dictionary) -> void:
 
 ## `men` is how many people would have been as hard to beat.
 func _spawn_creatures(squad: Array[Vector3], creature: String, men: int) -> void:
-	for foe in _muster(squad).prowl(creature, Rules.pack_size(creature, men), battle.map.heart()):
+	for foe in _muster(squad).prowl(creature, Beings.pack_size(creature, men), battle.map.heart()):
 		spawn(foe["class"], Unit.Team.FOE, foe["at"], true)
 
 
@@ -129,10 +129,10 @@ func spawn(id: String, team: Unit.Team, at: Vector3, exact_height := false, look
 	if team == Unit.Team.FOE and battle.setup.hiding:
 		unit.alert = false
 		unit.spotted = false
-		var most := unit.nerve.most if unit.chosen else battle.rng.randf_range(Rules.FOE_NERVE.x, Rules.FOE_NERVE.y)
+		var most := unit.nerve.most if unit.chosen else battle.rng.randf_range(Nerve.FOE_NERVE.x, Nerve.FOE_NERVE.y)
 		if unit.is_chief:
-			most = maxf(most, Rules.CHIEF_NERVE)
-		var courage: float = Rules.being(id).get("courage", 1.0) * (Rules.TEMPERS[unit.temper]["courage"] if unit.temper else 1.0)
+			most = maxf(most, Nerve.CHIEF_NERVE)
+		var courage: float = Beings.of(id).get("courage", 1.0) * (Bands.TEMPERS[unit.temper]["courage"] if unit.temper else 1.0)
 		unit.nerve.fill(most * courage * battle.map.enemy_nerve())
 		unit.face(at + Vector3.FORWARD.rotated(Vector3.UP, battle.rng.randf() * TAU))
 		unit.refresh_label()
@@ -172,7 +172,7 @@ func toggle_crowd() -> void:
 			unit.queue_free()
 		battle.crowd.clear()
 		return
-	var ids := Rules.CLASSES.keys() + Rules.FOLK.keys()
+	var ids := Beings.CLASSES.keys() + Beings.FOLK.keys()
 	while battle.units.size() + battle.crowd.size() < 30:
 		var unit := Unit.new()
 		unit.setup(ids[battle.crowd.size() % ids.size()], Unit.Team.WIZARDS if battle.crowd.size() % 2 else Unit.Team.FOE)

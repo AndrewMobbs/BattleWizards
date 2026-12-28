@@ -27,7 +27,7 @@ func frighten(unit: Unit, amount: float, as_animal := false, by_magic := false) 
 		return
 	var was_shaken := unit.nerve.is_shaken()
 	unit.nerve.left = maxf(0.0, unit.nerve.left - felt(unit, amount, by_magic))
-	if not unit.nerve.broken and unit.nerve.left <= Rules.BREAKING_POINT:
+	if not unit.nerve.broken and unit.nerve.left <= Nerve.BREAKING_POINT:
 		unit.nerve.broken = true
 		_announce(unit, "Breaks!")
 	elif unit.nerve.is_shaken() and not was_shaken:
@@ -40,11 +40,11 @@ func frighten(unit: Unit, amount: float, as_animal := false, by_magic := false) 
 func felt(unit: Unit, amount: float, by_magic := false) -> float:
 	amount *= 1.0 - unit.nerve.calm
 	if by_magic and unit.temper:
-		amount *= Rules.TEMPERS[unit.temper]["magic"]
+		amount *= Bands.TEMPERS[unit.temper]["magic"]
 	if unit.team == Unit.Team.FOE and not unit.is_chief:
 		for foe in battle.living(Unit.Team.FOE):
-			if foe.is_chief and not foe.nerve.broken and not foe.leaving and foe.global_position.distance_to(unit.global_position) < Rules.CHIEF_REACH:
-				return amount * Rules.CHIEF_COVER
+			if foe.is_chief and not foe.nerve.broken and not foe.leaving and foe.global_position.distance_to(unit.global_position) < Nerve.CHIEF_REACH:
+				return amount * Nerve.CHIEF_COVER
 	return amount
 
 
@@ -57,20 +57,20 @@ func lead(chief: Unit) -> void:
 	var unaware := false
 	for foe in battle.living(Unit.Team.FOE):
 		var gap := foe.global_position.distance_to(chief.global_position)
-		if foe == chief or gap > Rules.CHIEF_SHOUT:
+		if foe == chief or gap > Nerve.CHIEF_SHOUT:
 			continue
 		if not foe.alert:
-			unaware = unaware or gap < Rules.CHIEF_REACH
-		elif gap < Rules.CHIEF_REACH:
-			steady(foe, Rules.CHIEF_STEADIES)
+			unaware = unaware or gap < Nerve.CHIEF_REACH
+		elif gap < Nerve.CHIEF_REACH:
+			steady(foe, Nerve.CHIEF_STEADIES)
 		if foe.nerve.broken and (runner == null or gap < runner.global_position.distance_to(chief.global_position)):
 			runner = foe
 	var words := ""
 	if runner:
-		steady(runner, runner.nerve.most * Rules.SHAKEN - runner.nerve.left + 1.0)
+		steady(runner, runner.nerve.most * Nerve.SHAKEN - runner.nerve.left + 1.0)
 		words = RALLYING[battle.rng.randi() % RALLYING.size()]
 	elif unaware and not battle.watch.leads(chief).is_empty():
-		battle.watch.noise(chief.global_position, Rules.CHIEF_REACH, battle.watch.leads(chief)[0])
+		battle.watch.noise(chief.global_position, Nerve.CHIEF_REACH, battle.watch.leads(chief)[0])
 		words = "To arms!"
 	else:
 		pointed_out = battle.warband.mark_of(chief)
@@ -83,14 +83,14 @@ func lead(chief: Unit) -> void:
 		if orders:
 			words = orders
 	if words:
-		chief.mp = maxf(0.0, chief.mp - Rules.SHOUT_COST)
+		chief.mp = maxf(0.0, chief.mp - Nerve.SHOUT_COST)
 		await _shout(chief, words)
 
 
 ## How a stranger would point out a wizard. The enemy don't know their names,
 ## only their craft, what they look like and where they are.
 func _by_sight(wizard: Unit) -> String:
-	var craft: String = Rules.CLASSES[wizard.class_id]["title"].to_lower()
+	var craft: String = Beings.CLASSES[wizard.class_id]["title"].to_lower()
 	var where := battle.map.whereabouts(wizard.global_position)
 	var alike := battle.watch.targets().filter(func(other: Unit) -> bool: return other != wizard and other.class_id == wizard.class_id)
 	if alike.is_empty():
@@ -117,15 +117,15 @@ func _shout(chief: Unit, words: String) -> void:
 ## Whether the chief has to fight for himself.
 func must_fight(chief: Unit) -> bool:
 	var men := battle.living(Unit.Team.FOE).filter(func(foe: Unit) -> bool: return foe != chief and not foe.nerve.broken)
-	return men.size() < Rules.CHIEF_FEWEST_MEN or battle.watch.targets().any(func(wizard: Unit) -> bool:
-		return wizard.global_position.distance_to(chief.global_position) < Rules.CHIEF_CORNERED)
+	return men.size() < Bands.CHIEF_FEWEST_MEN or battle.watch.targets().any(func(wizard: Unit) -> bool:
+		return wizard.global_position.distance_to(chief.global_position) < Bands.CHIEF_CORNERED)
 
 
 func _chief_lost(chief: Unit) -> void:
 	battle.hud.say("%s %s" % [chief.title, "has fled" if chief.fled else "is down"])
 	for foe in battle.living(Unit.Team.FOE):
-		if foe.alert and foe.global_position.distance_to(chief.global_position) < Rules.CHIEF_SHOUT:
-			frighten(foe, Rules.FRIGHT_CHIEF_LOST)
+		if foe.alert and foe.global_position.distance_to(chief.global_position) < Nerve.CHIEF_SHOUT:
+			frighten(foe, Nerve.FRIGHT_CHIEF_LOST)
 
 
 func steady(unit: Unit, amount: float) -> void:
@@ -144,9 +144,9 @@ func fallen(unit: Unit) -> void:
 		if not other.alive or not battle.watch.sees(other, unit):
 			continue
 		if other.team == unit.team:
-			frighten(other, Rules.FRIGHT_FALLEN)
+			frighten(other, Nerve.FRIGHT_FALLEN)
 		else:
-			steady(other, Rules.HEART_FALLEN)
+			steady(other, Nerve.HEART_FALLEN)
 	if unit.team == Unit.Team.FOE:
 		battle.watch.witness(unit)
 	lost(unit.team)
@@ -161,11 +161,11 @@ func lost(team: Unit.Team) -> void:
 	if side.size() - left.size() == ceili(side.size() / 2.0):
 		for unit in left:
 			if unit.alert:
-				frighten(unit, Rules.FRIGHT_HALF_LOST)
+				frighten(unit, Nerve.FRIGHT_HALF_LOST)
 	# The last few bandits realise something is wrong and come looking, so
 	# that the player doesn't have to search every room for them.
 	var wizards := battle.living(Unit.Team.WIZARDS)
-	if team == Unit.Team.FOE and left.size() <= side.size() * Rules.LAST_FEW and not wizards.is_empty():
+	if team == Unit.Team.FOE and left.size() <= side.size() * Nerve.LAST_FEW and not wizards.is_empty():
 		for foe in left:
 			if not foe.alert:
 				battle.watch.alarm(foe, wizards[0].global_position)
@@ -174,13 +174,13 @@ func lost(team: Unit.Team) -> void:
 func blast(at: Vector3, radius: float, by: Unit.Team) -> void:
 	for unit in battle.units:
 		if unit.team != by and unit.global_position.distance_to(at) < radius * 2.0:
-			frighten(unit, Rules.FRIGHT_BLAST, false, true)
+			frighten(unit, Nerve.FRIGHT_BLAST, false, true)
 
 
 ## Recovers a little at the start of a turn, faster out of the enemy's sight.
 func rest(unit: Unit) -> void:
 	var hidden := unit not in battle.watch.exposed if unit.team == Unit.Team.WIZARDS else not unit.spotted
-	steady(unit, Rules.NERVE_PER_TURN * (2.0 if hidden else 1.0))
+	steady(unit, Nerve.NERVE_PER_TURN * (2.0 if hidden else 1.0))
 
 
 ## A broken bandit runs for the nearest edge of the map that is away from the
@@ -207,7 +207,7 @@ func flee(foe: Unit) -> void:
 ## fight instead.
 func is_cornered(foe: Unit) -> bool:
 	return battle.map.enemy_nerve() > 1.0 and battle.watch.targets().any(func(wizard: Unit) -> bool:
-		return wizard.global_position.distance_to(foe.global_position) < Rules.CHIEF_CORNERED)
+		return wizard.global_position.distance_to(foe.global_position) < Bands.CHIEF_CORNERED)
 
 
 ## Those who hold a stronghold have nowhere safer to run to. When their nerve
@@ -230,7 +230,7 @@ func fall_back(foe: Unit) -> void:
 			if path.size() > 1:
 				await battle.walking.along(foe, path)
 	if foe.alive and hidden.call(foe.global_position):
-		steady(foe, foe.nerve.most * Rules.REGROUPING)
+		steady(foe, foe.nerve.most * Nerve.REGROUPING)
 
 
 ## A broken wizard bolts for the safest place in reach, loses the turn, and

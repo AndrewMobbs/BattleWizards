@@ -25,7 +25,7 @@ func _init(in_battle: Battle, what: Object, first: PackedInt32Array, side: Unit.
 	_fires = battle.fires
 	thing = what
 	called = what.called
-	damage = Rules.FIRE_DAMAGE
+	damage = Elements.FIRE_DAMAGE
 	by = side
 	view = BurningView.new()
 	for index in first:
@@ -84,7 +84,7 @@ func burn_through() -> PackedInt32Array:
 			for other: int in standing:
 				if _fires.kindling.parts[other].support == index:
 					falling.append(other)
-	is_collapsing = not gone.is_empty() and 1.0 - float(standing.size()) / numbers.size() >= Rules.FIRE_COLLAPSE
+	is_collapsing = not gone.is_empty() and 1.0 - float(standing.size()) / numbers.size() >= Elements.FIRE_COLLAPSE
 	if is_collapsing:
 		gone.append_array(PackedInt32Array(standing.keys()))
 	return gone
@@ -125,8 +125,8 @@ func covers(p: Vector3) -> bool:
 		return false
 	var id := battle.nav.node_at(p, 1.0)
 	if id >= 0:
-		return _heat.get(id, INF) <= Rules.FIRE_HEAT
-	return _parts().any(func(part: Kindling.Part) -> bool: return part.gap_to(p + Vector3.UP * 0.9) <= Rules.FIRE_HEAT)
+		return _heat.get(id, INF) <= Elements.FIRE_HEAT
+	return _parts().any(func(part: Kindling.Part) -> bool: return part.gap_to(p + Vector3.UP * 0.9) <= Elements.FIRE_HEAT)
 
 
 ## Whether nobody should stay there: beside the fire, or in a burning building.
@@ -144,7 +144,7 @@ func dread_at(p: Vector3) -> float:
 
 func find_nodes(found: Dictionary) -> void:
 	_heat.clear()
-	const WIDE := Rules.FIRE_HEAT + Lingering.BERTH
+	const WIDE := Elements.FIRE_HEAT + Lingering.BERTH
 	for part in _parts():
 		var around := part.piece.global_transform * part.box
 		var from := around.position - Vector3(WIDE, 0, WIDE)
@@ -178,7 +178,7 @@ func in_wind(path: PackedVector3Array, eye: Vector3) -> PackedInt32Array:
 	for index in alight:
 		var part := _fires.kindling.parts[index]
 		var nearest := Geometry3D.get_closest_point_to_segment(part.middle, path[0], path[1])
-		if Paths.across(part.middle, nearest) > Rules.GUST_WIDTH or absf(part.middle.y - eye.y) > 4.0 or Paths.across(part.middle, path[0]) > Paths.across(path[0], path[1]):
+		if Paths.across(part.middle, nearest) > Elements.GUST_WIDTH or absf(part.middle.y - eye.y) > 4.0 or Paths.across(part.middle, path[0]) > Paths.across(path[0], path[1]):
 			continue
 		# The wind gets to it if nothing but itself, or its own walls, is in the way.
 		var hit := battle.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(eye, part.middle, 1))

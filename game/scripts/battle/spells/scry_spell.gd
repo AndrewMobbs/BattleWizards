@@ -8,7 +8,7 @@ func colour() -> Color:
 
 
 func height(_radius: float) -> float:
-	return Rules.FOG_HEIGHT
+	return Elements.FOG_HEIGHT
 
 
 func happen(cast: Cast) -> void:

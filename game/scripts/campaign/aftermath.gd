@@ -85,7 +85,7 @@ func _teach() -> Array[Wizard]:
 	var risen: Array[Wizard] = []
 	if outcome.fates.is_empty():
 		return risen
-	var share := outcome.beaten * Groups.PARTY / outcome.fates.size() + (Rules.WORTH_OF_WINNING if outcome.victory else 0)
+	var share := outcome.beaten * Groups.PARTY / outcome.fates.size() + (Growth.WORTH_OF_WINNING if outcome.victory else 0)
 	for wizard: Wizard in outcome.fates:
 		if Fate.is_lost(outcome.fates[wizard]):
 			continue

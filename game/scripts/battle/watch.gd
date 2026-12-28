@@ -32,7 +32,7 @@ func _found(foe: Unit, wizards: Array[Unit]) -> bool:
 
 
 func _sees_point(watcher: Unit, feet: Vector3, tall := 1.0, wide := Unit.RADIUS) -> bool:
-	return _could_see(watcher, feet, Rules.SIGHT if watcher.alert else Rules.UNAWARE_SIGHT) and battle.aim.exposure(watcher.eye(), feet, false, tall, wide) > 0.0
+	return _could_see(watcher, feet, Senses.SIGHT if watcher.alert else Senses.UNAWARE_SIGHT) and battle.aim.exposure(watcher.eye(), feet, false, tall, wide) > 0.0
 
 
 ## Whether a place is near enough, and in front of someone who isn't on guard.
@@ -40,9 +40,9 @@ func _could_see(watcher: Unit, feet: Vector3, reach: float) -> bool:
 	var gap := feet - watcher.global_position
 	if gap.length() > reach:
 		return false
-	if not watcher.alert and gap.length() > Rules.ALWAYS_NOTICED:
+	if not watcher.alert and gap.length() > Senses.ALWAYS_NOTICED:
 		gap.y = 0.0
-		if watcher.facing().angle_to(gap) > Rules.UNAWARE_ARC:
+		if watcher.facing().angle_to(gap) > Senses.UNAWARE_ARC:
 			return false
 	return true
 
@@ -109,9 +109,9 @@ func alarm(foe: Unit, place: Vector3, shout := false) -> void:
 		battle.fx.floating_text(foe.eye(), "!", Color("ffd34d"))
 	if foe.is_creature:
 		# One howl wakes the whole lair, so they can't be killed one by one asleep.
-		noise(foe.global_position, Rules.PACK_CRY, place)
+		noise(foe.global_position, Bands.PACK_CRY, place)
 	elif shout:
-		noise(foe.global_position, Rules.CHIEF_REACH if foe.is_chief else Rules.SHOUT, place)
+		noise(foe.global_position, Nerve.CHIEF_REACH if foe.is_chief else Senses.SHOUT, place)
 
 
 ## Someone who has been hurt cries out, and everyone who sees it knows that there
@@ -119,7 +119,7 @@ func alarm(foe: Unit, place: Vector3, shout := false) -> void:
 func cry_out(foe: Unit) -> void:
 	witness(foe)
 	if not foe.is_creature:
-		noise(foe.global_position, Rules.SHOUT, _trouble(foe))
+		noise(foe.global_position, Senses.SHOUT, _trouble(foe))
 
 
 ## Whoever has one of their own struck down or hurt in front of them doesn't go
@@ -131,7 +131,7 @@ func witness(victim: Unit) -> void:
 		if foe.alert or foe == victim:
 			continue
 		var gap := victim.global_position - foe.global_position
-		if gap.length() > Rules.UNAWARE_SIGHT or gap.length() > Rules.WITNESS and foe.facing().angle_to(Vector3(gap.x, 0, gap.z)) > PI / 2.0:
+		if gap.length() > Senses.UNAWARE_SIGHT or gap.length() > Senses.WITNESS and foe.facing().angle_to(Vector3(gap.x, 0, gap.z)) > PI / 2.0:
 			continue
 		if battle.aim.exposure_of(foe.eye(), victim) > 0.0:
 			alarm(foe, _trouble(victim))
@@ -157,7 +157,7 @@ func beware_of_fog() -> void:
 func _sees_bank(watcher: Unit, fog: FogBank) -> bool:
 	var across := (fog.at - watcher.global_position).cross(Vector3.UP).normalized() * fog.radius * 0.8
 	for place: Vector3 in [fog.at, fog.at + across, fog.at - across]:
-		if _could_see(watcher, place, Rules.SIGHT) and battle.aim.exposure(watcher.eye(), place, true, Rules.FOG_HEIGHT / 2.0) > 0.0:
+		if _could_see(watcher, place, Senses.SIGHT) and battle.aim.exposure(watcher.eye(), place, true, Elements.FOG_HEIGHT / 2.0) > 0.0:
 			return true
 	return false
 
@@ -198,10 +198,10 @@ func reaction(watcher: Unit, mover: Unit) -> String:
 	if not watcher.alert or watcher.nerve.broken or watcher.nerve.is_shaken() or watcher.mobbed or not sees(watcher, mover):
 		return best
 	for id: String in watcher.abilities:
-		if not Rules.is_kind(watcher.ability(id), "quick") or watcher.why_not(id):
+		if not Abilities.is_kind(watcher.ability(id), "quick") or watcher.why_not(id):
 			continue
 		var chance := battle.aim.chance(watcher, id, mover) * (1.0 if watcher.has_boon("steady_hand") else Rules.REACTION_AIM)
-		var damage: int = Rules.faded(watcher.ability(id), watcher.global_position.distance_to(mover.global_position))["damage"]
+		var damage: int = Abilities.faded(watcher.ability(id), watcher.global_position.distance_to(mover.global_position))["damage"]
 		if chance >= Rules.REACTION_MIN_CHANCE and chance * damage > best_value:
 			best = id
 			best_value = chance * damage

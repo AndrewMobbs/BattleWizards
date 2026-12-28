@@ -34,7 +34,7 @@ func quarry() -> Array[Unit]:
 	var pack := hunters()
 	return battle.living(Unit.Team.WIZARDS).filter(func(wizard: Unit) -> bool:
 		return wizard in battle.watch.exposed or (not battle.lingering.in_fog(wizard.global_position)
-				and pack.any(func(foe: Unit) -> bool: return foe.global_position.distance_to(wizard.global_position) < Rules.SCENT)))
+				and pack.any(func(foe: Unit) -> bool: return foe.global_position.distance_to(wizard.global_position) < Bands.SCENT)))
 
 
 ## Decides at the start of each of their turns whom to go for, and whether to
@@ -55,7 +55,7 @@ func confer() -> void:
 			prey = wizard
 	if _are_near(pack, wizards) or _is_among_them(pack, wizards):
 		_crept = 0
-	elif _crept >= Rules.PACK_PATIENCE:
+	elif _crept >= Bands.PACK_PATIENCE:
 		rushing = true
 	else:
 		stalking = true
@@ -70,7 +70,7 @@ func _promise(wizard: Unit, pack: Array[Unit], wizards: Array[Unit]) -> float:
 		if can_reach(foe, wizard):
 			score += 1.0
 	for other in wizards:
-		if other != wizard and other.global_position.distance_to(wizard.global_position) < Rules.PACK_ALONE:
+		if other != wizard and other.global_position.distance_to(wizard.global_position) < Bands.PACK_ALONE:
 			score -= GUARDED
 	return score + HURT * (1.0 - float(wizard.hp) / wizard.max_hp)
 
@@ -84,7 +84,7 @@ static func can_reach(foe: Unit, wizard: Unit) -> bool:
 ## How near a creature has to be to strike somebody this turn.
 static func spring(foe: Unit) -> float:
 	var blow := foe.ability(foe.usual_attack())
-	return (foe.max_mp * (2 if is_slow(foe) else foe.turns) - blow["mp"]) * Rules.PACK_DETOUR + blow["range"]
+	return (foe.max_mp * (2 if is_slow(foe) else foe.turns) - blow["mp"]) * Bands.PACK_DETOUR + blow["range"]
 
 
 ## Those who can't outrun a wizard have to cross open ground to get to one.
@@ -94,9 +94,9 @@ static func is_slow(foe: Unit) -> bool:
 
 func _are_near(pack: Array[Unit], wizards: Array[Unit]) -> bool:
 	var near := pack.filter(func(foe: Unit) -> bool: return wizards.any(func(wizard: Unit) -> bool: return can_reach(foe, wizard)))
-	return near.size() >= pack.size() * Rules.PACK_ENOUGH
+	return near.size() >= pack.size() * Bands.PACK_ENOUGH
 
 
 ## Whether anyone is so close that there is nothing to gain by waiting.
 func _is_among_them(pack: Array[Unit], wizards: Array[Unit]) -> bool:
-	return pack.any(func(foe: Unit) -> bool: return wizards.any(func(wizard: Unit) -> bool: return wizard.global_position.distance_to(foe.global_position) < Rules.CHIEF_CORNERED))
+	return pack.any(func(foe: Unit) -> bool: return wizards.any(func(wizard: Unit) -> bool: return wizard.global_position.distance_to(foe.global_position) < Bands.CHIEF_CORNERED))

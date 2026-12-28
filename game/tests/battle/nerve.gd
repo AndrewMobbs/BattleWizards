@@ -141,7 +141,7 @@ func test_chief_shouts() -> void:
 	await battle.morale.lead(band[0])
 	check(not band[1].nerve.broken and not band[1].nerve.is_shaken(), "he turns back a man running 15 m away")
 	check(band[2].nerve.left == 8.0, "and calms the one beside him")
-	check(band[0].mp == Rules.MOVE_POINTS - Rules.SHOUT_COST, "at a cost")
+	check(band[0].mp == Rules.MOVE_POINTS - Nerve.SHOUT_COST, "at a cost")
 	for foe in battle.living(Unit.Team.FOE):
 		foe.alert = true
 	battle.watch.exposed[battle.units[0]] = true

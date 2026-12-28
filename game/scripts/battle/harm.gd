@@ -31,7 +31,7 @@ func hurt(target: Unit, damage: int, by := culprit) -> void:
 	if not target.alive and target.team == Unit.Team.WIZARDS:
 		battle.fallen.go_down(target)
 	if target.alive:
-		battle.morale.frighten(target, damage * Rules.FRIGHT_PER_DAMAGE, false, by_magic)
+		battle.morale.frighten(target, damage * Nerve.FRIGHT_PER_DAMAGE, false, by_magic)
 		if target.team == Unit.Team.FOE:
 			battle.watch.cry_out(target)
 	else:
@@ -48,7 +48,7 @@ func strike(by: Unit, target: Unit, damage: int) -> void:
 	if target.alive or target.team in [by.team, Unit.Team.COMMONS]:
 		return
 	by.kills += 1
-	by.deeds += Rules.DEED_KILL
+	by.deeds += Growth.DEED_KILL
 	if by.wizard:
 		by.energy = minf(by.max_energy, by.energy + by.wizard.boon("reaping"))
 

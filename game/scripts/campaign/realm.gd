@@ -548,7 +548,7 @@ func settle_battle(about: Mission) -> void:
 		elif left > 0.7:
 			health[wizard] = 1.0
 			fates[wizard] = Fate.UNHURT
-	var each: float = Rules.worth("brute") * about.count + (0.0 if about.creature else Rules.worth("chief") - Rules.worth("brute"))
+	var each: float = Beings.worth("brute") * about.count + (0.0 if about.creature else Beings.worth("chief") - Beings.worth("brute"))
 	var servants := {}
 	for who in about.chosen:
 		servants[who] = Outcome.Parting.of(victory and (about.cornered or rng.randf() < 0.3), rng.randf_range(0.2, 0.5) if victory else rng.randf_range(0.6, 1.0))

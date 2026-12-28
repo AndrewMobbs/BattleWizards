@@ -28,13 +28,13 @@ func test_lairs() -> void:
 	for i in Atlas.cells.size():
 		names.append(Atlas.name_of(i))
 	check(Atlas.LAIRS.keys().all(func(place: String) -> bool: return place in names), "every lair is on the map")
-	check(Rules.CREATURES.keys().all(func(kind: String) -> bool: return kind in OutlandMap.LAIRS), "every creature has a lair")
-	for kind: String in Rules.CREATURES:
+	check(Beings.CREATURES.keys().all(func(kind: String) -> bool: return kind in OutlandMap.LAIRS), "every creature has a lair")
+	for kind: String in Beings.CREATURES:
 		var where: String = Atlas.LAIRS.find_key(kind)
 		for seed in 2:
 			await go_to(Hundred.outland(where, Atlas.outland_of(names.find(where)), 60 + seed, kind))
 			var foes := battle.living(Unit.Team.FOE)
-			check(foes.size() == Rules.pack_size(kind, 10) and foes.all(func(foe: Unit) -> bool: return foe.class_id == kind and foe.is_creature), "%d of the %s in %s" % [foes.size(), kind, where])
+			check(foes.size() == Beings.pack_size(kind, 10) and foes.all(func(foe: Unit) -> bool: return foe.class_id == kind and foe.is_creature), "%d of the %s in %s" % [foes.size(), kind, where])
 			var reach := battle.nav.flood(battle.units[0].global_position, 400.0, [] as Array[Vector3])
 			for foe in foes:
 				check(not battle.nav.path_to(reach, foe.global_position).is_empty(), "%s %d: it can get to the squad" % [kind, 60 + seed])
@@ -42,7 +42,7 @@ func test_lairs() -> void:
 
 ## Each can catch a wizard and hurt them, and keeps to its own rules.
 func test_creatures_fight() -> void:
-	for kind: String in Rules.CREATURES:
+	for kind: String in Beings.CREATURES:
 		await go_to(Hundred.outland("L", "moor", 5, kind))
 		var foe := lone_foe()
 		var magus := wizard("magus")
@@ -52,7 +52,7 @@ func test_creatures_fight() -> void:
 		await place(foe, at + Vector3(6, 0, 0))
 		battle.watch.alarm(foe, magus.global_position)
 		foe.start_turn()
-		check(foe.mp == Rules.CREATURES[kind]["mp"], kind + " has its own pace")
+		check(foe.mp == Beings.CREATURES[kind]["mp"], kind + " has its own pace")
 		var hurt := false
 		for i in 12:
 			magus.hp = magus.max_hp
@@ -111,25 +111,25 @@ func test_animals_can_be_panicked() -> void:
 	check(pack[2].nerve.left == 12.0, "and one outside it feels nothing")
 	check(pack.all(func(foe: Unit) -> bool: return foe.hp == foe.max_hp), "nobody is hurt")
 	check(pack[0].alert and pack[1].alert, "they know there is a fight")
-	check(druid.deeds >= Rules.DEED_ROUT, "the druid gets the credit")
+	check(druid.deeds >= Growth.DEED_ROUT, "the druid gets the credit")
 	await cast_at("panic_beasts", druid.global_position, druid)
 	check(druid.nerve.left == before and druid.hp == druid.max_hp, "it does nothing to people")
 
 
 func test_walls_keep_panic_out() -> void:
-	check(Rules.blast_fright(8.0, 0.0, 4.0, 1.0) == 8.0 and Rules.blast_fright(8.0, 0.0, 4.0, 0.2) == 8.0, "cover is no help")
-	check(Rules.blast_fright(8.0, 1.0, 4.0, 0.0) == 0.0 and Rules.blast_fright(8.0, 4.0, 4.0, 1.0) == 0.0, "but a wall is, and distance")
-	check(Rules.blast_fright(8.0, 3.0, 4.0, 1.0) < Rules.blast_fright(8.0, 1.0, 4.0, 1.0), "it is worst in the middle")
+	check(Abilities.blast_fright(8.0, 0.0, 4.0, 1.0) == 8.0 and Abilities.blast_fright(8.0, 0.0, 4.0, 0.2) == 8.0, "cover is no help")
+	check(Abilities.blast_fright(8.0, 1.0, 4.0, 0.0) == 0.0 and Abilities.blast_fright(8.0, 4.0, 4.0, 1.0) == 0.0, "but a wall is, and distance")
+	check(Abilities.blast_fright(8.0, 3.0, 4.0, 1.0) < Abilities.blast_fright(8.0, 1.0, 4.0, 1.0), "it is worst in the middle")
 
 
 ## The big ones fear nothing else, but this can drive them off.
 func test_great_beasts_can_be_panicked() -> void:
-	for kind: String in Rules.CREATURES:
+	for kind: String in Beings.CREATURES:
 		var at := await _druid_among(kind, 1)
 		var druid := wizard("druid")
 		var foe := battle.living(Unit.Team.FOE)[0]
 		await cast_at("panic_beasts", at, druid)
-		check((foe.nerve.left < 12.0) == Rules.CREATURES[kind].get("animal", false), "%s: %.1f nerve left" % [kind, foe.nerve.left])
+		check((foe.nerve.left < 12.0) == Beings.CREATURES[kind].get("animal", false), "%s: %.1f nerve left" % [kind, foe.nerve.left])
 		if not foe.animal or not foe.nerve.fearless:
 			continue
 		check(foe.nerve.is_shaken() and not foe.nerve.broken, kind + " is shaken by the first")
@@ -190,7 +190,7 @@ func test_a_pack_waits_for_the_rest() -> void:
 	var foes := await _pack("varg", 4, 35.0)
 	battle.pack.confer()
 	check(battle.pack.stalking and battle.pack.prey != null, "far away, they creep up")
-	for i in Rules.PACK_PATIENCE:
+	for i in Bands.PACK_PATIENCE:
 		battle.pack.confer()
 	check(battle.pack.rushing and not battle.pack.stalking, "but not for ever")
 	for i in 2:
@@ -212,7 +212,7 @@ func test_a_pack_picks_one_victim() -> void:
 	wizard("magus").hp = 20
 	battle.pack.confer()
 	check(battle.pack.prey == wizard("magus"), "whoever that is")
-	battle.lingering.spread_fog(wizard("magus").global_position, Rules.ABILITIES["fog"])
+	battle.lingering.spread_fog(wizard("magus").global_position, Abilities.ALL["fog"])
 	battle.watch.look()
 	battle.pack.confer()
 	check(battle.pack.prey == null or battle.pack.prey in battle.watch.exposed, "but fog hides people from their noses too")

@@ -198,7 +198,7 @@ func _tell_places() -> void:
 		_entries[at] = name
 		var hundred := realm.hundreds[at]
 		var has_law := hundred.lair == "" or realm.holder(at) != Faction.NOBODY
-		_line(_places, "%s. %s" % [hold_of(realm, at), Order.describe(hundred) if has_law else "The %s has its lair here" % Rules.CREATURES[hundred.lair]["title"].to_lower()])
+		_line(_places, "%s. %s" % [hold_of(realm, at), Order.describe(hundred) if has_law else "The %s has its lair here" % Beings.CREATURES[hundred.lair]["title"].to_lower()])
 		_line(_places, Allegiance.describe(hundred.support))
 		_line(_places, Gazetteer.of_hundred(at), Fonts.italic)
 		for told: String in [Waters.describe(at), Roads.describe(at)]:

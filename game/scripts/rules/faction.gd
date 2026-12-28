@@ -17,7 +17,7 @@ const OUTLAWS := Side.OUTLAWS
 ## would sooner live under them, `wash` their colour on the county map, and
 ## `banners` what their castles fly: a cloth and its charge.
 ##
-## Those that the squad can fight have a `temper`, one of Rules.TEMPERS, and names
+## Those that the squad can fight have a `temper`, one of Bands.TEMPERS, and names
 ## for their `followers`, with the looks they wear if they dress for the part
 ## (`livery`). `care` is what harm to a bystander counts for with them, against as
 ## much harm to a wizard: those who answer to the people take care, and the rest

@@ -24,7 +24,7 @@ var blows: Array[Vector3] = []
 var stone := false
 var unbreakable := false
 ## How well it burns, for a part of a building. See Kindling for the rest.
-var tinder := Rules.Tinder.NONE
+var tinder := Elements.Tinder.NONE
 ## How much of it is burnt black, from 0 to 1.
 var charred := 0.0
 ## Whether it is always back by the next visit, because there is no other way in.

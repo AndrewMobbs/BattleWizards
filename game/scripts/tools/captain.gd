@@ -162,15 +162,15 @@ func _attack_from(wizard: Unit, at: Vector3, cost: float, foes: Array[Unit]) -> 
 		for id: String in wizard.abilities:
 			var data := wizard.ability(id)
 			var kind := Spells.of(data["kind"]) as StrikeSpell
-			if kind == null or not kind.goes_with_moving() or wizard.why_not(id) or wizard.mp - cost < data["mp"] or Rules.strength(data, distance) <= 0.0:
+			if kind == null or not kind.goes_with_moving() or wizard.why_not(id) or wizard.mp - cost < data["mp"] or Abilities.strength(data, distance) <= 0.0:
 				continue
-			var there := Rules.faded(data, distance)
+			var there := Abilities.faded(data, distance)
 			var harm := kind.harm(there, foe)
 			if data["damage"] > 0:
 				harm = _harm(foe, harm)
 			elif foe.nerve.broken or kind.unfit(Cast.new(battle, wizard, id, foe.global_position, foe)):
 				continue
-			var worth := (Rules.hit_chance(data, distance, showing, foe.parry) * harm + kind.gain(there, wizard)) * _thrift(data)
+			var worth := (Abilities.hit_chance(data, distance, showing, foe.parry) * harm + kind.gain(there, wizard)) * _thrift(data)
 			if worth > (best.score if best else 0.0):
 				best = _choice(wizard, id, worth)
 				best.target = foe
@@ -189,8 +189,11 @@ func _spell_from(wizard: Unit, at: Vector3, cost: float, foes: Array[Unit]) -> C
 			continue
 		var any := Cast.new(battle, wizard, id)
 		for cast in any.spell.options(any, foes):
+			# With nobody in sight an enemy would go by what it knows of the squad.
+			if foes.is_empty() and cast.target == null:
+				continue
 			var worth := cast.worth * _thrift(data)
-			if worth > maxf(Rules.WORTH_A_SPELL * 0.5, best.score if best else 0.0) and cast.strength() >= 0.6 and cast.problem() == "":
+			if worth > maxf(Bands.WORTH_A_SPELL * 0.5, best.score if best else 0.0) and cast.strength() >= 0.6 and cast.problem() == "":
 				best = _choice(wizard, id, worth)
 				best.cast = cast
 				best.target = cast.target

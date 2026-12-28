@@ -503,7 +503,7 @@ func _shadow(feet: Vector3, to: Vector3, hit: bool) -> void:
 		# From the height of the straight line between them, so that it keeps to
 		# their floor and goes over whatever lies in between.
 		var from := feet + way * along
-		from.y = lerpf(feet.y + Rules.EYE, to.y, minf(along / distance, 1.0))
+		from.y = lerpf(feet.y + Senses.EYE, to.y, minf(along / distance, 1.0))
 		var row := []
 		for k in 5:
 			var side := (k / 4.0 - 0.5) * 2.0 * WIDE

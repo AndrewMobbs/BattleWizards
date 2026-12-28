@@ -7,11 +7,11 @@ extends RefCounted
 ## Scenery that burns, by what it is called. Living trees are too green to, and
 ## bridges too wet.
 const SCENERY := {
-	"hay": Rules.Tinder.QUICK, "hayrick": Rules.Tinder.QUICK, "beehives": Rules.Tinder.QUICK, "hen house": Rules.Tinder.QUICK, "stall": Rules.Tinder.QUICK,
-	"creels": Rules.Tinder.QUICK, "nets": Rules.Tinder.QUICK,
-	"woodpile": Rules.Tinder.SLOW, "peat stack": Rules.Tinder.SLOW, "cart": Rules.Tinder.SLOW, "barrel": Rules.Tinder.SLOW, "crates": Rules.Tinder.SLOW,
-	"beast pens": Rules.Tinder.SLOW, "sheepfold": Rules.Tinder.SLOW, "drying rack": Rules.Tinder.SLOW, "driftwood": Rules.Tinder.SLOW, "fallen tree": Rules.Tinder.SLOW,
-	"boat": Rules.Tinder.SLOW, "upturned boat": Rules.Tinder.SLOW, "longship": Rules.Tinder.SLOW,
+	"hay": Elements.Tinder.QUICK, "hayrick": Elements.Tinder.QUICK, "beehives": Elements.Tinder.QUICK, "hen house": Elements.Tinder.QUICK, "stall": Elements.Tinder.QUICK,
+	"creels": Elements.Tinder.QUICK, "nets": Elements.Tinder.QUICK,
+	"woodpile": Elements.Tinder.SLOW, "peat stack": Elements.Tinder.SLOW, "cart": Elements.Tinder.SLOW, "barrel": Elements.Tinder.SLOW, "crates": Elements.Tinder.SLOW,
+	"beast pens": Elements.Tinder.SLOW, "sheepfold": Elements.Tinder.SLOW, "drying rack": Elements.Tinder.SLOW, "driftwood": Elements.Tinder.SLOW, "fallen tree": Elements.Tinder.SLOW,
+	"boat": Elements.Tinder.SLOW, "upturned boat": Elements.Tinder.SLOW, "longship": Elements.Tinder.SLOW,
 }
 ## Parts are looked up by squares of the map this wide, in metres.
 const SQUARE := 5.0
@@ -22,7 +22,7 @@ const CLIMBS := 0.6
 ## One part of something that burns.
 class Part:
 	var piece: Piece
-	var tinder := Rules.Tinder.SLOW
+	var tinder := Elements.Tinder.SLOW
 	var middle := Vector3.ZERO
 	## The box round everything solid in it, in its own space, and the way there.
 	var box := AABB()
@@ -51,7 +51,7 @@ var _beside: Dictionary[int, Dictionary] = {}
 func _init(map: BattleMap) -> void:
 	for piece in map.pieces:
 		var tinder := of(piece)
-		if tinder == Rules.Tinder.NONE:
+		if tinder == Elements.Tinder.NONE:
 			continue
 		var part := Part.new()
 		part.piece = piece
@@ -67,7 +67,7 @@ func _init(map: BattleMap) -> void:
 				first = false
 		part.middle = piece.global_transform * part.box.get_center()
 		part.support = piece.support.index if piece.support else -1
-		part.loss = ceili(float(piece.whole) / Rules.FIRE_LASTS[tinder])
+		part.loss = ceili(float(piece.whole) / Elements.FIRE_LASTS[tinder])
 		parts[piece.index] = part
 		var thing: Object = piece.building if piece.building else piece
 		if thing not in things:
@@ -80,10 +80,10 @@ func _init(map: BattleMap) -> void:
 
 
 ## How well a piece burns.
-static func of(piece: Piece) -> Rules.Tinder:
+static func of(piece: Piece) -> Elements.Tinder:
 	if piece.unbreakable:
-		return Rules.Tinder.NONE
-	return piece.tinder if piece.building else SCENERY.get(piece.called, Rules.Tinder.NONE)
+		return Elements.Tinder.NONE
+	return piece.tinder if piece.building else SCENERY.get(piece.called, Elements.Tinder.NONE)
 
 
 static func _square(p: Vector3) -> Vector2i:
@@ -117,14 +117,14 @@ func beside(index: int) -> Dictionary:
 	if index not in _beside:
 		var found := {}
 		var middle := parts[index].middle
-		var furthest: float = Rules.FIRE_SPREADS.values().max()
+		var furthest: float = Elements.FIRE_SPREADS.values().max()
 		for i in _around(middle, furthest):
 			if i == index or i not in parts:
 				continue
 			var way := parts[i].middle - middle
 			if way.y > 0.0:
 				way.y *= CLIMBS
-			if way.length() <= Rules.FIRE_SPREADS[parts[i].tinder]:
+			if way.length() <= Elements.FIRE_SPREADS[parts[i].tinder]:
 				found[i] = way.length()
 		_beside[index] = found
 	return _beside[index]

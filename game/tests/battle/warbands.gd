@@ -121,7 +121,7 @@ func test_harm_is_noticed() -> void:
 func test_magic_troubles_some_more() -> void:
 	var men := await _band(["brute"], 1, 8.0)
 	var lost := {}
-	for temper: String in Rules.TEMPERS:
+	for temper: String in Bands.TEMPERS:
 		men[0].temper = temper
 		lost[temper] = battle.morale.felt(men[0], 4.0, true)
 		check(battle.morale.felt(men[0], 4.0) == 4.0, "a plain blow is the same to everyone")
@@ -139,7 +139,7 @@ func test_tempers_go_with_sides() -> void:
 		check(battle.living(Unit.Team.FOE).all(func(foe: Unit) -> bool: return foe.temper == each[1]), "%s fight as %s" % [Faction.name_of(each[0]), each[1]])
 		check(not battle.warband.is_guarding(), "a farm is no stronghold")
 		if each[0] in [Faction.FOE, Faction.OUTLAWS]:
-			var names: Dictionary = Rules.PRESSED if each[0] == Faction.FOE else Faction.SIDES[each[0]]["followers"]
+			var names: Dictionary = Beings.PRESSED if each[0] == Faction.FOE else Faction.SIDES[each[0]]["followers"]
 			check(battle.living(Unit.Team.FOE).all(func(foe: Unit) -> bool: return foe.title == names[foe.class_id]), "and are called what they are")
 	await go_to(Hundred.create("Castle", Hundred.Kind.CASTLE))
 	check(battle.warband.is_guarding(), "a castle is")
@@ -147,7 +147,7 @@ func test_tempers_go_with_sides() -> void:
 
 func test_outlaws_keep_apart() -> void:
 	var men := await _band(["brute", "brute"], 1, 14.0)
-	men[1].global_position = men[0].global_position + Vector3(Rules.BAND_LINK * 0.8, 0, 0)
+	men[1].global_position = men[0].global_position + Vector3(Bands.BAND_LINK * 0.8, 0, 0)
 	for each: Array in [["bandit", 1], ["outlaw", 2]]:
 		for man in men:
 			man.temper = each[0]
@@ -210,6 +210,6 @@ func test_sightlines_stay_true() -> void:
 	var node := battle.nav.node_at(battle.living(Unit.Team.FOE)[0].global_position)
 	var p := battle.nav.position_of(node)
 	check(battle.sightlines.shown(node, magus) == battle.aim.exposure(magus.eye(), p) and battle.sightlines.shown(node, magus) > 0.0, "it is worked out as usual")
-	battle.lingering.spread_fog(p, Rules.ABILITIES["fog"])
+	battle.lingering.spread_fog(p, Abilities.ALL["fog"])
 	battle.sightlines.check()
 	check(battle.sightlines.shown(node, magus) == 0.0, "and again when there is fog")

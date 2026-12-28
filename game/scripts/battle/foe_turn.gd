@@ -162,7 +162,7 @@ func shoot_blind(foe: Unit, id: String, mark: Vector3) -> void:
 	await foe.perform(id)
 	var struck: Unit = null
 	for wizard in battle.living(Unit.Team.WIZARDS):
-		if battle.aim.passes(foe.eye(), mark, wizard, Rules.BLIND_WIDTH) and battle.rng.randf() < battle.aim.exposure_of(foe.eye(), wizard, true) \
+		if battle.aim.passes(foe.eye(), mark, wizard, Bands.BLIND_WIDTH) and battle.rng.randf() < battle.aim.exposure_of(foe.eye(), wizard, true) \
 				and (struck == null or foe.global_position.distance_to(wizard.global_position) < foe.global_position.distance_to(struck.global_position)):
 			struck = wizard
 	var data := foe.ability(id)
@@ -170,8 +170,8 @@ func shoot_blind(foe: Unit, id: String, mark: Vector3) -> void:
 	var shot := Cast.new(battle, foe, id)
 	await (shot.spell as StrikeSpell).loose(shot, end, struck != null)
 	if struck:
-		data = Rules.faded(data, foe.global_position.distance_to(struck.global_position))
-		var damage := Rules.through_armour(data, data["damage"], struck.armour)
+		data = Abilities.faded(data, foe.global_position.distance_to(struck.global_position))
+		var damage := Abilities.through_armour(data, data["damage"], struck.armour)
 		battle.hud.say("%s shoots into the fog, and hits %s for %d" % [foe.title, struck.title, damage])
 		battle.fx.bolts.blood(end)
 		battle.harm.hurt(struck, damage)
