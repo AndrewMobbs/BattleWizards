@@ -90,6 +90,13 @@ var asleep := false:
 		_show_fallen()
 ## Who it is dragging along.
 var dragging: Unit
+## How many more of its turns it can choose to fly in, once. See Flying.
+var flying := 0:
+	set(value):
+		flying = value
+		refresh_label()
+## Whether it is in the air now.
+var aloft := false
 ## Whether it ran off the map.
 var fled := false
 ## Whether the player can see it.
@@ -273,7 +280,7 @@ func facing() -> Vector3:
 
 func set_moving(on: bool) -> void:
 	moving = on
-	figure.rest("run" if on else "idle")
+	figure.rest("idle" if not on else "soar" if aloft and figure.can("soar") else "run")
 
 
 ## Seconds that a stride takes. Through a swamp it is slow and heavy.
@@ -360,6 +367,7 @@ func perform(id: String) -> void:
 
 func start_turn() -> void:
 	reserved = ""
+	flying = maxi(0, flying - 1)
 	mp = max_mp * (Rules.STUCK if stuck else 1.0)
 	stuck = false
 	energy = minf(energy + energy_per_turn, max_energy)
@@ -436,4 +444,6 @@ func refresh_label() -> void:
 		_label.text += "\nshaken"
 	if mobbed:
 		_label.text += "\nmobbed"
+	if flying > 0:
+		_label.text += "\ncan fly"
 	_label.modulate = Color("bfe3ff") if team == Team.WIZARDS else Color("ffb3a1")
