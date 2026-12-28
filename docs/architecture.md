@@ -13,7 +13,7 @@ The scripts are in folders, lowest first. Each may use those above it in this ta
 | `maps`, `maps/buildings` | The places fought over. `masonry.gd` turns boxes, beams and leaves into the visible shape of scenery, and `piece.gd` is anything that can be broken |
 | `campaign` | The strategic game (`realm.gd`), with the groups of wizards (`groups.gd`), work and goods at the college (`college.gd`), what a battle leaves behind (`aftermath.gd`), the lie of the land (`atlas.gd`, `waters.gd`, `roads.gd`), counties and their history (`gazetteer.gd` from before the war, `annals.gd` since), order, allegiance, attacks, the plans of the chosen, reports, questions for the player and saved games |
 | `battle` | The battle (below) |
-| `interface` | The county map, the character sheets and the rest of the screens. `trim.gd` has the leather and parchment themes, and `art/interface/paint_grain.py` paints those. `chart.gd` draws everything in the manner of the map, `vignette.gd` the country behind each wizard's portrait, and `emblem.gd` the badges of the schools. The pictures of items are made by [art/items](../art/items/README.md) |
+| `interface` | The county map, the character sheets and the rest of the screens. `trim.gd` has the leather and parchment themes, and `art/interface/paint_grain.py` paints those. `chart.gd` draws everything in the manner of the map, `vignette.gd` shows the country behind each wizard's portrait, painted by [art/backgrounds](../art/backgrounds/README.md), and `emblem.gd` the badges of the schools. The pictures of items are made by [art/items](../art/items/README.md) |
 | `tools` | The scripted performance demo, the bots, the listener, and the trials with their captain |
 
 The campaign hands a battle a `Mission` and gets an `Outcome` back. Neither side reads the other's insides.
@@ -51,7 +51,7 @@ The tables in `rules`, `Figure.LOOKS` and the counties have a shape beside them,
 - **A new kind of ability** is a class in `battle/spells`, a line in `Abilities.KINDS` and one in `Spells`. Extend `StrikeSpell` if it is aimed at an enemy and may miss, `PersonSpell` if it is aimed at anyone, and `GroundSpell` if it is aimed at a place. It says when it is allowed, what happens, what the player is told, and when an enemy would cast it.
 - **A kind of bolt** is a class in `effects/bolts` that extends `Bolt`, and a line in `Bolts.KINDS` and in the list below it.
 - **Something that stays** is a class in `battle/lasting`, put on the map with `Lingering.add` and found with `Lingering.of`. It says for itself what fire, wind and other spells do to it. If it hurts whoever is in it, extend `Peril`, and the enemy will keep out of it.
-- **A class of wizard** is a line in `Beings.CLASSES`, with names in `Wizard.NAMES`, a colour and a badge in `Emblem`, and a landscape in `Vignette`.
+- **A class of wizard** is a line in `Beings.CLASSES`, with names in `Wizard.NAMES`, a colour and a badge in `Emblem`. Each name needs a story in `Wizard.PEOPLE` and a picture from `art/backgrounds`.
 - **A way of fighting** is a line in `Bands.TEMPERS`, given to a side in `Faction.SIDES`.
 - **An enemy** is a line in `Beings.FOLK`, or in `Beings.CREATURES` with its model in `Beast.KINDS` or `Figure.LOOKS`.
 - **A way of finishing a house** goes in `TownHouse`, which changes only how a `Building` looks. Give the shapes of its pieces a name of their own, since houses share them by name.
