@@ -14,8 +14,11 @@ const BARE_HANDS := {"name": "Bare hands", "damage": 20, "mp": 3.0, "range": 1.5
 
 ## kind: where it goes, or "draught" for what is drunk in battle and used up.
 ## `melee` replaces the wizard's basic strike. `model` is a weapon that Figure
-## can put in a hand. Goods with a `price` can be bought. An `artefact` is the
-## only one of its kind, and always has a price of another sort.
+## can put in a hand. Ordinary goods have a `price` and can be bought. Whatever
+## has some magic in it has a `maker` too: the craftsman who makes it at the
+## college with a wizard of at least that `level`, in so many `weeks`. Its price is
+## for the materials. An `artefact` is the only one of its kind, and always has a
+## price of another sort.
 const KINDS := {
 	# Weapons.
 	"longsword": {"name": "Longsword", "kind": "weapon", "icon": "sword", "model": "longsword", "price": 60, "about": "A hand and a half of good steel.",
@@ -28,25 +31,32 @@ const KINDS := {
 			"melee": {"damage": 42, "mp": 4.0, "range": 1.7}},
 	"boathook": {"name": "Boathook", "kind": "weapon", "icon": "hook", "model": "boathook", "price": 25, "about": "Keeps trouble at a distance.",
 			"melee": {"damage": 34, "mp": 4.0, "range": 2.3}},
-	"rowan_staff": {"name": "Rowan staff", "kind": "weapon", "icon": "staff", "model": "rowan", "price": 50, "about": "Cut living, and still in leaf. It gives a little strength back.",
+	"rowan_staff": {"name": "Rowan staff", "kind": "weapon", "icon": "staff", "model": "rowan", "price": 50, "maker": "carpenter", "weeks": 2, "level": 2, "about": "Cut living, and still in leaf. It gives a little strength back.",
 			"melee": {"damage": 28, "mp": 4.0, "range": 1.9}, "boons": {"breath": 0.3}},
-	"seeing_staff": {"name": "Seeress's staff", "kind": "weapon", "icon": "staff", "model": "seeing_staff", "price": 50, "about": "Brass-knobbed and set with stones, as the sagas say.",
+	"seeing_staff": {"name": "Seeress's staff", "kind": "weapon", "icon": "staff", "model": "seeing_staff", "price": 50, "maker": "brass-founder", "weeks": 2, "level": 2, "about": "Brass-knobbed and set with stones, as the sagas say.",
 			"melee": {"damage": 28, "mp": 4.0, "range": 1.9}, "boons": {"aim": 0.04}},
-	"black_mirror": {"name": "Black mirror", "kind": "weapon", "icon": "mirror", "model": "mirror", "price": 50, "about": "Polished obsidian from across the ocean. Something looks back.",
+	"black_mirror": {"name": "Black mirror", "kind": "weapon", "icon": "mirror", "model": "mirror", "price": 50, "maker": "gem-cutter", "weeks": 2, "level": 2, "about": "Polished obsidian from across the ocean. Something looks back.",
 			"melee": {"damage": 22, "mp": 3.0, "range": 1.5}, "boons": {"spells": {"unsettle": {"fright": 1.0}}}},
+	"silver_knife": {"name": "Silver knife", "kind": "weapon", "icon": "dagger", "model": "dagger", "price": 80, "maker": "silversmith", "weeks": 3, "level": 3, "about": "Too soft to hold an edge, and yet it does.",
+			"melee": {"damage": 34, "mp": 3.0, "range": 1.5}, "boons": {"blow_aim": 0.08, "energy": 0.5}},
+	"moonlit_rapier": {"name": "Moonlit rapier", "kind": "weapon", "icon": "rapier", "model": "rapier", "price": 140, "maker": "swordsmith", "weeks": 4, "level": 4, "about": "Quenched at midnight in a bucket with the moon in it.",
+			"melee": {"damage": 42, "mp": 3.0, "range": 1.9}, "boons": {"blow_aim": 0.12, "parry": 0.07}},
+	"runed_sword": {"name": "Runed sword", "kind": "weapon", "icon": "sword", "model": "longsword", "price": 200, "maker": "swordsmith", "weeks": 5, "level": 5, "about": "Nobody will say what the runes mean.",
+			"melee": {"damage": 52, "mp": 4.0, "range": 1.8}, "boons": {"blow_aim": 0.05, "parry": 0.04, "reaping": 1.0}},
 	# Worn.
 	"buckler": {"name": "Buckler", "kind": "offhand", "icon": "shield", "wear": "buckler", "price": 40, "about": "A fist-sized argument.", "boons": {"parry": 0.10}},
-	"chained_book": {"name": "Chained book", "kind": "offhand", "icon": "book", "price": 70, "about": "It objects to being read aloud.", "boons": {"craft": 1}},
+	"chained_book": {"name": "Chained book", "kind": "offhand", "icon": "book", "price": 70, "maker": "bookbinder", "weeks": 3, "level": 3, "about": "It objects to being read aloud.", "boons": {"craft": 1}},
 	"buff_coat": {"name": "Buff coat", "kind": "body", "icon": "coat", "price": 50, "about": "Oxhide as thick as a coin.", "boons": {"armour": 4}},
 	"mail_shirt": {"name": "Mail shirt", "kind": "body", "icon": "mail", "price": 110, "about": "Old-fashioned, heavy, and still the best answer to a sword.", "boons": {"armour": 9, "move": -1.0}},
-	"warded_coat": {"name": "Warded coat", "kind": "body", "icon": "coat", "price": 90, "about": "Names are stitched inside the lining.", "boons": {"armour": 2, "nerve": 2.0}},
+	"warded_coat": {"name": "Warded coat", "kind": "body", "icon": "coat", "price": 90, "maker": "tailor", "weeks": 3, "level": 3, "about": "Names are stitched inside the lining.", "boons": {"armour": 2, "nerve": 2.0}},
+	"warded_mail": {"name": "Warded mail", "kind": "body", "icon": "mail", "price": 160, "maker": "armourer", "weeks": 4, "level": 4, "about": "One ring in every hundred has a word inside it.", "boons": {"armour": 9, "nerve": 2.0, "move": -0.5}},
 	"riding_boots": {"name": "Riding boots", "kind": "boots", "icon": "boots", "price": 45, "about": "Broken in by someone else.", "boons": {"move": 0.8}},
-	"silver_ring": {"name": "Silver ring", "kind": "ring", "icon": "ring", "price": 60, "about": "Holds a little power for later.", "boons": {"energy": 1.0}},
-	"hagstone": {"name": "Hagstone", "kind": "neck", "icon": "stone", "price": 60, "about": "A pebble with a hole worn by the sea. Look through it and see true.", "boons": {"aim": 0.05}},
+	"silver_ring": {"name": "Silver ring", "kind": "ring", "icon": "ring", "price": 60, "maker": "silversmith", "weeks": 2, "level": 2, "about": "Holds a little power for later.", "boons": {"energy": 1.0}},
+	"hagstone": {"name": "Hagstone", "kind": "neck", "icon": "stone", "price": 60, "maker": "gem-cutter", "weeks": 2, "level": 2, "about": "A pebble with a hole worn by the sea. Look through it and see true.", "boons": {"aim": 0.05}},
 	"ember_pomander": {"name": "Ember pomander", "kind": "neck", "icon": "pomander", "about": "A gold cage of live coals that has never gone out.", "boons": {"spells": {"firebolt": {"damage": 5}}}},
 	# Drunk in battle.
-	"healing_draught": {"name": "Healing draught", "kind": "draught", "icon": "flask", "price": 25, "about": "Drink it in battle to mend 40 health.", "drink": {"health": 40}},
-	"cordial": {"name": "Cordial", "kind": "draught", "icon": "flask", "tint": Color("d6a63c"), "price": 30, "about": "Drink it in battle for 4 energy.", "drink": {"energy": 4.0}},
+	"healing_draught": {"name": "Healing draught", "kind": "draught", "icon": "flask", "price": 25, "maker": "apothecary", "weeks": 1, "level": 1, "about": "Drink it in battle to mend 40 health.", "drink": {"health": 40}},
+	"cordial": {"name": "Cordial", "kind": "draught", "icon": "flask", "tint": Color("d6a63c"), "price": 30, "maker": "apothecary", "weeks": 1, "level": 1, "about": "Drink it in battle for 4 energy.", "drink": {"energy": 4.0}},
 	"aqua_vitae": {"name": "Aqua vitae", "kind": "draught", "icon": "flask", "tint": Color("5f86a8"), "price": 15, "about": "Drink it in battle to steady the nerves by 6.", "drink": {"nerve": 6.0}},
 	# Artefacts.
 	"tyrfing": {"name": "Tyrfing", "kind": "weapon", "icon": "sword", "model": "tyrfing", "artefact": true,
@@ -96,12 +106,26 @@ static func fits(id: String, slot: String) -> bool:
 	return slot.begins_with("belt") if kind == "draught" else slot == kind
 
 
-## Things the college can buy, cheapest first.
+## Ordinary things the college can buy, cheapest first.
 static func goods() -> Array[String]:
+	return _by_price(func(id: String) -> bool: return "price" in KINDS[id] and not is_crafted(id))
+
+
+## Magical things that wizards make at the college, the cheapest first.
+static func crafts() -> Array[String]:
+	return _by_price(is_crafted)
+
+
+static func _by_price(wanted: Callable) -> Array[String]:
 	var list: Array[String] = []
-	list.assign(KINDS.keys().filter(func(id: String) -> bool: return "price" in KINDS[id]))
+	list.assign(KINDS.keys().filter(wanted))
 	list.sort_custom(func(a: String, b: String) -> bool: return KINDS[a]["price"] < KINDS[b]["price"])
 	return list
+
+
+## Whether it has to be made at the college, and can't be bought.
+static func is_crafted(id: String) -> bool:
+	return "maker" in KINDS[id]
 
 
 static func artefacts() -> Array:
