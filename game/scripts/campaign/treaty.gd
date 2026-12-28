@@ -90,13 +90,13 @@ func _recount(realm: Realm) -> void:
 					won.append(county)
 					weeks.append(deed["week"])
 			"joined":
-				if _place(deed["at"]) not in opened:
-					opened.append(_place(deed["at"]))
+				if Atlas.in_a_sentence(deed["at"]) not in opened:
+					opened.append(Atlas.in_a_sentence(deed["at"]))
 			"broken":
 				if Atlas.county_of(deed["at"]) == Atlas.BLACKWOLD:
 					broken = deed["week"]
 			"slain":
-				graves[deed["who"]] = _place(deed["at"])
+				graves[deed["who"]] = Atlas.in_a_sentence(deed["at"])
 	if won:
 		var first := "%s was the first county won, in the %s week." % [won[0], Words.ordinal(weeks[0])]
 		deeds.append(first if won.size() == 1 else first + " Then came %s." % _some(won.slice(1), "more"))
@@ -131,7 +131,7 @@ func _agree(realm: Realm) -> void:
 			terms.append("The witchfinders shall keep to %s, until they are sent for." % Words.list(theirs) if theirs else "There are no more witchfinders. Nobody shall ask where they went.")
 			terms.append("Nobody need be afraid any longer.")
 		Peace.FADED:
-			terms.append("Magic shall have %s, for as long as anyone there remembers it." % (ours[0] if ours else _place(realm.home)))
+			terms.append("Magic shall have %s, for as long as anyone there remembers it." % (ours[0] if ours else Atlas.in_a_sentence(realm.home)))
 			terms.append("The witchfinders shall keep %s. They may stop looking." % Words.list(theirs) if theirs else "The witchfinders may go home. There is little left to find.")
 			terms.append("Everyone else is free, and owes us nothing.")
 
@@ -158,12 +158,6 @@ func _sign(realm: Realm) -> void:
 
 static func _counties(realm: Realm, side: Faction.Side) -> Array:
 	return realm.ruled_by(side).map(func(i: int) -> String: return Atlas.COUNTIES[i]["name"])
-
-
-## A hundred as it's written in the middle of a sentence.
-static func _place(hundred: int) -> String:
-	var name := Atlas.name_of(hundred)
-	return "the " + name.trim_prefix("The ") if name.begins_with("The ") else name
 
 
 ## The first few names, and how many more there are.

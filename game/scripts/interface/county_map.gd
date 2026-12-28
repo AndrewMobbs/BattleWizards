@@ -35,6 +35,14 @@ var selected := -1:
 	set(value):
 		selected = value
 		_marks.queue_redraw()
+## The part of the map that is shown, which is all of it unless a page is about one
+## county.
+var view := ROOM:
+	set(value):
+		if value != view:
+			view = value
+			if is_node_ready():
+				_fit()
 var _hover := -1
 var _zoom := 1.0
 var _corner := Vector2.ZERO
@@ -100,8 +108,8 @@ func _ready() -> void:
 
 
 func _fit() -> void:
-	_zoom = minf(size.x / ROOM.size.x, size.y / ROOM.size.y)
-	_corner = (size - ROOM.size * _zoom) / 2.0 - ROOM.position * _zoom
+	_zoom = minf(size.x / view.size.x, size.y / view.size.y)
+	_corner = (size - view.size * _zoom) / 2.0 - view.position * _zoom
 	_shader.set_shader_parameter("sheet", size)
 	# One dot of the print for each dot of the screen, whatever the window's size.
 	var fine := get_viewport().get_final_transform().get_scale().x

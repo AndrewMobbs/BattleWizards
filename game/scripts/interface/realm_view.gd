@@ -30,6 +30,7 @@ var _dialog := PanelContainer.new()
 var _dialog_text := Label.new()
 var _dialog_buttons := VBoxContainer.new()
 var _sheet := CharacterSheet.new()
+var _county := CountySheet.new()
 var _events := EventsPage.new()
 var _treaty := TreatyPage.new()
 ## Whether the player has put the treaty away to look at the map.
@@ -50,6 +51,10 @@ func _ready() -> void:
 	_sheet.visible = false
 	_sheet.closed.connect(refresh)
 	add_child(_sheet)
+	_county.closed.connect(refresh)
+	_county.pointed_at.connect(select)
+	_county.given_up.connect(_ask_to_leave)
+	add_child(_county)
 	add_child(_events)
 	_events.set_anchors_and_offsets_preset(PRESET_CENTER)
 	_events.position.x -= PANEL_WIDTH / 2.0
@@ -183,6 +188,13 @@ func show_sheet(about: Wizard = null) -> void:
 	_sheet.open(list, about if about else first, realm)
 
 
+## Opens the page about the county of the chosen hundred.
+func show_county() -> void:
+	if realm == null or _is_reading() or map.selected < 0:
+		return
+	_county.open(realm, map.selected)
+
+
 ## Opens the reports that have come in.
 func show_events() -> void:
 	if realm == null or _is_reading():
@@ -193,7 +205,7 @@ func show_events() -> void:
 
 ## Whether something is open in front of the map.
 func _is_reading() -> bool:
-	return _dialog.visible or _sheet.visible or _events.visible or _treaty.visible
+	return _dialog.visible or _sheet.visible or _county.visible or _events.visible or _treaty.visible
 
 
 ## Shows how the war was won, and what became of the land.
@@ -302,7 +314,7 @@ func _describe(at: int) -> void:
 	var where: Dictionary = Atlas.COUNTIES[county]
 	var lines := PackedStringArray()
 	lines.append("%s, %s" % [Atlas.name_of(at), where["name"]])
-	lines.append("Held by %s%s" % [Allegiance.NAMES[realm.holder(at)], ", with the castle" if Atlas.is_castle(at) and realm.holder(at) != Faction.NOBODY else ""] if realm.holder(at) != Faction.NOBODY else "Independent%s" % (" castle" if Atlas.is_castle(at) else ""))
+	lines.append(CountySheet.hold_of(realm, at))
 	if realm.hundreds[at].lair == "" or realm.holder(at) != Faction.NOBODY:
 		lines.append(Order.describe(realm.hundreds[at]))
 	lines.append(Allegiance.describe(realm.hundreds[at].support))
@@ -323,21 +335,14 @@ func _describe(at: int) -> void:
 	var light := realm.light_at(at)
 	lines.append("%sThe lamp shelters %d here" % ["Hostile country: %d steps to enter. " % realm.toll(at) if realm.toll(at) > 1 else "", light])
 	lines.append("")
-	lines.append("%s: %s" % [where["name"], "ruled by %s" % _holder(state.ruler).to_lower() if state.ruler != Faction.NOBODY else "independent" if realm.held_by(Faction.NOBODY, county) == Atlas.HUNDREDS else "contested"])
-	lines.append("People %d of 5, worth %d riches a week" % [where["people"], where["people"] * Realm.TAX])
-	lines.append(Allegiance.describe(Allegiance.of_county(realm, county)))
-	if Allegiance.mood(realm, county):
+	lines.append(CountySheet.rule_of(realm, county))
+	# The rest is on the county's own page, but not what can't wait.
+	if state.settling > 0 or state.ruler == Faction.PLAYER and Allegiance.unrest(realm, county) > 0.0:
 		lines.append(Allegiance.mood(realm, county))
-	for side: Faction.Side in state.hatred:
-		lines.append("They hate %s for their dead: %d%% less likely to fall to them" % [_holder(side).to_lower(), roundi(state.hatred[side] * Attacks.HATRED * 100.0)])
-	if state.corruption >= 10.0:
-		lines.append("%s: corruption %d%%" % [Realm.stage(state.corruption), roundi(state.corruption)])
-	if state.guard:
-		lines.append("Garrison level %d of 3" % state.guard)
 	_about.text = "\n".join(lines)
 	Trim.clear(_actions)
 	_offer_orders(at)
-	_offer_government(county)
+	_button(_actions, "About %s (T)" % where["name"], show_county)
 
 
 func _holder(side: Faction.Side) -> String:
@@ -399,25 +404,12 @@ func _offer_orders(at: int) -> void:
 			_offer_retreat(at)
 
 
-func _offer_government(county: int) -> void:
-	if realm.counties[county].ruler != Faction.PLAYER or realm.ending:
-		return
-	var gift := _button(_actions, "Send gifts to win them over: %d riches" % realm.gift_cost(county), func() -> void:
-		realm.give_gift(county)
-		refresh())
-	gift.disabled = realm.riches < realm.gift_cost(county) or realm.consent(county) >= 100.0
-	if realm.counties[county].guard < 3:
-		var guard := _button(_actions, "Strengthen the garrison: %d riches" % realm.guard_cost(county), func() -> void:
-			realm.add_guard(county)
-			refresh())
-		guard.disabled = realm.riches < realm.guard_cost(county)
-	if county != Atlas.county_of(realm.home):
-		_button(_actions, "Give up ruling %s" % Atlas.COUNTIES[county]["name"], func() -> void:
-			_ask("Leave %s to rule itself? You lose its riches, but its people will trust you more." % Atlas.COUNTIES[county]["name"], {
-				"Set it free": func() -> void:
-					realm.set_free(county)
-					refresh(),
-				"Keep it": refresh}))
+func _ask_to_leave(county: int) -> void:
+	_ask("Leave %s to rule itself? You lose its riches, but its people will trust you more." % Atlas.COUNTIES[county]["name"], {
+		"Set it free": func() -> void:
+			realm.set_free(county)
+			refresh(),
+		"Keep it": refresh})
 
 
 ## The groups, then who is in the one with the player's attention, then who is
@@ -517,6 +509,8 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	match event.keycode:
 		KEY_C:
 			show_sheet()
+		KEY_T:
+			show_county()
 		KEY_E:
 			if _events.visible:
 				_events.close()
