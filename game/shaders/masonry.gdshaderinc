@@ -1,5 +1,6 @@
 // Buildings and stones. Define OPENS for a tower that can be looked into, and
-// include tower_cut.gdshaderinc before this. UV2.x is the layer, and the vertex colour a tint.
+// include cut_away.gdshaderinc and tower_cut.gdshaderinc before this. Define CUT_AWAY for a wall or roof
+// that is cut away, and include cut_away.gdshaderinc. UV2.x is the layer, and the vertex colour a tint.
 #include "scenery.gdshaderinc"
 
 // Each building's own limewash, timber and roof.
@@ -36,6 +37,10 @@ const float OLD_THATCH = 25.0;
 #ifdef OPENS
 varying vec3 outwards;
 #endif
+#ifdef CUT_AWAY
+// It stands whole below this height in the world.
+instance uniform float cut_at = -1000.0;
+#endif
 
 void vertex() {
 	layer = UV2.x;
@@ -49,7 +54,13 @@ void vertex() {
 void fragment() {
 #ifdef OPENS
 	// A little way in from the surface, so that it is clear which length it is on.
-	if (is_cut(place - outwards * 0.01)) {
+	if (is_cut(place - outwards * 0.01) && (IN_SHADOW_PASS || is_left_open(place, CAMERA_POSITION_WORLD, FRAGCOORD.xy, VIEWPORT_SIZE.y))) {
+		discard;
+	}
+#endif
+#ifdef CUT_AWAY
+	// The shadow is that of the whole wall, so that the light doesn't change.
+	if (!IN_SHADOW_PASS && place.y > cut_at && is_left_open(place, CAMERA_POSITION_WORLD, FRAGCOORD.xy, VIEWPORT_SIZE.y)) {
 		discard;
 	}
 #endif
@@ -119,6 +130,14 @@ void fragment() {
 		ALBEDO = vec3(0.045, 0.038, 0.032);
 		NORMAL = normalize(VIEW);
 		ROUGHNESS = 1.0;
+	}
+#endif
+#ifdef CUT_AWAY
+	// Within the stump of a wall, below the flat top that Piece gives it.
+	if (!FRONT_FACING && place.y < cut_at) {
+		ALBEDO = vec3(0.0);
+		EMISSION = SECTION_COLOUR;
+		SPECULAR = 0.0;
 	}
 #endif
 }

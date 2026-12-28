@@ -252,6 +252,10 @@ func test_house_opens() -> void:
 	check(walls.any(facing) and walls.all(func(piece: Piece) -> bool: return not facing.call(piece) or piece.hidden_by_cutaway), "walls towards the camera are left out")
 	check(walls.any(func(piece: Piece) -> bool: return not piece.hidden_by_cutaway), "and those behind stay")
 	check(map.pieces.all(func(piece: Piece) -> bool: return piece.building != house or piece.level < 2 or piece.hidden_by_cutaway), "the roof is off")
+	var hinted := func(piece: Piece) -> bool: return piece.is_visible_in_tree() and piece.get_children().any(func(look: Node) -> bool: return look is MeshInstance3D and look.visible and look.material_override == Masonry.material("cut_outline"))
+	check(walls.all(func(piece: Piece) -> bool: return hinted.call(piece) == piece.hidden_by_cutaway), "an outline shows where the missing walls stand")
+	var top := map.pieces.filter(func(piece: Piece) -> bool: return piece.building == house and piece.level == 2)
+	check(top.any(hinted) and top.all(func(piece: Piece) -> bool: return piece.visible != piece.indoors), "and the roof, but not the floor of the loft")
 	await battle.physics_settled()
 	check(battle.pointer.pick(battle.rig.camera.unproject_position(above.global_position + Vector3.UP)).get("unit") == above, "and they can be clicked on")
 	battle.cutaway.step(-1)
@@ -261,6 +265,7 @@ func test_house_opens() -> void:
 	above.spotted = false
 	battle.refresh()
 	check(house not in map.opened and not walls[0].hidden_by_cutaway, "it closes when they are lost from sight")
+	check(not walls.any(hinted) and walls[0].get_children().all(func(look: Node) -> bool: return not look is MeshInstance3D or look.material_override == Masonry.material("scenery")), "and is drawn whole again")
 
 
 func test_wall_walks_stay() -> void:

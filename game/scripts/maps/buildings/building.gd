@@ -222,7 +222,7 @@ func has_rooms() -> bool:
 	return true
 
 
-## What to leave out to look in at `people` from `eye`, like a doll's house:
+## What to cut away to look in at `people` from `eye`, like a doll's house:
 ## walls that face the eye on any storey in `storeys_shown`, and whatever else
 ## is in the way. Floors that someone is standing on stay.
 func in_the_way(eye: Vector3, people: Array[Vector3], storeys_shown: Array[int]) -> Array[Piece]:
@@ -271,6 +271,40 @@ func give_look(piece: Piece, named: String, draw: Callable) -> void:
 	look.set_instance_shader_parameter("stonework", Vector3(stone.r, stone.g, stone.b))
 
 
+## Notes the edges of a wall section for its outline: along the top, up the ends
+## that are corners of the building, and round an opening. `thick` is where its
+## two faces are at the height of its stump.
+func _edge_wall(wall: Piece, from: Vector2, to: Vector2, z: float, thick: Vector2, corners: Array[float], opening := Rect2()) -> void:
+	var solid := Rect2(from.x, minf(thick.x, thick.y), to.x - from.x, absf(thick.y - thick.x))
+	wall.section = [solid]
+	if opening.has_area() and opening.position.y < Piece.STUMP:
+		wall.section = [solid.grow_side(SIDE_RIGHT, opening.position.x - to.x), solid.grow_side(SIDE_LEFT, from.x - opening.end.x)]
+	var lines := PackedVector3Array([Vector3(from.x, to.y, z), Vector3(to.x, to.y, z)])
+	for x in corners:
+		lines.append_array([Vector3(x, from.y, z), Vector3(x, to.y, z)])
+	wall.edges = lines
+	if opening.has_area():
+		var low := opening.position
+		var high := opening.end
+		for side: float in [low.x, high.x]:
+			wall.opening.append_array([Vector3(side, low.y, z), Vector3(side, high.y, z)])
+		wall.opening.append_array([Vector3(low.x, high.y, z), Vector3(high.x, high.y, z)])
+		if low.y > 0.0:
+			wall.opening.append_array([Vector3(low.x, low.y, z), Vector3(high.x, low.y, z)])
+
+
+## The same for a length of roof: its ridge and eaves, and any end that is open.
+func _edge_roof(roof: Piece, extent: Vector3, low: bool, high: bool) -> void:
+	var x := extent.x / 2
+	var z := extent.z / 2
+	var lines := PackedVector3Array([Vector3(-x, 0, -z), Vector3(x, 0, -z), Vector3(-x, 0, z), Vector3(x, 0, z)])
+	if low:
+		lines.append_array([Vector3(-x, 0, -z), Vector3(-x, 0, z)])
+	if high:
+		lines.append_array([Vector3(x, 0, -z), Vector3(x, 0, z)])
+	roof.edges = lines
+
+
 func _outwards(side: int) -> Vector3:
 	return place.basis * [Vector3.FORWARD, Vector3.BACK, Vector3.LEFT, Vector3.RIGHT][side]
 
@@ -313,6 +347,12 @@ func _wall(side: int, i: int, level: int, kind: String) -> Piece:
 		corner = 1
 	elif side >= Side.LEFT and i == bays.y - 1:
 		corner = -1
+	var openings := {"window": Rect2(-0.6, 1.0, 1.2, 1.1), "shop": Rect2(-0.8, 0.9, 1.6, 1.3), "door": Rect2(-0.86, 0, 1.72, 2.2), "arch": Rect2(-0.86, 0, 1.72, 2.35)}
+	var ends: Array[float] = []
+	if corner:
+		ends.append(float(corner))
+	var half := FILL / 2 if made == Walls.FRAMED and level > 0 else 0.14
+	_edge_wall(wall, Vector2(-1, 0), Vector2(1, WALL), 0.0, Vector2(-half, half), ends, openings.get(kind, Rect2()))
 	var last := level == storeys - 1
 	var named := "wall %s %d %d %d %d %s" % [kind, made, mini(level, 1), out, corner, last]
 	if made == Walls.FRAMED:
@@ -524,6 +564,7 @@ func _draw_shutter(m: Masonry, at: Vector3, extent: Vector2) -> void:
 
 func _slab(x: int, z: int, level: int) -> void:
 	var slab := new_piece(level)
+	slab.indoors = true
 	slab.hp = 45
 	slab.transform = place * Transform3D(Basis(), Vector3(x * 2 + 1, level * STOREY, z * 2 + 1))
 	slab.add_block(Vector3(2, SLAB, 2), Vector3(0, -SLAB / 2, 0))
@@ -557,6 +598,7 @@ func _roof(side: int, i: int) -> Piece:
 	# Turned round, the left end of the back slope is on its right.
 	var low := (left if side == 1 else right) > 0.0
 	var high := (right if side == 1 else left) > 0.0
+	_edge_roof(roof, slope, low, high)
 	give_look(roof, "roof %d %s %s" % [bays.y, low, high], _draw_roof.bind(slope, low, high))
 	return roof
 
@@ -719,6 +761,7 @@ func _slab_ground() -> void:
 
 func _stairs(level: int) -> void:
 	var flight := new_piece(level)
+	flight.indoors = true
 	flight.hp = 60
 	flight.transform = place * Transform3D(Basis(), Vector3(0, level * STOREY, 0))
 	var angle := atan2(STOREY, stairs.y)
