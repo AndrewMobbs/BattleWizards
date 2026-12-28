@@ -14,7 +14,7 @@ const LARGE_SCRIPTS := {
 	"campaign/realm.gd": 703,
 	"figures/figure.gd": 732,
 	"interface/character_sheet.gd": 765,
-	"maps/buildings/building.gd": 805,
+	"maps/buildings/building.gd": 802,
 	"maps/market_town.gd": 638,
 	"maps/outland_map.gd": 670,
 	"maps/palace_map.gd": 629,

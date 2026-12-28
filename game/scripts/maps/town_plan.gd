@@ -334,3 +334,11 @@ static func gap_between(a: PackedVector2Array, b: PackedVector2Array) -> float:
 	for p in b:
 		gap = minf(gap, _outside_of(a, p))
 	return gap
+
+
+static func shuffle(spots: Array[Vector2], rng: RandomNumberGenerator) -> void:
+	for i in range(spots.size() - 1, 0, -1):
+		var k := rng.randi() % (i + 1)
+		var kept := spots[i]
+		spots[i] = spots[k]
+		spots[k] = kept

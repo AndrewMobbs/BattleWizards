@@ -105,6 +105,15 @@ func face(corners: Array[Vector3], uvs: Array[Vector2], normal: Vector3, layer: 
 			add_corner(corners[k], normal, uvs[k], layer, tint)
 
 
+## An upright face along x, whose material lines up with its neighbours'. It looks
+## the way that its z lies from the middle.
+func flat_wall(corners: Array[Vector3], layer: int, tint := Color.WHITE) -> void:
+	var uvs: Array[Vector2] = []
+	for corner in corners:
+		uvs.append(Vector2(corner.x, -corner.y) / METRES)
+	face(corners, uvs, Vector3(0, 0, signf(corners[0].z)), layer, tint)
+
+
 ## One corner of a triangle. Every three make one.
 func add_corner(at: Vector3, normal: Vector3, uv: Vector2, layer: int, tint: Color) -> void:
 	_vertices.append(at)

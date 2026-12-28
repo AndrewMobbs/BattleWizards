@@ -14,9 +14,11 @@ const OCHRE := Color("f0dab0")
 const PINK := Color("eed2c2")
 const WHITE := Color("f4f4ee")
 const GREY_BLUE := Color("c9d2cf")
-const BLACK_OAK := Color("5c544e")
+const BLACK_OAK := Color("968a80")
 const BROWN_OAK := Color("ffffff")
 const SILVER_OAK := Color("c8c4ba")
+## Sailcloth that has been out in all weathers.
+const UNDYED := Color("b3a283")
 const SLATE := Color(0.50, 1.05, 1.75)
 const OLD_TILE := Color(0.70, 0.78, 0.82)
 
@@ -37,8 +39,8 @@ func _natural_height(p: Vector3) -> float:
 
 ## `gable` turns the end of the roof to the street, on side RIGHT. Otherwise the
 ## long side FRONT faces it.
-func _building(centre: Vector2, facing: Vector2, bays: Vector2i, gable: bool) -> Building:
-	var building := Building.new()
+func _building(centre: Vector2, facing: Vector2, bays: Vector2i, gable: bool) -> TownHouse:
+	var building := TownHouse.new()
 	building.bays = bays
 	var turn := atan2(-facing.y, facing.x) if gable else atan2(facing.x, facing.y)
 	var basis := Basis(Vector3.UP, turn)
@@ -48,7 +50,7 @@ func _building(centre: Vector2, facing: Vector2, bays: Vector2i, gable: bool) ->
 	return building
 
 
-func _shop(centre: Vector2, facing: Vector2, bays: Vector2i, storeys: int, wash: Color, timber: Color, roof: Color) -> Building:
+func _shop(centre: Vector2, facing: Vector2, bays: Vector2i, storeys: int, wash: Color, timber: Color, roof: Color) -> TownHouse:
 	var shop := _building(centre, facing, bays, true)
 	shop.called = "shop"
 	shop.storeys = storeys
@@ -131,11 +133,21 @@ func _plan_buildings() -> void:
 	stable.called = "stable"
 	stable.storeys = 1
 	stable.floors = false
-	stable.open_ground = false
 	stable.doors = [Vector2i(Building.Side.FRONT, 0), Vector2i(Building.Side.FRONT, 2), Vector2i(Building.Side.FRONT, 4)]
 	stable.wash = OCHRE
 	stable.timber = SILVER_OAK
 	stable.roof_tint = OLD_TILE
+	_finish_houses()
+
+
+## How each is plastered, boarded or built of brick. See TownHouse.suit.
+func _finish_houses() -> void:
+	var kinds := {
+		1: ["shop", 0.572], 2: ["shop", 0.93], 3: ["merchant", 0.3], 4: ["inn", 0.76], 5: ["shop", 0.70],
+		6: ["shop", 0.61], 7: ["shop", 0.46], 8: ["shop", 0.67], 9: ["house", 0.5], 11: ["cottage", 0.64],
+	}
+	for i: int in kinds:
+		(buildings[i] as TownHouse).suit(kinds[i][0], kinds[i][1])
 
 
 ## See BattleMap.layout. This one is for the old market town.
@@ -182,7 +194,7 @@ func _scatter_props() -> void:
 	_market_cross(Vector3(10.2, 0, -4.4))
 	_well(Vector3(-11.2, 0, 7.6))
 	var stalls := [
-		[Vector3(-4.6, 0, 5.4), 0.0, Color("a5483a"), "fruit"], [Vector3(-0.6, 0, 5.6), 0.05, Color("4f6b52"), "bread"],
+		[Vector3(-4.6, 0, 5.4), 0.0, Color("a5705a"), "fruit"], [Vector3(-0.6, 0, 5.6), 0.05, Color("4f6b52"), "bread"],
 		[Vector3(3.6, 0, 5.3), -0.06, Color("a98434"), "cloth"], [Vector3(-9.6, 0, -4.6), 1.5, Color("50627c"), "pots"],
 		[Vector3(9.6, 0, 6.6), -0.9, Color("8a4a3a"), "fruit"], [Vector3(2.0, 0, 9.6), PI, Color("6b4a63"), "pots"],
 	]
@@ -276,14 +288,14 @@ func _draw_tower(m: Masonry, level: int, wide: float) -> void:
 			for i in 5:
 				m.block(Vector3(0.50, 0.5, 0.26), side * Transform3D(Basis(), Vector3((i - 2) * 0.98, 3.75, face)), Masonry.ASHLAR)
 	if level == 4:
-		# A low lead cap with a weathervane.
+		# A tall slated spire with a weathervane.
 		for turn in 4:
 			var out := Basis(Vector3.UP, turn * PI / 2)
-			var corners: Array[Vector3] = [out * Vector3(-2.1, 3.1, 2.1), out * Vector3(2.1, 3.1, 2.1), Vector3(0, 5.6, 0)]
-			var uvs: Array[Vector2] = [Vector2(0, 1), Vector2(2, 1), Vector2(1, 0)]
-			m.face(corners, uvs, out * Vector3(0, 0.64, 0.77), Masonry.FLAGS, Color(0.55, 0.62, 0.70))
-		m.beam(Vector3(0, 5.4, 0), Vector3(0, 7.0, 0), 0.05, 0.05)
-		m.block(Vector3(0.9, 0.28, 0.03), Transform3D(Basis(Vector3.UP, 0.7), Vector3(0, 6.8, 0)), Masonry.CANVAS, Color(1.0, 0.78, 0.36))
+			var corners: Array[Vector3] = [out * Vector3(-2.1, 3.1, 2.1), out * Vector3(2.1, 3.1, 2.1), Vector3(0, 10.4, 0)]
+			var uvs: Array[Vector2] = [Vector2(0, 3.7), Vector2(2.1, 3.7), Vector2(1, 0)]
+			m.face(corners, uvs, out * Vector3(0, 0.28, 0.96), Masonry.TILES, Color(0.30, 0.68, 0.95))
+		m.beam(Vector3(0, 10.2, 0), Vector3(0, 11.8, 0), 0.05, 0.05)
+		m.block(Vector3(0.9, 0.28, 0.03), Transform3D(Basis(Vector3.UP, 0.7), Vector3(0, 11.6, 0)), Masonry.CANVAS, Color(1.0, 0.78, 0.36))
 
 
 func _market_cross(at: Vector3) -> void:
@@ -342,9 +354,9 @@ func _draw_stall(m: Masonry, dye: Color, goods: String) -> void:
 		m.beam(Vector3(x, 0, 0.95), Vector3(x, 2.10, 0.95), 0.08, 0.08)
 	m.beam(Vector3(-1.4, 2.62, -0.75), Vector3(1.4, 2.62, -0.75), 0.07, 0.07)
 	m.beam(Vector3(-1.4, 2.08, 0.95), Vector3(1.4, 2.08, 0.95), 0.07, 0.07)
-	# The awning sags a little between its poles, in dyed and plain strips.
+	# The awning sags a little between its poles, in strips that have faded unevenly.
 	for i in 10:
-		var tint := dye if i % 2 == 0 else Color.WHITE
+		var tint := dye.lerp(UNDYED, 0.45 if i % 3 else 0.6)
 		var x0 := -1.55 + i * 0.31
 		var last := Vector3.ZERO
 		for k in 5:

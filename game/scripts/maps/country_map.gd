@@ -171,7 +171,7 @@ static func _gap_between(a: Building, b: Building) -> float:
 
 ## Two storeys, but only 8 m long.
 func _farmhouse(middle: Vector3, facing: float) -> void:
-	var home := Building.new()
+	var home := TownHouse.new()
 	home.bays = Vector2i(4, 3)
 	home.called = "farmhouse"
 	home.doors = [Vector2i(Building.Side.FRONT, _rng.randi_range(1, 2)), Vector2i(Building.Side.RIGHT, home.bays.y - 1)]
@@ -179,6 +179,7 @@ func _farmhouse(middle: Vector3, facing: float) -> void:
 	if _rng.randf() < 0.3:
 		home.ground = Building.Walls.RUBBLE
 	_put(home, middle, facing)
+	home.suit("farmhouse", _taste(home))
 
 
 ## Limewashed earth on a stone foot, under thatch.
@@ -213,14 +214,21 @@ func _stable(middle: Vector3, facing: float) -> void:
 
 
 func _cottage(middle: Vector3, facing: float) -> Building:
-	var cottage := Building.new()
+	var cottage := TownHouse.new()
 	cottage.bays = Vector2i(_rng.randi_range(3, 4), 3)
 	cottage.called = "cottage"
 	cottage.storeys = 1
 	cottage.floors = false
 	cottage.doors = [Vector2i(Building.Side.FRONT, 1)]
 	cottage.chimney = Building.Side.RIGHT
-	return _put(cottage, middle, facing)
+	_put(cottage, middle, facing)
+	cottage.suit("cottage", _taste(cottage))
+	return cottage
+
+
+## How a house looks, from where it stands, so that nothing else depends on it.
+static func _taste(home: Building) -> float:
+	return (hash(Vector2i(roundi(home.place.origin.x), roundi(home.place.origin.z))) % 1000) / 1000.0
 
 
 # --- Ground ---
