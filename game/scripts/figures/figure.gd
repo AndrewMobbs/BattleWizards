@@ -84,8 +84,15 @@ static var WEAPONS := {
 ## Where the end of the barrel is on an arquebus.
 const MUZZLE := Vector3(0, 0.67, -0.026)
 
+## Held things with no steel in them, which splinter where others strike sparks.
+const WOODEN := ["staff", "shillelagh", "rowan", "seeing_staff", "mirror", "frost_staff"]
+
 var has_gun := false
 var _levelled: Node3D
+var _weapon: Node3D
+var _weapon_name := ""
+## What they turn blows aside with, before any weapon.
+var _shield: Node3D
 var _skeleton: Skeleton3D
 
 
@@ -125,7 +132,11 @@ func setup(outfit: String, colour: Color, weapon: String, variety := -1, swapped
 		_carry_gun()
 	elif held in WEAPONS:
 		var how: Array = WEAPONS[held]
-		_hold("hand_l" if held == "bow" else "hand_r", _joined(held, how[0]), "shoot" if held == "bow" else "idle", 0.5 if held == "bow" else 0.0, how[1], how[2])
+		var item := _joined(held, how[0])
+		_hold("hand_l" if held == "bow" else "hand_r", item, "shoot" if held == "bow" else "idle", 0.5 if held == "bow" else 0.0, how[1], how[2])
+		if held != "bow":
+			_weapon = item
+			_weapon_name = held
 	if look and held == "":
 		_open_hand()
 	if not look.get("shadow", true):
@@ -133,6 +144,7 @@ func setup(outfit: String, colour: Color, weapon: String, variety := -1, swapped
 			part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	# Not before anything is held: a new movement upsets the pose it is fitted to.
 	Wading.teach(_player, _skeleton)
+	Parrying.teach(_player, _skeleton)
 	_player.play("idle")
 	_player.seek(randf() * _player.current_animation_length, true)
 
@@ -164,6 +176,27 @@ func attack(action: String) -> float:
 		action = "fire"
 	act(action)
 	return IMPACT[action]
+
+
+func can_parry() -> bool:
+	return _shield != null or _weapon != null
+
+
+func parry() -> void:
+	_player.play(Parrying.WITH_BUCKLER if _shield else Parrying.WITH_WEAPON, Parrying.RAISING)
+	_freeze_if_hidden()
+
+
+func guard_at() -> Vector3:
+	return _shield.global_position if _shield else _weapon.global_transform * Vector3(0, 0.35, 0)
+
+
+func strikes_with_steel() -> bool:
+	return _weapon != null and _weapon_name not in WOODEN
+
+
+func guards_with_steel() -> bool:
+	return _shield != null or strikes_with_steel()
 
 
 func travel(wading: bool) -> void:
@@ -224,7 +257,9 @@ func wear(item: String) -> void:
 		"kettle_hat": _strap("head", _joined(item, _kettle_hat), Vector3(0, 1.715, -0.022), Vector3(0.05, 0, 0))
 		"pack": _strap("chest", _joined(item, _pack), Vector3(0, 1.30, -0.20), Vector3(0, 0, 0.12))
 		"quiver": _strap("chest", _joined(item, _quiver), Vector3(-0.05, 1.27, -0.175), Vector3(0, 0, 0.5))
-		"buckler": _hold("hand_l", _joined(item, _buckler), "idle", 0.0, Vector3(0.75, 0.1, 0.65), 0.05)
+		"buckler":
+			_shield = _joined(item, _buckler)
+			_hold("hand_l", _shield, "idle", 0.0, Vector3(0.75, 0.1, 0.65), 0.05)
 
 
 func _strap(bone: String, item: Node3D, at: Vector3, tilt: Vector3) -> void:

@@ -486,7 +486,7 @@ The legend of the Cueva de Salamanca is that the devil taught black magic to sev
 | Attribute | What each point changes |
 |---|---|
 | Might | 7% on the damage of blows |
-| Skill | 4% on hitting hand to hand, and on not being hit |
+| Skill | 4% on hitting hand to hand, and on not being hit (shown as a parry) |
 | Speed | 0.6 movement points |
 | Vigour | 8 health |
 | Craft | 5% on the strength of spells, and 1.5% on aim with them |
