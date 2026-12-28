@@ -91,6 +91,21 @@ func test_nobody_attacks_villagers() -> void:
 	check(battle.over == false, "they don't keep a battle going")
 
 
+func test_birds_find_only_villagers() -> void:
+	await go_to(_farm())
+	var foe := lone_foe()
+	var augur := wizard("augur")
+	alone(augur)
+	var villager := _villagers()[0]
+	var spots := await _row([0.0, 8.0] as Array[float])
+	await place(augur, spots[0])
+	await place(villager, spots[1])
+	foe.global_position = spots[0] + Vector3(0, 0, 500)
+	check(await battle.use_ability(augur, "scry", spots[1], null), "the birds are sent")
+	check(villager.scried and foe not in battle.watch.spotted, "they find a villager, and no enemy")
+	check(battle.hud._message.text == "The birds find no new enemies", "and don't say that nobody is there: %s" % battle.hud._message.text)
+
+
 func test_player_is_warned() -> void:
 	var villager: Unit = await _bystander()
 	var foe := battle.living(Unit.Team.FOE)[0]
