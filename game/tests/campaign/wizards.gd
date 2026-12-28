@@ -361,6 +361,13 @@ func test_the_workshop_page() -> void:
 	await tree.process_frame
 
 
+func test_everyone_has_a_picture_behind_them() -> void:
+	for id: String in Wizard.NAMES:
+		for i in Wizard.NAMES[id].size() + 1:
+			var who := Wizard.create(id, i)
+			check(ResourceLoader.exists(Vignette.picture_of(who)), "%s has a picture" % who.title)
+
+
 func test_the_register_lists_everyone_by_group() -> void:
 	var sheet := CharacterSheet.new()
 	tree.root.add_child(sheet)
