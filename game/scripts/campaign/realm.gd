@@ -160,6 +160,7 @@ static func create(from_seed: int, with_everyone := false) -> Realm:
 	for i in Atlas.cells.size():
 		realm.hundreds.append(Hundred.create(Atlas.name_of(i), _kind_of(i), from_seed * 100 + i))
 		realm.hundreds[i].style = "palace" if Atlas.name_of(i) == "The Black Palace" else Atlas.COUNTIES[Atlas.county_of(i)]["land"]
+		realm.hundreds[i].coastal = Atlas.is_coastal(i)
 		if not Atlas.is_castle(i):
 			realm.hundreds[i].land = Atlas.outland_of(i)
 			realm.hundreds[i].lair = Atlas.LAIRS.get(Atlas.name_of(i), "")

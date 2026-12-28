@@ -83,3 +83,22 @@ func test_every_kind_of_spell() -> void:
 	for id: String in Rules.ABILITIES:
 		check(Rules.ABILITIES[id]["kind"] in Rules.KINDS, "%s is of a known kind" % id)
 		check(not Rules.is_at(Rules.ABILITIES[id], Rules.At.GROUND) or "radius" in Rules.ABILITIES[id] or Rules.is_kind(Rules.ABILITIES[id], "line"), "and if it is aimed at the ground, there is a size to it")
+
+
+func test_only_the_coast_has_a_shore() -> void:
+	for i in realm.hundreds.size():
+		var hundred: Hundred = realm.hundreds[i]
+		check(hundred.coastal == Atlas.is_coastal(i), "%s knows whether it is by the sea" % hundred.title)
+		check(not Atlas.is_castle(i) or not hundred.coastal, "%s is a castle, and inland" % hundred.title)
+		if hundred.land == "":
+			continue
+		var map: OutlandMap = hundred.make_map()
+		map.lay_ground()
+		check(map.water != "sea" or hundred.coastal, "%s has no shore unless it is on one" % hundred.title)
+		check(map.water == "sea" or hundred.lair or not hundred.coastal or not OutlandMap.LANDS[hundred.land]["sea"], "%s is a village by the sea" % hundred.title)
+		map.free()
+	var names := range(72).map(Atlas.name_of)
+	for place: String in ["Sealstrand", "Morfa Ddu", "Annagh", "Isfjord", "Fairhaven", "Gunfleet"]:
+		check(Atlas.is_coastal(names.find(place)) == (place != "Annagh"), "%s is where it should be" % place)
+	for place: String in ["Kaldvik", "Langeskar", "Grimsby Fell", "Averel Castle", "Dolorous Edge", "Wychmere"]:
+		check(not Atlas.is_coastal(names.find(place)), "%s is nowhere near the sea" % place)
