@@ -1,11 +1,9 @@
 class_name RoundTower
 extends Building
-## A solid round tower at the corner of a castle, taller than the walls. Its
-## place is the middle of its foot.
+## A solid round tower at the corner of a castle, taller than the walls, with a
+## pointed roof. Its place is the middle of its foot.
 
 var radius := 3.4
-## Whether it has a pointed roof, instead of battlements open to the sky.
-var capped := false
 ## The height of the roof, and the share of windows that are lit.
 var spire := 5.9
 var lit := 1.0
@@ -42,7 +40,7 @@ func depth_inside(p: Vector3) -> float:
 
 
 func encloses(p: Vector3) -> bool:
-	return distance_to(p) < 0.4 and p.y > place.origin.y and p.y < place.origin.y + storeys * STOREY + (1.5 + spire * 0.8 if capped else 1.8)
+	return distance_to(p) < 0.4 and p.y > place.origin.y and p.y < place.origin.y + storeys * STOREY + 1.5 + spire * 0.8
 
 
 func has_rooms() -> bool:
@@ -53,17 +51,27 @@ func build(map: BattleMap) -> void:
 	_map = map
 	var below: Piece = null
 	for level in storeys + 1:
-		var drum := new_piece(level)
-		drum.transform = place * Transform3D(Basis(), Vector3.UP * level * STOREY)
-		drum.support = below
-		drum.hp = 160 if level < storeys else 60
+		var part := _new_part(level, below)
 		if level < storeys:
-			drum.add_drum(radius, STOREY, Vector3.UP * STOREY / 2)
-			give_look(drum, "round tower %d %.2f %s %.1f" % [level, radius, glow, lit], _draw_drum.bind(level))
+			_fill(part)
 		else:
-			drum.add_drum(radius + 0.35, 1.7, Vector3.UP * 0.85)
-			give_look(drum, "tower top %.2f %s %.1f" % [radius, capped, spire], _draw_cap if capped else _draw_crown)
-		below = drum
+			part.add_drum(radius + 0.35, 1.7, Vector3.UP * 0.85)
+			give_look(part, "tower top %.2f %.1f" % [radius, spire], _draw_cap)
+		below = part
+
+
+func _new_part(level: int, below: Piece) -> Piece:
+	var part := new_piece(level)
+	part.transform = place * Transform3D(Basis(), Vector3.UP * level * STOREY)
+	part.support = below
+	part.hp = 160 if level < storeys else 60
+	return part
+
+
+## Makes it a storey of solid stone.
+func _fill(part: Piece) -> void:
+	part.add_drum(radius, STOREY, Vector3.UP * STOREY / 2)
+	give_look(part, "round tower %d %.2f %s %.1f" % [part.level, radius, glow, lit], _draw_drum.bind(part.level))
 
 
 func _draw_drum(m: Masonry, level: int) -> void:
@@ -101,21 +109,6 @@ func _draw_corbels(m: Masonry) -> void:
 		var around := Basis(Vector3.UP, i * TAU / count)
 		for step in 3:
 			m.block(Vector3(0.34, 0.24, 0.26 + step * 0.16), Transform3D(around, around * Vector3(0, -0.70 + step * 0.23, radius + 0.04 + step * 0.08)), Masonry.ASHLAR)
-
-
-func _draw_crown(m: Masonry) -> void:
-	_draw_corbels(m)
-	var rim := radius + 0.36
-	m.drum(rim, rim, -0.04, 0.85, Masonry.ASHLAR)
-	m.disc(rim, Transform3D(Basis(Vector3.RIGHT, -PI / 2), Vector3.UP * 0.12), Masonry.FLAGS)
-	const COUNT := 10
-	for i in COUNT:
-		var around := Basis(Vector3.UP, i * TAU / COUNT)
-		m.block(Vector3(rim * TAU / COUNT + 0.1, 0.85, 0.36), Transform3D(around, around * Vector3(0, 0.42, rim - 0.22)), Masonry.ASHLAR)
-		Rampart.draw_merlon(m, Transform3D(around, around * Vector3(0, 0.82, rim - 0.20)), Vector2(1.25, 0.95), 0.40)
-	# The head of the stair inside, with a pole for a flag.
-	m.drum(0.95, 0.95, 0.1, 2.5, Masonry.ASHLAR, Color.WHITE, 12)
-	m.drum(1.12, 0.1, 2.5, 3.3, Masonry.TILES, Color.WHITE, 12)
 
 
 func _draw_cap(m: Masonry) -> void:

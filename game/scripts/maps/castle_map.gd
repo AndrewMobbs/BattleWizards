@@ -3,7 +3,8 @@ extends TownMap
 ## A castle within a moat, after Bodiam: a square of walls with a round tower
 ## at each corner, a great gatehouse at the head of a causeway, and a hall,
 ## lodgings and stable round the courtyard. A postern in the west wall opens
-## on a footbridge. The walls can be walked, and brought down.
+## on a footbridge. The walls can be walked, and brought down. Unless they have
+## pointed roofs, the towers have a winding stair from the wall walk to the top.
 
 ## The middle of the courtyard, half its width, and half the outer width of the walls.
 const MIDDLE := Vector3(0, 0, -4.5)
@@ -78,11 +79,15 @@ func _plan_buildings() -> void:
 	stable.timber = SILVER_OAK
 
 	# The walls, clockwise from the north. Those at the north and south reach into the corner towers.
-	_rampart(Vector3(-15, 0, -COURT), PI, 15, 15.0 * 2)
+	var north := _rampart(Vector3(-15, 0, -COURT), PI, 15, 15.0 * 2)
 	var east := _rampart(Vector3(COURT, 0, COURT), PI / 2, 13)
 	var west := _rampart(Vector3(-COURT, 0, -COURT), -PI / 2, 13)
-	_rampart(Vector3(-15, 0, COURT), 0.0, 5)
-	_rampart(Vector3(5, 0, COURT), 0.0, 5)
+	var south_west := _rampart(Vector3(-15, 0, COURT), 0.0, 5)
+	var south_east := _rampart(Vector3(5, 0, COURT), 0.0, 5)
+	if not STYLES[style]["capped"]:
+		north.into_towers = {0: 1, 14: -1}
+		south_west.into_towers = {0: 1}
+		south_east.into_towers = {4: -1}
 	west.steps = 16.6
 	west.postern = int((POSTERN_Z - MIDDLE.z + COURT) / 2.0)
 	east.steps = 2.0
@@ -91,11 +96,26 @@ func _plan_buildings() -> void:
 	gate.settle_at(Transform3D(Basis(), MIDDLE + Vector3(-Gatehouse.WIDE / 2, 0, COURT - 0.8)))
 	buildings.append(gate)
 	for corner: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
-		var tower := RoundTower.new()
-		tower.capped = STYLES[style]["capped"]
-		tower.settle_at(Transform3D(Basis(), MIDDLE + Vector3(corner.x, 0, corner.y) * TOWER_AT))
+		var tower: RoundTower
+		var turn := 0.0
+		if STYLES[style]["capped"]:
+			tower = RoundTower.new()
+		else:
+			tower = _stair_tower()
+			# The door looks at the corner of the courtyard, where two walks meet.
+			turn = atan2(-corner.x, -corner.y) - WatchTower.DOOR
+		tower.settle_at(Transform3D(Basis(Vector3.UP, turn), MIDDLE + Vector3(corner.x, 0, corner.y) * TOWER_AT))
 		buildings.append(tower)
 	_dress(Color.BLACK)
+
+
+func _stair_tower() -> WatchTower:
+	var tower := WatchTower.new()
+	tower.called = "tower"
+	tower.radius = 3.4
+	tower.storeys = 3
+	tower.foot = Rampart.WALK
+	return tower
 
 
 ## Gives every building the stone and roofs of this kind of land, the holder's

@@ -218,6 +218,16 @@ func close() -> void:
 
 
 ## Whether people can be inside it, under a floor or a roof.
+## For one that opens: whether someone is near enough to look into it.
+func is_by(_p: Vector3) -> bool:
+	return false
+
+
+## For one that opens: keeps what is left of its walls off these people.
+func clear_over(_feet: PackedVector3Array) -> void:
+	pass
+
+
 func has_rooms() -> bool:
 	return true
 

@@ -150,7 +150,6 @@ func _raise_tower(at: Vector2, radius: float, storeys: int, spire: float, height
 	var tower := RoundTower.new()
 	tower.radius = radius
 	tower.storeys = storeys
-	tower.capped = true
 	tower.spire = spire
 	tower.lit = 0.4
 	tower.settle_at(Transform3D(Basis(), Vector3(at.x, height, at.y)))
