@@ -126,6 +126,20 @@ static func _slip(fill: Color, edge: Color) -> Plate:
 	return _padded(plate, 12, 6)
 
 
+## Makes a button small enough to go in a line of words, in gold if it's there
+## to be noticed.
+static func shrink(on_button: Button, bright := false) -> void:
+	light_up(on_button, bright)
+	for state: String in ["normal", "hover", "pressed", "disabled"]:
+		var plate: Plate
+		if bright and state != "disabled":
+			plate = gold(Color("e0b04a") if state == "normal" else Color("f2c868"))
+			plate.shadow = 2.0
+		else:
+			plate = _slip(Color({"normal": "dcc896", "hover": "f3e4bb", "pressed": "cbb47c", "disabled": "dccda6"}[state]), Color("b6a47d" if state == "disabled" else "8b6b3a"))
+		on_button.add_theme_stylebox_override(state, _padded(plate, 6, 1))
+
+
 static func gold(fill: Color) -> Plate:
 	var plate := button(fill, GILT)
 	plate.grain = null
