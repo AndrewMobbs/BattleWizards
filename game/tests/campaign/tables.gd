@@ -64,6 +64,11 @@ func test_items_and_talents_change_real_things() -> void:
 			check(spell in Rules.spells_of(Talents.ALL[id]["school"]), "%s improves %s, which its school can learn" % [id, spell])
 
 
+func test_every_item_has_a_picture() -> void:
+	for id: String in Items.KINDS:
+		check(ResourceLoader.exists(ItemSlot.PICTURE % id), "%s has a picture" % id)
+
+
 func test_weapons_can_be_held() -> void:
 	for id: String in Items.KINDS:
 		var model: String = Items.KINDS[id].get("model", "")
