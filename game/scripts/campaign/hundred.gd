@@ -60,8 +60,8 @@ var mourned: Array[int] = []
 var last_plan := -1
 ## Which plan of its map the damage was done to. The Foe's palace, the farms of the
 ## tamer counties, most towns and the inland villages of the wild ones have each had two,
-## and then the rivers and roads came.
-var layout := 5
+## and then the rivers and roads came. A kelpie with a river then lost its lake.
+var layout := 6
 
 
 static func create(called: String, of_kind: Kind, from_seed := 0) -> Hundred:
