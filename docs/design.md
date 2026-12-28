@@ -304,7 +304,7 @@ These creatures are older than the Foe and owe it nothing. Some could become all
 - An invasion by the college or the Foe drives people to the witchfinders.
 - Beating the Foe's or the witchfinders' men in a county loosens their grip on it and gives people heart, so a few raids can bring Saltmarch to rise.
 - The grip of the Foe or the witchfinders on a county tightens each week and jumps after a failed rising. An independent-minded county resists for about three months, and its movement is crushed after that. A county that has always wanted its ruler doesn't resist.
-- Any ruler can face a rising when another cause has more support, and sooner where there is little order. Against the Foe or the witchfinders about four in ten succeed. In simulated campaigns there are about one successful rising and two failures in each.
+- Any ruler can face a rising when another cause has more support, and sooner where there is little order. Against the Foe or the witchfinders about four in ten succeed. Simulated campaigns have about three risings each, and more than half are put down.
 - After a rising there is no law for four weeks. Then the county goes over to whoever has most support: its own Reeve, the witchfinders, the Foe, or the college if it wants it. The witchfinders also keep a hundred they have freed if its people want them.
 - People only rise for the Foe if one of its chosen is there to lead them, so that Blackwold doesn't go back to it for ever.
 - Nobody thanks the college for ending disorder that its own rule caused, for 20 weeks.
