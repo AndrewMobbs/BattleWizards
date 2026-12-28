@@ -381,3 +381,50 @@ func _link(at: Vector2, size: Vector2, upright: bool, i: int) -> void:
 	shape(lozenge, RED if i % 2 else Color("4f7284"), 0.8)
 
 
+## A painted letter, with a vine growing round it.
+func initial(box: Rect2, letter: String, dye: Color) -> void:
+	var size := box.size.x / 76.0
+	on.draw_rect(box, GOLD)
+	on.draw_rect(box.grow(-4), dye)
+	for corner: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
+		var at := box.get_center() + corner * 23.0 * size
+		curl(at, 11 * size, corner.angle() + PI, 1.3 * corner.x * corner.y, 2.0, Color("9fb36a"))
+		on.draw_circle(at, 2.6, Color("e0896f"))
+	on.draw_rect(box, INK, false, 1.4, true)
+	on.draw_rect(box.grow(-4), INK, false, 1.0, true)
+	write(letter, box.get_center() + Vector2(0, 21) * size, roundi(66 * size), roman, Color("f6dc92"), 0.0, Color(INK, 0.9))
+
+
+## A line that fades towards its ends, with the college's star in the middle.
+func rule(middle: Vector2, half: float) -> void:
+	for side: float in [-1.0, 1.0]:
+		var from := middle + Vector2(20 * side, 0)
+		on.draw_polyline_colors([from, from + Vector2((half - 20) * side, 0)], [Color(INK, 0.8), Color(INK, 0.0)], 1.4, true)
+		on.draw_circle(from, 2.6, RED)
+	star(middle, 9.0, GOLD.darkened(0.2), 1.6)
+
+
+func star(at: Vector2, radius: float, ink: Color, wide: float) -> void:
+	for k in 5:
+		on.draw_line(at + Vector2.from_angle(-PI / 2 + k * TAU * 2 / 5) * radius, at + Vector2.from_angle(-PI / 2 + (k + 1) * TAU * 2 / 5) * radius, ink, wide, true)
+
+
+## Wax that has run a little, over two ends of ribbon, with a ring pressed into
+## it for something to go in.
+func seal(at: Vector2, wax: Color) -> void:
+	for side: float in [-1.0, 1.0]:
+		var end := at + Vector2(20 * side, 58)
+		on.draw_colored_polygon([at + Vector2(-9, 0), at + Vector2(9, 0), end + Vector2(9, 0), end + Vector2(0, -8), end + Vector2(-9, 0)], wax.darkened(0.35 if side < 0.0 else 0.2))
+	var blot := PackedVector2Array()
+	for i in 48:
+		var turn := i * TAU / 48
+		blot.append(Vector2.from_angle(turn) * (38.0 + 2.2 * sin(turn * 3.0 + 1.0) + 1.6 * sin(turn * 7.0)))
+	var moved := func(by: Vector2, scale_of: float) -> PackedVector2Array:
+		return Transform2D(0.0, Vector2.ONE * scale_of, 0.0, at + by) * blot
+	on.draw_colored_polygon(moved.call(Vector2(2, 4), 1.03), Color(0, 0, 0, 0.3))
+	on.draw_colored_polygon(moved.call(Vector2.ZERO, 1.0), wax.darkened(0.3))
+	on.draw_colored_polygon(moved.call(Vector2(-1.2, -1.6), 0.95), wax.lightened(0.18))
+	on.draw_colored_polygon(moved.call(Vector2(0.3, 0.4), 0.92), wax)
+	on.draw_circle(at, 27, wax.darkened(0.18))
+	on.draw_arc(at, 27, PI * 0.9, PI * 1.8, 24, wax.darkened(0.5), 2.0, true)
+	on.draw_arc(at, 27, -PI * 0.1, PI * 0.8, 24, wax.lightened(0.35), 2.0, true)

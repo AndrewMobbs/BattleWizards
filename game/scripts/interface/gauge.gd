@@ -47,17 +47,22 @@ func _draw() -> void:
 	draw_string(Chart.roman, Vector2(1, 14), _what, HORIZONTAL_ALIGNMENT_LEFT, size.x, 16, Trim.DIM)
 	draw_string(Chart.roman, Vector2(0, 14), _text, HORIZONTAL_ALIGNMENT_RIGHT, size.x - 1, 18, Trim.PALE)
 	var tube := Rect2(0, size.y - HEIGHT - 1, size.x, HEIGHT)
-	_glass.draw(get_canvas_item(), tube)
-	var inside := tube.grow(-2.5)
+	var inside := empty(self, tube)
 	# What is saved is at the bottom of the tube, and pale.
 	var saved := Rect2(inside.position, Vector2(inside.size.x * _kept, inside.size.y))
-	_fill(saved, Trim.PALE)
-	_fill(Rect2(saved.end.x, inside.position.y, inside.size.x * (_share - _kept), inside.size.y), _colour)
+	pour(self, saved, Trim.PALE)
+	pour(self, Rect2(saved.end.x, inside.position.y, inside.size.x * (_share - _kept), inside.size.y), _colour)
 	if _kept > 0.0:
 		draw_rect(Rect2(saved.end.x - 1.0, inside.position.y, 2.0, inside.size.y), Color("17100b"))
 
 
-func _fill(inside: Rect2, colour: Color) -> void:
+## Draws a tube with nothing in it, and says where there is room.
+static func empty(on: CanvasItem, tube: Rect2) -> Rect2:
+	_glass.draw(on.get_canvas_item(), tube)
+	return tube.grow(-2.5)
+
+
+static func pour(on: CanvasItem, inside: Rect2, colour: Color) -> void:
 	if inside.size.x < 1.0:
 		return
 	# Lit along the top, so that it looks round.
@@ -67,4 +72,4 @@ func _fill(inside: Rect2, colour: Color) -> void:
 		for end: float in [inside.position.x, inside.end.x]:
 			points.append(Vector2(end, inside.position.y + inside.size.y * level[0]))
 			shades.append(level[1])
-	RenderingServer.canvas_item_add_triangle_array(get_canvas_item(), PackedInt32Array([0, 1, 2, 1, 3, 2, 2, 3, 4, 3, 5, 4]), points, shades)
+	RenderingServer.canvas_item_add_triangle_array(on.get_canvas_item(), PackedInt32Array([0, 1, 2, 1, 3, 2, 2, 3, 4, 3, 5, 4]), points, shades)
