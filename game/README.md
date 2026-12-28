@@ -116,7 +116,7 @@ godot --headless --path game --script res://tests/run.gd
 
 They also run on GitHub for every pull request. Add `--` and the name of a folder, a file or a test to run only some of them, such as `-- campaign`, `-- spells` or `-- fog_blocks_sight`. Add `-- --part=1/4` to run a quarter of them, so that four can run at once, and `-- --list` for their names.
 
-- **To add one,** write a method whose name starts with `test_` in one of the files in `tests/battle` or `tests/campaign`. `tests/battle_test.gd` has helpers for setting up a fight. A test that hits a script error fails, and so does one that checks nothing.
+- **To add one,** write a method whose name starts with `test_` in one of the files in `tests/battle` or `tests/campaign`. `tests/battle_test.gd` has helpers for setting up a fight. A test that hits a script error fails, and so does one that checks nothing or leaves a node outside the scene tree, which Godot would complain about when the game closes.
 - **`tests/saves`** has games saved by older versions, which must always load. Add one when the way games are saved changes, and never replace those that are there.
 - **`tests/records`** has what those games should hold, and how each map is built. Damage is saved by the number of each piece, so a map that is built in another order would move the ruins in people's games. After a change that is meant, run the test with `-- --record`.
 

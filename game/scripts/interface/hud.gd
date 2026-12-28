@@ -25,7 +25,6 @@ static var _keys_hidden := false
 var _end := Button.new()
 ## The gold around it, once nobody has much left to do.
 var _rim: ColorRect
-var _sprint := Button.new()
 var _buttons := HBoxContainer.new()
 ## How many of them have been filled in so far this time.
 var _used := 0
@@ -219,8 +218,8 @@ func show_unit(unit: Unit, active_ability: String, sprinting: bool, tasks: Array
 	_gauges["Movement"].show_amount(unit.mp, unit.max_mp, "%.1f" % unit.mp)
 	_gauges["Energy"].show_amount(unit.energy, unit.max_energy, "%.1f" % unit.energy)
 	_gauges["Nerve"].show_amount(unit.nerve, unit.max_nerve, "%d/%d" % [roundi(unit.nerve), roundi(unit.max_nerve)])
-	_sprint = _button("", "Sprint", "on" if sprinting else "off", sprinting)
-	_on_press(_sprint, func() -> void: sprint_toggled.emit())
+	var sprint := _button("", "Sprint", "on" if sprinting else "off", sprinting)
+	_on_press(sprint, func() -> void: sprint_toggled.emit())
 	for i in unit.abilities.size():
 		var id: String = unit.abilities[i]
 		var ability := unit.ability(id)

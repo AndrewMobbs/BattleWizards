@@ -36,9 +36,13 @@ func _run() -> void:
 		test.tree = self
 		test.recording = "--record" in OS.get_cmdline_user_args()
 		var before := _errors.count()
+		var strays := Node.get_orphan_node_ids()
 		await test.before()
 		await test.call("test_" + name)
 		await test.after()
+		for id in Node.get_orphan_node_ids():
+			if id not in strays:
+				test.check(false, "%s left nothing behind, but there is a stray %s" % [name, instance_from_id(id)])
 		if _errors.count() > before:
 			test.check(false, "%s ran without a script error" % name)
 		if test.checks == 0 and not test.recording:
