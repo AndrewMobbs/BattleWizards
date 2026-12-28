@@ -5,7 +5,7 @@ extends CountryMap
 ## things, and each kind has a lair of its own.
 
 ## snow: how much of the ground it covers. sea: whether villages stand on a
-## shore. heath: how much heather grows. sky: see BattleMap.sky.
+## shore, in hundreds that have one. heath: how much heather grows. sky: see BattleMap.sky.
 const LANDS := {
 	"waste": {"snow": 0.62, "sea": true, "heath": 0.45, "pines": 3, "make": "turf",
 			"sky": {"sun": Color("ffe6cc"), "energy": 1.15, "tilt": -0.52, "top": Color("7088a6"), "horizon": Color("ccd2d8"), "back": Color("8695a4"), "mist": Color("a9b7c6"), "thick": 0.0014}},
@@ -40,6 +40,8 @@ var lair := ""
 ## Its entry in LAIRS, or empty in a village.
 var home := {}
 var water := ""
+## Whether this hundred touches the sea.
+var coastal := true
 ## Which side the sea is on, -1 for the west.
 var coast := -1.0
 var _pool := Vector3.ZERO
@@ -47,12 +49,13 @@ var _pool_size := 0.0
 var _cut := 0.0
 
 
-func _init(from_seed: int, of_land: String, of_lair := "") -> void:
+func _init(from_seed: int, of_land: String, of_lair := "", by_the_sea := true) -> void:
 	super(from_seed, of_lair != "", of_land)
 	chunks = 4
 	craggy = true
 	land = of_land
 	lair = of_lair
+	coastal = by_the_sea
 	home = LAIRS.get(lair, {})
 
 
@@ -79,7 +82,7 @@ func _plan_buildings() -> void:
 	snowfall = clampf(look["snow"] * 1.15, 0.0, 0.95)
 	if lair:
 		water = home["water"]
-	elif look["sea"]:
+	elif look["sea"] and coastal:
 		water = "sea"
 	coast = -1.0 if _rng.randf() < 0.5 else 1.0
 	_slope = Vector2(-coast * 0.02, _rng.randf_range(-0.015, 0.015))

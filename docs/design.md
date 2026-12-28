@@ -297,6 +297,7 @@ These creatures are older than the Foe and owe it nothing. Some could become all
 | Western coast | Low thatched cottages of bare or limewashed stone, skin boats, nets and creels by the sea | A bare shore, or a dark lake with reeds |
 | Moors | Thatched stone cottages in heather, with peat stacks | A stone circle, a ruined tower, bogs |
 
+- Only hundreds that touch the sea on the county map have a shore, with its boats, nets and jetty. Villages further inland have none, and the creatures that come out of the sea live on the coast. (Playable in the prototype.)
 - Bogs that are part of the land slow people down as a Druid's swamp does. People wade through both slowly, bent forward and up to their knees.
 - Four things vary from battle to battle:
 
