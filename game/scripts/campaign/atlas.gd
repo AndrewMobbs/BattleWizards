@@ -107,6 +107,12 @@ static func name_of(hundred: int) -> String:
 	return COUNTIES[county_of(hundred)]["hundreds"][hundred % HUNDREDS]
 
 
+## Its name as it's written in the middle of a sentence.
+static func in_a_sentence(hundred: int) -> String:
+	var name := name_of(hundred)
+	return "the " + name.trim_prefix("The ") if name.begins_with("The ") else name
+
+
 ## The wild kind of land that a hundred is in, or nothing in tamer counties.
 static func outland_of(hundred: int) -> String:
 	var land: String = COUNTIES[county_of(hundred)]["land"]

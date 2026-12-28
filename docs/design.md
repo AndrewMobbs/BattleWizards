@@ -294,8 +294,10 @@ These creatures are older than the Foe and owe it nothing. Some could become all
 - Allegiance is an alignment to several factions, and not only consent to the college. The college wins people by consent. The Foe and the witchfinders win them by oppression, which independent-minded counties resist. If either holds a place for long enough its independent faction is crushed, especially if rebellions fail.
 - A rebellion goes through a time of disorder before the county settles on the side its people prefer.
 
-**Proposed.** Order, allegiance and rebellion are built in the prototype. A county screen comes next.
+**Proposed.** Order, allegiance, rebellion and the county pages are built in the prototype.
 
+- Each county has a page in the college's gazetteer, a book like the register of wizards. It has the county's map, its story and a line about each hundred, how it stands, and a record of what every side has done there since the war began. Governing a county is done from its page, so that the side panel only has what is needed to give orders. The panel still warns of a rising against the player.
+- The stories never say which creature lives where, so that lairs can be moved.
 - Five levels: lawless, unruly, uneasy, orderly and firmly held. Only an independent hundred can be lawless, and never one with a castle. Creatures' lairs have no order.
 - A lost battle costs most in the hundred where it was fought. Neighbours held by the same side lose less, and never become lawless from that alone, so that conquest doesn't make itself easier and easier.
 - An independent county's castle has a small chance each week of driving bandits out by itself, so that lawlessness doesn't only ever spread.

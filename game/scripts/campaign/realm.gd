@@ -146,6 +146,8 @@ var known: Array[String] = []
 ## What the treaty will tell of if the college wins, in order: what was done, in
 ## which week, in which hundred, and to whom. See Treaty.
 var chronicle: Array[Dictionary] = []
+## What has happened in every county, whoever did it. See Annals.
+var annals: Array[Dictionary] = []
 ## Items that nobody is carrying, and the artefacts found so far.
 var store: Array[String] = []
 var found: Array[String] = []
@@ -189,6 +191,8 @@ static func create(from_seed: int, with_everyone := false) -> Realm:
 			for i in Wizard.NAMES[id].size():
 				if Wizard.NAMES[id][i] not in realm.known:
 					realm._join(Wizard.create(id, i))
+	for i in realm.hundreds.size():
+		realm.hundreds[i].lawless = Order.is_lawless(realm, i)
 	realm.store.assign(Items.STORES)
 	realm.form_band()
 	Attacks.plan(realm)
@@ -643,12 +647,15 @@ func ask_allegiance() -> bool:
 		return false
 	steps = 0
 	chronicle_deed("joined", squad_at)
+	Annals.record(self, "joined", squad_at)
 	tell("%s declares for the college" % Atlas.name_of(squad_at))
 	take(squad_at, Faction.PLAYER)
 	return true
 
 
-func take(hundred: int, side: Faction.Side) -> void:
+## Gives a hundred to a side, and the whole county if that is enough to rule it.
+## `willingly` is for when its people chose that.
+func take(hundred: int, side: Faction.Side, willingly := false) -> void:
 	var county := Atlas.county_of(hundred)
 	var before := holder(hundred)
 	hundreds[hundred].holder = side
@@ -660,6 +667,7 @@ func take(hundred: int, side: Faction.Side) -> void:
 		counties[county].ruler = Faction.NOBODY
 		if ruler == Faction.FOE:
 			chronicle_deed("broken", hundred)
+		Annals.record(self, "broken", hundred, {"by": ruler})
 		tell("%s no longer rules %s" % [Faction.NAMES[ruler], Atlas.COUNTIES[county]["name"]] if ruler != Faction.WITCHFINDERS else "The witchfinders no longer rule %s" % Atlas.COUNTIES[county]["name"])
 		if side == Faction.NOBODY:
 			# Set free: the last of the old ruler's people leave too.
@@ -669,6 +677,7 @@ func take(hundred: int, side: Faction.Side) -> void:
 			ask("rule", county)
 		else:
 			_give(county, side)
+			Annals.record(self, "settled" if willingly else "ruled", Atlas.castle_of(county), {"by": side})
 			tell("%s has fallen to %s" % [Atlas.COUNTIES[county]["name"], Allegiance.NAMES[side]])
 	ChosenPlans.scatter(self)
 	_check_ending()
@@ -703,10 +712,12 @@ func settle_hundred(at: int, keep: bool) -> void:
 	_answered(Atlas.county_of(at), at)
 	if keep:
 		tell("%s is under the college's protection" % Atlas.name_of(at))
+		Annals.record(self, "kept", at)
 		take(at, Faction.PLAYER)
 	else:
 		if counties[Atlas.county_of(at)].blamed == 0:
 			please(Atlas.county_of(at), HANDED_BACK)
+		Annals.record(self, "returned", at)
 		tell("%s has its own Reeve again, and won't forget who sent the bandits packing" % Atlas.name_of(at))
 
 
@@ -716,6 +727,7 @@ func settle_county(county: int, rule: bool) -> void:
 	if counties[county].ruler != Faction.PLAYER:
 		chronicle_deed("won", Atlas.castle_of(county))
 	var where: String = Atlas.COUNTIES[county]["name"]
+	Annals.record(self, "ruled" if rule else "set_free", Atlas.castle_of(county), {"by": Faction.PLAYER})
 	if rule:
 		_give(county, Faction.PLAYER)
 		tell("The college now rules %s" % where)
@@ -762,6 +774,7 @@ func answer_rebels(county: int, how: String) -> bool:
 	match how:
 		"free":
 			_answered(county)
+			Annals.record(self, "left", Atlas.castle_of(county))
 			Allegiance.overthrow(self, county)
 			counties[county].blamed = Allegiance.BLAMED
 			tell("The college has left %s, and nobody has taken its place yet" % where)
@@ -769,16 +782,19 @@ func answer_rebels(county: int, how: String) -> bool:
 			if riches < gift_cost(county):
 				return false
 			_answered(county)
+			Annals.record(self, "paid", Atlas.castle_of(county))
 			give_gift(county)
 			tell("The rebels of %s are bought off" % where)
 		"crush":
 			_answered(county)
+			Annals.record(self, "crushed", Atlas.castle_of(county))
 			Allegiance.put_down(self, county)
 			please(county, maxf(0.0, AFTER_FORCE - consent(county)))
 			counties[county].corruption += STAIN_OF_FORCE
 			tell("The rebels of %s are put down, and something dark takes root" % where)
 			if counties[county].corruption >= LOST_TO_DARKNESS:
 				_give(county, Faction.FOE)
+				Annals.record(self, "darkened", Atlas.castle_of(county))
 				tell("%s has learned to love force, and goes over to the Foe" % where)
 	_check_ending()
 	return true
@@ -883,10 +899,13 @@ func finish_battle(about: Mission, outcome: Outcome) -> void:
 			please(here, THANKS)
 			Order.stir(hundreds[squad_at], Order.STOOD_FIRM)
 			tell("%s is saved" % where)
+			Annals.record(self, "saved", squad_at, {"by": about.enemy})
 		else:
 			tell("%s is lost" % where)
 			Order.overrun(self, squad_at)
-			take(squad_at, Attacks.falls_to(self, squad_at, about.enemy))
+			var heir := Attacks.falls_to(self, squad_at, about.enemy)
+			Annals.record_fall(self, squad_at, about.enemy, Faction.PLAYER, heir == about.enemy)
+			take(squad_at, heir)
 	elif about.hunting:
 		if victory:
 			please(here, THANKS)
@@ -905,6 +924,7 @@ func finish_battle(about: Mission, outcome: Outcome) -> void:
 		if about.enemy == Faction.OUTLAWS:
 			Order.relieve(self, squad_at)
 			tell("%s is rid of its bandits" % where)
+			Annals.record(self, "cleared", squad_at)
 			ask("cleared", Atlas.county_of(squad_at), squad_at)
 		else:
 			if about.creature:
@@ -912,6 +932,10 @@ func finish_battle(about: Mission, outcome: Outcome) -> void:
 			else:
 				Order.overrun(self, squad_at)
 			tell("%s is taken" % where)
+			if about.creature:
+				Annals.record(self, "monster", squad_at)
+			else:
+				Annals.record_fall(self, squad_at, Faction.PLAYER, about.enemy)
 			take(squad_at, Faction.PLAYER)
 	else:
 		tell("The squad is driven out of %s" % where)
@@ -935,6 +959,7 @@ func _answer_for(county: County, wronged: Dictionary) -> void:
 		if dead == 0:
 			continue
 		var who := Words.count(dead, "villager")
+		Annals.record(self, "killed", squad_at, {"by": side, "count": dead})
 		match side:
 			Faction.PLAYER:
 				for other in counties.size():
@@ -1199,6 +1224,7 @@ func end_week() -> bool:
 		_change_county(i)
 	Order.pass_week(self)
 	Allegiance.pass_week(self)
+	Order.notice(self)
 	ChosenPlans.work(self)
 	Attacks.plan(self)
 	Reports.gather(self)

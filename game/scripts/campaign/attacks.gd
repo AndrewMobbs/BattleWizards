@@ -25,6 +25,7 @@ static func resolve(realm: Realm) -> void:
 				realm.tell("%s holds against %s" % [Atlas.name_of(at), Faction.NAMES[threat["by"]].to_lower()])
 			if realm.holder(at) != threat["by"]:
 				Order.stir(realm.hundreds[at], Order.STOOD_FIRM)
+				Annals.record(realm, "held", at, {"by": threat["by"], "from": realm.holder(at)})
 			continue
 		if realm.holder(at) == Faction.PLAYER:
 			realm.tell("%s falls to %s" % [Atlas.name_of(at), Faction.NAMES[threat["by"]].to_lower()])
@@ -32,7 +33,9 @@ static func resolve(realm: Realm) -> void:
 		if leader and threat["by"] == Faction.FOE and realm.rng.randf() < CHANCE_TO_RISE:
 			leader.rise()
 		Order.overrun(realm, at)
-		realm.take(at, falls_to(realm, at, threat["by"]))
+		var heir := falls_to(realm, at, threat["by"])
+		Annals.record_fall(realm, at, threat["by"], realm.holder(at), heir == threat["by"])
+		realm.take(at, heir)
 	realm.threats.clear()
 
 

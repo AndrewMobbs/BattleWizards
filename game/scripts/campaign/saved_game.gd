@@ -20,7 +20,7 @@ const VERSION := 1
 
 ## The variables of a Realm that are saved as they are. Bands and the rest below
 ## need more care.
-const FIELDS := ["week", "riches", "threats", "plots", "questions", "news", "ending", "won", "recruited", "store", "found", "known", "events", "unread", "keys_hidden", "chronicle"]
+const FIELDS := ["week", "riches", "threats", "plots", "questions", "news", "ending", "won", "recruited", "store", "found", "known", "events", "unread", "keys_hidden", "chronicle", "annals"]
 const LISTS := ["hundreds", "counties", "wizards", "chosen"]
 
 ## What variables of each class were called in older games: {"old": "new"}, or
@@ -98,6 +98,12 @@ static func _make(data: Dictionary) -> Realm:
 	if "known" not in data:
 		realm.known.assign(realm.wizards.map(func(wizard: Wizard) -> String: return wizard.title))
 	_unpack_bands(realm, data)
+	if "annals" not in data:
+		# All that is known from before there were any is what the college did.
+		for deed in realm.chronicle:
+			realm.annals.append({"what": deed["what"], "week": deed["week"], "at": deed["at"], "who": deed["who"], "by": Faction.FOE})
+		for i in realm.hundreds.size():
+			realm.hundreds[i].lawless = Order.is_lawless(realm, i)
 	return realm
 
 

@@ -75,6 +75,7 @@ static func judge(realm: Realm, who_came: Array[Chosen], victory: bool, servants
 		if after.dead:
 			who.dead = true
 			realm.chronicle_deed("slain", realm.squad_at, who.title)
+			Annals.record(realm, "slain", realm.squad_at, {"who": who.title})
 			who.at = -1
 			realm.tell("%s is dead" % who.title)
 			var treasure := realm.unfound() if victory else ""
@@ -144,6 +145,7 @@ static func plan(realm: Realm) -> void:
 			elif realm.counties[Atlas.county_of(who.at)].corruption >= RIPE and realm.held_by(Faction.FOE, Atlas.county_of(who.at)) == 0:
 				realm.threats.append({"by": Faction.FOE, "at": who.at})
 				realm.tell("%s has turned part of %s, and will raise it for the Foe" % [who.title if who.met else "One of the Foe's wizards", Atlas.COUNTIES[Atlas.county_of(who.at)]["name"]])
+				Annals.record(realm, "turned", who.at)
 				who.go(Chosen.Errand.LEAD, who.at)
 			continue
 		# They only lead what they can reach in time.

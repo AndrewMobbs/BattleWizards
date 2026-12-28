@@ -191,6 +191,23 @@ static func rim(on_button: Button) -> ColorRect:
 	return edge
 
 
+## An open book: a leather cover, and leaves that sink towards the fold between them.
+static func book(on: CanvasItem, cover: Rect2, leaves: Rect2, fold: float) -> void:
+	on.draw_style_box(panel(), cover)
+	# The edges of the leaves underneath.
+	for i in range(3, 0, -1):
+		var under := leaves.grow_individual(i * 1.5, -8, i * 1.5, i * 1.5)
+		on.draw_rect(under, Color("cbb585") if i % 2 else Color("a48c5c"))
+	on.draw_style_box(page(), leaves)
+	for side: float in [-1.0, 1.0]:
+		for shade: Array in [[70.0, 0.20], [16.0, 0.26]]:
+			var far: float = fold + side * shade[0]
+			var dark := Color(0.22, 0.13, 0.05, shade[1])
+			var faint := Color(dark, 0.0)
+			on.draw_polygon([Vector2(fold, leaves.position.y + 4), Vector2(far, leaves.position.y + 4), Vector2(far, leaves.end.y - 4), Vector2(fold, leaves.end.y - 4)], [dark, faint, faint, dark])
+	on.draw_line(Vector2(fold, leaves.position.y + 3), Vector2(fold, leaves.end.y - 3), Color(0.2, 0.12, 0.05, 0.6), 1.2, true)
+
+
 ## A button with words on it. Without anything to do it can't be pressed.
 static func choice(words: String, act: Callable) -> Button:
 	var made := Button.new()

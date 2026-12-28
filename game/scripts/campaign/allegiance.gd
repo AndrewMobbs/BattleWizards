@@ -188,13 +188,17 @@ static func unrest(realm: Realm, county: int) -> float:
 static func _rise(realm: Realm, county: int) -> void:
 	var ruler := realm.counties[county].ruler
 	var where: String = Atlas.COUNTIES[county]["name"]
+	var castle := Atlas.castle_of(county)
 	if ruler == Faction.PLAYER:
+		Annals.record(realm, "rose", castle, {"by": ruler})
 		realm.ask("rebels", county)
 		realm.tell("%s has risen against the college" % where)
 	elif realm.rng.randf() < LUCK + _gap(realm, county) * NUMBERS:
 		realm.tell("%s has risen, and thrown out %s" % [where, NAMES[ruler]])
+		Annals.record(realm, "overthrown", castle, {"by": ruler})
 		overthrow(realm, county)
 	else:
+		Annals.record(realm, "put_down", castle, {"by": ruler})
 		realm.tell("A rising in %s has been put down by %s" % [where, NAMES[ruler]])
 		put_down(realm, county)
 
@@ -235,13 +239,14 @@ static func _settle(realm: Realm, county: int) -> void:
 	match side:
 		Faction.NOBODY:
 			realm.tell("%s settles down under its own Reeve" % where)
+			Annals.record(realm, "settled", Atlas.castle_of(county), {"by": side})
 		Faction.PLAYER:
 			realm.ask("joins", county)
 		_:
 			realm.tell("%s goes over to %s" % [where, NAMES[side]])
 			for i: int in Atlas.hundreds_of(county):
 				if realm.holder(i) == Faction.NOBODY:
-					realm.take(i, side)
+					realm.take(i, side, true)
 
 
 # --- Week by week ---
