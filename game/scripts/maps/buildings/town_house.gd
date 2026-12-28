@@ -3,7 +3,7 @@ extends Building
 ## A house as Pieter Bruegel painted them in the towns and villages of Flanders:
 ## many have their timbers hidden under limewash or red ochre, which has fallen
 ## away in places from the daub. Roofs are cut back at the ends, lofts have a
-## hatch, and brick houses end in steps.
+## hatch.
 ##
 ## The half-timbered ones follow yeomen's houses that still stand in the east of
 ## England: close studs, curved braces and rows of leaded lights.
@@ -33,11 +33,6 @@ const COAT := 0.27
 ## Metres that a hip falls for each metre inwards, and the furthest it goes in.
 const HIP_PITCH := 1.3
 const HIP_REACH := 1.7
-## Height and width of the steps of a gable, and how far they stand above the roof.
-const STEP := 0.5
-const PARAPET := 0.42
-## The stones along the top are black with rain.
-const COPING := Color(0.62, 0.60, 0.57)
 
 var finish := Finish.FRAMED
 ## The ends whose roof is cut back, from Side.LEFT and Side.RIGHT.
@@ -49,16 +44,16 @@ var dormers: Array[int] = []
 
 
 ## Chooses how a house of a town is finished, by `luck` from 0 to 1. Half or
-## so are half-timbered, and more of the merchants'. Those of brick to the top have stepped gables.
+## so are half-timbered, and more of the merchants'. Brick is left bare.
 func suit(kind: String, luck: float) -> void:
 	hatches = kind != "cottage"
-	if upper == Walls.BRICK:
-		return
 	for end: int in [Side.LEFT, Side.RIGHT]:
 		if end != chimney and fposmod(luck * 7.0, 1.0) < 0.75:
 			hipped.append(end)
 	if bays.y > 2 and kind in ["merchant", "house", "inn"]:
 		dormers.assign([1, 4] if bays.x > 5 else [2])
+	if upper == Walls.BRICK:
+		return
 	if luck < (0.75 if kind == "merchant" else 0.54):
 		finish = Finish.FRAMED if luck < 0.42 or kind == "merchant" else Finish.LIMED
 		wash = LIME
@@ -273,10 +268,7 @@ func _hip_reach(end: int) -> float:
 
 func _draw_gable(m: Masonry, side: int, i: int) -> void:
 	var out := 1.0 if side == Side.RIGHT else -1.0
-	if upper == Walls.BRICK:
-		_draw_steps(m, i)
-	else:
-		_draw_plain_gable(m, side, i, out)
+	_draw_plain_gable(m, side, i, out)
 	if hatches and chimney != side:
 		_draw_hatch(m, side, i, out)
 
@@ -288,12 +280,15 @@ func _draw_plain_gable(m: Masonry, side: int, i: int, out: float) -> void:
 	for k in PARTS + 1:
 		var x := lerpf(1.0, -1.0, k / float(PARTS))
 		tops.append(Vector2(x, minf(_under_roof(i, x), most)))
-	var half := FILL / 2 if _shows_frame() else COAT / 2
+	var brick := upper == Walls.BRICK
+	var half := 0.14 if brick else FILL / 2 if _shows_frame() else COAT / 2
 	for z: float in [-half, half]:
 		var corners: Array[Vector3] = [Vector3(-1, 0, z), Vector3(1, 0, z)]
 		for top in tops:
 			corners.append(Vector3(top.x, top.y, z))
-		m.flat_wall(corners, Masonry.PLASTER)
+		m.flat_wall(corners, Masonry.BRICK if brick else Masonry.PLASTER)
+	if brick:
+		return
 	match finish:
 		Finish.BOARDED:
 			for k in PARTS:
@@ -307,22 +302,6 @@ func _draw_plain_gable(m: Masonry, side: int, i: int, out: float) -> void:
 				var high := minf(_under_roof(i, x), most)
 				if high > 0.25:
 					_timber(m, Vector3(x, 0.1, 0), Vector3(x, high, 0), m.random(0.10, 0.14), FRAME, out)
-
-
-## Brick that goes up in steps above the roof, each with a flat stone on it.
-func _draw_steps(m: Masonry, i: int) -> void:
-	const THICK := 0.28
-	for k in 4:
-		var x := -1.0 + (k + 0.5) * STEP
-		var high := maxf(_under_roof(i, x - STEP / 2), _under_roof(i, x + STEP / 2)) + PARAPET
-		m.box(Vector3(STEP, high, THICK), Vector3(x, high / 2, 0), Masonry.BRICK)
-		m.box(Vector3(STEP + 0.08, 0.09, THICK + 0.10), Vector3(x, high + 0.045, 0), Masonry.ASHLAR, COPING)
-	# A last step over the middle, which may be where two sections meet.
-	var middle := i * 2.0 + 1.0 - size().y / 2
-	if middle > -1.0 and middle < 0.1:
-		var top := size().y / 2 * PITCH + PARAPET + 0.05
-		m.box(Vector3(STEP, 0.5, THICK), Vector3(middle, top + 0.25, 0), Masonry.BRICK)
-		m.box(Vector3(STEP + 0.08, 0.09, THICK + 0.10), Vector3(middle, top + 0.54, 0), Masonry.ASHLAR, COPING)
 
 
 ## A dark opening under the ridge, with its shutter thrown back.
@@ -361,11 +340,7 @@ func _cover(roof: Piece, side: int, slope: Vector3, low: bool, high: bool) -> vo
 		var end := Side.LEFT if (k == 0) == (side == Side.FRONT) else Side.RIGHT
 		if end in hipped:
 			ends[k] = _hip_reach(end)
-		elif upper == Walls.BRICK:
-			# It stops behind the steps.
-			from += VERGE if k == 0 else 0.0
-			to -= VERGE if k == 1 else 0.0
-	roof.add_block(Vector3(to - from, slope.y, slope.z), Vector3((from + to) / 2, 0, 0))
+	roof.add_block(slope, Vector3.ZERO)
 	var lines := PackedVector3Array()
 	var outline := _outline(from, to, slope.z / 2, slope.z / 2, ends)
 	for k in outline.size():
@@ -420,7 +395,7 @@ func _draw_cut_roof(m: Masonry, long: float, along: Vector2, ends: Array[float],
 		var x := along[k]
 		if ends[k]:
 			_draw_hip(m, x, -1.0 if k == 0 else 1.0, ridge, ends[k])
-		if is_end[k] and upper != Walls.BRICK:
+		if is_end[k]:
 			var turn := -0.02 if k else 0.02
 			m.beam(Vector3(x + turn, 0.0, -half + ends[k] * fall), Vector3(x + turn, 0.0, half), 0.06, 0.24, Masonry.OAK, Vector3.UP)
 	# Ridge tiles, bedded across the join.
