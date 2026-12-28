@@ -5,6 +5,9 @@ extends RefCounted
 const SAMPLES := 40
 ## How much worse a place is for being on fire.
 const IN_FLAMES := 12.0
+## And for being in a storm. It is more than any blow is worth, so nobody goes
+## into one to attack.
+const IN_STORM := 40.0
 ## And for a creature that is creeping up, for each wizard who can see it there.
 const IN_THE_OPEN := 5.0
 
@@ -20,6 +23,17 @@ class Plan:
 
 
 static func plan(battle: Battle, unit: Unit) -> Plan:
+	var best := await _choose(battle, unit)
+	if best.target == null:
+		var end := unit.global_position if best.path.is_empty() else best.path[best.path.size() - 1]
+		if not battle.lingering.perils_at(end).is_empty():
+			var out := await _go_to(battle, unit, func(p: Vector3) -> bool: return battle.lingering.perils_at(p).is_empty(), unit.mp)
+			if not out.is_empty() or battle.lingering.perils_at(unit.global_position).is_empty():
+				best.path = out
+	return best
+
+
+static func _choose(battle: Battle, unit: Unit) -> Plan:
 	var best := Plan.new()
 	var ability: Dictionary = unit.ability(unit.usual_attack())
 	var melee: bool = ability.get("melee", false)
@@ -133,8 +147,7 @@ static func _stalk(battle: Battle, unit: Unit, wizards: Array[Unit]) -> PackedVe
 				score -= 1.0
 		for wizard in wizards:
 			score -= battle.aim.exposure(wizard.eye(), p, false, unit.stature, unit.girth) * IN_THE_OPEN
-		if not battle.lingering.flames_at(p).is_empty():
-			score -= IN_FLAMES
+		score -= battle.lingering.dread_at(p)
 		if score > best:
 			best = score
 			goal = id
@@ -168,8 +181,7 @@ static func _command(battle: Battle, unit: Unit) -> PackedVector3Array:
 			score += clampf(2.0 - p.distance_to(man.global_position) / Rules.CHIEF_REACH, 0.0, 1.0)
 		if rally != Vector3.INF:
 			score -= p.distance_to(rally) * 0.15
-		if not battle.lingering.flames_at(p).is_empty():
-			score -= IN_FLAMES
+		score -= battle.lingering.dread_at(p)
 		for wizard in wizards:
 			score -= battle.aim.exposure(wizard.eye(), p) * 1.5
 			score -= maxf(0.0, Rules.CHIEF_KEEPS_AWAY - p.distance_to(wizard.global_position)) * 0.5
@@ -268,8 +280,8 @@ static func _go_to(battle: Battle, unit: Unit, will_do: Callable, budget: float)
 		return PackedVector3Array()
 	var path := battle.nav.path_to(reach, battle.nav.position_of(goal))
 	path = shorten(battle.nav, path, budget)
-	# Don't stop in the middle of a fire.
-	while path.size() > 1 and not battle.lingering.flames_at(path[path.size() - 1]).is_empty():
+	# Don't stop in the middle of a fire or a storm.
+	while path.size() > 1 and not battle.lingering.perils_at(path[path.size() - 1]).is_empty():
 		path = path.slice(0, path.size() - 1)
 	return path if path.size() > 1 else PackedVector3Array()
 
@@ -328,7 +340,7 @@ static func _score(battle: Battle, unit: Unit, at: Vector3, cost: float, wizards
 	var danger := 0.0
 	var best_attack := 0.0
 	var breaking_away := 0
-	var burning := 0.0 if battle.lingering.flames_at(at).is_empty() else IN_FLAMES
+	var burning := battle.lingering.dread_at(at)
 	for wizard in wizards:
 		var distance := at.distance_to(wizard.global_position)
 		if distance > 1.7 and unit.global_position.distance_to(wizard.global_position) <= 1.7:

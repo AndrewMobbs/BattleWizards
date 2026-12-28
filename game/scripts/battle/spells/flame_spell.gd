@@ -31,7 +31,7 @@ func happen(cast: Cast) -> void:
 	battle.hud.say("A wall of flame springs up")
 	for unit in battle.units:
 		if unit.alive:
-			battle.lingering.burn(unit)
+			battle.lingering.suffer(unit)
 	if battle.lingering.heat(points, Rules.FLAME_WIDTH):
 		battle.hud.say("The swamp boils away in steam")
 	await battle.get_tree().create_timer(0.6).timeout
