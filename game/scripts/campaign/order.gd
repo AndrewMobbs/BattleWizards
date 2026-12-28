@@ -68,6 +68,7 @@ static func stir(hundred: Hundred, amount: float, least := 0.0) -> void:
 static func overrun(realm: Realm, at: int) -> void:
 	var beaten := realm.holder(at)
 	stir(realm.hundreds[at], -OVERRUN)
+	Allegiance.take_heart(realm, Atlas.county_of(at), beaten)
 	for i: int in Atlas.hundreds_of(Atlas.county_of(at)):
 		if i != at and realm.holder(i) == beaten:
 			stir(realm.hundreds[i], -SHAKEN, LAWLESS)

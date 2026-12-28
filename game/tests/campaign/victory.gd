@@ -8,7 +8,7 @@ func test_a_truce_tells_how_it_was_won() -> void:
 	realm.week = 19
 	realm.squad_at = Atlas.hundreds_of(4)[1]
 	realm.steps = 1
-	realm.counties[4].consent = 100.0
+	set_consent(4, 100.0)
 	check(realm.ask_allegiance(), "a hundred joins willingly")
 	realm.settle_county(4, true)
 	var lost := realm.wizards[-1]

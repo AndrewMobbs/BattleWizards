@@ -14,9 +14,10 @@ func test_taking_a_county() -> void:
 	realm.settle_county(6, true)
 	check(realm.held_by(YOU, 6) == 6 and realm.counties[6].ruler == YOU, "the rest follow")
 	check(realm.income() == before + 40, "and it pays")
+	var trust := realm.consent(6)
 	realm.set_free(6)
 	check(realm.held_by(NOBODY, 6) == 6 and realm.income() == before, "freeing it gives that up")
-	check(realm.counties[6].consent == 50.0, "for its people's trust")
+	check(realm.consent(6) > trust + 20.0, "for its people's trust")
 	# Hundreds without the castle never make a ruler.
 	for i in range(1, 6):
 		realm.take(Atlas.castle_of(9) + i, YOU)
@@ -43,10 +44,9 @@ func test_losing_the_castle() -> void:
 func test_rebels() -> void:
 	var rule := func(county: int) -> void:
 		realm._give(county, YOU)
-		realm.counties[county].consent = 1.0
+		set_consent(county, 1.0)
+		Allegiance._rise(realm, county)
 	rule.call(10)
-	realm.threats.clear()
-	realm.end_week()
 	check(realm.questions.any(func(question: Dictionary) -> bool: return question["what"] == "rebels" and question["county"] == 10), "an unwilling county rises")
 	check(realm.answer_rebels(10, "crush") and realm.counties[10].ruler == YOU, "force keeps it")
 	check(realm.counties[10].corruption == 30.0, "but corrupts it")
@@ -80,22 +80,22 @@ func test_endings() -> void:
 
 func test_people_turn_against_whoever_kills_them() -> void:
 	realm.threats = [{"by": HUNTERS, "at": realm.squad_at}] as Array[Dictionary]
-	var here := realm.counties[Atlas.county_of(realm.squad_at)]
-	var elsewhere := realm.counties[(Atlas.county_of(realm.squad_at) + 1) % realm.counties.size()]
-	var before := [here.consent, elsewhere.consent]
+	var county := Atlas.county_of(realm.squad_at)
+	var here := realm.counties[county]
+	var before := [realm.consent(county), realm.consent(county + 1)]
 	var outcome := Outcome.of(true)
 	outcome.wronged = {YOU: 2, HUNTERS: 0}
 	realm.finish_battle(realm.mission(), outcome)
-	check(here.consent < before[0] and elsewhere.consent == maxf(0.0, before[1] - Realm.ILL_REPUTE * 2), "the college loses goodwill where it killed them, and some elsewhere")
+	check(realm.consent(county) < before[0] and is_equal_approx(realm.consent(county + 1), before[1] - Realm.ILL_REPUTE * 2), "the college loses goodwill where it killed them, and some elsewhere")
 	check(here.hatred.is_empty(), "nobody else is blamed for it")
 	realm.threats = [{"by": HUNTERS, "at": realm.squad_at}] as Array[Dictionary]
-	here.consent = 50.0
+	set_consent(county, 50.0)
 	var odds := Attacks.chance_to_fall(realm, realm.squad_at, HUNTERS)
 	outcome = Outcome.of(true)
 	outcome.wronged = {YOU: 0, HUNTERS: 2}
 	realm.finish_battle(realm.mission(), outcome)
-	check(here.hatred == {HUNTERS: Realm.HATED * 2} and here.consent > 50.0, "and an enemy who did it is hated")
-	here.consent = 50.0
+	check(here.hatred == {HUNTERS: Realm.HATED * 2} and realm.consent(county) > 50.0, "and an enemy who did it is hated")
+	set_consent(county, 50.0)
 	check(Attacks.chance_to_fall(realm, realm.squad_at, HUNTERS) < odds, "so the people resist them")
 	for week in 60:
 		realm._change_county(Atlas.county_of(realm.squad_at))

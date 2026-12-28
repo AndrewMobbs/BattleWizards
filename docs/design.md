@@ -216,7 +216,7 @@ These creatures are older than the Foe and owe it nothing. Some could become all
   - A turn is a week. Each group has three steps, and takes at most one action. A hundred takes one step to enter, or two if the Foe or the witchfinders hold it or if its people have less than 40% consent to magic. Two groups can't stop in the same hundred, except at the college.
   - A ruled county pays 10 riches a week for each level of its people. Unwilling people pay half. Riches buy gifts, garrisons and new wizards.
   - Attacks by the Foe and the witchfinders are shown a week ahead, so the player chooses which to meet.
-  - Hundreds with at least 60% consent join without a fight.
+  - Hundreds where the college has enough support join without a fight.
   - Every castle the player holds is a hidden door to the college and to the others. Going through takes a group's whole week, so it must start the week at one of them. The lamp only shines through, so that bigger groups can go further, once the player rules the county. Groups are only made and changed at the college itself.
   - A group in a hundred that is attacked can defend it or retreat. Retreating takes the rest of its week, brings the comatose along, and leaves the garrison to its usual chance. A group with no friendly or neutral hundred to go to has to fight, and so does one at the college.
   - If the college is attacked while fit wizards are idle there, they must form a group to defend it.
@@ -229,7 +229,7 @@ These creatures are older than the Foe and owe it nothing. Some could become all
   - The last treaty, if it rules one or none, when magic is nearly gone.
 - A simulated good player who marched straight on Blackwold won 16 games in 16 before the Foe's wizards and the lamp, usually by week 12. Now they win 5 in 16, none before week 25.
 - **Decided:** difficulty goes up in small steps, each one played before the next.
-  - Step 1: half as many enemies again when attacking hostile country, up to 16. That is land held by the Foe or the witchfinders, or where consent is under 40%, as it is after a rebellion. The simulated march on Blackwold then wins 0 in 16.
+  - Step 1: half as many enemies again when attacking hostile country, up to 16. That is land held by the Foe or the witchfinders, or where few people support the college. The simulated march on Blackwold then wins 0 in 16.
   - Step 2: enemies who fight hand to hand strike more than once in a turn. Until then, they are usually brought down after one blow or none.
 - Castles are fought over on a map of their own: a moat, a causeway and gatehouse, a footbridge to a back gate, and walls that can be walked along or breached. In kinder country the corner towers are open to the sky, with a winding stair up from the wall walk, and archers may stand on them. On moors, wastes and mountains they have pointed roofs and are solid. The stone, roofs and banners change with the county and its holder.
 - Still to come: varied towns and study.
@@ -275,8 +275,8 @@ These creatures are older than the Foe and owe it nothing. Some could become all
 | Seat of power | Magical castles and palaces | The elite and greater demons |
 
 - A county that is freed keeps scars for a while, and is easier to corrupt again.
-- Every county has a level of consent to the player's rule. It rises when the player protects people, and falls the longer they are ruled against their will. Wild counties that still live alongside magic consent easily. Cities are the richest, but resent magical rule the fastest.
-- A county whose consent runs out rebels. The player can grant it independence, spend riches to win it back, or send wizards to crush the rebels.
+- Every county has a level of support for the player's rule. It rises when the player protects people, and falls the longer they are ruled against their will. Wild counties that still live alongside magic consent easily. Cities are the richest, but resent magical rule the fastest.
+- A county that would sooner have somebody else may rebel. The player can let it go, spend riches to win it back, or send wizards to crush the rebels.
 - Force works at once, but corrupts. Each use moves the county a step towards the Foe, until it goes over to them. The Foe uses force freely, because corruption is what they want.
 - So the whole map can't be held by force. What holds is wild lands ruled by consent and cities left free, which is the divided land the player is fighting for.
 
@@ -291,15 +291,23 @@ These creatures are older than the Foe and owe it nothing. Some could become all
 - When a hundred's bandits are beaten, the player chooses to keep it or hand it back to its Reeve.
 - Harrowdene starts with three lawless hundreds and the others close to it, so that there are easier battles to begin with than the witchfinders, monsters or friendly Drummoor.
 - Disorder shows on the map as a shade along a hundred's border. Order and allegiance are told in words, not percentages.
-- Consent will become an alignment to several factions. The college wins people by consent. The Foe and the witchfinders win them by oppression, which independent-minded counties resist. If either holds a place for long enough its independent faction is crushed, especially if rebellions fail.
-- A rebellion will go through a time of disorder before the county settles on the side its people prefer.
+- Allegiance is an alignment to several factions, and not only consent to the college. The college wins people by consent. The Foe and the witchfinders win them by oppression, which independent-minded counties resist. If either holds a place for long enough its independent faction is crushed, especially if rebellions fail.
+- A rebellion goes through a time of disorder before the county settles on the side its people prefer.
 
-**Proposed.** Order is built in the prototype. Allegiance, rebellion and a county screen come next.
+**Proposed.** Order, allegiance and rebellion are built in the prototype. A county screen comes next.
 
 - Five levels: lawless, unruly, uneasy, orderly and firmly held. Only an independent hundred can be lawless, and never one with a castle. Creatures' lairs have no order.
 - A lost battle costs most in the hundred where it was fought. Neighbours held by the same side lose less, and never become lawless from that alone, so that conquest doesn't make itself easier and easier.
 - An independent county's castle has a small chance each week of driving bandits out by itself, so that lawlessness doesn't only ever spread.
 - The Foe takes a lawless hundred more easily, and its wizards would sooner work in one.
+- Each hundred's support is divided between independence, the college, the witchfinders and the Foe, and always adds up to 100. A few hundreds lead a movement of their own, such as Carrick Ree, for the independence of Inishgarve.
+- An invasion by the college or the Foe drives people to the witchfinders.
+- Beating the Foe's or the witchfinders' men in a county loosens their grip on it and gives people heart, so a few raids can bring Saltmarch to rise.
+- The grip of the Foe or the witchfinders on a county tightens each week and jumps after a failed rising. An independent-minded county resists for about three months, and its movement is crushed after that. A county that has always wanted its ruler doesn't resist.
+- Any ruler can face a rising when another cause has more support, and sooner where there is little order. Against the Foe or the witchfinders about four in ten succeed. In simulated campaigns there are about one successful rising and two failures in each.
+- After a rising there is no law for four weeks. Then the county goes over to whoever has most support: its own Reeve, the witchfinders, the Foe, or the college if it wants it. The witchfinders also keep a hundred they have freed if its people want them.
+- People only rise for the Foe if one of its chosen is there to lead them, so that Blackwold doesn't go back to it for ever.
+- Nobody thanks the college for ending disorder that its own rule caused, for 20 weeks.
 
 ### Keeping battles different
 
@@ -655,7 +663,7 @@ The legend of the Cueva de Salamanca is that the devil taught black magic to sev
 - An explosion, a wall of flame, a gust, splinters and falling roofs and floors hurt whoever is there. A bolt, arrow or bullet that misses can hit a villager in line with the target. Falling buildings hurt fighters too.
 - The warning names the villagers whom the squad knows about and puts a yellow ring round each. If a spell would bring down part of a home, it says that people live there, whether or not anyone is inside. Unseen villagers are never given away.
 - A wizard won't throw a fireball or a wall of flame at villagers with no enemy among them.
-- Each villager that the squad kills costs 15% consent in that county and 3% in every other. Each one that the Foe or the witchfinders kill makes that side 7.5 percentage points less likely to take a hundred there, which fades over about six months, and wins the college 6% consent.
+- Each villager that the squad kills costs 15 points of support in that county and 3 in every other. Each one that the Foe or the witchfinders kill makes that side 7.5 percentage points less likely to take a hundred there, which fades over about six months, and wins the college 6 points of support.
 
 ## Movement
 
