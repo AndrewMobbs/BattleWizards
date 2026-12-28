@@ -133,7 +133,7 @@ The scripts are in folders. `rules` uses none of the others. Nothing above `batt
 | `figures`, `effects` | Animated people and creatures, and everything that flies, burns or bursts |
 | `maps`, `maps/buildings` | The places fought over. `masonry.gd` turns boxes, beams and leaves into the visible shape of scenery, and `piece.gd` is anything that can be broken |
 | `battle` | The battle (below) |
-| `interface` | The county map, the character sheets and the rest of the screens. `trim.gd` has the leather and parchment themes, and `art/interface/paint_grain.py` paints those. `chart.gd` draws everything in the manner of the map, `vignette.gd` the country behind each wizard's portrait, and `emblem.gd` the badges of the schools |
+| `interface` | The county map, the character sheets and the rest of the screens. `trim.gd` has the leather and parchment themes, and `art/interface/paint_grain.py` paints those. `chart.gd` draws everything in the manner of the map, `vignette.gd` the country behind each wizard's portrait, and `emblem.gd` the badges of the schools. The pictures of items are made by [art/items](../art/items/README.md) |
 | `tools` | The scripted performance demo, the bots, the listener, and the trials with their captain |
 
 The campaign hands a battle a `Mission` and gets an `Outcome` back. Neither side reads the other's insides.
