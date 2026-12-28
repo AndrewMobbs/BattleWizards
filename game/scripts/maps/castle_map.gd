@@ -22,6 +22,7 @@ const STYLES := {
 	"waste": {"stone": Color(0.62, 0.68, 0.76), "roof": SLATE, "capped": true},
 	"mountain": {"stone": Color(0.92, 0.95, 1.0), "roof": SLATE, "capped": true},
 	"forest": {"stone": Color(1.05, 0.72, 0.56), "roof": OLD_TILE, "capped": false},
+	"college": {"stone": Color(0.90, 0.88, 0.86), "roof": Color(1.05, 0.92, 0.86), "capped": true},
 	"palace": {"stone": Color(0.185, 0.17, 0.185), "roof": Color(0.27, 0.075, 0.085), "capped": true},
 }
 
@@ -287,7 +288,7 @@ func _footbridge() -> void:
 
 
 ## A long cloth down the front of a wall, in the holder's colours.
-func _banner(wall: Piece) -> void:
+func _banner(wall: Piece, at := Vector3(0, 2.0, Gatehouse.DEEP / 4 + 0.16)) -> void:
 	var dyes: Array = Faction.SIDES[holder]["banners"]
 	var cloth := Masonry.shape("banner %s" % holder, func(m: Masonry) -> void:
 		const TALL := 3.6
@@ -310,7 +311,7 @@ func _banner(wall: Piece) -> void:
 					uvs.append(Vector2(corner.x, corner.y))
 				m.face(corners, uvs, Vector3(0, 0, 1), Masonry.CANVAS, dyes[side])
 		_draw_badge(m, Vector3(0, -1.25, 0.10)))
-	wall.add_look(cloth, Masonry.material("scenery")).position = Vector3(0, 2.0, Gatehouse.DEEP / 4 + 0.16)
+	wall.add_look(cloth, Masonry.material("scenery")).position = at
 
 
 ## A sun for the college, a hammer for the Witchfinders, an eye for the Foe and

@@ -90,12 +90,15 @@ static func examples() -> Array[Hundred]:
 	var palace := create("The Black Palace", Kind.CASTLE)
 	palace.style = "palace"
 	palace.holder = Faction.FOE
+	var college := create("Caer Luan", Kind.CASTLE)
+	college.style = "college"
+	college.holder = Faction.PLAYER
 	var places: Array[Hundred] = [create("Hollin Hundred", Kind.HOUSE), create("Market Averel", Kind.TOWN), create("Thornwick Hundred", Kind.FARM, 11),
 			create("The Nine Sisters", Kind.WILD, 5), create("Barrowdene Hundred", Kind.FARM, 23), create("Withy Moss", Kind.WILD, 8), create("Averel Castle", Kind.CASTLE), palace,
 			outland("Kaldvik", "waste", 3), outland("Carrick Ree", "coast", 4), outland("Stonegate", "mountain", 9), outland("Cairnhead", "moor", 6),
 			outland("Ulfdal", "waste", 12, "varg"), outland("Troll's Stair", "mountain", 5, "troll"), outland("Frostheim", "waste", 7, "draugr"), outland("Ormsness", "waste", 2, "lindworm"),
 			outland("Skaldic", "waste", 8, "nuckelavee"), outland("Nant Gwyllt", "coast", 10, "ceffyl_dwr"), outland("The Nine Sisters", "moor", 5, "cu_sith"), outland("Withy Moss", "moor", 8, "redcap"),
-			outland("Glenshiel", "moor", 6, "kelpie"), outland("Sealstrand", "coast", 8, "aughisky"), outland("Cloghmor", "coast", 5, "cu_sidhe")]
+			outland("Glenshiel", "moor", 6, "kelpie"), outland("Sealstrand", "coast", 8, "aughisky"), outland("Cloghmor", "coast", 5, "cu_sidhe"), college]
 	Atlas.survey()
 	for i in Atlas.cells.size():
 		for place in places:
@@ -112,7 +115,11 @@ func make_map() -> BattleMap:
 		Kind.TOWN: return TownMap.new() if title == OLD_TOWN else MarketTown.new(title, seed, lie)
 		Kind.FARM: return CountryMap.new(seed, false, style, lie)
 		Kind.WILD: return CountryMap.new(seed, true, style, lie)
-		Kind.CASTLE: return PalaceMap.new(holder) if style == "palace" else CastleMap.new(style, holder)
+		Kind.CASTLE:
+			match style:
+				"palace": return PalaceMap.new(holder)
+				"college": return CollegeMap.new(holder)
+			return CastleMap.new(style, holder)
 	return BattleMap.new()
 
 
@@ -123,7 +130,7 @@ func layout() -> int:
 	match kind:
 		Kind.TOWN: return TownMap.layout() if title == OLD_TOWN else MarketTown.layout()
 		Kind.FARM, Kind.WILD: return CountryMap.layout()
-		Kind.CASTLE: return PalaceMap.layout() if style == "palace" else CastleMap.layout()
+		Kind.CASTLE: return {"palace": PalaceMap.layout(), "college": CollegeMap.layout()}.get(style, CastleMap.layout())
 	return BattleMap.layout()
 
 

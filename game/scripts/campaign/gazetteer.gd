@@ -13,10 +13,10 @@ const COUNTIES := [
 		"A great stone stands by the road. It has been moved four times, and gone back.",
 		"The turf is cut in the old strips, and the last strip is left for the neighbours."]},
 	{"story": "When the lowland universities burned their books of magic, the ashes were one library short. Caer Luan had it by then, and the scholars too. The mountains keep its secrets, and its people have lived beside the college for so long that they send it their difficult children.", "hundreds": [
-		"The castle of the old princes. Their harps still hang in the hall, and play when it is about to rain.",
+		"The old princes left their castle in the lake to the college, and asked for nothing but a room. Their harps still hang in it, and play when it is about to rain.",
 		"Its harbour sent ships to every coast once. Now it waits for a few of them.",
 		"A saint asked for as much land as a bird could fly round, and chose the bird carefully.",
-		"Whoever asks the way to the college is told a different one each time, and all of them are wrong.",
+		"Whoever asks the way through the wild valley is told a different one each time, and all of them are wrong.",
 		"Tin was dug here before iron had a name. The deepest gallery was closed from the inside.",
 		"The black marsh. Its people know which lights to follow, and it isn't the bright ones."]},
 	{"story": "Drummoor was fought over by two kings for ninety years, and neither could find the other in the mist. Its clans kept the peace afterwards by never agreeing who had won. They like the college well enough, and don't care to be told so.", "hundreds": [
