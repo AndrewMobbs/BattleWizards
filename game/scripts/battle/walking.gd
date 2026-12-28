@@ -24,13 +24,10 @@ func along(unit: Unit, path: PackedVector3Array, sprinting := false) -> void:
 	var paid := Vector2.ZERO
 	var least := unit.reserve()
 	for point in _strides(path):
-		for enemy in battle.enemies_of(unit):
-			if enemy not in reacted and not Battle.scripted and not unit.has_boon("light_feet") and battle.watch.holds(enemy, unit, unit.global_position) and not battle.watch.holds(enemy, unit, point):
-				reacted[enemy] = true
-				await _react(enemy, unit, enemy.melee(), true)
-				if not unit.alive:
-					return
-		if unit.team == Unit.Team.WIZARDS and _hidden_at(point):
+		await break_away(unit, point, reacted)
+		if not unit.alive:
+			return
+		if unit.team == Unit.Team.WIZARDS and hidden_at(point):
 			# There is somebody there after all.
 			break
 		walked += Rules.move_cost(battle.nav.effort(unit.global_position, point) * battle.pace(unit), sprinting)
@@ -57,22 +54,47 @@ func along(unit: Unit, path: PackedVector3Array, sprinting := false) -> void:
 		var fresh := battle.watch.notice(unit)
 		if unit.team == Unit.Team.FOE and not fresh.is_empty():
 			battle.rig.follow(unit)
-		for enemy in battle.enemies_of(unit):
-			if enemy in reacted:
-				continue
-			var id := battle.watch.reaction(enemy, unit)
-			if id:
-				reacted[enemy] = true
-				await _react(enemy, unit, id)
-				if not unit.alive:
-					return
+		await draw_fire(unit, reacted)
+		if not unit.alive:
+			return
 		if unit.team == Unit.Team.WIZARDS and not fresh.is_empty():
-			battle.hud.say("%s spotted" % fresh[0].title if fresh.size() == 1 else "%d enemies spotted" % fresh.size())
 			# They stand and look, rather than run on the spot.
 			unit.set_moving(false)
-			await glance(unit, fresh[0])
+			await point_out(unit, fresh)
 			break
 	unit.set_moving(false)
+
+
+## Whoever has somebody within arm's reach strikes at them if they go from there
+## to a point out of it. `reacted` has those who have done something already.
+func break_away(unit: Unit, point: Vector3, reacted: Dictionary) -> void:
+	for enemy in battle.enemies_of(unit):
+		if enemy not in reacted and not Battle.scripted and not unit.has_boon("light_feet") and battle.watch.holds(enemy, unit, unit.global_position) and not battle.watch.holds(enemy, unit, point):
+			reacted[enemy] = true
+			await _react(enemy, unit, enemy.melee(), true)
+			if not unit.alive:
+				return
+
+
+## Every enemy who can attack somebody passing by does, once.
+func draw_fire(unit: Unit, reacted: Dictionary) -> void:
+	for enemy in battle.enemies_of(unit):
+		if enemy in reacted:
+			continue
+		var id := battle.watch.reaction(enemy, unit)
+		if id:
+			reacted[enemy] = true
+			await _react(enemy, unit, id)
+			if not unit.alive:
+				return
+
+
+## Says who has just come into view, if anyone has, and shows the first of them.
+func point_out(unit: Unit, fresh: Array[Unit]) -> void:
+	if fresh.is_empty():
+		return
+	battle.hud.say("%s spotted" % fresh[0].title if fresh.size() == 1 else "%d enemies spotted" % fresh.size())
+	await glance(unit, fresh[0])
 
 
 ## An attack in the other side's turn. Striking someone who breaks away is free.
@@ -102,7 +124,7 @@ func glance(unit: Unit, foe: Unit) -> void:
 
 
 ## An enemy or a villager that the player doesn't know of, in the way of someone stepping here.
-func _hidden_at(point: Vector3) -> Unit:
+func hidden_at(point: Vector3) -> Unit:
 	for foe in battle.living(Unit.Team.FOE) + battle.living(Unit.Team.COMMONS):
 		var gap := foe.global_position - point
 		if not foe.spotted and absf(gap.y) < 1.2 and Vector2(gap.x, gap.z).length() < NavField.UNIT_SPACING + foe.girth - Unit.RADIUS:

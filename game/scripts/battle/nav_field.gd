@@ -36,6 +36,8 @@ var _closing := false
 ## other threads read it.
 var mire := {}
 var _columns: Array[PackedFloat32Array] = []
+## The height of the first thing below the sky in each column.
+var _tops := PackedFloat32Array()
 ## Where each node leads, by number, or null where there is no node. See Ways.
 var _ways: Array[Ways] = []
 ## Those still being worked out on other threads, row by row, for which part of
@@ -79,6 +81,7 @@ func _init(space: PhysicsDirectSpaceState3D, map_half_size: float, deepest := BO
 	half_size = map_half_size
 	count = int(2.0 * half_size / CELL) - 1
 	_columns.resize(count * count)
+	_tops.resize(count * count)
 	_ways.resize(count * count * LAYERS)
 	var capsule := CapsuleShape3D.new()
 	capsule.radius = CLEARANCE
@@ -149,6 +152,8 @@ func _scan_column(x: int, z: int) -> PackedFloat32Array:
 		if hit.is_empty() or heights.size() == LAYERS:
 			break
 		var y: float = hit.position.y
+		if i == 0:
+			_tops[z * count + x] = y
 		# Skips ground buried just beneath a floor.
 		var has_headroom := above - y > HEADROOM
 		above = y
@@ -263,6 +268,29 @@ func layer_near(column: int, y: float, tolerance: float) -> int:
 			best_gap = gap
 			best = column * LAYERS + i
 	return best
+
+
+## Whether nothing is above a node.
+func is_under_the_sky(id: int) -> bool:
+	return id >= 0 and id % LAYERS == 0 and _columns[id / LAYERS][0] == _tops[id / LAYERS]
+
+
+## Every such node in the columns within a distance.
+func under_the_sky(centre: Vector3, distance: float) -> PackedInt32Array:
+	var found := PackedInt32Array()
+	var cells := square(centre, maxf(distance, 0.0))
+	for z in range(cells.position.y, cells.end.y):
+		for x in range(cells.position.x, cells.end.x):
+			var column := z * count + x
+			if not _columns[column].is_empty() and _columns[column][0] == _tops[column]:
+				found.append(column * LAYERS)
+	return found
+
+
+## The nodes a step away from one.
+func steps_from(id: int) -> PackedInt32Array:
+	finish_ways()
+	return _ways[id].near
 
 
 func _nearest_node(p: Vector3) -> int:

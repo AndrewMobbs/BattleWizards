@@ -11,7 +11,7 @@ static func draw(map: BattleMap, unit: Unit, data: Dictionary) -> ArrayMesh:
 	const STEPS := 96
 	# The line, then the glow beyond it, as strong as the ability is there.
 	var reaches: Array[float] = [data["range"] - minf(0.12, data["range"] * 0.05), data["range"]]
-	if not data.get("melee", false):
+	if not Rules.is_close(data):
 		for share: float in [0.15, 0.3, 0.5, 0.7, 1.0]:
 			reaches.append(lerpf(data["range"], Rules.furthest(data), share))
 	var rows: Array[PackedVector3Array] = []
