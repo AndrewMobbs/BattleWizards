@@ -46,6 +46,22 @@ func falling(_cast: Cast) -> Array[Piece]:
 	return []
 
 
+## The parts of buildings and scenery that it would set alight, by their numbers
+## in Kindling.
+func kindling(_cast: Cast) -> PackedInt32Array:
+	return PackedInt32Array()
+
+
+## Says what would catch fire.
+static func on_fire(battle: Battle, caught: PackedInt32Array) -> PackedStringArray:
+	var lines := PackedStringArray()
+	for index in caught:
+		var line := "Sets fire to the %s" % battle.fires.thing_of(index).called
+		if line not in lines:
+			lines.append(line)
+	return lines
+
+
 ## Everyone that it is sure to hurt, for those that are meant to hurt people.
 func meant_for(_cast: Cast) -> Array[Unit]:
 	return []

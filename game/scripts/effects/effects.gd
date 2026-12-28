@@ -2,6 +2,9 @@ class_name Effects
 extends Node3D
 ## Spell visuals. None of this affects the rules.
 
+## Smoke is this much thicker to look at than fog, which is lighter.
+const SMOKE_DENSITY := 1.8
+
 ## Every burn mark so far, for places that remember them.
 var scorches: Array[Dictionary] = []
 ## Materials held so the engine doesn't discard what it prepared for them.
@@ -243,7 +246,7 @@ func _chunk(look: MeshInstance3D, size := 1.0) -> MeshInstance3D:
 	var chunk := MeshInstance3D.new()
 	chunk.mesh = Masonry.chip(broken[randi() % broken.size()])
 	chunk.material_override = Masonry.material("scenery")
-	for named: String in ["wash", "timber", "roofing", "stonework"]:
+	for named: String in ["wash", "timber", "roofing", "stonework", "burnt"]:
 		var shade: Variant = look.get_instance_shader_parameter(named)
 		if shade != null:
 			chunk.set_instance_shader_parameter(named, shade)
@@ -472,6 +475,60 @@ func fog(at: Vector3, radius: float) -> Node3D:
 		many.multimesh.set_instance_custom_data(i, Color(randf(), 0, 0))
 	many.custom_aabb = AABB(at, Vector3.ZERO).grow(radius * 1.5)
 	return many
+
+
+## The same in the colours of smoke.
+func smoke_bank(at: Vector3, radius: float) -> Node3D:
+	var bank := fog(at, radius)
+	var material: ShaderMaterial = bank.material_override
+	material.set_shader_parameter("low_colour", Vector3(0.055, 0.050, 0.047))
+	material.set_shader_parameter("high_colour", Vector3(0.15, 0.14, 0.13))
+	material.set_shader_parameter("density", 0.0)
+	bank.ready.connect(func() -> void: _thicken(bank, 0.0, SMOKE_DENSITY, 1.2))
+	return bank
+
+
+func _thicken(bank: Node3D, from: float, to: float, seconds: float) -> Tween:
+	var tween := bank.create_tween()
+	tween.tween_method(func(share: float) -> void: bank.material_override.set_shader_parameter("density", share), from, to, seconds)
+	return tween
+
+
+## Thins out a bank of smoke, and takes it away.
+func disperse(bank: Node3D) -> void:
+	if bank.is_inside_tree():
+		_thicken(bank, SMOKE_DENSITY, 0.0, 1.6).tween_callback(bank.queue_free)
+	else:
+		bank.queue_free()
+
+
+## White steam where water has put out a fire.
+func steam(at: Vector3, radius: float) -> void:
+	var white := smoke()
+	white.albedo_color = Color(0.85, 0.88, 0.9, 0.42)
+	var side := Vector3.RIGHT * radius * 0.6
+	var cloud := rising(PackedVector3Array([at - side, at + side]), 26, 1.7, 1.7, 1.9, white, true)
+	cloud.one_shot = true
+	cloud.preprocess = 0.0
+	cloud.explosiveness = 0.7
+	cloud.position = at
+	add_child(cloud)
+	cloud.emitting = true
+	_remove_later(cloud, 3.5)
+
+
+## What flies up when something burning falls in.
+func sparks(at: Vector3, reach: float) -> void:
+	burst(at + Vector3.UP * 0.6, Color(1.0, 0.42, 0.08), 110, reach * 2.6, 0.16, 1.5)
+	burst(at + Vector3.UP * 0.6, Color(1.0, 0.75, 0.25), 40, reach * 1.8, 0.10, 1.1)
+	var dust := rising(PackedVector3Array([at - Vector3.RIGHT * reach * 0.7, at + Vector3.RIGHT * reach * 0.7]), 40, 2.4, 2.6, 1.6, smoke(), true)
+	dust.one_shot = true
+	dust.preprocess = 0.0
+	dust.explosiveness = 0.85
+	dust.position = at + Vector3.UP * 0.5
+	add_child(dust)
+	dust.emitting = true
+	_remove_later(dust, 4.5)
 
 
 ## A small dark cloud that turns over a place, with rain slanting out of it,
@@ -758,10 +815,13 @@ func rehearse(at: Vector3) -> Array[Material]:
 	add_child(flames(PackedVector3Array([at, at + Vector3.RIGHT])))
 	add_child(fog(at, 2.0))
 	add_child(storm(at, 2.0))
+	add_child(smoke_bank(at, 2.0))
+	steam(at, 1.0)
+	add_child(BurningView.example(at))
 	lightning(at)
 	add_child(birds(at, 2.0))
 	add_child(reeds(PackedVector3Array([at])))
-	for kind: String in ["scenery_cut", "cut_outline"]:
+	for kind: String in ["scenery_cut", "cut_outline", "dousing"]:
 		var cut := MeshInstance3D.new()
 		cut.mesh = Masonry.shape("rehearsal", func(m: Masonry) -> void: m.box(Vector3.ONE * 0.2, Vector3.ZERO, Masonry.OAK))
 		cut.material_override = Masonry.material(kind)

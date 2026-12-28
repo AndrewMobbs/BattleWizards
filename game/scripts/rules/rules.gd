@@ -162,6 +162,21 @@ const FLAME_STEP := 0.25
 ## A gust carries a wall of flame this far downwind, in tongues this far apart.
 const FLAME_SPREAD := 3.0
 const TONGUE_GAP := 0.7
+## How well things burn: not at all, as timber and tiles do, or as straw does.
+enum Tinder { NONE, SLOW, QUICK }
+## How far fire spreads in a turn through each, in metres between the middles of
+## two parts, and how many turns a part burns before it falls.
+const FIRE_SPREADS := {Tinder.SLOW: 2.9, Tinder.QUICK: 4.5}
+const FIRE_LASTS := {Tinder.SLOW: 4, Tinder.QUICK: 2}
+## A building comes down once this share of what burns in it has gone.
+const FIRE_COLLAPSE := 0.3
+## Harm to anyone this near to something on fire, in metres, in each turn.
+const FIRE_DAMAGE := 20
+const FIRE_HEAT := 1.2
+## Turns before something that has been put out can catch fire again.
+const SOAKED := 2
+## How far smoke hides people round a fire, at the least and most, in metres.
+const SMOKE := Vector2(1.8, 5.0)
 ## How many metres out of their way people go rather than walk through a fire or
 ## a storm.
 const FLAME_DREAD := 10.0
@@ -195,6 +210,7 @@ enum At { ENEMY, FRIEND, GROUND }
 ## fog. Past their range some `shrink`, and some have fixed values, `far`.
 const KINDS := {
 	"attack": {"at": At.ENEMY, "loud": true, "quick": true},
+	"lash": {"at": At.ENEMY, "loud": true, "quick": true},
 	"drain": {"at": At.ENEMY, "loud": true},
 	"push": {"at": At.ENEMY, "loud": true},
 	"fright": {"at": At.ENEMY},
@@ -217,6 +233,7 @@ const KINDS := {
 ## no help against those that reach `past_cover`, if any of the target shows.
 ## Those that need a `touch` reach no further than an arm, as blows do.
 ## Those that are `coastal` only work in a hundred by the sea.
+## `douses` is how far from where it lands it puts out fire, in metres.
 ## `action` is the movement that goes with it, if not a blow or a spell.
 const ABILITIES := {
 	"strike": {"name": "Strike", "kind": "attack", "melee": true, "mp": 4.0, "energy": 0.5, "cooldown": 0, "range": 1.7, "damage": 40},
@@ -270,7 +287,7 @@ const ABILITIES := {
 const CLASSES := {
 	"magus": {"title": "Magus", "look": "mercenary", "weapon": "staff", "hp": 120, "colour": Color("b5402e"), "melee": "strike", "ranged": "firebolt", "abilities": ["strike", "firebolt", "fireball", "wall_of_flame"]},
 	"druid": {"title": "Druid", "look": "herdsman", "weapon": "staff", "hp": 140, "colour": Color("5c7a3a"), "melee": "strike", "ranged": "staff_bolt", "ranged_as": {"name": "Elf-shot", "bolt": "flint"}, "abilities": ["strike", "staff_bolt", "break_stone", "swamp", "crows", "panic_beasts"]},
-	"sea_witch": {"title": "Sea Witch", "look": "fishwife", "weapon": "staff", "hp": 120, "colour": Color("2f6f82"), "melee": "strike", "ranged": "staff_bolt", "ranged_as": {"name": "Brine lash", "bolt": "water"}, "abilities": ["strike", "staff_bolt", "mend", "fog", "raise_storm"]},
+	"sea_witch": {"title": "Sea Witch", "look": "fishwife", "weapon": "staff", "hp": 120, "colour": Color("2f6f82"), "melee": "strike", "ranged": "staff_bolt", "ranged_as": {"name": "Brine lash", "kind": "lash", "bolt": "water", "douses": 2.2}, "abilities": ["strike", "staff_bolt", "mend", "fog", "raise_storm"]},
 	"augur": {"title": "Augur", "look": "falconer", "weapon": "staff", "hp": 100, "colour": Color("b9b48f"), "melee": "strike", "ranged": "staff_bolt", "ranged_as": {"name": "Stoop", "bolt": "falcon", "guided": true}, "abilities": ["strike", "staff_bolt", "gust", "scry", "fly"]},
 	"warlock": {"title": "Warlock", "look": "scholar", "weapon": "staff", "hp": 120, "colour": Color("5b3a73"), "melee": "strike", "ranged": "staff_bolt", "ranged_as": {"name": "Long shadow", "bolt": "shadow"}, "abilities": ["strike", "staff_bolt", "drain", "unsettle", "hearten"]},
 }
@@ -480,7 +497,7 @@ static func faded(ability: Dictionary, distance: float) -> Dictionary:
 	for what: String in ["damage", "structure_damage"]:
 		if ability.get(what, 0) > 0:
 			weaker[what] = maxi(1, roundi(ability[what] * left))
-	for what: String in ["distance", "gain", "fright", "heart"]:
+	for what: String in ["distance", "gain", "fright", "heart", "douses"]:
 		if what in ability:
 			weaker[what] = ability[what] * left
 	if is_kind(ability, "shrinks"):

@@ -21,9 +21,10 @@ func happen(cast: Cast) -> void:
 	var caught := victims(battle, at, data)
 	for unit in caught:
 		battle.harm.strike(cast.unit, unit, caught[unit])
-	battle.lingering.heat(PackedVector3Array([at]), data["radius"] * 0.5)
+	battle.lingering.heat(PackedVector3Array([at]), data["radius"] * 0.5, false)
 	var destroyed := battle.map.blast(at, data["radius"], data["structure_damage"])
 	await battle.harm.bring_down(destroyed, at, data["radius"])
+	battle.fires.ignite(PackedVector3Array([at]), data["radius"], cast.unit.team)
 	await battle.get_tree().create_timer(0.5).timeout
 
 
@@ -37,7 +38,15 @@ func describe(cast: Cast) -> String:
 				lines.append(toll(unit, each[unit], " from what falls" if each == crushed else ""))
 	if cast.data.get("scatter", 0.0) > 0.3:
 		lines.append("May land up to %.1f m away" % cast.data["scatter"])
-	return "\n".join(lines) if lines.size() else "Hits no enemy"
+	if lines.is_empty():
+		lines.append("Hits no enemy")
+	return "\n".join(lines + on_fire(cast.battle, kindling(cast)))
+
+
+## Whatever it breaks can't burn.
+func kindling(cast: Cast) -> PackedInt32Array:
+	var broken := falling(cast).map(func(piece: Piece) -> int: return piece.index)
+	return PackedInt32Array(Array(cast.battle.fires.would_catch(PackedVector3Array([landing(cast)]), cast.data["radius"])).filter(func(index: int) -> bool: return index not in broken))
 
 
 func meant_for(cast: Cast) -> Array[Unit]:

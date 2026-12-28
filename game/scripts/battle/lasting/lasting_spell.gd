@@ -31,6 +31,11 @@ func smothers_fire() -> bool:
 	return false
 
 
+## Whether that puts out whatever burns at a place, which may be up on a roof.
+func soaks(p: Vector3) -> bool:
+	return smothers_fire() and covers(p)
+
+
 ## Called when something else has been cast near or far.
 func meet(_other: LastingSpell) -> void:
 	pass

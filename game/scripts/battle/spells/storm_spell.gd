@@ -20,11 +20,19 @@ func happen(cast: Cast) -> void:
 	await battle.get_tree().create_timer(0.8).timeout
 
 
+func show(cast: Cast, refused: bool) -> void:
+	super(cast, refused)
+	if not refused:
+		cast.battle.overlays.show_dousing(cast.point, cast.data["radius"], true)
+
+
 func describe(cast: Cast) -> String:
 	var lines := PackedStringArray(["Strikes everyone in it for %d, now and in each of %d turns" % [cast.data["damage"], cast.data["turns"]]])
 	for unit in _caught(cast):
 		if unit.spotted and unit.team != Unit.Team.COMMONS:
 			lines.append(toll(unit, cast.data["damage"], " now"))
+	if cast.battle.fires.within_ring(cast.point, cast.data["radius"]):
+		lines.append("Puts out the fire under it")
 	return "\n".join(lines)
 
 

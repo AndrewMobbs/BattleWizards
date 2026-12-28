@@ -63,7 +63,7 @@ func describe(cast: Cast) -> String:
 	if cast.target == null:
 		var does := PackedStringArray()
 		if _is_for_fog(cast):
-			does.append("Blow a gap through the fog")
+			does.append("Blow a gap through the fog" if cast.battle.lingering.fogs.any(func(fog: FogBank) -> bool: return fog is not SmokeBank and fog.is_across(_path(cast))) else "Blow a gap through the smoke")
 		return "\n".join(does + _on_fire(cast))
 	var text := super(cast) + "\nThrows them %d m, or against whatever is in the way" % roundi(cast.data["distance"])
 	for other in in_the_way(cast):
@@ -77,10 +77,9 @@ func _on_fire(cast: Cast) -> PackedStringArray:
 	var fanned := _fanned(cast)
 	if fanned.is_empty():
 		return lines
-	var longest := 0
 	for flame in fanned:
-		longest = maxi(longest, flame.lasts)
-	lines.append("Fans the flames up to %d m further, to burn for %d turns more" % [roundi(Rules.FLAME_SPREAD), longest])
+		if flame.when_fanned() not in lines:
+			lines.append(flame.when_fanned())
 	var caught := _caught(cast)
 	for unit in caught:
 		if unit.spotted and unit.team != Unit.Team.COMMONS:
@@ -168,7 +167,7 @@ func _blow_over_ground(cast: Cast) -> void:
 	var path := _path(cast)
 	if _is_for_fog(cast):
 		cast.battle.lingering.blow(path)
-		cast.battle.hud.say("The wind tears a gap in the fog")
+		cast.battle.hud.say("The wind tears a gap in it")
 	await cast.battle.fx.bolts.loose("wind", cast.unit.eye(), path[1] + Vector3.UP * Unit.EYE, cast.unit.global_position, true)
 
 
@@ -209,7 +208,7 @@ func _fan(cast: Cast, path: PackedVector3Array) -> void:
 		already[unit] = battle.lingering.perils_at(unit.global_position)
 	var spread := PackedVector3Array()
 	for flame in fanned:
-		flame.fan(fanned[flame], cast.unit.team)
+		flame.fan(fanned[flame], cast.unit.team, path, cast.unit.eye())
 		for line: PackedVector3Array in fanned[flame]:
 			spread.append_array(line)
 	battle.hud.say("The wind fans the flames")

@@ -8,6 +8,10 @@ uniform sampler2D depth_texture : hint_depth_texture, repeat_disable, filter_nea
 uniform vec4 lanes[8];
 uniform int lane_count = 0;
 uniform float lane_width = 1.6;
+// Its colour below and above, and how thick it is. Smoke is the same, but darker.
+uniform vec3 low_colour = vec3(0.60, 0.65, 0.69);
+uniform vec3 high_colour = vec3(0.86, 0.88, 0.89);
+uniform float density = 1.0;
 varying float seed;
 
 #include "speck.gdshaderinc"
@@ -33,8 +37,8 @@ void fragment() {
 	float edge = 1.0 - smoothstep(0.25, 1.0, length(UV - 0.5) * 2.0);
 	vec2 cloud = UV * 3.0 + vec2(TIME * 0.05 + seed, seed * 1.7);
 	float thick = noise(cloud) * 0.6 + noise(cloud * 2.3) * 0.4;
-	ALBEDO = mix(vec3(0.60, 0.65, 0.69), vec3(0.86, 0.88, 0.89), 0.35 + 0.65 * (1.0 - UV.y));
-	ALPHA = edge * mix(0.25, 1.0, thick) * 0.32 * smoothstep(0.0, 0.8, room);
+	ALBEDO = mix(low_colour, high_colour, 0.35 + 0.65 * (1.0 - UV.y));
+	ALPHA = edge * mix(0.25, 1.0, thick) * 0.32 * density * smoothstep(0.0, 0.8, room);
 	vec2 place = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xz;
 	for (int i = 0; i < lane_count; i++) {
 		vec2 along = lanes[i].zw - lanes[i].xy;

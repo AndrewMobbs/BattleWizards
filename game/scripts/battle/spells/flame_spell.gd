@@ -50,7 +50,11 @@ func describe(cast: Cast) -> String:
 	for unit in _burned(cast):
 		if unit.spotted and unit.team != Unit.Team.COMMONS:
 			lines.append(toll(unit, cast.data["damage"], " now"))
-	return "\n".join(lines)
+	return "\n".join(lines + on_fire(cast.battle, kindling(cast)))
+
+
+func kindling(cast: Cast) -> PackedInt32Array:
+	return cast.battle.fires.would_catch(_line(cast), Rules.FLAME_WIDTH + Fires.LICKS)
 
 
 func meant_for(cast: Cast) -> Array[Unit]:

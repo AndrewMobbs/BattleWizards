@@ -17,6 +17,12 @@ func happen(cast: Cast) -> void:
 	await cast.battle.get_tree().create_timer(0.6).timeout
 
 
+func show(cast: Cast, refused: bool) -> void:
+	super(cast, refused)
+	if not refused:
+		cast.battle.overlays.show_dousing(cast.point, cast.data["radius"])
+
+
 func describe(cast: Cast) -> String:
 	return "Fog that nobody can see through, for %d turns\nEnemies who see it will be wary of it" % cast.data["turns"]
 

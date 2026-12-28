@@ -15,7 +15,11 @@ func _init(in_battle: Battle, middle: Vector3, data: Dictionary, wondered_at: bo
 	radius = data["radius"]
 	turns = data["turns"]
 	suspect = wondered_at
-	view = battle.fx.fog(at, radius)
+	view = _draw()
+
+
+func _draw() -> Node3D:
+	return battle.fx.fog(at, radius)
 
 
 func covers(p: Vector3) -> bool:

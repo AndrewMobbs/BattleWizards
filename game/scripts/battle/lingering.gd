@@ -12,12 +12,14 @@ var battle: Battle
 var flames: Array[WallOfFlame] = []
 var storms: Array[StormCloud] = []
 var fogs: Array[FogBank] = []
+## Buildings and scenery on fire. See Fires.
+var blazes: Array[Blaze] = []
 var swamps: Array[Swamp] = []
 var sights: Array[WatchingBirds] = []
 var mobs: Array[CrowMob] = []
 ## All of them, by class. Each kind has a list of its own, because fog is looked
 ## through hundreds of times for every step that somebody takes.
-var _lists := {WallOfFlame: flames, StormCloud: storms, FogBank: fogs, Swamp: swamps, WatchingBirds: sights, CrowMob: mobs}
+var _lists := {WallOfFlame: flames, StormCloud: storms, Blaze: blazes, FogBank: fogs, SmokeBank: fogs, Swamp: swamps, WatchingBirds: sights, CrowMob: mobs}
 ## Places to stand or walk that are on fire or in a storm, as nodes of the walkable area.
 var hot := {}
 
@@ -30,6 +32,10 @@ func _init(for_battle: Battle) -> void:
 func add(spell: LastingSpell) -> void:
 	_lists[spell.get_script()].append(spell)
 	add_child(spell.view)
+	var blaze := spell as Blaze
+	if blaze:
+		blaze.smoke = SmokeBank.new(battle, blaze)
+		add(blaze.smoke)
 	for other in every():
 		if other != spell:
 			other.meet(spell)
@@ -45,8 +51,10 @@ func remove(spell: LastingSpell) -> void:
 
 func every() -> Array[LastingSpell]:
 	var found: Array[LastingSpell] = []
-	for list: Array in _lists.values():
-		found.append_array(list)
+	for kind: Script in _lists:
+		# Smoke is kept with the fog.
+		if kind != SmokeBank:
+			found.append_array(_lists[kind])
 	return found
 
 
@@ -76,8 +84,11 @@ func show_by_level() -> void:
 
 
 ## Lets fire at these points do what it does to everything within `reach`.
-## Returns whether it ended any of it.
-func heat(points: PackedVector3Array, reach: float) -> bool:
+## Buildings and scenery catch fire, if it `burns`. Returns whether it
+## ended any of the rest.
+func heat(points: PackedVector3Array, reach: float, burns := true) -> bool:
+	if burns:
+		battle.fires.ignite(points, reach + Fires.LICKS, battle.harm.culprit)
 	var ended := false
 	for spell in every():
 		ended = spell.heat(points, reach) or ended
@@ -111,7 +122,7 @@ func flame_line(from: Vector3, to: Vector3) -> PackedVector3Array:
 		if battle.nav.node_at(p) < 0:
 			break
 		y = p.y
-		if not in_fog(p) and storms_at(p).is_empty():
+		if not every().any(func(spell: LastingSpell) -> bool: return spell.soaks(p)):
 			points.append(p)
 	return points
 
@@ -158,11 +169,17 @@ func perils() -> Array[Peril]:
 	var found: Array[Peril] = []
 	found.append_array(flames)
 	found.append_array(storms)
+	found.append_array(blazes)
 	return found
 
 
 func perils_at(p: Vector3) -> Array[Peril]:
 	return perils().filter(func(peril: Peril) -> bool: return peril.covers(p))
+
+
+## Whether somebody could stay there.
+func is_safe(p: Vector3) -> bool:
+	return not perils().any(func(peril: Peril) -> bool: return peril.menaces(p))
 
 
 ## Hurts someone who is in a fire or a storm, once for each that isn't in `already`.
@@ -200,8 +217,8 @@ func dread(unit: Unit) -> float:
 ## How much worse a place is for whatever would hurt somebody there.
 func dread_at(p: Vector3) -> float:
 	var sum := 0.0
-	for peril in perils_at(p):
-		sum += peril.dread()
+	for peril in perils():
+		sum += peril.dread_at(p)
 	return sum
 
 
@@ -218,7 +235,7 @@ func gust_path(from: Vector3, towards: Vector3) -> PackedVector3Array:
 	return PackedVector3Array([from, from + along * Rules.ABILITIES["gust"]["range"]])
 
 
-## Whether there is fog in a gust's way.
+## Whether there is fog or smoke in a gust's way.
 func is_fog_across(path: PackedVector3Array) -> bool:
 	return fogs.any(func(fog: FogBank) -> bool: return fog.is_across(path))
 
@@ -329,11 +346,12 @@ func _process(_delta: float) -> void:
 
 ## Why crows won't go near a spot, or empty if they will.
 func keeps_crows_off(p: Vector3) -> String:
-	if in_fog(p):
-		return "Crows won't fly into fog"
+	for fog in fogs:
+		if fog.covers(p):
+			return "Crows won't fly into %s" % ("smoke" if fog is SmokeBank else "fog")
 	if not storms_at(p).is_empty():
 		return "Crows won't fly into a storm"
-	return "" if flames_at(p).is_empty() else "Crows won't fly into fire"
+	return "" if flames_at(p).is_empty() and not blazes.any(func(blaze: Blaze) -> bool: return blaze.covers(p)) else "Crows won't fly into fire"
 
 
 func crows_left(unit: Unit) -> String:

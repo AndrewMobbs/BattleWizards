@@ -91,6 +91,7 @@ func push(target: Unit, from: Vector3, distance: float, dash := 0.0) -> void:
 func bring_down(destroyed: Array[Piece], at: Vector3, radius: float) -> void:
 	if destroyed.is_empty():
 		return
+	battle.fires.forget(destroyed)
 	var gone: Array[RID] = []
 	var extent := radius
 	for piece in destroyed:

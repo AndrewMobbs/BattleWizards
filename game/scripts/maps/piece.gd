@@ -23,6 +23,10 @@ var blows: Array[Vector3] = []
 ## Whether it is of stone, for those that aren't part of a building.
 var stone := false
 var unbreakable := false
+## How well it burns, for a part of a building. See Kindling for the rest.
+var tinder := Rules.Tinder.NONE
+## How much of it is burnt black, from 0 to 1.
+var charred := 0.0
 ## Whether it is always back by the next visit, because there is no other way in.
 var kept_up := false
 ## Its number on the map, which is the same whenever the map is built.
@@ -132,6 +136,14 @@ func show_damage() -> void:
 			for i in blows.size():
 				var at := blows[i]
 				child.set_instance_shader_parameter("struck" if i == 0 else "struck_too", Vector4(at.x, at.y, at.z, weak))
+
+
+## Blackens it, and has it glow if it is still on fire.
+func burn(black: float, alight: bool) -> void:
+	charred = maxf(charred, black)
+	for child in get_children():
+		if child is MeshInstance3D and child not in rubble:
+			child.set_instance_shader_parameter("burnt", Vector2(charred, float(alight)))
 
 
 ## Takes in a bit of rubble that lands here, so it's hidden whenever this is.

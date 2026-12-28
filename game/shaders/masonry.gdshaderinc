@@ -12,6 +12,8 @@ instance uniform vec3 stonework = vec3(1.0);
 // Where it was last struck, and how near it is to breaking, from 0 to 1.
 instance uniform vec4 struck = vec4(0.0);
 instance uniform vec4 struck_too = vec4(0.0);
+// How black fire has left it, and whether it is still alight, from 0 to 1.
+instance uniform vec2 burnt = vec2(0.0);
 
 // How much snow has settled on whatever faces the sky.
 uniform float snowfall = 0.0;
@@ -90,6 +92,17 @@ void fragment() {
 		ROUGHNESS = mix(ROUGHNESS, 0.75, settled);
 	}
 	SPECULAR = 0.3;
+	if (burnt.x > 0.0) {
+		// Soot in patches at first, and then charcoal all over, cracked into scales.
+		float patches = (texture(surface_map, vec3(broad / 5.0, PLASTER)).r + texture(surface_map, vec3(broad.yx / 1.9, PLASTER)).r) / LIFT[0];
+		patches = clamp((patches - 0.32) * 3.0, -1.0, 1.0);
+		float black = smoothstep(-0.25, 0.35, burnt.x * 1.5 - 0.55 + patches * 0.45);
+		ALBEDO = mix(ALBEDO, vec3(0.018, 0.015, 0.013) * (0.5 + surface.r), black * 0.94);
+		ROUGHNESS = mix(ROUGHNESS, 0.95, black);
+		// Embers in the cracks.
+		float ember = burnt.y * black * smoothstep(0.42, 0.15, surface.r) * smoothstep(-0.1, 0.8, patches) * (0.6 + 0.4 * sin(TIME * 2.3 + place.x * 3.0 + place.y * 5.0));
+		EMISSION = vec3(1.6, 0.24, 0.02) * ember;
+	}
 	AO = surface.b;
 	AO_LIGHT_AFFECT = 0.3;
 	vec2 step_x = dFdx(UV);
