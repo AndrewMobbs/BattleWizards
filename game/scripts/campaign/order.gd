@@ -11,12 +11,16 @@ extends RefCounted
 const LAWLESS := 20.0
 ## What each level is called and what it is like there, from the highest order.
 const WORDS := [
-	[80.0, "Firmly held", "nobody breaks the law here twice"],
+	[80.0, "At peace", "people leave their doors unlocked"],
 	[60.0, "Orderly", "the watch walks its rounds"],
 	[40.0, "Uneasy", "people bar their doors at dusk"],
 	[LAWLESS, "Unruly", "the roads aren't safe after dark"],
 	[0.0, "Lawless", "bandits and outlaws do as they please"],
 ]
+## The highest order is kept by fear where the Foe or the witchfinders hold a
+## hundred, and without any love where the college does against its people's will.
+const BY_FEAR := ["Firmly held", "nobody breaks the law here twice"]
+const UNLOVED := ["Well kept", "the law is obeyed, though not gladly"]
 ## A change since last week that is large enough to be talked about.
 const NOTICED := 1.5
 ## Order lost where a side's men are beaten, and in every other hundred that it
@@ -52,7 +56,13 @@ static func is_lawless(realm: Realm, at: int) -> bool:
 static func describe(hundred: Hundred) -> String:
 	for level: Array in WORDS:
 		if hundred.order >= level[0]:
-			return "%s: %s%s" % [level[1], level[2], ", and it's getting worse" if hundred.stirred <= -NOTICED else ", but it's getting better" if hundred.stirred >= NOTICED and hundred.order < MOST_BY_CASTLE else ""]
+			var words := level.slice(1)
+			if level == WORDS[0]:
+				if hundred.holder in [Faction.FOE, Faction.WITCHFINDERS]:
+					words = BY_FEAR
+				elif hundred.holder == Faction.PLAYER and Allegiance.strongest(hundred.support) != Faction.PLAYER:
+					words = UNLOVED
+			return "%s: %s%s" % [words[0], words[1], ", and it's getting worse" if hundred.stirred <= -NOTICED else ", but it's getting better" if hundred.stirred >= NOTICED and hundred.order < MOST_BY_CASTLE else ""]
 	return ""
 
 

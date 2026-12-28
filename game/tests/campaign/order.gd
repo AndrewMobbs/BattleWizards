@@ -99,3 +99,10 @@ func test_every_level_has_words() -> void:
 		realm.hundreds[0].order = order
 		check(Order.describe(realm.hundreds[0]) != "", "%d has words" % order)
 		check("%" not in Order.describe(realm.hundreds[0]), "and no numbers")
+
+
+func test_good_order_is_not_always_fear() -> void:
+	check(Order.describe(realm.hundreds[realm.home]).begins_with("At peace"), "Caer Luan is content with the college")
+	check(Order.describe(realm.hundreds[Atlas.castle_of(8)]).begins_with("Firmly held") and Order.describe(realm.hundreds[Atlas.castle_of(10)]).begins_with("Firmly held"), "the Foe and the witchfinders rule by fear")
+	realm.hundreds[Atlas.castle_of(10)].holder = YOU
+	check(Order.describe(realm.hundreds[Atlas.castle_of(10)]).begins_with("Well kept"), "nobody in Oldminster would love the college for it")
