@@ -8,6 +8,8 @@ extends Node3D
 const KINDS := ["fire", "flint", "water", "falcon", "shadow", "witch", "arrow", "bullet", "rock", "breath", "venom", "wind", "dread", "drain"]
 ## How many spent arrows are left standing about. Then the oldest go.
 const SPENT := 40
+## What spirit magic looks like. It is thicker than smoke.
+const SPIRIT := Color(0.010, 0.004, 0.016, 1.9)
 
 static var _materials := {}
 static var _flint: ArrayMesh
@@ -38,7 +40,7 @@ func loose(kind: String, from: Vector3, to: Vector3, feet: Vector3, hit: bool, l
 		"rock": await _rock(from, to, hit, lifted)
 		"breath": await _breath(from, to, lifted)
 		"wind": await _wind(from, to, lifted)
-		"dread": await _thread(from, to, lifted, hit, StrikeSpell.SPIRIT)
+		"dread": await _thread(from, to, lifted, hit, SPIRIT)
 		"drain": await _drain(from, to, lifted, hit)
 
 
@@ -426,9 +428,9 @@ func _falcon(from: Vector3, to: Vector3, hit: bool, round_by := PackedVector3Arr
 		var a := from.lerp(from + Vector3.UP * climb * 0.9 + way * distance * 0.12, t)
 		var b: Vector3 = (peak + Vector3.UP * climb * 0.35).lerp(to, t)
 		return a.lerp(b, t)
-	var whole := NavField.length_of(round_by)
+	var whole := Paths.length_of(round_by)
 	if not round_by.is_empty():
-		where = func(t: float) -> Vector3: return Flight.along(round_by, t * whole)
+		where = func(t: float) -> Vector3: return Paths.along(round_by, t * whole)
 	var trails: Array[MeshInstance3D] = []
 	for i in 3:
 		var trail := _streak(Color(0.86, 0.93, 1.0, 0.40 if i == 1 else 0.22), 2.6, 0.05 if i == 1 else 0.03)
@@ -501,7 +503,7 @@ func _shadow(feet: Vector3, to: Vector3, hit: bool) -> void:
 		# From the height of the straight line between them, so that it keeps to
 		# their floor and goes over whatever lies in between.
 		var from := feet + way * along
-		from.y = lerpf(feet.y + Unit.EYE, to.y, minf(along / distance, 1.0))
+		from.y = lerpf(feet.y + Rules.EYE, to.y, minf(along / distance, 1.0))
 		var row := []
 		for k in 5:
 			var side := (k / 4.0 - 0.5) * 2.0 * WIDE
@@ -789,14 +791,14 @@ func whirl(feet: Vector3) -> void:
 ## The wind that carries somebody along a way through the air, and is seen behind
 ## them. `time` is how long they take.
 func slipstream(way: PackedVector3Array, time: float) -> void:
-	var whole := NavField.length_of(way)
+	var whole := Paths.length_of(way)
 	var parts := maxi(8, ceili(whole / 0.6))
 	for i in 4:
 		var turn := TAU * i / 4.0
 		var points := PackedVector3Array()
 		for k in parts + 1:
 			var bend := turn + 2.5 * k / parts
-			points.append(Flight.along(way, whole * k / parts) + Vector3(cos(bend) * 0.5, 0.9 + sin(bend) * 0.5, sin(bend) * 0.3))
+			points.append(Paths.along(way, whole * k / parts) + Vector3(cos(bend) * 0.5, 0.9 + sin(bend) * 0.5, sin(bend) * 0.3))
 		_wisp(points, Color(0.86, 0.91, 0.95, 0.5), randf_range(0.8, 1.6), 0.9, time * randf_range(1.02, 1.15), 0.8)
 	_scatter(way[0] + Vector3.UP * 0.2, _feather_mesh(), _leaf(), 12, 3.5, 1.2, 1.2, 2.5)
 
@@ -866,7 +868,7 @@ func dark_cloud(at: Vector3, colour: Color) -> void:
 
 ## The thread takes hold, and life runs back along it.
 func _drain(from: Vector3, to: Vector3, lifted: float, hit: bool) -> void:
-	await _thread(from, to, lifted, false, StrikeSpell.SPIRIT)
+	await _thread(from, to, lifted, false, SPIRIT)
 	if hit:
 		blood(to)
 		_thread(to, from, lifted, false, Color(0.20, 0.008, 0.012, 0.9))

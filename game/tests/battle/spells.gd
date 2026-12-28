@@ -433,10 +433,10 @@ func test_augur_strikes_whom_the_birds_see() -> void:
 
 ## Whether nothing solid is on the way that a falcon takes.
 func clear_way(way: PackedVector3Array) -> bool:
-	var whole := NavField.length_of(way)
+	var whole := Paths.length_of(way)
 	var before := way[0]
 	for i in 100:
-		var next := Flight.along(way, whole * (i + 1) / 100.0)
+		var next := Paths.along(way, whole * (i + 1) / 100.0)
 		if not battle.aim._is_clear(before, next):
 			print("    stopped at ", next, " on ", way)
 			return false
@@ -456,7 +456,7 @@ func test_gust_parts_fog() -> void:
 	check(battle.aim.exposure(augur.eye(), beyond) == 0.0, "fog is in the way")
 	check(await battle.use_ability(augur, "gust", at, null), "a gust can be aimed at the fog")
 	check(battle.aim.exposure(augur.eye(), beyond) > 0.5, "and lets them see through the gap")
-	var across := at + Vector3.LEFT * 6 + Vector3.UP * Unit.EYE
+	var across := at + Vector3.LEFT * 6 + Vector3.UP * Rules.EYE
 	check(battle.lingering.hides(across, across + Vector3.RIGHT * 12), "but not through the rest of it")
 
 
@@ -502,7 +502,7 @@ func test_swamp_and_paths() -> void:
 	await place(foe, at)
 	path = battle.nav.path_to(await battle.routes(foe, 60.0), goal)
 	var walked := FoeAi.shorten(battle.nav, path, 12.0)
-	check(battle.nav.effort_of(walked) <= 12.01 and NavField.length_of(walked) < 5.0, "and one in the middle wades out slowly")
+	check(battle.nav.effort_of(walked) <= 12.01 and Paths.length_of(walked) < 5.0, "and one in the middle wades out slowly")
 
 
 func test_fire_boils_swamp() -> void:

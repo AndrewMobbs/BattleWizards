@@ -140,7 +140,7 @@ func _bring_down(blaze: Blaze, burned: PackedInt32Array) -> void:
 		middle += piece.global_position / pieces.size()
 	var reach := 0.0
 	for piece in pieces:
-		reach = maxf(reach, LastingSpell.across(piece.global_position, middle))
+		reach = maxf(reach, Paths.across(piece.global_position, middle))
 	if blaze.is_collapsing:
 		battle.hud.say(("The %s comes down in flames" if blaze.thing is Building else "The %s has burned away") % blaze.called)
 		battle.watch.noise(middle, Rules.BLAST_NOISE, middle)
@@ -216,8 +216,8 @@ func within(at: Vector3, radius: float) -> PackedInt32Array:
 
 ## Whether anything burns within `radius` of a place on the map, however high up.
 func within_ring(at: Vector3, radius: float) -> bool:
-	return blazes().any(func(blaze: Blaze) -> bool: return blaze.alight.keys().any(func(index: int) -> bool: return LastingSpell.across(kindling.parts[index].middle, at) < radius)) \
-			or battle.lingering.flames.any(func(flame: WallOfFlame) -> bool: return Array(flame.points).any(func(point: Vector3) -> bool: return LastingSpell.across(point, at) < radius))
+	return blazes().any(func(blaze: Blaze) -> bool: return blaze.alight.keys().any(func(index: int) -> bool: return Paths.across(kindling.parts[index].middle, at) < radius)) \
+			or battle.lingering.flames.any(func(flame: WallOfFlame) -> bool: return Array(flame.points).any(func(point: Vector3) -> bool: return Paths.across(point, at) < radius))
 
 
 ## Whether there is any fire there to put out, of either sort.

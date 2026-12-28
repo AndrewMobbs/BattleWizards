@@ -30,7 +30,7 @@ func covers(p: Vector3) -> bool:
 ## Whether a fire made of these points would burn someone standing at `p`.
 static func would_burn(fire: PackedVector3Array, p: Vector3) -> bool:
 	for point in fire:
-		if absf(point.y - p.y) < 1.0 and across(point, p) < Rules.FLAME_WIDTH:
+		if absf(point.y - p.y) < 1.0 and Paths.across(point, p) < Rules.FLAME_WIDTH:
 			return true
 	return false
 
@@ -88,7 +88,7 @@ func _in_wind(path: PackedVector3Array, eye: Vector3) -> PackedVector3Array:
 	for point in points:
 		var nearest := Geometry3D.get_closest_point_to_segment(point, path[0], path[1])
 		# It climbs a slope, but not a wall.
-		if absf(point.y - path[0].y) < 2.0 + across(point, path[0]) * 0.25 and across(point, nearest) < Rules.GUST_WIDTH and battle.aim.exposure(eye, point, true) > 0.0:
+		if absf(point.y - path[0].y) < 2.0 + Paths.across(point, path[0]) * 0.25 and Paths.across(point, nearest) < Rules.GUST_WIDTH and battle.aim.exposure(eye, point, true) > 0.0:
 			reached.append(point)
 	return reached
 
@@ -136,7 +136,7 @@ func find_nodes(found: Dictionary) -> void:
 		for dz in range(-r, r + 1):
 			for dx in range(-r, r + 1):
 				var id := battle.nav.node_at(point + Vector3(dx, 0, dz) * NavField.CELL, 1.0)
-				if id >= 0 and across(battle.nav.position_of(id), point) < BERTH:
+				if id >= 0 and Paths.across(battle.nav.position_of(id), point) < BERTH:
 					found[id] = true
 
 

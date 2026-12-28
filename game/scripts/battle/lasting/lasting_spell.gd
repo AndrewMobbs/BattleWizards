@@ -68,8 +68,3 @@ func vanish() -> void:
 
 func left() -> String:
 	return "gone after this turn" if turns <= 1 else "%d turns left" % turns
-
-
-## How far two places are apart on the map, whatever their heights.
-static func across(a: Vector3, b: Vector3) -> float:
-	return Vector2(a.x - b.x, a.z - b.z).length()

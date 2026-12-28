@@ -50,7 +50,7 @@ func landings(unit: Unit, movement: float) -> Landing:
 	if landing.way_out.is_empty():
 		return landing
 	var from := landing.way_out[-1]
-	var before := NavField.length_of(landing.way_out)
+	var before := Paths.length_of(landing.way_out)
 	var firm := {}
 	for id in nav.under_the_sky(from, landing.limit - before):
 		var distance := before + from.distance_to(nav.position_of(id))
@@ -70,14 +70,14 @@ func route(landing: Landing, destination: Vector3) -> PackedVector3Array:
 
 ## The metres that a flight counts as.
 static func distance_to(landing: Landing, destination: Vector3) -> float:
-	return minf(landing.limit, NavField.length_of(landing.way_out) + landing.way_out[-1].distance_to(destination))
+	return minf(landing.limit, Paths.length_of(landing.way_out) + landing.way_out[-1].distance_to(destination))
 
 
 ## Whether a way through the air passes through a storm, or low over a fire.
 func is_perilous(way: PackedVector3Array) -> bool:
-	var whole := NavField.length_of(way)
+	var whole := Paths.length_of(way)
 	var strides := maxi(1, ceili(whole / STRIDE))
-	return range(1, strides + 1).any(func(i: int) -> bool: return not battle.lingering.perils_at(Flight.along(way, whole * i / strides)).is_empty())
+	return range(1, strides + 1).any(func(i: int) -> bool: return not battle.lingering.perils_at(Paths.along(way, whole * i / strides)).is_empty())
 
 
 ## Flies somewhere, and pays for it. Enemies react as they do to somebody who
@@ -89,14 +89,14 @@ func along(unit: Unit, landing: Landing, destination: Vector3) -> void:
 	unit.flying = 0
 	unit.aloft = true
 	unit.set_moving(true)
-	var whole := NavField.length_of(way)
+	var whole := Paths.length_of(way)
 	battle.fx.bolts.slipstream(way, whole / SPEED)
 	var reacted := {}
 	var suffered := battle.lingering.perils_at(unit.global_position)
 	var found: Array[Unit] = []
 	var strides := maxi(1, ceili(whole / STRIDE))
 	for i in strides:
-		var point := Flight.along(way, whole * (i + 1) / strides) if i + 1 < strides else destination
+		var point := Paths.along(way, whole * (i + 1) / strides) if i + 1 < strides else destination
 		await battle.walking.break_away(unit, point, reacted)
 		if unit.alive:
 			await _glide(unit, point)

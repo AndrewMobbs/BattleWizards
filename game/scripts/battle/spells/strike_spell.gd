@@ -2,9 +2,6 @@ class_name StrikeSpell
 extends PersonSpell
 ## A blow, or anything loosed at one person that may miss.
 
-## What spirit magic looks like. It is thicker than smoke.
-const SPIRIT := Color(0.010, 0.004, 0.016, 1.9)
-
 
 func happen(cast: Cast) -> void:
 	if cast.target.alive:
@@ -69,9 +66,9 @@ func strike(cast: Cast, aim_factor := 1.0) -> void:
 				to = battle.aim.first_met(chest(target), to)
 			await battle.fx.bolts.falcon_round(Flight.new(battle).find(unit.palm(to), to), hit)
 		elif unseen:
-			battle.fx.bolts.dark_cloud(unit.eye(), SPIRIT)
+			battle.fx.bolts.dark_cloud(unit.eye(), Bolts.SPIRIT)
 			await battle.get_tree().create_timer(0.4).timeout
-			battle.fx.bolts.dark_cloud(to, SPIRIT)
+			battle.fx.bolts.dark_cloud(to, Bolts.SPIRIT)
 		else:
 			await loose(cast, to, hit)
 	if hit:

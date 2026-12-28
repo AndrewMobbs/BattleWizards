@@ -18,7 +18,7 @@ func _init(in_battle: Battle, middle: Vector3, wide: float, by_nature: bool) -> 
 
 
 func covers(p: Vector3) -> bool:
-	return across(p, at) < radius
+	return Paths.across(p, at) < radius
 
 
 func describe(p: Vector3) -> String:
@@ -36,7 +36,7 @@ func soaks(_p: Vector3) -> bool:
 
 ## Dries out, and goes up in steam, which hides people for a turn as fog does.
 func heat(points: PackedVector3Array, reach: float) -> bool:
-	if not Array(points).any(func(p: Vector3) -> bool: return across(p, at) < radius + reach):
+	if not Array(points).any(func(p: Vector3) -> bool: return Paths.across(p, at) < radius + reach):
 		return false
 	battle.lingering.remove(self)
 	battle.lingering.spread_fog(at, {"radius": radius + 0.5, "turns": 1})

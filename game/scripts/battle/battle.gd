@@ -15,6 +15,8 @@ static var mission: Mission
 static var scripted := false
 ## The same luck and the same enemies every time, for tests and demos.
 static var rehearsed := false
+## Decides the luck of a rehearsed battle, from where the enemy stand onwards.
+static var rehearsed_seed := 20261223
 ## The enemy's plan last time in a place that isn't one of the hundreds.
 static var last_plan := -1
 
@@ -69,7 +71,7 @@ var line_from := Vector3.INF
 
 func _ready() -> void:
 	if rehearsed or scripted:
-		rng.seed = 20261223
+		rng.seed = rehearsed_seed
 	else:
 		rng.randomize()
 	add_child(map)

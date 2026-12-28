@@ -5,6 +5,8 @@ extends Node3D
 ## the functions under "Layout".
 
 const CELL := 0.5
+## Lower than any ground there is.
+const BOTTOM := -10.0
 const CHUNK_CELLS := 32
 ## How near a tree or a well someone must be to be described by it.
 const LANDMARK_REACH := 2.5
@@ -44,7 +46,7 @@ var snowfall := 0.0
 ## The height of the sea or a lake, and how low the ground can be before it is
 ## too deep to wade.
 var tide := -1000.0
-var deepest := NavField.BOTTOM
+var deepest := BOTTOM
 ## Swamps that were always here, each with a place and a radius.
 var bogs: Array[Dictionary] = []
 ## The level that shows every building whole.

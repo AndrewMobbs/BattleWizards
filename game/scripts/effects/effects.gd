@@ -314,7 +314,7 @@ func flames(points: PackedVector3Array, blown := false) -> Node3D:
 		var material: ShaderMaterial = fire.material_override
 		material.set_shader_parameter("reach", 0.0)
 		fire.ready.connect(func() -> void:
-			var length := LastingSpell.across(points[0], points[points.size() - 1])
+			var length := Paths.across(points[0], points[points.size() - 1])
 			fire.create_tween().tween_method(func(reach: float) -> void:
 				material.set_shader_parameter("reach", reach), 0.0, length + 1.0, 0.5))
 	for share: float in [0.8] if blown else [0.2, 0.8]:

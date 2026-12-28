@@ -23,6 +23,7 @@ const ALL := {
 	"dread": {"name": "Dread", "school": "warlock", "about": "Knows what everyone is afraid of", "boons": {"spells": {"unsettle": {"fright": 1.5}}}},
 	"deep_draught": {"name": "Deep draught", "school": "warlock", "about": "Takes more, and keeps more", "boons": {"spells": {"drain": {"damage": 10, "gain": 1.5}}}},
 }
+const SHAPE := {"name": TYPE_STRING, "about": TYPE_STRING, "boons": TYPE_DICTIONARY, "school?": TYPE_STRING, "level?": TYPE_INT}
 
 
 ## What a wizard could choose now.

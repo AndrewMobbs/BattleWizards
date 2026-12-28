@@ -12,7 +12,7 @@ const CLEARANCE := 0.45
 const HEADROOM := 1.75
 const UNIT_SPACING := 0.75
 const TOP := 20.0
-const BOTTOM := -10.0
+const BOTTOM := BattleMap.BOTTOM
 const BUCKET := 0.25
 ## Straight, diagonal and then slanting steps, and how many cells long each is.
 const STEPS: Array[Vector2i] = [
@@ -502,11 +502,4 @@ func effort_of(path: PackedVector3Array) -> float:
 	var total := 0.0
 	for i in range(1, path.size()):
 		total += effort(path[i - 1], path[i])
-	return total
-
-
-static func length_of(path: PackedVector3Array) -> float:
-	var total := 0.0
-	for i in range(1, path.size()):
-		total += path[i].distance_to(path[i - 1])
 	return total

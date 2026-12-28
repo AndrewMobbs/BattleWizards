@@ -9,8 +9,6 @@ const LOW := 1.4
 const CLEAR := 1.6
 ## How far round it looks for a way in, in metres of walking.
 const SEARCH := 45.0
-## How much of the way is averaged to round off a corner, in metres.
-const TURN := 0.9
 
 var battle: Battle
 
@@ -78,23 +76,3 @@ static func _closely(path: PackedVector3Array) -> PackedVector3Array:
 		for step in steps:
 			points.append(path[i - 1].lerp(path[i], (step + 1.0) / steps))
 	return points
-
-
-## Where it is that many metres along the way, with the corners rounded off.
-static func along(way: PackedVector3Array, metres: float) -> Vector3:
-	var whole := NavField.length_of(way)
-	# Less near either end, so that it begins and ends where it should.
-	var turn := minf(TURN, minf(metres, whole - metres))
-	var sum := Vector3.ZERO
-	for i in 5:
-		sum += _at(way, metres + turn * (i - 2) / 2.0)
-	return sum / 5.0
-
-
-static func _at(way: PackedVector3Array, metres: float) -> Vector3:
-	for i in range(1, way.size()):
-		var leg := way[i - 1].distance_to(way[i])
-		if metres <= leg and leg > 0.0:
-			return way[i - 1].lerp(way[i], maxf(metres, 0.0) / leg)
-		metres -= leg
-	return way[-1]

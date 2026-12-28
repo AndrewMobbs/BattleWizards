@@ -168,7 +168,7 @@ func _blow_over_ground(cast: Cast) -> void:
 	if _is_for_fog(cast):
 		cast.battle.lingering.blow(path)
 		cast.battle.hud.say("The wind tears a gap in it")
-	await cast.battle.fx.bolts.loose("wind", cast.unit.eye(), path[1] + Vector3.UP * Unit.EYE, cast.unit.global_position, true)
+	await cast.battle.fx.bolts.loose("wind", cast.unit.eye(), path[1] + Vector3.UP * Rules.EYE, cast.unit.global_position, true)
 
 
 ## Every fire that it reaches, with the tongues that it would blow out of it.

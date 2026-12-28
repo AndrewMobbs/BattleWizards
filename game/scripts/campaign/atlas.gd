@@ -25,6 +25,7 @@ const COUNTIES := [
 	{"name": "Oldminster", "at": Vector2(980, 720), "land": "lowland", "people": 5, "welcome": 10, "order": 85, "support": [10, 3, 85, 2], "hundreds": ["Minster Palace", "Oldminster", "Candlegate", "Bishopsfield", "Fairhaven", "Weavers' Cross"]},
 	{"name": "Saltmarch", "at": Vector2(760, 890), "land": "lowland", "people": 3, "welcome": 20, "order": 70, "support": [34, 6, 57, 3], "hundreds": ["Marshal's Tower", "Saltry", "Eelbridge", "Gunfleet", "Staithe", "Reedham St Loy"]},
 ]
+const COUNTY_SHAPE := {"name": TYPE_STRING, "at": TYPE_VECTOR2, "land": TYPE_STRING, "people": TYPE_INT, "welcome": TYPE_INT, "order": TYPE_INT, "support": TYPE_ARRAY, "hundreds": TYPE_ARRAY}
 const HUNDREDS := 6
 ## The Foe's own county.
 const BLACKWOLD := 8

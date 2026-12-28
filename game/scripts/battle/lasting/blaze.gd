@@ -178,7 +178,7 @@ func in_wind(path: PackedVector3Array, eye: Vector3) -> PackedInt32Array:
 	for index in alight:
 		var part := _fires.kindling.parts[index]
 		var nearest := Geometry3D.get_closest_point_to_segment(part.middle, path[0], path[1])
-		if across(part.middle, nearest) > Rules.GUST_WIDTH or absf(part.middle.y - eye.y) > 4.0 or across(part.middle, path[0]) > across(path[0], path[1]):
+		if Paths.across(part.middle, nearest) > Rules.GUST_WIDTH or absf(part.middle.y - eye.y) > 4.0 or Paths.across(part.middle, path[0]) > Paths.across(path[0], path[1]):
 			continue
 		# The wind gets to it if nothing but itself, or its own walls, is in the way.
 		var hit := battle.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(eye, part.middle, 1))

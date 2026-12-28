@@ -241,3 +241,11 @@ func describe() -> String:
 	if broken:
 		parts.append("%d still in ruins" % broken)
 	return "%s: %s" % [title, ", ".join(parts)]
+
+
+## Everyone who lives here and hasn't been killed. Nobody does in the wild or in a
+## castle. `map` is this place's own.
+func households(map: BattleMap) -> Array[Households.Person]:
+	if kind in [Kind.WILD, Kind.CASTLE]:
+		return []
+	return Households.of(map, kind == Kind.TOWN, hash([title, seed, "households"]), mourned)

@@ -15,7 +15,7 @@ const FURTHEST := 90.0
 const TOO_HOT := 4.0
 ## The share of grown people and of children who are out of doors when a battle
 ## begins, how far from home, and how far from the squad at the least.
-const OUTDOORS := {Commoner.Kind.MAN: 0.75, Commoner.Kind.WOMAN: 0.6, Commoner.Kind.CHILD: 0.5}
+const OUTDOORS := {Rules.Villager.MAN: 0.75, Rules.Villager.WOMAN: 0.6, Rules.Villager.CHILD: 0.5}
 const FROM_HOME := Vector2(2.5, 9.0)
 const FROM_SQUAD := 10.0
 ## How far apart members of a family stand who are out together, and the chance
@@ -68,7 +68,7 @@ func settle_in() -> void:
 		_rng.randomize()
 	# Where someone from each house already is, out of doors.
 	var company := {}
-	for person in Households.of(battle.map, Battle.hundred):
+	for person in Battle.hundred.households(battle.map):
 		var place := Vector3.INF
 		if _rng.randf() < OUTDOORS[person.kind]:
 			if person.home in company:

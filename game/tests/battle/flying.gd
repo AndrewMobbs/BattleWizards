@@ -93,7 +93,7 @@ func test_out_of_a_house() -> void:
 	check(battle.map.level_at(who.global_position) == 1, "they are upstairs")
 	lift(who)
 	var landing := battle.walks.landing
-	check(NavField.length_of(landing.way_out) > 4.0, "the way out by the door counts")
+	check(Paths.length_of(landing.way_out) > 4.0, "the way out by the door counts")
 	check(not landing.cost.is_empty() and landing.cost.keys().all(battle.nav.is_under_the_sky), "they can only land in the open")
 	var indoors := in_house(6, 3, 3)
 	check(not battle.walks.is_flight(indoors) and not battle.walks.route(indoors).is_empty(), "but can still walk about indoors")
@@ -126,9 +126,9 @@ func test_into_a_castle() -> void:
 	check(not battle.walks.landing.cost.keys().any(func(id: int) -> bool: return battle.map.is_deep(battle.nav.position_of(id))), "but not into the moat")
 	var way := battle.walks.route(yard)
 	var clear := true
-	var whole := NavField.length_of(way)
+	var whole := Paths.length_of(way)
 	for i in range(1, 60):
-		var feet := Flight.along(way, whole * i / 60.0)
+		var feet := Paths.along(way, whole * i / 60.0)
 		clear = clear and battle.aim.exposure(feet + Vector3.UP * 1.0, feet) > 0.99
 		clear = clear and feet.y > battle.nav.ground_below(Vector3(feet.x, 19.0, feet.z), 0.9).y - 0.05
 	check(clear, "the way goes over the wall and not through it")

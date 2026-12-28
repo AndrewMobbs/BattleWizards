@@ -78,7 +78,7 @@ func shown(node: int, wizard: Unit) -> float:
 func seen(node: int, wizard: Unit) -> float:
 	var known: Dictionary = _seen[wizard]
 	if not known.has(node):
-		known[node] = battle.aim.exposure(battle.nav.position_of(node) + Vector3.UP * Unit.EYE, _places[wizard])
+		known[node] = battle.aim.exposure(battle.nav.position_of(node) + Vector3.UP * Rules.EYE, _places[wizard])
 	return known[node]
 
 

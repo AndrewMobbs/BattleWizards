@@ -2,14 +2,14 @@ extends SceneTree
 ## Runs the tests, without a window:
 ##   godot --headless --path game --script res://tests/run.gd
 ## Add `--` and then any of these, to run only some:
-##   battle, campaign      all the tests in that folder
+##   code, battle, campaign  all the tests in that folder
 ##   spells, saving        all the tests in that file
 ##   fog_blocks_sight      one test, without its `test_`
 ##   --part=2/4            the second quarter of whatever is chosen
 ##   --list                only print their names
 ##   --record              write down new records. Only when a map is meant to change.
 
-const FOLDERS := ["campaign", "battle"]
+const FOLDERS := ["code", "campaign", "battle"]
 
 var _errors := TestErrors.new()
 

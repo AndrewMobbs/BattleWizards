@@ -23,7 +23,7 @@ func _draw() -> Node3D:
 
 
 func covers(p: Vector3) -> bool:
-	return absf(p.y - at.y) < Rules.FOG_HEIGHT and across(p, at) < radius and not in_gap(p)
+	return absf(p.y - at.y) < Rules.FOG_HEIGHT and Paths.across(p, at) < radius and not in_gap(p)
 
 
 func describe(p: Vector3) -> String:
@@ -36,7 +36,7 @@ func smothers_fire() -> bool:
 
 ## Whether a gust going that way would go through it.
 func is_across(path: PackedVector3Array) -> bool:
-	return across(Geometry3D.get_closest_point_to_segment(at, path[0], path[1]), at) < radius
+	return Paths.across(Geometry3D.get_closest_point_to_segment(at, path[0], path[1]), at) < radius
 
 
 func blow(path: PackedVector3Array) -> void:

@@ -58,4 +58,4 @@ func options(cast: Cast, wizards: Array[Unit]) -> Array[Cast]:
 
 ## Everyone whom it would strike at once, friend or foe.
 func _caught(cast: Cast) -> Array[Unit]:
-	return cast.battle.units.filter(func(unit: Unit) -> bool: return unit.alive and LastingSpell.across(unit.global_position, cast.point) < cast.data["radius"])
+	return cast.battle.units.filter(func(unit: Unit) -> bool: return unit.alive and Paths.across(unit.global_position, cast.point) < cast.data["radius"])

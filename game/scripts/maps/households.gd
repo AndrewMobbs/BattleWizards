@@ -16,15 +16,15 @@ const AT_HOME := 0.45
 const TOO_BROKEN := 0.3
 ## What people do in a town.
 const TRADES := {
-	Commoner.Kind.MAN: ["Baker", "Cooper", "Weaver", "Smith", "Carter", "Tailor", "Potter", "Labourer"],
-	Commoner.Kind.WOMAN: ["Alewife", "Spinner", "Baker", "Dyer", "Midwife", "Maid", "Weaver", "Fishwife"],
+	Rules.Villager.MAN: ["Baker", "Cooper", "Weaver", "Smith", "Carter", "Tailor", "Potter", "Labourer"],
+	Rules.Villager.WOMAN: ["Alewife", "Spinner", "Baker", "Dyer", "Midwife", "Maid", "Weaver", "Fishwife"],
 }
-const COUNTRY := {Commoner.Kind.MAN: ["Farmer", "Farmhand"], Commoner.Kind.WOMAN: ["Farmer's wife", "Dairymaid"]}
+const COUNTRY := {Rules.Villager.MAN: ["Farmer", "Farmhand"], Rules.Villager.WOMAN: ["Farmer's wife", "Dairymaid"]}
 
 
 ## One person, before the battle has anything to do with them.
 class Person:
-	var kind := Commoner.Kind.MAN
+	var kind := Rules.Villager.MAN
 	var called := ""
 	## Which of the map's buildings they live in, and their number in the place.
 	var home: Building
@@ -33,14 +33,12 @@ class Person:
 	var luck := 0
 
 
-## Everyone who lives there and hasn't been killed.
-static func of(map: BattleMap, hundred: Hundred) -> Array[Person]:
+## Everyone who lives in a farm or a village, or a town, except the numbers that
+## are `mourned`. The same `luck` always gives the same people.
+static func of(map: BattleMap, town: bool, luck: int, mourned: Array[int]) -> Array[Person]:
 	var people: Array[Person] = []
-	if hundred.kind in [Hundred.Kind.WILD, Hundred.Kind.CASTLE]:
-		return people
 	var rng := RandomNumberGenerator.new()
-	rng.seed = hash([hundred.title, hundred.seed, "households"])
-	var town := hundred.kind == Hundred.Kind.TOWN
+	rng.seed = luck
 	var homes := 0
 	var number := 0
 	for i in map.buildings.size():
@@ -56,20 +54,20 @@ static func of(map: BattleMap, hundred: Hundred) -> Array[Person]:
 		for person in family:
 			person.number = number
 			number += 1
-			if person.number not in hundred.mourned and number <= TOWNSPEOPLE and map.ruin.get(home, 0.0) < TOO_BROKEN:
+			if person.number not in mourned and number <= TOWNSPEOPLE and map.ruin.get(home, 0.0) < TOO_BROKEN:
 				people.append(person)
 	return people
 
 
 static func _family(rng: RandomNumberGenerator, town: bool, home: Building) -> Array[Person]:
-	var kinds: Array[Commoner.Kind] = []
+	var kinds: Array[Rules.Villager] = []
 	var luck := rng.randf()
 	if luck < 0.85:
-		kinds.append(Commoner.Kind.MAN)
+		kinds.append(Rules.Villager.MAN)
 	if luck > 0.12:
-		kinds.append(Commoner.Kind.WOMAN)
+		kinds.append(Rules.Villager.WOMAN)
 	for i in rng.randi_range(0, 1) if town else rng.randi_range(1, 3):
-		kinds.append(Commoner.Kind.CHILD)
+		kinds.append(Rules.Villager.CHILD)
 	var people: Array[Person] = []
 	var trades: Dictionary = TRADES if town else COUNTRY
 	for kind in kinds:
@@ -77,11 +75,11 @@ static func _family(rng: RandomNumberGenerator, town: bool, home: Building) -> A
 		person.kind = kind
 		person.home = home
 		person.luck = rng.randi() % 1000000
-		if kind == Commoner.Kind.CHILD:
+		if kind == Rules.Villager.CHILD:
 			person.called = "Child"
 		else:
 			# A farmer's wife needs a farmer.
-			var married := kinds.has(Commoner.Kind.MAN)
+			var married := kinds.has(Rules.Villager.MAN)
 			person.called = trades[kind][rng.randi() % trades[kind].size() if town else 0 if married else 1]
 		people.append(person)
 	return people

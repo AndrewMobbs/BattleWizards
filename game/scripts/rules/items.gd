@@ -89,6 +89,14 @@ const KINDS := {
 			"about": "A ribbon made from the sound of a cat's footfall. It held the wolf once. Now nothing holds its owner.", "boons": {"light_feet": 1, "speed": 2, "armour": -4}},
 }
 
+## `boons` can hold anything in Rules.ATTRIBUTES and Rules.BOONS, and `spells`.
+const SHAPE := {
+	"name": TYPE_STRING, "kind": TYPE_STRING, "about": TYPE_STRING, "model?": TYPE_STRING, "wear?": TYPE_STRING,
+	"price?": TYPE_INT, "maker?": TYPE_STRING, "weeks?": TYPE_INT, "level?": TYPE_INT, "artefact?": TYPE_BOOL, "boons?": TYPE_DICTIONARY,
+	"melee?": {"damage": TYPE_INT, "mp": TYPE_FLOAT, "range": TYPE_FLOAT},
+	"drink?": {"health?": TYPE_FLOAT, "energy?": TYPE_FLOAT, "nerve?": TYPE_FLOAT},
+}
+
 ## What each creature's lair hides, the first time one is cleared. Creatures of
 ## a kind share one.
 const HOARDS := {

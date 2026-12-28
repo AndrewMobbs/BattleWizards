@@ -4,6 +4,8 @@ extends RefCounted
 ## balance changes stay in one place.
 
 const MOVE_POINTS := 12.0
+## How high the eyes of someone of ordinary height are, in metres.
+const EYE := 1.55
 const MAX_ENERGY := 10.0
 const ENERGY_PER_TURN := 1.5
 ## Sprinting halves the movement cost of each metre but spends energy.
@@ -227,6 +229,7 @@ const KINDS := {
 	"scry": {"at": At.GROUND, "shrinks": true},
 	"swamp": {"at": At.GROUND, "shrinks": true},
 }
+const KIND_SHAPE := {"at": TYPE_INT, "loud?": TYPE_BOOL, "quick?": TYPE_BOOL, "heals?": TYPE_BOOL, "line?": TYPE_BOOL, "shrinks?": TYPE_BOOL, "far?": TYPE_DICTIONARY}
 
 ## `kind` is one of KINDS. Those with `turns` stay that many turns of the bandits.
 ## Those that are `guided` can reach past any wall with an Augur's help. Cover is
@@ -280,6 +283,13 @@ const ABILITIES := {
 	"bow": {"name": "Bow", "kind": "attack", "mp": 6.0, "energy": 0.0, "cooldown": 0, "range": 20.0, "damage": 30, "thrown": true, "bolt": "arrow", "action": "shoot"},
 }
 
+const ABILITY_SHAPE := {
+	"name": TYPE_STRING, "kind": TYPE_STRING, "mp": TYPE_FLOAT, "energy": TYPE_FLOAT, "cooldown": TYPE_INT, "range": TYPE_FLOAT,
+	"damage?": TYPE_INT, "structure_damage?": TYPE_INT, "radius?": TYPE_FLOAT, "turns?": TYPE_INT, "fright?": TYPE_FLOAT, "heart?": TYPE_FLOAT, "gain?": TYPE_FLOAT, "life?": TYPE_INT,
+	"distance?": TYPE_FLOAT, "throws?": TYPE_FLOAT, "dash?": TYPE_FLOAT, "douses?": TYPE_FLOAT, "bolt?": TYPE_STRING, "action?": TYPE_STRING,
+	"melee?": TYPE_BOOL, "thrown?": TYPE_BOOL, "touch?": TYPE_BOOL, "guided?": TYPE_BOOL, "past_cover?": TYPE_BOOL, "coastal?": TYPE_BOOL,
+}
+
 ## The classes of wizard. `melee` and `ranged` are the abilities that everyone in
 ## a class knows, and the rest are spells to be learned. `ranged_as` is what is
 ## different about theirs, with one of Bolts.KINDS. Keys 1 to 9 follow the order
@@ -290,6 +300,11 @@ const CLASSES := {
 	"sea_witch": {"title": "Sea Witch", "look": "fishwife", "weapon": "staff", "hp": 120, "colour": Color("2f6f82"), "melee": "strike", "ranged": "staff_bolt", "ranged_as": {"name": "Brine lash", "kind": "lash", "bolt": "water", "douses": 2.2}, "abilities": ["strike", "staff_bolt", "mend", "fog", "raise_storm"]},
 	"augur": {"title": "Augur", "look": "falconer", "weapon": "staff", "hp": 100, "colour": Color("b9b48f"), "melee": "strike", "ranged": "staff_bolt", "ranged_as": {"name": "Stoop", "bolt": "falcon", "guided": true}, "abilities": ["strike", "staff_bolt", "gust", "scry", "fly"]},
 	"warlock": {"title": "Warlock", "look": "scholar", "weapon": "staff", "hp": 120, "colour": Color("5b3a73"), "melee": "strike", "ranged": "staff_bolt", "ranged_as": {"name": "Long shadow", "bolt": "shadow"}, "abilities": ["strike", "staff_bolt", "drain", "unsettle", "hearten"]},
+}
+
+const CLASS_SHAPE := {
+	"title": TYPE_STRING, "look": TYPE_STRING, "weapon": TYPE_STRING, "hp": TYPE_INT, "colour": TYPE_COLOR,
+	"melee": TYPE_STRING, "ranged": TYPE_STRING, "ranged_as?": TYPE_DICTIONARY, "abilities": TYPE_ARRAY,
 }
 
 ## Everyone else who fights on foot. `worth` is the experience shared out for
@@ -304,13 +319,24 @@ const FOLK := {
 	"adept": {"title": "Adept", "look": "adept", "weapon": "staff", "hp": 130, "colour": Color("46324f"), "abilities": ["grave_light", "crows", "mend"], "chief": true, "worth": 12.0},
 }
 
-## The people who live where a battle is fought, and want no part in it.
-const COMMONERS := {
-	"man": {"title": "Villager", "weapon": "", "hp": 60, "colour": Color("6b5a45"), "abilities": [], "kind": Commoner.Kind.MAN},
-	"woman": {"title": "Villager", "weapon": "", "hp": 55, "colour": Color("6b5a45"), "abilities": [], "kind": Commoner.Kind.WOMAN},
-	"child": {"title": "Child", "weapon": "", "hp": 35, "colour": Color("6b5a45"), "abilities": [], "kind": Commoner.Kind.CHILD, "mp": 10.0},
+## For everybody who isn't a wizard of the college, and for creatures.
+const BEING_SHAPE := {
+	"title": TYPE_STRING, "weapon": TYPE_STRING, "hp": TYPE_INT, "colour": TYPE_COLOR, "abilities": TYPE_ARRAY,
+	"look?": TYPE_STRING, "model?": TYPE_STRING, "skill?": TYPE_INT, "armour?": TYPE_INT, "mp?": TYPE_FLOAT, "turns?": TYPE_INT, "courage?": TYPE_FLOAT,
+	"girth?": TYPE_FLOAT, "stature?": TYPE_FLOAT, "pack?": TYPE_FLOAT, "worth?": TYPE_FLOAT, "initiate?": TYPE_STRING, "kind?": TYPE_INT,
+	"chief?": TYPE_BOOL, "fearless?": TYPE_BOOL, "animal?": TYPE_BOOL, "heavy?": TYPE_BOOL,
 }
-const COMMON_KINDS := {Commoner.Kind.MAN: "man", Commoner.Kind.WOMAN: "woman", Commoner.Kind.CHILD: "child"}
+
+## The kinds of people who live where a battle is fought.
+enum Villager { MAN, WOMAN, CHILD }
+
+## What each of them is like. They want no part in it.
+const COMMONERS := {
+	"man": {"title": "Villager", "weapon": "", "hp": 60, "colour": Color("6b5a45"), "abilities": [], "kind": Villager.MAN},
+	"woman": {"title": "Villager", "weapon": "", "hp": 55, "colour": Color("6b5a45"), "abilities": [], "kind": Villager.WOMAN},
+	"child": {"title": "Child", "weapon": "", "hp": 35, "colour": Color("6b5a45"), "abilities": [], "kind": Villager.CHILD, "mp": 10.0},
+}
+const COMMON_KINDS := {Villager.MAN: "man", Villager.WOMAN: "woman", Villager.CHILD: "child"}
 ## Harm from each piece of a building that falls on someone, and the most in all.
 const RUBBLE := 14
 const MOST_RUBBLE := 45
@@ -388,6 +414,7 @@ const TEMPERS := {
 	"zealot": {"care": 0.6, "magic": 0.6, "daring": 0.25, "patience": 1.0, "courage": 1.4},
 	"dark": {"care": 0.9, "magic": 0.4, "daring": 0.6, "patience": 3.0, "courage": 1.1},
 }
+const TEMPER_SHAPE := {"care": TYPE_FLOAT, "magic": TYPE_FLOAT, "daring": TYPE_FLOAT, "patience": TYPE_FLOAT, "courage": TYPE_FLOAT, "together?": TYPE_FLOAT}
 ## Whose people have which. The Foe's own wizards are "dark".
 const TEMPER_OF := {Faction.NOBODY: "folk", Faction.FOE: "bandit", Faction.WITCHFINDERS: "zealot", Faction.OUTLAWS: "outlaw"}
 ## Those with less care than this don't step back into cover after a shot.

@@ -4,7 +4,6 @@ extends StaticBody3D
 
 const RADIUS := 0.35
 const HEIGHT := 1.75
-const EYE := 1.55
 const RUN_SPEED := 4.4
 
 ## Those who live here take no side. See Commons.
@@ -262,7 +261,7 @@ func eye() -> Vector3:
 
 
 func eye_height() -> float:
-	return EYE * stature
+	return Rules.EYE * stature
 
 
 func face(point: Vector3) -> void:

@@ -179,7 +179,7 @@ func test_enemy_witch_casts_it() -> void:
 	var spell := FoeAi.spell(battle, widow)
 	check(spell != null and spell.id == "raise_storm", "the Widow raises a storm over the squad, by the sea")
 	if spell:
-		check(LastingSpell.across(spell.point, widow.global_position) > 4.5, "and not over herself")
+		check(Paths.across(spell.point, widow.global_position) > 4.5, "and not over herself")
 	Battle.hundred.coastal = false
 	spell = FoeAi.spell(battle, widow)
 	check(spell == null or spell.id != "raise_storm", "but not inland")

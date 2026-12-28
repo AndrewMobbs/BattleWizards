@@ -3,6 +3,48 @@ extends CampaignTest
 ## class or item that is missing from one of them fails here, and not in play.
 
 
+## See Shape. Without this, a misspelt entry would be left out without a word.
+func test_no_table_has_a_stray_entry() -> void:
+	var faults := Shape.faults("Rules.KINDS", Rules.KINDS, Rules.KIND_SHAPE)
+	faults.append_array(Shape.faults("Rules.ABILITIES", Rules.ABILITIES, Rules.ABILITY_SHAPE))
+	faults.append_array(Shape.faults("Rules.CLASSES", Rules.CLASSES, Rules.CLASS_SHAPE))
+	faults.append_array(Shape.faults("Rules.FOLK", Rules.FOLK, Rules.BEING_SHAPE))
+	faults.append_array(Shape.faults("Rules.COMMONERS", Rules.COMMONERS, Rules.BEING_SHAPE))
+	faults.append_array(Shape.faults("Rules.CREATURES", Rules.CREATURES, Rules.BEING_SHAPE))
+	faults.append_array(Shape.faults("Rules.TEMPERS", Rules.TEMPERS, Rules.TEMPER_SHAPE))
+	faults.append_array(Shape.faults("Items.KINDS", Items.KINDS, Items.SHAPE))
+	faults.append_array(Shape.faults("Talents.ALL", Talents.ALL, Talents.SHAPE))
+	faults.append_array(Shape.faults("Figure.LOOKS", Figure.LOOKS, Figure.LOOK_SHAPE))
+	for county: Dictionary in Atlas.COUNTIES:
+		faults.append_array(Shape.row_faults("Atlas.COUNTIES, %s" % county["name"], county, Atlas.COUNTY_SHAPE))
+	var changes := {}
+	for ability: String in Rules.ABILITY_SHAPE:
+		changes[ability.trim_suffix("?") + "?"] = Rules.ABILITY_SHAPE[ability]
+	for id: String in Rules.CLASSES:
+		faults.append_array(Shape.row_faults("Rules.CLASSES, %s, ranged_as" % id, Rules.CLASSES[id].get("ranged_as", {}), changes))
+	for kind: String in Rules.KINDS:
+		faults.append_array(Shape.row_faults("Rules.KINDS, %s, far" % kind, Rules.KINDS[kind].get("far", {}), changes))
+	var boons := {"spells?": TYPE_DICTIONARY}
+	for boon: String in Rules.ATTRIBUTES.keys() + Rules.BOONS.keys():
+		boons[boon + "?"] = TYPE_FLOAT
+	for tables: Dictionary in [Items.KINDS, Talents.ALL]:
+		for id: String in tables:
+			faults.append_array(Shape.row_faults("%s, boons" % id, tables[id].get("boons", {}), boons))
+	check(faults.is_empty(), "every entry in a table is one that something reads:\n    %s" % "\n    ".join(faults))
+
+
+func test_a_misspelling_is_a_fault() -> void:
+	var varg: Dictionary = Rules.CREATURES["varg"].duplicate()
+	check(Shape.row_faults("varg", varg, Rules.BEING_SHAPE).is_empty(), "a varg is as it should be")
+	varg["fearles"] = true
+	check(Shape.row_faults("varg", varg, Rules.BEING_SHAPE).size() == 1, "but not with a misspelt entry")
+	varg.erase("fearles")
+	varg["hp"] = "75"
+	check(Shape.row_faults("varg", varg, Rules.BEING_SHAPE).size() == 1, "or one of the wrong type")
+	varg.erase("hp")
+	check(Shape.row_faults("varg", varg, Rules.BEING_SHAPE).size() == 1, "or without one that it needs")
+
+
 func test_abilities_are_whole() -> void:
 	for id: String in Rules.ABILITIES:
 		for what: String in ["name", "kind", "mp", "energy", "cooldown", "range"]:

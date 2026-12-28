@@ -17,7 +17,7 @@ func _init(in_battle: Battle, by: Unit, middle: Vector3, data: Dictionary) -> vo
 
 ## They look down from above, so height makes no difference.
 func covers(p: Vector3) -> bool:
-	return across(p, at) < radius
+	return Paths.across(p, at) < radius
 
 
 func describe(p: Vector3) -> String:
