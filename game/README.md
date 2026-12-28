@@ -29,7 +29,7 @@ On the map:
 
 In a battle:
 
-Controls are shown at the top of the screen. Shift+Tab goes to the wizard with the most movement left. The Reserve button on each ability, or Shift and its number, shrinks the blue area to where the wizard can walk and still use it this turn. End turn turns gold, with a shimmering rim, once every wizard has less than a fifth of their movement or no energy for anything, so if it stays dark you may have forgotten someone. Six wizards face ten bandits, two of them upstairs. Press M to go on to another place.
+Controls are shown at the top of the screen. Shift+Tab goes to the wizard with the most movement left. The pin in the corner of each ability's button, or Shift and its number, shrinks the blue area to where the wizard can walk and still use it this turn. End turn turns gold, with a shimmering rim, once every wizard has less than a fifth of their movement or no energy for anything, so if it stays dark you may have forgotten someone. Six wizards face ten bandits, two of them upstairs. Press M to go on to another place.
 
 ## What to look at
 

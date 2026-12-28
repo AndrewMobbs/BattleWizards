@@ -12,6 +12,8 @@ const HELP := "Left click: select, move or cast    1-9: abilities    Shift+1-9: 
 	+ "\nWASD: pan    Q/E or right-drag: rotate and tilt    Wheel: zoom    [ and ]: hide or show floors    P: crowd test    M: go to the next hundred    R: restart    C: character sheet    H: hide this"
 
 const SPACE := 14.0
+## The width of the small button that reserves an ability.
+const PIN := 22.0
 
 var _turn := Label.new()
 var _stats := Label.new()
@@ -249,25 +251,40 @@ static func _amount(of: float, kept: float) -> String:
 	return "%.1f" % of if kept == 0.0 else "%.1f, %s kept" % [of, String.num(kept, 1).trim_suffix(".0")]
 
 
-## Puts a small button inside an ability's own, which saves enough movement and
-## energy for it. The room is left empty if the ability can't be used.
+## Puts a pin in the corner of an ability's button, which saves enough movement
+## and energy for it. It isn't there if the ability can't be used.
 func _offer_reserve(button: Button, id: String, on: bool, possible: bool) -> void:
-	var small: Button = button.get_node_or_null("Lines/Reserve")
-	if small == null:
-		small = Button.new()
-		small.name = "Reserve"
-		small.focus_mode = Control.FOCUS_NONE
-		small.add_theme_font_size_override("font_size", 14)
-		small.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-		small.custom_minimum_size.x = 84
-		button.get_node("Lines").add_child(small)
-	small.text = "Reserved" if on else "Reserve"
-	small.tooltip_text = "Walk as far as you like again" if on else "Walk only as far as leaves enough movement and energy for this"
-	small.modulate.a = 1.0 if possible else 0.0
-	small.mouse_filter = Control.MOUSE_FILTER_STOP if possible else Control.MOUSE_FILTER_IGNORE
-	Trim.light_up(small, on)
-	button.custom_minimum_size = _room_for(button.get_node("Lines"))
-	_on_press(small, func() -> void: reserve_pressed.emit(id))
+	var pin: Button = button.get_node_or_null("Reserve")
+	if pin == null:
+		pin = Button.new()
+		pin.name = "Reserve"
+		pin.focus_mode = Control.FOCUS_NONE
+		pin.draw.connect(_draw_pin.bind(pin))
+		button.add_child(pin)
+		pin.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+		pin.offset_left = -PIN - 4.0
+		pin.offset_right = -4.0
+		pin.offset_top = 4.0
+		pin.offset_bottom = PIN + 4.0
+		# The name is in the middle, so it needs as much room on both sides.
+		var name_line: Label = button.get_node("Lines").get_child(0)
+		button.custom_minimum_size.x = maxf(button.custom_minimum_size.x, name_line.get_combined_minimum_size().x + 2.0 * (PIN + 7.0))
+	pin.set_meta("on", on)
+	pin.queue_redraw()
+	pin.tooltip_text = "Reserved. Press to walk as far as you like again" if on else "Reserve: walk only as far as leaves enough movement and energy for this"
+	pin.visible = possible
+	Trim.light_up(pin, on)
+	_on_press(pin, func() -> void: reserve_pressed.emit(id))
+
+
+## A drawing pin, leaning over until it is pushed in.
+static func _draw_pin(pin: Button) -> void:
+	var on: bool = pin.get_meta("on")
+	var ink := Color("2a1a0c") if on else Trim.PALE
+	pin.draw_set_transform(pin.size / 2, 0.0 if on else PI / 4, Vector2.ONE * PIN / 22.0)
+	pin.draw_rect(Rect2(-4.0, -7.5, 8.0, 2.2), ink)
+	pin.draw_colored_polygon(PackedVector2Array([Vector2(-2.6, -5.5), Vector2(2.6, -5.5), Vector2(3.0, -1.0), Vector2(5.4, 1.6), Vector2(-5.4, 1.6), Vector2(-3.0, -1.0)]), ink)
+	pin.draw_line(Vector2(0, 1.5), Vector2(0, 7.5), ink, 1.6, true)
 
 
 func _on_press(button: Button, act: Callable) -> void:
@@ -328,9 +345,5 @@ func _make_button(key: String, title: String, below: String, active: bool, disab
 	button.add_child(lines)
 	_buttons.add_child(button)
 	lines.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	button.custom_minimum_size = _room_for(lines)
+	button.custom_minimum_size = (lines.get_combined_minimum_size() + Vector2(24, 10)).max(Vector2(96, 54))
 	return button
-
-
-static func _room_for(lines: Control) -> Vector2:
-	return (lines.get_combined_minimum_size() + Vector2(24, 10)).max(Vector2(96, 54))
