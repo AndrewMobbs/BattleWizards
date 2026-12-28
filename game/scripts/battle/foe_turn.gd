@@ -15,6 +15,7 @@ func play() -> void:
 		foe.start_turn()
 	battle.watch.beware_of_fog()
 	battle.pack.confer()
+	await battle.warband.confer()
 	var order := battle.living(Unit.Team.FOE)
 	var led := false
 	# The chief gives his orders before anyone else moves.
@@ -28,6 +29,7 @@ func play() -> void:
 	for foe in order:
 		if not battle.over and foe.alive:
 			await _take_turn(foe)
+	battle.sightlines.stop()
 
 
 func _take_turn(foe: Unit) -> void:
@@ -129,6 +131,8 @@ func act(foe: Unit) -> void:
 	if plan.target and plan.target.alive and foe.why_not(plan.ability) == "":
 		await battle.use_ability(foe, plan.ability, plan.target.global_position, plan.target)
 		await battle.get_tree().create_timer(0.25).timeout
+		if not battle.over and foe.alive:
+			await Tactics.step_back(battle, foe)
 	elif plan.target == null and not foe.is_shaken():
 		await shoot_at_large(foe)
 

@@ -3,8 +3,11 @@ extends SceneTree
 ##   godot --headless --fixed-fps 60 --path game --script res://scripts/tools/trials.gd -- --lair=varg --men=6
 ## The squad is played by Captain, and everyone starts as they would in the
 ## campaign. Add any of these after the `--`:
-##   --lair=varg     the creature to fight, or `people` for a northern village
-##                   or `castle` for a castle that is held against the squad
+##   --lair=varg     the creature to fight, or `people` for a northern village,
+##                   or `farm`, `town` or `castle` for one that is held against
+##                   the squad
+##   --side=nobody   who holds it: `nobody`, `witchfinders` or `foe`
+##   --leader=yes    whether their leader is there, `yes` or `no`
 ##   --men=6         how many people would have held the place. See Realm.garrison
 ##   --party=6       how many wizards there are, and --level=3 what they have reached
 ##   --battles=8     how many to fight, each somewhere else, and --from=0 the first
@@ -15,7 +18,10 @@ extends SceneTree
 const LONGEST := 40
 const LANDS := {"varg": "waste", "draugr": "waste", "lindworm": "waste", "troll": "mountain", "nuckelavee": "coast", "kelpie": "coast", "cu_sith": "moor", "redcap": "moor", "people": "waste"}
 
-var _asked := {"lair": "varg", "men": "6", "party": "6", "level": "3", "battles": "8", "from": "0"}
+const SIDES := {"nobody": Faction.NOBODY, "witchfinders": Faction.WITCHFINDERS, "foe": Faction.FOE}
+const KINDS := {"farm": Hundred.Kind.FARM, "town": Hundred.Kind.TOWN, "castle": Hundred.Kind.CASTLE}
+
+var _asked := {"lair": "varg", "side": "nobody", "leader": "yes", "men": "6", "party": "6", "level": "3", "battles": "8", "from": "0"}
 
 
 func _initialize() -> void:
@@ -39,19 +45,21 @@ func _run() -> void:
 		print(result)
 		for what: String in sum:
 			sum[what] += float(result[what]) / count
-	print("%s, %s men, %s wizards of level %s, %d battles: won %d%%, lost %d%% of their health, %.1f fell, %.1f turns" % [_asked["lair"], _asked["men"], _asked["party"], _asked["level"], count, roundi(sum["won"] * 100), roundi(sum["lost"] * 100), sum["fell"], sum["turns"]])
+	print("%s (%s, leader: %s), %s men, %s wizards of level %s, %d battles: won %d%%, lost %d%% of their health, %.1f fell, %.1f turns" % [_asked["lair"], _asked["side"], _asked["leader"], _asked["men"], _asked["party"], _asked["level"], count, roundi(sum["won"] * 100), roundi(sum["lost"] * 100), sum["fell"], sum["turns"]])
 	quit()
 
 
 func _fight(which: int) -> Dictionary:
 	var lair: String = _asked["lair"]
 	var mission := Mission.new()
-	if lair == "castle":
-		mission.hundred = Hundred.create("Trial", Hundred.Kind.CASTLE, 100 + which)
+	if lair in KINDS:
+		mission.hundred = Hundred.create("Trial", KINDS[lair], 100 + which)
 	else:
 		mission.hundred = Hundred.outland("Trial", LANDS[lair], 100 + which, "" if lair == "people" else lair)
 		mission.creature = "" if lair == "people" else lair
 	mission.count = int(_asked["men"])
+	mission.enemy = SIDES[_asked["side"]]
+	mission.initiates = 0.5
 	for i in int(_asked["party"]):
 		mission.party.append(_wizard(i))
 	Battle.prepare(mission)
@@ -60,6 +68,10 @@ func _fight(which: int) -> Dictionary:
 	while battle.busy:
 		await process_frame
 	battle.rng.seed = 1000 + which
+	if _asked["leader"] == "no":
+		for foe in battle.living(Unit.Team.FOE):
+			if foe.is_chief:
+				foe.leave()
 	var foes := battle.living(Unit.Team.FOE).size()
 	var captain := Captain.new(battle)
 	while not battle.over and battle.turn < LONGEST:

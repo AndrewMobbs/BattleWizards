@@ -1,0 +1,332 @@
+class_name Warband
+extends RefCounted
+## How people fight together. At the start of their turn, those who are near each
+## other weigh up what they are facing, and settle on one thing to do. A band
+## with a leader is larger, keeps together better and goes for one wizard. What
+## each of them does about it is up to Tactics, and creatures have a Pack.
+
+enum Mood {
+	## Go for them, all together.
+	ATTACK,
+	## Come closer, out of sight, until enough are near to attack.
+	GATHER,
+	## Stay near their posts, and let the wizards come.
+	HOLD,
+	## Get away to somewhere better, and stand together there.
+	FALL_BACK,
+}
+
+var battle: Battle
+var bands: Array[Company] = []
+## For how many turns each of them has put off attacking, and for how many more
+## they are set on it, whatever the odds.
+var _waited := {}
+var _set_on_it := {}
+var _last_mood := {}
+
+
+class Company:
+	var men: Array[Unit] = []
+	## Whoever commands them, or null.
+	var leader: Unit
+	var mood := Mood.ATTACK
+	## Whether they were doing something else last turn.
+	var is_new_mood := false
+	## The wizard they are after, or null.
+	var mark: Unit
+	## Where to make a stand after falling back, or INF.
+	var rally := Vector3.INF
+	var middle := Vector3.ZERO
+	## How far it is on foot to the mark, from everywhere.
+	var way: NavField.Reach
+	## Places that each of them will think of first, by unit.
+	var places := {}
+
+
+	## How far it is to walk from somewhere to the wizard they are after.
+	func distance(node: int) -> float:
+		return way.cost.get(node, Rules.BAND_FURTHEST) if way else 0.0
+
+
+func _init(for_battle: Battle) -> void:
+	battle = for_battle
+
+
+## Whether somebody fights as one of a band. Creatures don't, and nor do the
+## Foe's chosen, though they lead one.
+static func has_place_for(unit: Unit) -> bool:
+	return not Battle.scripted and not unit.is_creature and unit.chosen == null
+
+
+## Whether the enemy live here or were set to guard it, and not to roam.
+func is_guarding() -> bool:
+	if battle.map.enemy_nerve() > 1.0:
+		return true
+	return Battle.hundred != null and Battle.hundred.kind == Hundred.Kind.TOWN and not (Battle.mission and Battle.mission.defending)
+
+
+## Has every band decide what to do. It takes a few frames, and the picture goes
+## on moving.
+func confer() -> void:
+	bands.clear()
+	battle.sightlines.forget()
+	if Battle.scripted:
+		return
+	_call_the_others()
+	for men in _companies():
+		bands.append(_form(men))
+	await _survey(bands)
+
+
+## The band that somebody is in. Those who have only just woken or come to their
+## senses join the nearest, or go it alone.
+func band_of(unit: Unit) -> Company:
+	for band in bands:
+		if unit in band.men:
+			return band
+	for band in bands:
+		if band.men.any(func(man: Unit) -> bool: return man.alive and man.global_position.distance_to(unit.global_position) < Rules.BAND_LINK):
+			band.men.append(unit)
+			return band
+	var alone: Array[Unit] = [unit]
+	var band := _form(alone)
+	bands.append(band)
+	await _survey([band] as Array[Company])
+	return band
+
+
+## The orders that a leader gives, or nothing if they haven't changed.
+func orders(leader: Unit) -> String:
+	for band in bands:
+		if band.leader == leader and band.is_new_mood:
+			match band.mood:
+				Mood.FALL_BACK: return "Fall back! Keep together!"
+				Mood.GATHER: return "Wait for the rest!"
+				Mood.HOLD: return "Hold your ground!"
+	return ""
+
+
+## Whoever the leader's band is after, or null.
+func mark_of(leader: Unit) -> Unit:
+	for band in bands:
+		if band.leader == leader and band.mark in battle.watch.exposed:
+			return band.mark
+	return null
+
+
+## Anyone who knows that there is a fight shouts to those who don't.
+func _call_the_others() -> void:
+	for foe in battle.living(Unit.Team.FOE):
+		if foe.alert and not foe.is_creature:
+			var leads := battle.watch.leads(foe)
+			if not leads.is_empty():
+				battle.watch.noise(foe.global_position, Rules.SHOUT, leads[0])
+
+
+## Everyone who can fight, in groups that are near enough to act as one. A
+## leader's voice carries further than theirs.
+func _companies() -> Array[Array]:
+	var left := battle.living(Unit.Team.FOE).filter(func(foe: Unit) -> bool: return foe.alert and not foe.is_creature and not foe.broken and not foe.leaving)
+	var companies: Array[Array] = []
+	while not left.is_empty():
+		var men: Array[Unit] = [left.pop_back()]
+		var i := 0
+		while i < men.size():
+			for other: Unit in left.duplicate():
+				var reach := Rules.CHIEF_SHOUT if men[i].is_chief or other.is_chief else Rules.BAND_LINK
+				if men[i].global_position.distance_to(other.global_position) < reach:
+					men.append(other)
+					left.erase(other)
+			i += 1
+		companies.append(men)
+	return companies
+
+
+func _form(men: Array[Unit]) -> Company:
+	var band := Company.new()
+	band.men = men
+	for man in men:
+		band.middle += man.global_position / men.size()
+		if man.is_chief and (band.leader == null or man.chosen):
+			band.leader = man
+	band.mark = _choose_mark(band)
+	band.mood = _choose_mood(band)
+	band.is_new_mood = men.any(func(man: Unit) -> bool: return _last_mood.get(man, Mood.ATTACK) != band.mood)
+	for man in men:
+		_last_mood[man] = band.mood
+	return band
+
+
+## Wizards who matter to a band: those they know of who are near any of them.
+func _facing(band: Company) -> Array[Unit]:
+	var near: Array[Unit] = []
+	for wizard: Unit in battle.watch.known:
+		var at: Vector3 = battle.watch.known[wizard]
+		if wizard.alive and band.men.any(func(man: Unit) -> bool: return man.global_position.distance_to(at) < Rules.SIGHT):
+			near.append(wizard)
+	return near
+
+
+## With a leader they all go for whoever is nearest to most of them, hurt, and
+## far from any friend. Without one it is only whoever is nearest.
+func _choose_mark(band: Company) -> Unit:
+	var best: Unit = null
+	var most := -INF
+	for wizard: Unit in battle.watch.known:
+		if not wizard.alive:
+			continue
+		var at: Vector3 = battle.watch.known[wizard]
+		var score := -band.middle.distance_to(at) * 0.1
+		if band.leader:
+			score += 1.0 if wizard in battle.watch.exposed else 0.0
+			score += 2.0 * (1.0 - float(wizard.hp) / wizard.max_hp)
+			for man in band.men:
+				score += float(_can_strike(man, at)) * 0.3
+			for other: Unit in battle.watch.known:
+				if other != wizard and at.distance_to(battle.watch.known[other]) < Rules.PACK_ALONE:
+					score -= 0.4
+		if score > most:
+			most = score
+			best = wizard
+	return best
+
+
+## Whether somebody could get at a place this turn, going by the straight line.
+func _can_strike(man: Unit, at: Vector3) -> bool:
+	var data := man.ability(man.usual_attack())
+	var gap := man.global_position.distance_to(at)
+	return gap < Pack.spring(man) if data.get("melee", false) else gap < data["range"] * 1.1
+
+
+## How a band sees its chances: its own strength for each unit of the wizards'.
+func odds(band: Company) -> float:
+	var ours := 0.0
+	for man in band.men:
+		ours += (Rules.MIGHT_OF_CHOSEN if man.chosen else Rules.MIGHT_OF_CHIEF if man.is_chief else 1.0) * man.hp / man.max_hp * (0.5 if man.is_shaken() else 1.0)
+	var theirs := 0.0
+	for wizard in _facing(band):
+		theirs += Rules.MIGHT_OF_WIZARD * wizard.hp / wizard.max_hp
+	# Those whom magic troubles more think that there is more of it.
+	theirs *= lerpf(1.0, _temper(band, "magic"), 0.5)
+	return ours / theirs if theirs > 0.0 else INF
+
+
+func _temper(band: Company, what: String) -> float:
+	return band.men.reduce(func(sum: float, man: Unit) -> float: return sum + Rules.TEMPERS[man.temper][what], 0.0) / band.men.size()
+
+
+func _choose_mood(band: Company) -> Mood:
+	var guarding := is_guarding()
+	if band.mark == null and not guarding:
+		return Mood.ATTACK
+	var patience: float = _temper(band, "patience") + (Rules.GUARDS_PATIENCE if guarding else 0.0)
+	if band.leader == null:
+		patience *= Rules.LEADERLESS
+	var waited: int = band.men.map(func(man: Unit) -> int: return _waited.get(man, 0)).max()
+	var settled: int = band.men.map(func(man: Unit) -> int: return _set_on_it.get(man, 0)).max()
+	var mood := Mood.ATTACK
+	if settled > 0:
+		settled -= 1
+	elif band.mark == null:
+		# Something is wrong, but nobody knows where the wizards are. They stay and
+		# watch for a while before they go looking, unless few of them are left.
+		if waited < patience and not _are_few():
+			mood = Mood.HOLD
+		else:
+			settled = Rules.BAND_COMMITTED
+	elif waited >= patience:
+		# They have waited long enough, and won't get a better chance.
+		settled = Rules.BAND_COMMITTED
+	elif odds(band) < _temper(band, "daring") * (Rules.GUARDS_DARING if guarding else 1.0):
+		mood = Mood.FALL_BACK
+	elif not _is_ready(band):
+		mood = Mood.HOLD if guarding else Mood.GATHER if band.leader else Mood.ATTACK
+	for man in band.men:
+		_waited[man] = 0 if mood == Mood.ATTACK else waited + 1
+		_set_on_it[man] = settled
+	return mood
+
+
+## Whether most of the enemy are gone. Then nobody waits to be found.
+func _are_few() -> bool:
+	var side := battle.units.filter(func(unit: Unit) -> bool: return unit.team == Unit.Team.FOE)
+	return battle.living(Unit.Team.FOE).size() <= side.size() * Rules.LAST_FEW
+
+
+## Whether enough of them could strike somebody at once, or a wizard is already
+## among them.
+func _is_ready(band: Company) -> bool:
+	var places := _facing(band).map(func(wizard: Unit) -> Vector3: return battle.watch.known[wizard])
+	if band.men.any(func(man: Unit) -> bool: return places.any(func(at: Vector3) -> bool: return man.global_position.distance_to(at) < Rules.CHIEF_CORNERED)):
+		return true
+	var near := band.men.filter(func(man: Unit) -> bool: return places.any(func(at: Vector3) -> bool: return _can_strike(man, at)))
+	return near.size() >= band.men.size() * Rules.BAND_ENOUGH
+
+
+## Works out the ways to everyone's mark and where each of them could go, all at
+## once on other threads. What can be seen from there is looked at afterwards,
+## while the first of them move.
+func _survey(new_bands: Array[Company]) -> void:
+	battle.sightlines.check()
+	var under_way := {}
+	for band in new_bands:
+		if band.mark:
+			under_way[band] = null
+			_find_way(band, under_way)
+			for man in band.men:
+				if has_place_for(man):
+					under_way[man] = null
+					_find_places(man, under_way)
+	while under_way.values().has(null):
+		await battle.get_tree().process_frame
+	var pacer := Pacer.new(battle.get_tree())
+	for band in new_bands:
+		if band.mark == null:
+			continue
+		band.way = under_way[band]
+		if band.mood == Mood.FALL_BACK:
+			band.rally = await _choose_rally(band)
+		for man in band.men:
+			if pacer.is_due():
+				await pacer.rest()
+			if man in under_way:
+				band.places[man] = Tactics.places(battle, man, band, under_way[man])
+				battle.sightlines.look_ahead(band.places[man])
+
+
+func _find_way(band: Company, found: Dictionary) -> void:
+	found[band] = await battle.nav.flood_in_background(battle.get_tree(), battle.watch.known[band.mark], Rules.BAND_FURTHEST, [] as Array[Vector3], battle.lingering.hot, Rules.FLAME_DREAD)
+
+
+func _find_places(man: Unit, found: Dictionary) -> void:
+	found[man] = await battle.routes(man, man.mp)
+
+
+## Somewhere further from the wizards and out of their sight, that isn't far to
+## go. Best of all is beside friends who haven't joined in yet.
+func _choose_rally(band: Company) -> Vector3:
+	const TRIES := 60
+	var friends := battle.living(Unit.Team.FOE).filter(func(foe: Unit) -> bool: return foe not in band.men and not foe.broken and not foe.leaving)
+	var near: Array[int] = []
+	var pacer := Pacer.new(battle.get_tree())
+	for node: int in band.way.cost:
+		if pacer.is_due():
+			await pacer.rest()
+		if battle.nav.position_of(node).distance_to(band.middle) < Rules.BAND_RETREAT and battle.map.is_post(battle.nav.position_of(node)):
+			near.append(node)
+	var best := band.middle
+	var most := -INF
+	for i in mini(TRIES, near.size()):
+		if pacer.is_due():
+			await pacer.rest()
+		var node := near[battle.rng.randi() % near.size()]
+		var p := battle.nav.position_of(node)
+		var score := minf(band.distance(node), Rules.SIGHT) * 0.3 - p.distance_to(band.middle) * 0.1
+		for wizard: Unit in battle.watch.known:
+			score -= battle.sightlines.shown(node, wizard) * 2.0
+		for friend: Unit in friends:
+			score += maxf(0.0, 1.0 - p.distance_to(friend.global_position) / Rules.CHIEF_SHOUT) * 1.5
+		if score > most:
+			most = score
+			best = p
+	return best

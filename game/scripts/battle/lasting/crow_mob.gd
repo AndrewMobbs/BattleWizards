@@ -34,7 +34,7 @@ func peck() -> void:
 		battle.fx.burst(target.eye(), Crow.PLUMAGE, 10, 1.5, 0.1, 0.9)
 	battle.harm.hurt(target, damage)
 	if target.alive:
-		battle.morale.frighten(target, fright)
+		battle.morale.frighten(target, fright, false, true)
 
 
 func show_on_floor() -> void:

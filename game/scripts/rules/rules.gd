@@ -144,7 +144,7 @@ const CHIEF_SHOUT := 20.0
 const FRIGHT_CHIEF_LOST := 5.0
 const SHOUT_COST := 4.0
 ## How much more bandits want to attack whoever the chief has pointed out.
-const POINTED_OUT := 1.15
+const POINTED_OUT := 1.35
 ## He joins the fight if a wizard is this close, or he has fewer men than this.
 const CHIEF_CORNERED := 5.0
 const CHIEF_FEWEST_MEN := 3
@@ -315,6 +315,50 @@ const PACK_ROOM := 3.0
 const PACK_SPREAD := 12.0
 const PACK_ALONE := 5.0
 const PACK_PREY := 1.4
+
+## How people fight together. Those within BAND_LINK metres of each other act as
+## one, or within CHIEF_SHOUT of a leader. They attack once this share of them
+## could strike at once, BAND_ENOUGH, and are then set on it for BAND_COMMITTED
+## turns. They fall back no more than BAND_RETREAT metres at a time, and won't go
+## further round than BAND_FURTHEST.
+const BAND_LINK := 9.0
+const BAND_ENOUGH := 0.5
+const BAND_COMMITTED := 3
+const BAND_RETREAT := 20.0
+const BAND_FURTHEST := 90.0
+## What a wizard, a chief and one of the Foe's chosen count for in a fight,
+## against one ordinary enemy.
+const MIGHT_OF_WIZARD := 1.3
+const MIGHT_OF_CHIEF := 1.6
+const MIGHT_OF_CHOSEN := 4.0
+## Without a leader their patience is this share of what it would be.
+const LEADERLESS := 0.4
+## Beyond this distance, in metres, a wizard who can see them matters less, up to
+## twice as far.
+const DANGER_REACH := 15.0
+## Those who hold a town or a castle wait this many turns longer, stand against
+## worse odds by this factor, and stay this near to their posts.
+const GUARDS_PATIENCE := 2
+const GUARDS_DARING := 0.6
+const GUARDS_LEASH := 7.0
+## This close, people notice somebody being hurt whichever way they face.
+const WITNESS := 8.0
+
+## What sorts of people fight like. `care` is how much they mind being in view,
+## and `magic` how much more or less it frightens them than it does a bandit.
+## `daring` is the least strength they attack with, for each unit of the
+## wizards', `patience` how many turns they would rather wait or fall back than
+## attack, and `courage` how much more nerve they have.
+const TEMPERS := {
+	"bandit": {"care": 1.0, "magic": 1.0, "daring": 0.65, "patience": 3.0, "courage": 1.0},
+	"folk": {"care": 1.1, "magic": 1.4, "daring": 0.7, "patience": 3.0, "courage": 1.1},
+	"zealot": {"care": 0.6, "magic": 0.6, "daring": 0.25, "patience": 1.0, "courage": 1.4},
+	"dark": {"care": 0.9, "magic": 0.4, "daring": 0.6, "patience": 3.0, "courage": 1.1},
+}
+## Whose people have which. The Foe's own wizards are "dark".
+const TEMPER_OF := {Faction.NOBODY: "folk", Faction.FOE: "bandit", Faction.WITCHFINDERS: "zealot"}
+## Those with less care than this don't step back into cover after a shot.
+const CARELESS := 0.7
 
 ## Creatures of the old stories. `model` is one of Beast.KINDS or Figure.LOOKS.
 ## `mp` is how far they go in a turn, and `turns` how many times they act in one.
