@@ -20,12 +20,10 @@ const EXCEPTIONS := [
 	"battle/unit.gd > Chart",
 	"battle/view/overlays.gd > Chart",
 ]
-const SCRIPTS := "res://scripts"
 
 
 func test_folders_use_only_what_they_may() -> void:
-	var sources := {}
-	_read(SCRIPTS, sources)
+	var sources := Sources.read()
 	var home := {}
 	var named := RegEx.create_from_string("(?m)^class_name (\\w+)")
 	for path: String in sources:
@@ -49,16 +47,6 @@ func test_folders_use_only_what_they_may() -> void:
 			check(link in EXCEPTIONS, "%s uses %s, which is in %s. Pass in what it needs, or move that somewhere lower" % [path, name, home[name]])
 	for link: String in EXCEPTIONS:
 		check(link in met, "%s is no longer so, and can come off the list" % link)
-
-
-## The text of every script in a folder and those inside it, by its path.
-func _read(folder: String, into: Dictionary) -> void:
-	for name in ResourceLoader.list_directory(folder):
-		if name.ends_with("/"):
-			_read(folder.path_join(name.trim_suffix("/")), into)
-		elif name.ends_with(".gd"):
-			var path := folder.path_join(name)
-			into[path.trim_prefix(SCRIPTS + "/")] = FileAccess.get_file_as_string(path)
 
 
 ## Without what is only said in comments and between quotes.

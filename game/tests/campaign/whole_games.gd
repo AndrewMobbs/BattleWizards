@@ -1,6 +1,12 @@
 extends CampaignTest
 ## Whole campaigns, played at random.
 
+## The games that are on record, how long they are followed, and how often what
+## has become of them is written down.
+const RECORDED := [1, 7, 23]
+const WEEKS := 80
+const EVERY := 8
+
 
 ## Whole games, with every battle settled and every question answered at random.
 func test_weeks_go_by() -> void:
@@ -9,31 +15,8 @@ func test_weeks_go_by() -> void:
 		var dice := RandomNumberGenerator.new()
 		dice.seed = game
 		while realm.ending == "" and realm.week < 150:
-			realm.recruit()
-			realm.form_band()
-			for band in realm.bands.duplicate():
-				realm.band = band
-				if realm.can_change_party():
-					realm.muster()
-				var near := realm.in_range().keys()
-				realm.march(near[dice.randi() % near.size()])
-				if realm.can_attack() and dice.randf() < 0.6:
-					realm.settle_battle()
-			# A group that is driven back may land in another attack.
-			while (realm.attacked_band() or realm.must_form_band()) and realm.ending == "":
-				if realm.attacked_band():
-					realm.band = realm.attacked_band()
-					realm.settle_battle()
-				else:
-					realm.form_band()
-			for one in realm.bands:
-				check(one.wizards.size() <= Realm.MOST_IN_PARTY and (one.at == realm.home or realm.bands.all(func(two: Band) -> bool: return one == two or one.at != two.at)), "groups keep their distance")
-			while not realm.questions.is_empty():
-				check(Questions.text(realm, realm.questions[0]) != "", "the question can be put")
-				var answers := Questions.answers(realm, realm.questions[0]).filter(func(answer: Questions.Answer) -> bool: return answer.allowed)
-				answers[dice.randi() % answers.size()].act.call()
 			var before := realm.week
-			realm.end_week()
+			_play_a_week(dice)
 			if realm.week == before and realm.ending == "":
 				check(false, "game %d is stuck in week %d" % [game, before])
 				break
@@ -42,3 +25,58 @@ func test_weeks_go_by() -> void:
 				if ruler != NOBODY and not realm._is_enough(ruler, i):
 					check(false, "%d rules %d without holding it" % [ruler, i])
 		check(realm.riches >= 0, "nobody runs into debt")
+
+
+## The same games must go the same way, however the code is arranged. If a change
+## to the rules is meant to alter them, run this again with --record.
+func test_campaigns_on_record() -> void:
+	var now := {}
+	for game: int in RECORDED:
+		realm = Realm.create(game)
+		var dice := RandomNumberGenerator.new()
+		dice.seed = game
+		var story := PackedStringArray()
+		while realm.ending == "" and realm.week < WEEKS:
+			_play_a_week(dice)
+			if realm.week % EVERY == 0 or realm.ending:
+				story.append(_state())
+		now["game %d" % game] = story
+	check_record("campaigns", now, "The campaign is played by other rules now. If only the code was meant to change, something went wrong.")
+
+
+## Everything that a campaign turns on, in a line. The hash covers the rest.
+func _state() -> String:
+	var holders := range(5).map(func(side: int) -> int: return realm.hundreds.filter(func(hundred: Hundred) -> bool: return hundred.holder == side).size())
+	var more := [realm.hundreds.map(func(hundred: Hundred) -> Array: return [hundred.holder, hundred.lawless, snappedf(hundred.order, 0.01), hundred.support.values().map(func(share: float) -> float: return snappedf(share, 0.01))]),
+			realm.counties.map(func(county: County) -> Array: return [county.ruler, snappedf(county.corruption, 0.01), snappedf(county.grip, 0.01), county.guard, county.gifts]),
+			realm.wizards.map(func(wizard: Wizard) -> Array: return [wizard.title, wizard.level, wizard.experience, wizard.spells, wizard.worn, snappedf(wizard.recovery, 0.01)]),
+			realm.chosen.map(func(who: Chosen) -> Array: return [who.at, who.errand, who.dead, who.level]),
+			realm.bands.map(func(band: Band) -> Array: return [band.at, band.steps]), realm.threats, realm.plots, realm.news, realm.events, realm.chronicle, realm.annals, realm.store]
+	return "week %d, riches %d, %d wizards, holders %s, %d events, %d deeds, %d in the annals, %s%s" % [realm.week, realm.riches, realm.wizards.size(), holders, realm.events.size(), realm.chronicle.size(), realm.annals.size(), str(more).sha256_text().left(12), ", ended" if realm.ending else ""]
+
+
+func _play_a_week(dice: RandomNumberGenerator) -> void:
+	realm.recruit()
+	realm.form_band()
+	for band in realm.bands.duplicate():
+		realm.band = band
+		if realm.can_change_party():
+			realm.muster()
+		var near := realm.in_range().keys()
+		realm.march(near[dice.randi() % near.size()])
+		if realm.can_attack() and dice.randf() < 0.6:
+			realm.settle_battle()
+	# A group that is driven back may land in another attack.
+	while (realm.attacked_band() or realm.must_form_band()) and realm.ending == "":
+		if realm.attacked_band():
+			realm.band = realm.attacked_band()
+			realm.settle_battle()
+		else:
+			realm.form_band()
+	for one in realm.bands:
+		check(one.wizards.size() <= Realm.MOST_IN_PARTY and (one.at == realm.home or realm.bands.all(func(two: Band) -> bool: return one == two or one.at != two.at)), "groups keep their distance")
+	while not realm.questions.is_empty():
+		check(Questions.text(realm, realm.questions[0]) != "", "the question can be put")
+		var answers := Questions.answers(realm, realm.questions[0]).filter(func(answer: Questions.Answer) -> bool: return answer.allowed)
+		answers[dice.randi() % answers.size()].act.call()
+	realm.end_week()
