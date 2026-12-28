@@ -54,6 +54,7 @@ The tables in `rules`, `Figure.LOOKS` and the counties have a shape beside them,
 - **A class of wizard** is a line in `Beings.CLASSES`, with names in `Wizard.NAMES`, a colour and a badge in `Emblem`. Each name needs a story in `Wizard.PEOPLE` and a picture from `art/backgrounds`.
 - **A way of fighting** is a line in `Bands.TEMPERS`, given to a side in `Faction.SIDES`.
 - **An enemy** is a line in `Beings.FOLK`, or in `Beings.CREATURES` with its model in `Beast.KINDS` or `Figure.LOOKS`.
+- **A way of finishing a house** goes in `TownHouse`, which changes only how a `Building` looks. Give the shapes of its pieces a name of their own, since houses share them by name.
 - **A building** extends `Building`. It says whether people can stand on it, whether it opens to view, where lookouts go and how it is dressed for whoever holds it, so that maps don't have to know what it is.
 - **Something that burns** is a line in `Kindling.SCENERY`, or a building whose `tinder()` says so. How fast fire spreads and how long things last are in `Rules`, by `Tinder`.
 - **An item or a talent** is a line in `items.gd` or `talents.gd`. An item with a `maker` is made at the college, and one with only a `price` is sold there.

@@ -46,7 +46,7 @@ var _roll := Vector2.ZERO
 ## Every thing in the way that isn't a building: where it is, and its radius.
 var _things: Array[Vector3] = []
 var _church: Building
-var _inn: Building
+var _inn: TownHouse
 
 
 func _init(called: String, from_seed: int, of_lie := {}) -> void:
@@ -157,13 +157,13 @@ func _free_plot(front: TownPlan.Frontage, wide: float, deep: float) -> TownPlan.
 
 ## The market hall stands on open arches, with a room for the guild above.
 func _place_hall() -> void:
-	var hall := Building.new()
+	var hall := TownHouse.new()
 	hall.called = "market hall"
 	hall.bays = Vector2i(4 + mini(wealth, 1), 3 if wealth else 2)
 	hall.open_ground = true
 	hall.ground = Building.Walls.ASHLAR if wealth else Building.Walls.FRAMED
 	hall.timber = OAKS[_rng.randi() % OAKS.size()]
-	hall.wash = WHITE
+	hall.wash = TownHouse.LIME
 	hall.roof_tint = OLD_TILE
 	var facing := Vector2.DOWN.rotated(plan.turn)
 	var middle := plan.middle_of(plan.market) + Vector2(_rng.randf_range(-3, 3), 0).rotated(plan.turn)
@@ -177,15 +177,22 @@ func _place_inn(fronts: Array[TownPlan.Frontage]) -> void:
 			var plot := _free_plot(front, bays.x * 2.0, bays.y * 2.0)
 			if plot == null:
 				continue
-			_inn = Building.new()
+			_inn = TownHouse.new()
 			_inn.called = "inn"
 			_inn.bays = bays
 			_inn.doors = [Vector2i(Building.Side.FRONT, 2), Vector2i(Building.Side.BACK, bays.x - 1)]
 			_inn.stairs = Vector2(2, 4)
 			_inn.ridge_chimney = bays.x - 2
 			_colour(_inn)
+			_inn.suit("inn", _taste())
 			_raise(_inn, plot, false)
 			return
+
+
+## How the next house looks. It has luck of its own, so that the plan of a town
+## doesn't depend on it.
+func _taste() -> float:
+	return (hash([_seed, _shape, buildings.size()]) % 1000) / 1000.0
 
 
 func _colour(building: Building) -> void:
@@ -250,7 +257,7 @@ func _raise_house(kind: String, plot: TownPlan.Plot, on: String) -> void:
 	if kind == "cottage":
 		_raise_cottage(plot)
 		return
-	var house := Building.new()
+	var house := TownHouse.new()
 	var gable := kind in ["shop", "narrow"]
 	house.bays = Vector2i(4, 2 if kind == "narrow" else 3)
 	house.storeys = 3 if _rng.randf() < {"merchant": 0.8, "shop": 0.15 + 0.2 * wealth, "narrow": 0.25 + 0.2 * wealth, "house": 0.0}[kind] else 2
@@ -274,6 +281,7 @@ func _raise_house(kind: String, plot: TownPlan.Plot, on: String) -> void:
 		if sells:
 			house.shops = [Vector2i(Building.Side.FRONT, 2), Vector2i(Building.Side.FRONT, 3)]
 	house.called = "shop" if sells else "house"
+	house.suit(kind, _taste())
 	_raise(house, plot, gable)
 
 
@@ -417,7 +425,7 @@ func _market_place() -> void:
 	for x in range(-22, 23):
 		for z in range(-11, 12):
 			spots.append(plan.middle_of(market) + Vector2(x, z).rotated(plan.turn))
-	_shuffle(spots)
+	TownPlan.shuffle(spots, _rng)
 	var left := 5 + _rng.randi_range(0, 2)
 	var wanted := ["cross", "well"]
 	for spot in spots:
@@ -606,14 +614,6 @@ func _plant_trees() -> void:
 		left -= 1
 		if left == 0:
 			return
-
-
-func _shuffle(spots: Array[Vector2]) -> void:
-	for i in range(spots.size() - 1, 0, -1):
-		var k := _rng.randi() % (i + 1)
-		var kept := spots[i]
-		spots[i] = spots[k]
-		spots[k] = kept
 
 
 ## Whether something this big can stand here and leave room to walk round it. It

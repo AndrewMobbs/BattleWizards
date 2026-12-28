@@ -5,6 +5,8 @@
 
 // Each building's own limewash, timber and roof.
 instance uniform vec3 wash : source_color = vec3(1.0);
+// How much of the limewash has fallen from the daub, from 0 to 1.
+instance uniform float worn = 0.0;
 instance uniform vec3 timber : source_color = vec3(1.0);
 instance uniform vec3 roofing = vec3(1.0);
 // Which quarry the stone came from. Can be above 1.
@@ -34,6 +36,7 @@ const float CANVAS = 15.0;
 const float BOARDS = 3.0;
 const float FLAGS = 10.0;
 const float EARTH = 6.0;
+const float WEATHERED = 24.0;
 const float OLD_THATCH = 25.0;
 
 #ifdef OPENS
@@ -69,15 +72,23 @@ void fragment() {
 	vec3 at = vec3(UV, layer);
 	vec3 surface = texture(surface_map, at).rgb;
 	ALBEDO = texture(colour_map, at).rgb * COLOR.rgb;
-	ALBEDO *= layer == PLASTER ? wash : layer == OAK ? timber : layer == TILES ? roofing : layer == RUBBLE || layer == ASHLAR ? stonework : vec3(1.0);
+	ALBEDO *= layer == PLASTER ? wash : layer == OAK || layer == WEATHERED ? timber : layer == TILES ? roofing : layer == RUBBLE || layer == ASHLAR ? stonework : vec3(1.0);
 	// Weather, in patches broader than one repeat of the material. On a roof it is moss.
 	vec2 broad = vec2(place.x + place.z * 0.6, place.y * 0.8 + place.z * 0.7);
 	float weather = (texture(surface_map, vec3(broad / 17.0, PLASTER)).r + texture(surface_map, vec3(broad.yx / 7.3, PLASTER)).r) / LIFT[0];
 	weather = clamp((weather - 0.32) * 3.0, -1.0, 1.0);
 	ALBEDO *= 1.0 + 0.16 * weather;
+	if (layer == PLASTER && worn > 0.0) {
+		// It comes away in sheets, with a sharp edge, where the damp gets behind it.
+		float loose = texture(surface_map, vec3(broad / 6.1 + 0.37, PLASTER)).r + texture(surface_map, vec3(broad.yx / 2.3, PLASTER)).r * 0.45;
+		loose = (loose / LIFT[0] - 0.235) * 6.0 + worn * 0.9 - 1.0;
+		float bare = smoothstep(0.0, 0.05, loose);
+		vec3 daub = vec3(0.40, 0.215, 0.075) * (0.75 + 0.5 * surface.b * surface.r);
+		ALBEDO = mix(ALBEDO * mix(1.0, 0.82, smoothstep(-0.22, 0.0, loose)), daub, bare * 0.92);
+	}
 	if (layer == TILES) {
 		float moss = smoothstep(0.1, 0.9, weather + (0.5 - surface.r) * 0.8);
-		ALBEDO = mix(ALBEDO, vec3(0.085, 0.092, 0.04) * (0.6 + surface.b), moss * 0.6);
+		ALBEDO = mix(ALBEDO, vec3(0.085, 0.092, 0.04) * (0.6 + surface.b), moss * 0.5);
 	}
 	if (layer == OLD_THATCH) {
 		// Bleached where it dries in the wind, and mossy where it stays damp.

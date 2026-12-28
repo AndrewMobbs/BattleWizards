@@ -18,8 +18,7 @@ const VERGE := 0.35
 ## Depth of an oak frame, and of the plaster between its timbers.
 const FRAME := 0.24
 const FILL := 0.15
-## How far a hearth stands out from the wall, and its width.
-const HEARTH := Vector2(0.44, 1.66)
+const LEAD := Color(0.16, 0.17, 0.17)
 ## How wide a view of someone inside has to be cleared, to either side.
 const SIGHT_LINE := 0.45
 
@@ -58,6 +57,8 @@ var wash := Color.WHITE
 var timber := Color.WHITE
 var roof_tint := Color.WHITE
 var stone := Color.WHITE
+## How much of the limewash has fallen off, and shows the daub, from 0 to 1.
+var worn := 0.35
 ## Whether it is open to view now. See opens().
 var opened := false
 
@@ -283,6 +284,7 @@ func give_look(piece: Piece, named: String, draw: Callable) -> void:
 	var look := piece.add_look(Masonry.shape(named, draw), _material())
 	look.set_instance_shader_parameter("wash", wash)
 	look.set_instance_shader_parameter("timber", timber)
+	look.set_instance_shader_parameter("worn", worn)
 	look.set_instance_shader_parameter("roofing", Vector3(roof_tint.r, roof_tint.g, roof_tint.b))
 	look.set_instance_shader_parameter("stonework", Vector3(stone.r, stone.g, stone.b))
 
@@ -369,7 +371,7 @@ func _wall(side: int, i: int, level: int, kind: String) -> Piece:
 	var ends: Array[float] = []
 	if corner:
 		ends.append(float(corner))
-	var half := FILL / 2 if made == Walls.FRAMED and level > 0 else 0.14
+	var half := _half_thick(level)
 	_edge_wall(wall, Vector2(-1, 0), Vector2(1, WALL), 0.0, Vector2(-half, half), ends, openings.get(kind, Rect2()))
 	var last := level == storeys - 1
 	var named := "wall %s %d %d %d %d %s" % [kind, made, mini(level, 1), out, corner, last]
@@ -381,6 +383,11 @@ func _wall(side: int, i: int, level: int, kind: String) -> Piece:
 			named += " %s" % glass
 		give_look(wall, named, _draw_masonry.bind(kind, made, level, out, corner, last))
 	return wall
+
+
+## Metres from the middle of a wall to its face.
+func _half_thick(level: int) -> float:
+	return FILL / 2 if level > 0 and upper == Walls.FRAMED else 0.14
 
 
 ## Leaves a gap between two heights, `half` metres to each side of the middle.
@@ -476,22 +483,30 @@ func _draw_jetty(m: Masonry, out: float) -> void:
 		m.beam(Vector3(x, WALL - 0.08, out * 0.05), Vector3(x, WALL - 0.08, out * 0.26), 0.13, 0.13, Masonry.OAK, Vector3.UP)
 
 
+## A stout cross, with lead in the lights above it.
 func _draw_glazing(m: Masonry) -> void:
-	m.beam(Vector3(0, 1.0, 0), Vector3(0, 2.1, 0), 0.045, 0.06)
-	m.beam(Vector3(-0.6, 1.62, 0), Vector3(0.6, 1.62, 0), 0.035, 0.05)
+	m.beam(Vector3(0, 1.0, 0), Vector3(0, 2.1, 0), 0.09, 0.10)
+	m.beam(Vector3(-0.6, 1.66, 0), Vector3(0.6, 1.66, 0), 0.08, 0.09)
+	for x: float in [-0.45, -0.3, -0.15, 0.15, 0.3, 0.45]:
+		m.box(Vector3(0.012, 0.44, 0.015), Vector3(x, 1.88, 0), Masonry.CANVAS, LEAD)
+	for y: float in [1.81, 1.95]:
+		m.box(Vector3(1.2, 0.012, 0.015), Vector3(0, y, 0), Masonry.CANVAS, LEAD)
 
 
-## A wide opening. Its shutter lets down as a counter, under a small roof.
+## A wide opening. Its shutter lets down as a counter, under a pentice of boards.
 func _draw_shop_front(m: Masonry, out: float) -> void:
 	m.beam(Vector3(-1, 0.92, 0), Vector3(1, 0.92, 0), 0.14, 0.32)
 	m.beam(Vector3(-1, 2.26, 0), Vector3(1, 2.26, 0), 0.14, 0.28)
 	m.block(Vector3(1.6, 0.05, 0.55), Transform3D(Basis(), Vector3(0, 0.98, out * 0.42)), Masonry.BOARDS)
 	for x: float in [-0.65, 0.65]:
 		m.beam(Vector3(x, 0.50, out * 0.14), Vector3(x, 0.94, out * 0.60), 0.05, 0.05, Masonry.OAK, Vector3.RIGHT)
-	var tilt := Basis(Vector3.RIGHT, out * 0.55)
-	m.block(Vector3(1.96, 0.06, 0.72), Transform3D(tilt, Vector3(0, 2.36, out * 0.42)), Masonry.TILES)
+	# Boards that lap over each other, gone green with the damp.
+	for i in 4:
+		var tilt := Basis(Vector3.RIGHT, out * 0.46)
+		var at := Vector3(0, 2.44 - i * 0.115, out * (0.22 + i * 0.225))
+		m.block(Vector3(1.99 + m.random(-0.05, 0.02), 0.035, 0.28), Transform3D(tilt, at), Masonry.WEATHERED, Color(0.52, 0.66, 0.60).darkened(m.random(0.0, 0.25)))
 	for x: float in [-0.8, 0.8]:
-		m.beam(Vector3(x, 1.95, out * 0.12), Vector3(x, 2.18, out * 0.62), 0.06, 0.06, Masonry.OAK, Vector3.RIGHT)
+		m.beam(Vector3(x, 1.95, out * 0.12), Vector3(x, 2.14, out * 0.80), 0.06, 0.06, Masonry.OAK, Vector3.RIGHT)
 
 
 static func _layer(made: Walls) -> int:
@@ -614,13 +629,18 @@ func _roof(side: int, i: int) -> Piece:
 	var facing := 1.0 if side == 1 else -1.0
 	roof.transform = place * Transform3D(turn * Basis(Vector3.RIGHT, atan(PITCH)),
 			Vector3(x, ridge - out * PITCH / 2, half + facing * out / 2))
-	roof.add_block(slope, Vector3.ZERO)
 	# Turned round, the left end of the back slope is on its right.
 	var low := (left if side == 1 else right) > 0.0
 	var high := (right if side == 1 else left) > 0.0
+	_cover(roof, side, slope, low, high)
+	return roof
+
+
+## Gives a length of roof its substance and its look, once it is in its place.
+func _cover(roof: Piece, _side: int, slope: Vector3, low: bool, high: bool) -> void:
+	roof.add_block(slope, Vector3.ZERO)
 	_edge_roof(roof, slope, low, high)
 	give_look(roof, "roof %d %s %s" % [bays.y, low, high], _draw_roof.bind(slope, low, high))
-	return roof
 
 
 func _draw_roof(m: Masonry, extent: Vector3, low: bool, high: bool) -> void:
@@ -646,35 +666,40 @@ func _draw_roof(m: Masonry, extent: Vector3, low: bool, high: bool) -> void:
 func _gable(side: int, i: int) -> Piece:
 	var gable := new_piece(storeys)
 	gable.transform = section_at(side, i, storeys * STOREY)
-	var depth := size().y
-	# Sections run from front to back, so local x falls as z rises.
-	var height := func(x: float) -> float:
-		var z := i * 2.0 + 1.0 - x
-		return minf(z, depth - z) * PITCH
-	gable.add_block(Vector3(2, height.call(0.0), 0.2), Vector3(0, height.call(0.0) / 2, 0))
-	var framed := upper == Walls.FRAMED
-	if framed:
+	var middle := _under_roof(i, 0.0)
+	gable.add_block(Vector3(2, middle, 0.2), Vector3(0, middle / 2, 0))
+	if upper == Walls.FRAMED:
 		gable.tinder = tinder()
-	var fill: int = Masonry.PLASTER if framed else _layer(upper)
-	var draw := func(m: Masonry) -> void:
-		var left: float = height.call(-1.0)
-		var right: float = height.call(1.0)
-		for z: float in [-0.075, 0.075]:
-			var corners: Array[Vector3] = [Vector3(-1, 0, z), Vector3(1, 0, z), Vector3(1, right, z), Vector3(0, height.call(0.0), z), Vector3(-1, left, z)]
-			var uvs: Array[Vector2] = []
-			for corner in corners:
-				uvs.append(Vector2(corner.x, -corner.y) / Masonry.METRES)
-			m.face(corners, uvs, Vector3(0, 0, signf(z)), fill)
-		if not framed:
-			return
-		m.beam(Vector3(-1, 0.08, 0), Vector3(1, 0.08, 0), 0.18, 0.26)
-		for x: float in [-0.94, -0.33, 0.33, 0.94]:
-			if height.call(x) > 0.25:
-				m.beam(Vector3(x, 0.1, 0), Vector3(x, height.call(x), 0), 0.13, 0.24)
-		if minf(left, right) > 1.5:
-			m.beam(Vector3(-1, 1.95, 0), Vector3(1, 1.95, 0), 0.15, 0.22)
-	give_look(gable, "gable %d %d %d" % [bays.y, i, upper], draw)
+	give_look(gable, _gable_name(side, i), _draw_gable.bind(side, i))
 	return gable
+
+
+## How high the roof is above a place along a section of an end wall. Those run
+## from front to back, so local x falls as z rises.
+func _under_roof(i: int, x: float) -> float:
+	var z := i * 2.0 + 1.0 - x
+	return minf(z, size().y - z) * PITCH
+
+
+## Gables that are alike have the same name, and share a shape.
+func _gable_name(_side: int, i: int) -> String:
+	return "gable %d %d %d" % [bays.y, i, upper]
+
+
+func _draw_gable(m: Masonry, _side: int, i: int) -> void:
+	var left := _under_roof(i, -1.0)
+	var right := _under_roof(i, 1.0)
+	for z: float in [-0.075, 0.075]:
+		var corners: Array[Vector3] = [Vector3(-1, 0, z), Vector3(1, 0, z), Vector3(1, right, z), Vector3(0, _under_roof(i, 0.0), z), Vector3(-1, left, z)]
+		m.flat_wall(corners, Masonry.PLASTER if upper == Walls.FRAMED else _layer(upper))
+	if upper != Walls.FRAMED:
+		return
+	m.beam(Vector3(-1, 0.08, 0), Vector3(1, 0.08, 0), 0.18, 0.26)
+	for x: float in [-0.94, -0.33, 0.33, 0.94]:
+		if _under_roof(i, x) > 0.25:
+			m.beam(Vector3(x, 0.1, 0), Vector3(x, _under_roof(i, x), 0), 0.13, 0.24)
+	if minf(left, right) > 1.5:
+		m.beam(Vector3(-1, 1.95, 0), Vector3(1, 1.95, 0), 0.15, 0.22)
 
 
 ## Whether a chimney would block a window in a section of wall.
@@ -709,10 +734,10 @@ func _chimney() -> void:
 		var inwards := 0.0
 		if level == 0 and _has_hearth():
 			inwards = 1.0 if chimney == Side.LEFT else -1.0
-			stack.add_block(Vector3(HEARTH.x, WALL, HEARTH.y), Vector3(inwards * (0.64 + HEARTH.x / 2), WALL / 2, 0))
+			stack.add_block(Vector3(Hearth.SIZE.x, WALL, Hearth.SIZE.y), Vector3(inwards * (0.64 + Hearth.SIZE.x / 2), WALL / 2, 0))
 		var draw := func(m: Masonry) -> void:
 			if inwards:
-				_draw_hearth(m, inwards, Masonry.BRICK if brick else Masonry.RUBBLE)
+				Hearth.draw(m, inwards, Masonry.BRICK if brick else Masonry.RUBBLE)
 			var sunk := 0.5 if level == 0 else 0.0
 			m.box(Vector3(0.76, tall + sunk, width), Vector3(0, (tall - sunk) / 2, 0), Masonry.BRICK if brick else Masonry.RUBBLE)
 			if level > 0:
@@ -722,34 +747,6 @@ func _chimney() -> void:
 				_draw_chimney_top(m, tall, Vector2(0.76, width))
 		give_look(stack, "chimney %d %s %s %.1f %d" % [level, last, brick, tall, inwards], draw)
 		below = stack
-
-
-## An open fireplace with an oak beam across it, and the breast above. The wall
-## it stands against is half a metre from the middle of the stack.
-func _draw_hearth(m: Masonry, inwards: float, layer: int) -> void:
-	const OPENING := Vector2(1.10, 1.20)
-	var soot := Color(0.13, 0.11, 0.10)
-	var part := func(from: float, to: float, low: float, high: float, wide: float, z: float, made: int, tint := Color.WHITE) -> void:
-		m.box(Vector3(to - from, high - low, wide), Vector3(inwards * (from + to) / 2, (low + high) / 2, z), made, tint)
-	var front := 0.64 + HEARTH.x
-	var jamb := (HEARTH.y - OPENING.x) / 2
-	for side: float in [-1.0, 1.0]:
-		var z := side * (OPENING.x + jamb) / 2
-		part.call(0.60, front, 0.0, OPENING.y, jamb, z, layer)
-		part.call(0.66, front - 0.03, 0.0, OPENING.y, 0.02, side * (OPENING.x / 2 - 0.01), layer, soot)
-	part.call(0.60, 0.68, 0.0, OPENING.y, OPENING.x, 0.0, layer, soot)
-	part.call(0.66, front - 0.03, OPENING.y - 0.02, OPENING.y, OPENING.x, 0.0, layer, soot)
-	m.beam(Vector3(inwards * (front - 0.09), OPENING.y + 0.12, -HEARTH.y / 2 - 0.04), Vector3(inwards * (front - 0.09), OPENING.y + 0.12, HEARTH.y / 2 + 0.04), 0.24, 0.26, Masonry.OAK, Vector3.UP)
-	part.call(0.60, front - 0.06, OPENING.y, WALL, HEARTH.y - 0.16, 0.0, layer)
-	# A stone to keep the embers off the floor, ash, and logs on a pair of irons.
-	part.call(0.62, front + 0.42, 0.0, 0.05, HEARTH.y, 0.0, Masonry.FLAGS)
-	part.call(0.70, front - 0.06, 0.05, 0.08, 0.80, 0.0, Masonry.EARTH, Color(0.42, 0.40, 0.38))
-	var middle := inwards * (0.66 + front) / 2
-	for z: float in [-0.25, 0.25]:
-		m.beam(Vector3(inwards * 0.72, 0.15, z), Vector3(inwards * (front + 0.02), 0.15, z), 0.035, 0.035, Masonry.OAK, Vector3.UP)
-		m.beam(Vector3(inwards * front, 0.05, z), Vector3(inwards * front, 0.42, z), 0.035, 0.035, Masonry.OAK)
-	for log: Vector3 in [Vector3(-0.08, 0.22, 0.02), Vector3(0.08, 0.22, -0.03), Vector3(0.0, 0.33, 0.01)]:
-		m.limb(Vector3(middle + log.x, log.y, -0.40 + log.z), Vector3(middle + log.x + 0.03, log.y, 0.40 + log.z), 0.065, 0.055, 7, Masonry.BARK, Color(0.55, 0.5, 0.46))
 
 
 func _draw_chimney_top(m: Masonry, tall: float, wide: Vector2) -> void:

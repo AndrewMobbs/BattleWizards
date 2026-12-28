@@ -156,7 +156,7 @@ def tiles():
     # The lower edge of each tile is thick, and shades the row beneath it.
     lip = step(1.0, 0.93, y + 0.05 * (k - 0.5))
     shade = 0.45 + 0.55 * step(0.0, 0.16, y)
-    c = shades(k, "74503f", "7d5947", "694a40", "785648", "5f453d", "836451", "6e5145")
+    c = shades(k, "77503f", "7c5543", "70493b", "7a5241", "6a463b", "7f5a47", "734d3e")
     c = lit(c, 0.16 * clouds(20, seed=53) + 0.10 * clouds(70, seed=55, layers=2))
     # Moss gathers under the edges. The shader adds it in broad patches.
     moss = step(0.05, 0.9, clouds(9, seed=57, layers=4) + 0.5 * (1 - y))
@@ -303,7 +303,9 @@ def courses(rows, across, seed, tones, joint, mortar):
 
 
 def brick():
-    c, block, k = courses(28, 9, 130, ("8b5140", "96594a", "7c473a", "a06650", "70443a", "8f5b45"), 0.009, "b3a78f")
+    c, block, k = courses(28, 9, 130, ("85493a", "8c5040", "7a4336", "925a46", "6e4036", "885240"), 0.007, "9a7f68")
+    # Red ochre and soot, washed over bricks and joints alike.
+    c = mix(c, rgb("7d4336"), step(-0.5, 0.7, clouds(4, 3, seed=138)) * 0.45)
     return c, 0.007 * block + 0.004 * k + 0.0015 * clouds(50, seed=137, layers=2), 0.90, 1.0
 
 
