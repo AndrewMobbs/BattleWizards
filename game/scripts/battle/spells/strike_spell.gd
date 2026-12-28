@@ -158,6 +158,8 @@ func landed(cast: Cast) -> void:
 	cast.battle.hud.say(_attempt(cast) + "hit for %d" % damage)
 	cast.battle.harm.strike(cast.unit, cast.target, damage)
 	cast.battle.fx.bolts.blood(chest(cast.target))
+	if "throws" in cast.data and cast.target.alive and not cast.target.heavy:
+		await cast.battle.harm.push(cast.target, cast.unit.global_position, cast.data["throws"], cast.data.get("dash", 0.0))
 
 
 func describe(cast: Cast) -> String:

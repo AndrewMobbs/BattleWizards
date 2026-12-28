@@ -19,7 +19,7 @@ extends SceneTree
 ## wizards fell in each, and turns.
 
 const LONGEST := 40
-const LANDS := {"varg": "waste", "draugr": "waste", "lindworm": "waste", "troll": "mountain", "nuckelavee": "coast", "kelpie": "coast", "cu_sith": "moor", "redcap": "moor", "people": "waste"}
+const LANDS := {"varg": "waste", "draugr": "waste", "lindworm": "waste", "troll": "mountain", "nuckelavee": "waste", "kelpie": "moor", "ceffyl_dwr": "coast", "aughisky": "coast", "cu_sidhe": "coast", "twrch_trwyth": "coast", "cu_sith": "moor", "redcap": "moor", "people": "waste"}
 
 const SIDES := {"nobody": Faction.NOBODY, "witchfinders": Faction.WITCHFINDERS, "foe": Faction.FOE, "outlaws": Faction.OUTLAWS}
 const KINDS := {"farm": Hundred.Kind.FARM, "town": Hundred.Kind.TOWN, "castle": Hundred.Kind.CASTLE}

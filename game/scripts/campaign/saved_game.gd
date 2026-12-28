@@ -138,6 +138,9 @@ static func _unpack_hundred(packed: Dictionary, coastal := false, lie := {}) -> 
 	if lie and hundred.kind != Hundred.Kind.CASTLE and hundred.title != Hundred.OLD_TOWN and packed.get("layout", 1) < 5:
 		# And everywhere that a river or a road has come to since.
 		hundred.forget_damage()
+	if hundred.lair == "kelpie" and packed.get("layout", 1) < 6:
+		# And the kelpies' lairs, which all had a lake.
+		hundred.forget_damage()
 	hundred.layout = Hundred.new().layout
 	return hundred
 

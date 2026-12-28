@@ -16,6 +16,8 @@ const KINDS := {
 	"varg": {"scale": 1.12},
 	"boar": {"scale": 1.55},
 	"kelpie": {"scale": 1.06},
+	"ceffyl_dwr": {"scale": 1.06},
+	"aughisky": {"scale": 1.06},
 	"nuckelavee": {"scale": 1.15},
 	"lindworm": {"scale": 1.0, "lies": Rect2(-0.7, -3.0, 2.2, 6.4)},
 	"troll": {"scale": 1.75, "lies": ON_ITS_BACK},

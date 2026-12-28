@@ -441,8 +441,8 @@ def loose_hair(p, regions, names, distance):
             distance[(regions == "hair") | (regions == "shell"), i] = 9.0
 
 
-def kelpie(p, across):
-    """A fine black horse, if you don't look at the weed in its mane, or at which way its hooves point."""
+def water_horse(p, across, bridled=True, crusted=True):
+    """A fine horse, if you don't look at the weed in its mane, or at which way its hooves point."""
     x, y, z = p[..., 0], p[..., 1], p[..., 2]
     signed = with_x(p, across)
     region, trunk, neck, head = horse.parts(p, across, 0.12)
@@ -485,7 +485,27 @@ def kelpie(p, across):
         shells.append(within(ellipsoid(p, (sx, sy, sz), (size, size * 1.1, size * 1.3)), coat - 0.016))
     root = within(np.abs(head - 0.006) - 0.0085, np.minimum(np.abs((p - V(0, -1.175, 1.50).astype(np.float32)) @ np.array([0, 0.756, 0.654], np.float32)) - 0.011,
                                                           within(np.abs((p - V(0, -0.945, 1.76).astype(np.float32)) @ np.array([0, 0.977, 0.215], np.float32)) - 0.011, 1.50 - z, z - 1.790)))
-    return {"coat": np.maximum(coat, 0.060 - z), "hair": hair, "hoof": union(*hooves), "eye": region["eye"], "shell": union(*shells), "root": root}
+    parts = {"coat": np.maximum(coat, 0.060 - z), "hair": hair, "hoof": union(*hooves), "eye": region["eye"]}
+    if crusted:
+        parts["shell"] = union(*shells)
+    if bridled:
+        parts["root"] = root
+    return parts
+
+
+def kelpie(p, across):
+    """Black, out of a Highland river."""
+    return water_horse(p, across)
+
+
+def ceffyl_dwr(p, across):
+    """Its Welsh cousin, out of mountain pools. Nothing that lives in the sea has settled on it, and nobody has bridled it."""
+    return water_horse(p, across, bridled=False, crusted=False)
+
+
+def aughisky(p, across):
+    """The Irish one, which comes up out of the sea with shells on its hide."""
+    return water_horse(p, across, bridled=False)
 
 
 RIDER = {
@@ -731,6 +751,16 @@ def curled_frame():
     return table
 
 
+def water_beast(shapes, colours, hides={}):
+    """The kelpie and its cousins, who move alike."""
+    return Beast(shapes, horse_frame(), {
+        "idle-loop": (4.0, horse_idle), "walk-loop": (1.2, lambda t: horse_gait(t, WALK, 17, 38, 0.008, 3.5)), "run-loop": (0.60, canter), "strike": (0.9, horse_bite()),
+        "call": (2.0, horse_rear()), "hit": (0.5, horse_flinch()), "fall": (1.1, horse_fall(0.27))}, ((-0.40, 0.40), (-1.46, 1.10), (-0.03, 2.04)),
+        {**colours, "eye": (0, 0, 0)},
+        {"coat": "wet_hide", "hair": "weed", "hoof": "horn", "shell": "bone", "root": "wood", "eye": "kelpie_eye", **hides},
+        fix=loose_hair, joined=("hair", "shell"), detail=horse_detail, loose=0.030, voxel=0.009)
+
+
 QUADRUPEDS = {
     "cu_sith": Beast(cu_sith, curled_frame(), movements(0.86, 0.17), DOG_BOX,
                      {"coat": (0.024, 0.040, 0.021), "bronze": (0.170, 0.100, 0.038), **FANGS}, {**JAWS, "eye": "fairy_eye", "bronze": "gold"},
@@ -745,11 +775,9 @@ QUADRUPEDS = {
                    "silver": (0.34, 0.34, 0.35), "eye": (0, 0, 0)}, {"coat": "bristle", "snout": "wet_mouth", "hoof": "horn", "tusk": "fang", "gold": "gold", "silver": "iron", "eye": "boar_eye"},
                   fix=keep_apart(BOAR, boar_mouth, 0.42), detail=lambda p: np.clip((-p[:, 1] - 0.72) * 8, 0, 1), voxel=0.008,
                   held={"gold": ("head",), "silver": ("neck", "neck_top"), "tusk": ("jaw", "head")}),
-    "kelpie": Beast(kelpie, horse_frame(), {
-        "idle-loop": (4.0, horse_idle), "walk-loop": (1.2, lambda t: horse_gait(t, WALK, 17, 38, 0.008, 3.5)), "run-loop": (0.60, canter), "strike": (0.9, horse_bite()),
-        "call": (2.0, horse_rear()), "hit": (0.5, horse_flinch()), "fall": (1.1, horse_fall(0.27))}, ((-0.40, 0.40), (-1.46, 1.10), (-0.03, 2.04)),
-        {"coat": (0.013, 0.015, 0.015), "hair": (0.022, 0.028, 0.010), "hoof": (0.045, 0.045, 0.036), "shell": (0.30, 0.28, 0.24), "root": (0.085, 0.060, 0.030), "eye": (0, 0, 0)},
-        {"coat": "wet_hide", "hair": "weed", "hoof": "horn", "shell": "bone", "root": "wood", "eye": "kelpie_eye"}, fix=loose_hair, joined=("hair", "shell"), detail=horse_detail, loose=0.030, voxel=0.009),
+    "kelpie": water_beast(kelpie, {"coat": (0.013, 0.015, 0.015), "hair": (0.022, 0.028, 0.010), "hoof": (0.045, 0.045, 0.036), "shell": (0.30, 0.28, 0.24), "root": (0.085, 0.060, 0.030)}),
+    "ceffyl_dwr": water_beast(ceffyl_dwr, {"coat": (0.060, 0.064, 0.070), "hair": (0.52, 0.53, 0.52), "hoof": (0.045, 0.045, 0.040)}, {"hair": "bristle"}),
+    "aughisky": water_beast(aughisky, {"coat": (0.150, 0.088, 0.046), "hair": (0.060, 0.026, 0.010), "hoof": (0.045, 0.045, 0.036), "shell": (0.30, 0.28, 0.24)}),
     "nuckelavee": Beast(nuckelavee, rider_frame(), {
         "idle-loop": (4.0, ridden(horse_idle)), "walk-loop": (1.3, ridden(lambda t: horse_gait(t, WALK, 17, 38, 0.008, 3.5))), "run-loop": (0.62, ridden(canter)), "strike": (1.1, sweep()),
         "call": (2.2, breathe()), "hit": (0.5, horse_flinch(True)), "fall": (1.2, horse_fall(0.30, True))}, ((-0.86, 0.86), (-1.46, 1.24), (-0.03, 2.62)),
