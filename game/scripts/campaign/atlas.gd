@@ -29,11 +29,12 @@ const HUNDREDS := 6
 ## The Foe's own county.
 const BLACKWOLD := 8
 ## Hundreds in the north and west that belong to a creature. People live in the
-## rest of those counties.
+## rest of those counties. Each is in the country and beside the kind of water
+## that its stories come from. See art/beasts/README.md.
 const LAIRS := {
-	"Sealstrand": "nuckelavee", "Cloghmor": "redcap", "Nant Gwyllt": "kelpie", "Morfa Ddu": "nuckelavee",
-	"Blackwater Moss": "kelpie", "The Nine Sisters": "cu_sith", "Withy Moss": "redcap",
-	"Ormsness": "lindworm", "Skaldic": "varg", "Ulfdal": "varg", "Varghol": "varg", "Frostheim": "draugr",
+	"Sealstrand": "aughisky", "Cloghmor": "cu_sidhe", "Nant Gwyllt": "ceffyl_dwr", "Morfa Ddu": "twrch_trwyth",
+	"Glenshiel": "kelpie", "The Nine Sisters": "cu_sith", "Withy Moss": "redcap",
+	"Ormsness": "lindworm", "Skaldic": "nuckelavee", "Ulfdal": "varg", "Varghol": "varg", "Frostheim": "draugr",
 	"Hvitfell": "varg", "Troll's Stair": "troll", "Bleakrigg": "draugr",
 }
 
@@ -76,7 +77,7 @@ const COAST: PackedVector2Array = [
 ## no sea.
 const BEYOND: PackedVector2Array = [Vector2(1300, 62), Vector2(1380, 40), Vector2(1470, 58), Vector2(1560, 30), Vector2(1610, 44), Vector2(1610, 664), Vector2(1540, 640), Vector2(1440, 652), Vector2(1370, 622), Vector2(1310, 604)]
 ## Hundreds that change places once the land has been divided, so that Sealstrand
-## and Morfa Ddu, whose creature comes out of the sea, are beside it.
+## and Morfa Ddu, whose creatures come out of the sea, are beside it.
 const SWAPPED := {3: 5, 11: 9}
 
 ## Hundreds whose middles are further apart than this can't touch.

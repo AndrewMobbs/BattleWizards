@@ -328,6 +328,27 @@ def chained_book():
         chain(curve([(-0.72, -0.30, 0.24), (-0.2, -0.40, 0.31), (0.25, -0.38, 0.31), (0.60, -0.28, 0.25)]), iron("8a8c90"), 0.095, 0.027)
 
 
+def twrch_comb():
+    """A king's comb, worn between a boar's ears for so long that bristles have stuck in it."""
+    metal = gold("e8b03c")
+    with aslant((0, 0, 0), -14):
+        box((1.30, 0.20, 0.13), (0, 0.10, 0), metal)
+        for i in range(15):
+            x = -0.60 + i * 0.0857
+            thick = 0.052 if i in (0, 14) else 0.030
+            tube([(x, 0.02, 0), (x, -0.45, 0), (x, -0.74, 0)], [thick, thick, 0.008], metal, sides=10)
+        # Two boars' tusks meet over the back of it, round a garnet.
+        for side in (-1, 1):
+            tube(curve([(side * 0.62, 0.18, 0), (side * 0.60, 0.46, 0.03), (side * 0.36, 0.66, 0.04), (side * 0.12, 0.62, 0.05)]), [0.085, 0.075, 0.055, 0.012], paint("e6d8b4", rough=0.35, mottle=0.25, bump=0.08))
+            hoop((side * 0.615, 0.25, 0), 0.090, 0.024, gold("a8741c"), (90, 0, 0))
+        ball((0, 0.40, 0.04), 0.15, gem("a01424"), (1, 1, 0.7))
+        hoop((0, 0.40, 0.03), 0.155, 0.032, metal)
+        for x in (-0.42, -0.21, 0, 0.21, 0.42):
+            ball((x, 0.10, 0.075), 0.045, gem("2a6a58") if x else gem("a01424"))
+        for x, lean in ((-0.31, 0.10), (0.12, -0.08), (0.38, 0.07)):
+            tube(curve([(x, 0.04, 0.06), (x + lean, -0.40, 0.10), (x + lean * 0.4, -0.92, 0.04)]), [0.012, 0.010, 0.003], paint("2c221c", rough=0.7), sides=6)
+
+
 def kelpie_bridle():
     wet = paint("1f4a48", rough=0.25, mottle=0.4, grain=6, bump=0.2, wear=0.6, coat=0.8)
     strap = dict(flat=0.28, face=(0, 0, 1))
@@ -820,7 +841,7 @@ def aqua_vitae():
 ITEMS = [longsword, rapier, poniard, shillelagh, boathook, rowan_staff, seeing_staff, black_mirror, silver_knife, moonlit_rapier, runed_sword,
          buckler, chained_book, buff_coat, mail_shirt, warded_coat, warded_mail, riding_boots, silver_ring, hagstone, ember_pomander,
          healing_draught, cordial, aqua_vitae,
-         tyrfing, dyrnwyn, andvaranaut, cauldron_shard, hound_collar, kelpie_bridle, nuckelavee_gall, lindworm_coat, troll_heart, redcap_boots, barrow_torc, wolf_fetter]
+         tyrfing, dyrnwyn, andvaranaut, cauldron_shard, hound_collar, kelpie_bridle, twrch_comb, nuckelavee_gall, lindworm_coat, troll_heart, redcap_boots, barrow_torc, wolf_fetter]
 
 
 if __name__ == "__main__":

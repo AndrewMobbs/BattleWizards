@@ -229,3 +229,40 @@ func test_dead_stare() -> void:
 		await battle.strike(foes[0], "dead_stare", magus)
 		hit = hit or magus.nerve < before
 	check(hit and magus.hp == magus.max_hp, "a draugr's eyes take nerve, and nothing else")
+
+
+## Puts one creature within reach of the magus, with nobody else near.
+func _face_to_face(kind: String) -> Array[Unit]:
+	var foe := (await _pack(kind, 1, 1.8))[0]
+	var magus := wizard("magus")
+	magus.parry = 0.0
+	magus.hp = magus.max_hp
+	return [foe, magus]
+
+
+func test_ceffyl_dwr_throws_people() -> void:
+	var pair := await _face_to_face("ceffyl_dwr")
+	var farthest := 0.0
+	var hit := false
+	for i in 12:
+		var before := pair[1].global_position
+		pair[1].hp = pair[1].max_hp
+		pair[0].global_position = before + Vector3(0, 0, -1.8)
+		pair[0].start_turn()
+		await battle.strike(pair[0], "toss", pair[1])
+		hit = hit or pair[1].hp < pair[1].max_hp
+		farthest = maxf(farthest, before.distance_to(pair[1].global_position))
+	check(hit and farthest > 1.0 and farthest < 4.0, "whoever it hits is thrown: %.1f m" % farthest)
+
+
+func test_aughisky_feeds() -> void:
+	var pair := await _face_to_face("aughisky")
+	var fed := false
+	for i in 12:
+		pair[1].hp = pair[1].max_hp
+		pair[0].hp = 50
+		pair[0].start_turn()
+		await battle.strike(pair[0], "devour", pair[1])
+		check((pair[0].hp == 65) == (pair[1].hp < pair[1].max_hp), "it gains health when it bites, and only then")
+		fed = fed or pair[0].hp == 65
+	check(fed, "it bites someone")

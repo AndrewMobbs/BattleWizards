@@ -147,14 +147,17 @@ There are five named servants, called the Foe's chosen: one for each school of m
 - In the north and west, the squad sometimes fights people in their villages and sometimes monsters in the wild.
 - The Foe's wizards will control monsters later.
 
-**Proposed.** Twelve creatures from Celtic and Norse folklore have been modelled. Eight have rules and a place to live, and can be fought in the prototype. The Cailleach, the washer, the huldra and Twrch Trwyth don't yet. Sources and sizes are in [art/beasts](../art/beasts/README.md). The table gives the idea for each, and what follows it says how much is built.
+**Proposed.** Fourteen creatures from Celtic and Norse folklore have been modelled, and there are rules and a place to live for twelve kinds that can be fought in the prototype. The Cailleach, the washer and the huldra can't be fought yet. The cú sídhe looks like the cù-sìth, which is the same creature in another country. Sources and sizes are in [art/beasts](../art/beasts/README.md). The table gives the idea for each, and what follows it says how much is built.
 
 | Creature | Where it could live | An idea for fighting it, or not |
 |---|---|---|
-| Nuckelavee | The shore of Inishgarve | Its breath sickens everyone downwind. It can't cross fresh water, so a Sea Witch can hold it off |
-| Kelpie | The lakes of Caer Luan | Looks like a stray horse. Whoever touches it is stuck fast, and it makes for the water |
+| Nuckelavee | The sea-loch at Skaldic, in Hrafnmark, where no river runs | Its breath sickens everyone downwind. It can't cross fresh water, so a Sea Witch can hold it off |
+| Kelpie | The river in Glenshiel, in Drummoor | Looks like a stray horse. Whoever touches it is stuck fast, and it makes for the water |
+| Ceffyl dŵr | Llyn Luan, in Caer Luan | The Welsh water horse. It carries people off and drops them |
+| Aughisky | The sea-loch at Sealstrand, in Inishgarve | The Irish water horse. A fine mount until it smells the sea, and then it eats its rider |
+| Cú sídhe | Cloghmor, in Inishgarve | The cù-sìth as the Irish know it |
 | Cù-sìth | Drummoor | It barks twice as a warning. On the third bark, anyone out in the open is struck with terror |
-| Twrch Trwyth | Thornwold | Charges straight through walls. The treasures in its crest are worth having |
+| Twrch Trwyth | The shore at Morfa Ddu, in Caer Luan, where he swam in from Ireland | Charges straight through walls. The treasures in its crest are worth having |
 | Cailleach | The high moors, in winter | Too strong to fight. She freezes the ground each turn, and can be bargained with |
 | Washer at the ford | Any river crossing | Not an enemy. The shirt she washes belongs to one of the squad, which warns the player |
 | Redcap | Ruined castles | Quick for his size. His cap must stay wet, so he hunts whoever is bleeding |
@@ -173,13 +176,18 @@ How they fight in the prototype. The numbers were set by simulated battles, so t
 | Draugr | 130 | Slow, fearless and heavy, with an old sword. Ten to thirteen rise together, and their dead stare takes nerve |
 | Cù-sìth | 210 | Fast. It worries at whoever is close, and its howl takes nerve from one victim at a distance |
 | Kelpie | 240 | Fast, and kicks hard |
+| Ceffyl dŵr | 230 | The fastest of the big ones. Whoever it hits is thrown 3 m, and is hurt more against a wall or a rock |
+| Aughisky | 200 | Its bite gives it back 15 health |
+| Cú sídhe | 160 | As the cù-sìth |
 | Troll | 520 | Slow. The hardest blow of all with its club, and it hurls rocks from a distance |
 | Lindworm | 740 | Bites, and spits venom from a distance |
+| Twrch Trwyth | 640 | Gores people and throws them 2.5 m, and shoots venomous bristles from a distance |
 | Nuckelavee | 850 | A long reach, and foul breath that hurts from a distance |
 
-- All but the varg know no fear, so a Warlock can't break them. A Druid's Panic beasts works on those that are animals: the varg, cù-sìth, kelpie and lindworm. The cù-sìth and kelpie have 1.6 times a bandit's nerve, the varg 1.8 times and the lindworm 2.2 times, so one casting shakes most of them, and two or three drive them off. The big ones act twice in a turn, or three times if there is only ever one of them, and are too heavy to be pushed.
+- All but the varg know no fear, so a Warlock can't break them. A Druid's Panic beasts works on those that are animals: the varg, the hounds, the water horses and the lindworm. Twrch Trwyth was a man once, and isn't fooled. The hounds and water horses have 1.6 times a bandit's nerve, the varg 1.8 times and the lindworm 2.2 times, so one casting shakes most of them, and two or three drive them off. The big ones act twice in a turn, or three times if there is only ever one of them, and are too heavy to be pushed.
 - Creatures hunt together. One cry wakes the whole lair. They know where people are by scent, creep up out of sight until most of them can strike at once, and then all go for one wizard, preferring anyone hurt or alone. After two turns of waiting they come on anyway.
 - A lair has as many creatures as would match eight people, and one more for every eight weeks up to ten, however few people live in the county.
+- Each creature lives in the country its stories come from, beside the right kind of water. The geography comes first, and creatures are moved to suit it. The reasons are in [art/beasts](../art/beasts/README.md).
 - Fifteen named hundreds are lairs. People hold the rest of the north and west. Clearing a lair pleases the county, but a lair doesn't take a side.
 - The special ideas in the first table, such as sunlight on trolls and fresh water against the nuckelavee, are still to be built.
 
@@ -549,7 +557,7 @@ The legend of the Cueva de Salamanca is that the devil taught black magic to sev
 - Magic items can't be bought. A wizard makes them at the college with one of its craftsmen, such as the apothecary, the silversmith or the swordsmith. Some also turn up after battles.
   - A simple potion takes one week and any wizard can make it. Stronger things take up to five weeks and a wizard of up to level 5, who can make a runed sword. The materials cost riches, paid at the start.
   - It works like study. It takes the wizard out of their group, and being called away or changing to something else loses nothing. They can't study at the same time, and the wounded have to be well first.
-- There are twelve artefacts, each the only one of its kind, and each with a price. The first lair of each kind of creature hides one of eight. The rest are in later lairs and the Foe's castles. An artefact lost with its owner turns up again.
+- There are thirteen artefacts, each the only one of its kind, and each with a price. The first lair of each kind of creature hides one of nine. Water horses share one, and so do the hounds. The rest are in later lairs and the Foe's castles. An artefact lost with its owner turns up again.
 
 - The sheet is the college's register, a leather-bound book with gilt edges, drawn like the county map. The names are on the cover, by group. Each school has a colour, a badge and a painted landscape behind the portrait: a burning house, standing stones, the sea, the northern mountains, or the Black Palace by night. The seal shows the wizard's level. Gold always marks something to choose or learn.
 
