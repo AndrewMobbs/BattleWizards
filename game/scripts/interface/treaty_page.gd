@@ -196,60 +196,23 @@ func _draw_title(on: Control, title: String) -> void:
 	chart.write(title, frame.get_center() + Vector2(0, 13), 42, Chart.capitals, Chart.INK, 1.0, Color.TRANSPARENT)
 
 
-## A painted letter, with a vine growing round it.
 func _draw_initial(on: Control, letter: String) -> void:
-	var chart := Chart.new(on)
-	var box := Rect2(Vector2.ZERO, on.size).grow(-1)
-	on.draw_rect(box, Chart.GOLD)
-	on.draw_rect(box.grow(-4), COLLEGE_WAX.darkened(0.25))
-	for corner: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
-		var at := box.get_center() + corner * 23.0
-		chart.curl(at, 11, corner.angle() + PI, 1.3 * corner.x * corner.y, 2.0, Color("9fb36a"))
-		on.draw_circle(at, 2.6, Color("e0896f"))
-	on.draw_rect(box, Chart.INK, false, 1.4, true)
-	on.draw_rect(box.grow(-4), Chart.INK, false, 1.0, true)
-	chart.write(letter, box.get_center() + Vector2(0, 21), 66, Chart.roman, Color("f6dc92"), 0.0, Color(Chart.INK, 0.9))
+	Chart.new(on).initial(Rect2(Vector2.ZERO, on.size).grow(-1), letter, COLLEGE_WAX.darkened(0.25))
 
 
-## A line that fades towards its ends, with the college's star in the middle.
 func _draw_rule(on: Control) -> void:
-	var middle := on.size / 2.0
-	for side: float in [-1.0, 1.0]:
-		var from := middle + Vector2(20 * side, 0)
-		on.draw_polyline_colors([from, from + Vector2(330 * side, 0)], [Color(Chart.INK, 0.8), Color(Chart.INK, 0.0)], 1.4, true)
-		on.draw_circle(from, 2.6, Chart.RED)
-	_draw_star(on, middle, 9.0, Chart.GOLD.darkened(0.2), 1.6)
+	Chart.new(on).rule(on.size / 2.0, 350.0)
 
 
-func _draw_star(on: Control, at: Vector2, radius: float, ink: Color, wide: float) -> void:
-	for k in 5:
-		on.draw_line(at + Vector2.from_angle(-PI / 2 + k * TAU * 2 / 5) * radius, at + Vector2.from_angle(-PI / 2 + (k + 1) * TAU * 2 / 5) * radius, ink, wide, true)
-
-
-## Wax that has run a little, over two ends of ribbon, with the college's star
-## or the others' crossed swords pressed into it.
+## A seal with the college's star or the others' crossed swords pressed into it.
 func _draw_seal(on: Control, wax: Color) -> void:
 	var at := Vector2(46, 44)
-	for side: float in [-1.0, 1.0]:
-		var end := at + Vector2(20 * side, 58)
-		on.draw_colored_polygon([at + Vector2(-9, 0), at + Vector2(9, 0), end + Vector2(9, 0), end + Vector2(0, -8), end + Vector2(-9, 0)], wax.darkened(0.35 if side < 0.0 else 0.2))
-	var blot := PackedVector2Array()
-	for i in 48:
-		var turn := i * TAU / 48
-		blot.append(Vector2.from_angle(turn) * (38.0 + 2.2 * sin(turn * 3.0 + 1.0) + 1.6 * sin(turn * 7.0)))
-	var moved := func(by: Vector2, scale_of: float) -> PackedVector2Array:
-		return Transform2D(0.0, Vector2.ONE * scale_of, 0.0, at + by) * blot
-	on.draw_colored_polygon(moved.call(Vector2(2, 4), 1.03), Color(0, 0, 0, 0.3))
-	on.draw_colored_polygon(moved.call(Vector2.ZERO, 1.0), wax.darkened(0.3))
-	on.draw_colored_polygon(moved.call(Vector2(-1.2, -1.6), 0.95), wax.lightened(0.18))
-	on.draw_colored_polygon(moved.call(Vector2(0.3, 0.4), 0.92), wax)
-	on.draw_circle(at, 27, wax.darkened(0.18))
-	on.draw_arc(at, 27, PI * 0.9, PI * 1.8, 24, wax.darkened(0.5), 2.0, true)
-	on.draw_arc(at, 27, -PI * 0.1, PI * 0.8, 24, wax.lightened(0.35), 2.0, true)
+	var chart := Chart.new(on)
+	chart.seal(at, wax)
 	for pressed: Array in [[Vector2(1, 1.4), wax.darkened(0.55)], [Vector2.ZERO, wax.lightened(0.45)]]:
 		var middle: Vector2 = at + pressed[0]
 		if wax == COLLEGE_WAX:
-			_draw_star(on, middle, 21.0, pressed[1], 2.6)
+			chart.star(middle, 21.0, pressed[1], 2.6)
 			continue
 		for side: float in [-1.0, 1.0]:
 			on.draw_line(middle + Vector2(-14 * side, 14), middle + Vector2(14 * side, -14), pressed[1], 3.0, true)

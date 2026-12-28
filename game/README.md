@@ -132,7 +132,7 @@ The scripts are in folders. `rules` uses none of the others. Nothing above `batt
 | `figures`, `effects` | Animated people and creatures, and everything that flies, burns or bursts |
 | `maps`, `maps/buildings` | The places fought over. `masonry.gd` turns boxes, beams and leaves into the visible shape of scenery, and `piece.gd` is anything that can be broken |
 | `battle` | The battle (below) |
-| `interface` | The county map, the character sheets and the rest of the screens. `trim.gd` has the leather and parchment themes, and `art/interface/paint_grain.py` paints those |
+| `interface` | The county map, the character sheets and the rest of the screens. `trim.gd` has the leather and parchment themes, and `art/interface/paint_grain.py` paints those. `chart.gd` draws everything in the manner of the map, `vignette.gd` the country behind each wizard's portrait, and `emblem.gd` the badges of the schools |
 | `tools` | The scripted performance demo, the bots, the listener, and the trials with their captain |
 
 The campaign hands a battle a `Mission` and gets an `Outcome` back. Neither side reads the other's insides.
@@ -156,7 +156,7 @@ The campaign hands a battle a `Mission` and gets an `Outcome` back. Neither side
 - **An ability** that does what others do is a line in `Rules.ABILITIES`. Add its name to the `abilities` of a class or an enemy.
 - **A new kind of ability** is a class in `battle/spells`, a line in `Rules.KINDS` and one in `Spells`. Extend `StrikeSpell` if it is aimed at an enemy and may miss, `PersonSpell` if it is aimed at anyone, and `GroundSpell` if it is aimed at a place. It says when it is allowed, what happens, what the player is told, and when an enemy would cast it.
 - **Something that stays** is a class in `battle/lasting` and a list in `Lingering`. It says for itself what fire, wind and other spells do to it.
-- **A class of wizard** is a line in `Rules.CLASSES`, with names in `Wizard.NAMES`.
+- **A class of wizard** is a line in `Rules.CLASSES`, with names in `Wizard.NAMES`, a colour and a badge in `Emblem`, and a landscape in `Vignette`.
 - **An enemy** is a line in `Rules.FOLK`, or in `Rules.CREATURES` with its model in `Beast.KINDS` or `Figure.LOOKS`.
 - **A building** extends `Building`. It says whether people can stand on it, whether it opens to view, where lookouts go and how it is dressed for whoever holds it, so that maps don't have to know what it is.
 - **An item or a talent** is a line in `items.gd` or `talents.gd`. An item with a `maker` is made at the college, and one with only a `price` is sold there.

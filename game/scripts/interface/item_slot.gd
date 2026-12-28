@@ -23,6 +23,12 @@ var in_hand := false
 var locked := false
 var _lit := false
 
+static var _boxes := {
+	"empty": _box(Color("cdb98a"), Color("9d8453"), 1.5, true),
+	"full": _box(Color("fbe9c2"), Color("8f7038"), 2.5, false),
+	"rare": _box(Color("f9dc94"), Color("e0ac3c"), 4.0, false),
+}
+
 
 func _init(item := "", where := "", empty_name := "") -> void:
 	id = item
@@ -31,6 +37,16 @@ func _init(item := "", where := "", empty_name := "") -> void:
 	custom_minimum_size = Vector2(SIDE, SIDE)
 	mouse_entered.connect(_light.bind(true))
 	mouse_exited.connect(_light.bind(false))
+
+
+static func _box(fill: Color, rim: Color, wide: float, sunken: bool) -> Plate:
+	var plate := Trim.scrap()
+	plate.fill = fill
+	plate.rim = rim
+	plate.rim_width = wide
+	plate.sunken = sunken
+	plate.shadow = 0.0 if sunken else 4.0
+	return plate
 
 
 func _light(on: bool) -> void:
@@ -66,17 +82,20 @@ func _drop_data(_at: Vector2, data: Variant) -> void:
 func _draw() -> void:
 	var box := Rect2(Vector2.ZERO, Vector2(SIDE, SIDE))
 	var rare: bool = id != "" and Items.of(id).get("artefact", false)
-	draw_rect(box, Color("f6ecd2") if _lit else Color("e4d5b0"))
-	draw_rect(box.grow(-1), Chart.GOLD if rare else Color(Chart.INK, 0.8 if id else 0.35), false, 3.0 if rare else 1.4)
+	draw_style_box(_boxes["empty" if id == "" else "rare" if rare else "full"], box)
+	if _lit:
+		draw_rect(box.grow(-3), Color(1.0, 0.95, 0.75, 0.35))
 	if id:
 		draw_icon(self, Items.of(id)["icon"], box.grow(-9), rare, Items.of(id).get("tint", Chart.RED))
 	elif caption:
-		draw_string(Chart.italic, Vector2(3, SIDE / 2 + 5), caption, HORIZONTAL_ALIGNMENT_CENTER, SIDE - 6, 15, Color(Chart.INK, 0.55))
+		draw_string(Chart.italic, Vector2(3, SIDE / 2 + 5), caption, HORIZONTAL_ALIGNMENT_CENTER, SIDE - 6, 15, Color(Chart.INK, 0.6))
 	if in_hand:
 		draw_rect(box.grow(-1.5), Chart.RED, false, 3.0)
 	if tag:
-		draw_rect(Rect2(1, SIDE - 17, SIDE - 2, 16), Color(Chart.PAPER, 0.92))
-		draw_string(Chart.roman, Vector2(0, SIDE - 4), tag, HORIZONTAL_ALIGNMENT_CENTER, SIDE, 15, Chart.INK)
+		var strip := Rect2(3, SIDE - 19, SIDE - 6, 16)
+		draw_rect(strip, Color("f8ebc9", 0.94))
+		draw_line(strip.position, Vector2(strip.end.x, strip.position.y), Color(Chart.INK, 0.45), 1.0)
+		draw_string(Chart.roman, Vector2(0, SIDE - 6), tag, HORIZONTAL_ALIGNMENT_CENTER, SIDE, 15, Chart.INK)
 
 
 ## Points are given from 0 to 1 across the square.

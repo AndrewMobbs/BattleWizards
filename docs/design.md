@@ -508,6 +508,8 @@ The legend of the Cueva de Salamanca is that the devil taught black magic to sev
   - It works like study. It takes the wizard out of their group, and being called away or changing to something else loses nothing. They can't study at the same time, and the wounded have to be well first.
 - There are twelve artefacts, each the only one of its kind, and each with a price. The first lair of each kind of creature hides one of eight. The rest are in later lairs and the Foe's castles. An artefact lost with its owner turns up again.
 
+- The sheet is the college's register, a leather-bound book with gilt edges, drawn like the county map. The names are on the cover, by group. Each school has a colour, a badge and a painted landscape behind the portrait: a burning house, standing stones, the sea, the northern mountains, or the Black Palace by night. The seal shows the wizard's level. Gold always marks something to choose or learn.
+
 **Open**
 
 - Enemies don't get stronger as the squad does, apart from the numbers that already grow with time.

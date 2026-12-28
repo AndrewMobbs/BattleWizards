@@ -359,3 +359,20 @@ func test_the_workshop_page() -> void:
 	check(sheet._store.get_child_count() == realm.store.size(), "and the same button goes back to the stores")
 	sheet.queue_free()
 	await tree.process_frame
+
+
+func test_the_register_lists_everyone_by_group() -> void:
+	var sheet := CharacterSheet.new()
+	tree.root.add_child(sheet)
+	await tree.process_frame
+	var mixed := realm.wizards.duplicate()
+	mixed.reverse()
+	sheet.open(mixed, realm.wizards[0], realm)
+	var groups := sheet._groups_among(realm.wizards)
+	check(groups[0]["title"] == realm.band.title() and groups[0]["wizards"] == realm.band.wizards, "the chosen group comes first")
+	check(sheet.wizards.size() == realm.wizards.size() and sheet.wizards.slice(0, realm.party.size()) == realm.party, "the arrow keys go through them in the order they are listed")
+	check(sheet._names.get_child_count() == realm.wizards.size() + groups.size() and sheet._roster.visible, "each has a button under the name of their group")
+	sheet.open([realm.wizards[0]] as Array[Wizard], realm.wizards[0])
+	check(not sheet._roster.visible, "there is no list for one wizard")
+	sheet.queue_free()
+	await tree.process_frame
