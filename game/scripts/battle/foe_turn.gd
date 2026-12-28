@@ -33,7 +33,7 @@ func play() -> void:
 
 
 func _take_turn(foe: Unit) -> void:
-	battle.lingering.burn(foe)
+	battle.lingering.suffer(foe)
 	battle.lingering.peck(foe)
 	battle.check_over()
 	if battle.over or not foe.alive:

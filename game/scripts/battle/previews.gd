@@ -59,8 +59,9 @@ func at(point: Vector3, target: Unit) -> String:
 	if cost.y > 0:
 		text += ", %.1f energy" % Rules.tenths(cost.y)
 	for spot in path:
-		if not battle.lingering.flames_at(spot).is_empty():
-			text += "\nTHROUGH THE FIRE"
+		var perils := battle.lingering.perils_at(spot)
+		if not perils.is_empty():
+			text += "\nTHROUGH THE %s" % ("STORM" if perils[0] is StormCloud else "FIRE")
 			break
 	if Array(path).any(battle.nav.is_mired):
 		text += "\nWading through swamp"

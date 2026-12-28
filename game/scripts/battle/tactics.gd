@@ -124,8 +124,7 @@ static func _score(battle: Battle, unit: Unit, band: Warband.Company, node: int,
 	elif not melee and out.target and band.leader:
 		fearful *= STEPS_BACK
 	score += most * HARM - danger * IN_VIEW * fearful
-	if not battle.lingering.flames_at(at).is_empty():
-		score -= FoeAi.IN_FLAMES
+	score -= battle.lingering.dread_at(at)
 	for other in band.men:
 		if other != unit and other.alive:
 			# One fireball shouldn't catch them all.
@@ -170,7 +169,7 @@ static func step_back(battle: Battle, unit: Unit) -> void:
 			await pacer.rest()
 		var id: int = ids[battle.rng.randi() % ids.size()]
 		var danger: float = _in_view(battle, id) + reach.cost[id] * 0.05
-		if danger < least and battle.lingering.flames_at(battle.nav.position_of(id)).is_empty():
+		if danger < least and battle.lingering.perils_at(battle.nav.position_of(id)).is_empty():
 			least = danger
 			goal = id
 	if goal >= 0:

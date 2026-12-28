@@ -474,6 +474,8 @@ func _spell_row(id: String, brief := false) -> HBoxContainer:
 	parts.append("%s m" % String.num(data["range"], 1).trim_suffix(".0"))
 	if data["cooldown"] > 0:
 		parts.append("every %d turns" % (data["cooldown"] + 1))
+	if data.get("coastal", false):
+		parts.append("only by the sea")
 	var row := HBoxContainer.new()
 	row.custom_minimum_size.y = 26
 	for text: String in [data["name"], ", ".join(parts)]:

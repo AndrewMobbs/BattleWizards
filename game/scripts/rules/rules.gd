@@ -159,7 +159,8 @@ const FLAME_WIDTH := 0.5
 const FLAME_LENGTH := 8.0
 ## Metres between the points that make up a wall of flame.
 const FLAME_STEP := 0.25
-## How many metres out of their way people go rather than walk through fire.
+## How many metres out of their way people go rather than walk through a fire or
+## a storm.
 const FLAME_DREAD := 10.0
 ## Fog is a dome this high. Nobody can see through more than this much of it.
 const FOG_HEIGHT := 3.5
@@ -201,6 +202,7 @@ const KINDS := {
 	"panic": {"at": At.GROUND, "loud": true},
 	"break": {"at": At.GROUND, "loud": true},
 	"flame": {"at": At.GROUND, "loud": true, "line": true},
+	"storm": {"at": At.GROUND, "loud": true},
 	"fog": {"at": At.GROUND, "shrinks": true},
 	"scry": {"at": At.GROUND, "shrinks": true},
 	"swamp": {"at": At.GROUND, "shrinks": true},
@@ -209,6 +211,7 @@ const KINDS := {
 ## `kind` is one of KINDS. Those with `turns` stay that many turns of the bandits.
 ## Those that are `guided` can reach past any wall with an Augur's help. Cover is
 ## no help against those that reach `past_cover`, if any of the target shows.
+## Those that are `coastal` only work in a hundred by the sea.
 ## `action` is the movement that goes with it, if not a blow or a spell.
 const ABILITIES := {
 	"strike": {"name": "Strike", "kind": "attack", "melee": true, "mp": 4.0, "energy": 0.5, "cooldown": 0, "range": 1.7, "damage": 40},
@@ -217,6 +220,7 @@ const ABILITIES := {
 	"fireball": {"name": "Fireball", "kind": "blast", "mp": 6.0, "energy": 5.0, "cooldown": 3, "range": 20.0, "damage": 90, "radius": 3.0, "structure_damage": 40},
 	"wall_of_flame": {"name": "Wall of flame", "kind": "flame", "mp": 5.0, "energy": 4.0, "cooldown": 3, "range": 16.0, "damage": 40, "turns": 3},
 	"fog": {"name": "Fog", "kind": "fog", "mp": 5.0, "energy": 4.0, "cooldown": 5, "range": 18.0, "radius": 5.0, "turns": 3},
+	"raise_storm": {"name": "Raise storm", "kind": "storm", "mp": 6.0, "energy": 6.0, "cooldown": 5, "range": 18.0, "damage": 35, "radius": 4.5, "turns": 3, "coastal": true},
 	"scry": {"name": "Scry", "kind": "scry", "mp": 4.0, "energy": 3.0, "cooldown": 2, "range": 30.0, "radius": 9.0, "turns": 2},
 	"break_stone": {"name": "Break stone", "kind": "break", "mp": 5.0, "energy": 3.0, "cooldown": 0, "range": 16.0, "radius": 1.6, "damage": 25, "structure_damage": 60},
 	"swamp": {"name": "Swamp", "kind": "swamp", "mp": 5.0, "energy": 4.0, "cooldown": 2, "range": 18.0, "radius": 4.0},
@@ -256,7 +260,7 @@ const ABILITIES := {
 const CLASSES := {
 	"magus": {"title": "Magus", "look": "mercenary", "weapon": "staff", "hp": 120, "colour": Color("b5402e"), "melee": "strike", "ranged": "firebolt", "abilities": ["strike", "firebolt", "fireball", "wall_of_flame"]},
 	"druid": {"title": "Druid", "look": "herdsman", "weapon": "staff", "hp": 140, "colour": Color("5c7a3a"), "melee": "strike", "ranged": "staff_bolt", "ranged_as": {"name": "Elf-shot", "bolt": "flint"}, "abilities": ["strike", "staff_bolt", "break_stone", "swamp", "crows", "panic_beasts"]},
-	"sea_witch": {"title": "Sea Witch", "look": "fishwife", "weapon": "staff", "hp": 120, "colour": Color("2f6f82"), "melee": "strike", "ranged": "staff_bolt", "ranged_as": {"name": "Brine lash", "bolt": "water"}, "abilities": ["strike", "staff_bolt", "mend", "fog"]},
+	"sea_witch": {"title": "Sea Witch", "look": "fishwife", "weapon": "staff", "hp": 120, "colour": Color("2f6f82"), "melee": "strike", "ranged": "staff_bolt", "ranged_as": {"name": "Brine lash", "bolt": "water"}, "abilities": ["strike", "staff_bolt", "mend", "fog", "raise_storm"]},
 	"augur": {"title": "Augur", "look": "falconer", "weapon": "staff", "hp": 100, "colour": Color("b9b48f"), "melee": "strike", "ranged": "staff_bolt", "ranged_as": {"name": "Stoop", "bolt": "falcon", "guided": true}, "abilities": ["strike", "staff_bolt", "gust", "scry"]},
 	"warlock": {"title": "Warlock", "look": "scholar", "weapon": "staff", "hp": 120, "colour": Color("5b3a73"), "melee": "strike", "ranged": "staff_bolt", "ranged_as": {"name": "Long shadow", "bolt": "shadow"}, "abilities": ["strike", "staff_bolt", "drain", "unsettle", "hearten"]},
 }

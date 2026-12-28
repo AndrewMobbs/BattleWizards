@@ -1,10 +1,10 @@
 class_name WallOfFlame
-extends LastingSpell
+extends Peril
+
+## Paths that avoid it keep this far from its middle.
+const BERTH := Rules.FLAME_WIDTH + Lingering.BERTH
 
 var points: PackedVector3Array
-var damage := 0
-## The side that lit it.
-var by := Unit.Team.WIZARDS
 
 
 func _init(in_battle: Battle, along: PackedVector3Array, data: Dictionary) -> void:
@@ -56,8 +56,18 @@ func meet(other: LastingSpell) -> void:
 	change_ground()
 
 
-func change_ground() -> void:
-	battle.lingering.find_hot_ground()
+func find_nodes(found: Dictionary) -> void:
+	var r := ceili(BERTH / NavField.CELL)
+	for point in points:
+		for dz in range(-r, r + 1):
+			for dx in range(-r, r + 1):
+				var id := battle.nav.node_at(point + Vector3(dx, 0, dz) * NavField.CELL, 1.0)
+				if id >= 0 and across(battle.nav.position_of(id), point) < BERTH:
+					found[id] = true
+
+
+func deed() -> String:
+	return "is burned"
 
 
 func show_on_floor() -> void:

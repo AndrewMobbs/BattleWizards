@@ -51,6 +51,7 @@ Controls are shown at the top of the screen. Shift+Tab goes to the wizard with t
 - **Basic attacks:** each class has its own. The Magus throws a tongue of flame, the Druid flints, the Sea Witch a lash of seawater, the Augur a falcon made of wind, and the Warlock a reaching shadow.
 - **Wall of flame (Magus):** click one end and then the other. It burns anyone who crosses it or stays in it. Your wizards walk round it unless there is no other way.
 - **Fog (Sea Witch):** nobody can see through it, and it puts out fire. It can be cast again after five turns, two after the last bank has gone. Enemies who see it appear call out to anyone near them. Archers shoot into it blindly, and the rest wait for you just outside. A hit gives away where you are. An enemy you can't see doesn't show as a gap in the movement area, so a wizard who walks into one stops short.
+- **Raise storm (Sea Witch):** only in a hundred by the sea. A small storm stands over one place for three turns, and strikes everyone in it for 35, friend or foe: at once, when they walk in, and at the start of each of their turns there. Neither cover nor a roof is any help. It puts out fire and drives off crows. Enemies go round it, and get out if they are caught. It can be cast again after five turns. The Widow Carrow knows it too.
 - **Scry (Augur):** birds show you every bandit in an area, even indoors, until the end of your next turn.
 - **Swamp (Druid):** grass and soil turn to bog, which takes four times the movement to cross but doesn't block sight. Fire boils it away in a cloud of steam.
 - **Hundreds:** press M to go on to the next of twenty places: a farmhouse, a market town, two farms, two wild places, a castle, the Foe's palace, four villages of the north and west, and eight lairs. Each looks the same whenever you return, but the enemy are placed differently every time. When a battle is over, R brings you back to the same place four weeks later, with the damage still there and some of it repaired. R during a battle starts it again. In a game on the county map, damage is saved with the game.
@@ -148,7 +149,7 @@ The campaign hands a battle a `Mission` and gets an `Outcome` back. Neither side
 | Script | Purpose |
 |---|---|
 | `spells/` | What each kind of ability does, in a class of its own. A `Cast` is one use of one |
-| `lasting/`, `lingering.gd` | Fire, fog, swamps, birds and crows that stay for a while, and how they answer each other |
+| `lasting/`, `lingering.gd` | Fire, storms, fog, swamps, birds and crows that stay for a while, and how they answer each other |
 | `aim.gd`, `harm.gd` | Who can be seen and hit, and what happens to those who are struck, thrown or dropped |
 | `watch.gd`, `morale.gd`, `fallen.gd` | Who has seen whom, nerve and panic, and the dying |
 | `foe_ai.gd`, `foe_turn.gd` | What enemies choose, and how they carry it out |
@@ -163,7 +164,7 @@ The campaign hands a battle a `Mission` and gets an `Outcome` back. Neither side
 
 - **An ability** that does what others do is a line in `Rules.ABILITIES`. Add its name to the `abilities` of a class or an enemy.
 - **A new kind of ability** is a class in `battle/spells`, a line in `Rules.KINDS` and one in `Spells`. Extend `StrikeSpell` if it is aimed at an enemy and may miss, `PersonSpell` if it is aimed at anyone, and `GroundSpell` if it is aimed at a place. It says when it is allowed, what happens, what the player is told, and when an enemy would cast it.
-- **Something that stays** is a class in `battle/lasting` and a list in `Lingering`. It says for itself what fire, wind and other spells do to it.
+- **Something that stays** is a class in `battle/lasting` and a list in `Lingering`. It says for itself what fire, wind and other spells do to it. If it hurts whoever is in it, extend `Peril`, and the enemy will keep out of it.
 - **A class of wizard** is a line in `Rules.CLASSES`, with names in `Wizard.NAMES`, a colour and a badge in `Emblem`, and a landscape in `Vignette`.
 - **A way of fighting** is a line in `Rules.TEMPERS`, given to a side in `Rules.TEMPER_OF`.
 - **An enemy** is a line in `Rules.FOLK`, or in `Rules.CREATURES` with its model in `Beast.KINDS` or `Figure.LOOKS`.
