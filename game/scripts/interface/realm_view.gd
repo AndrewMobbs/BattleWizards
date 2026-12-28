@@ -6,6 +6,11 @@ extends Control
 const AUTOSAVE := "user://autosave.realm"
 const SAVE := "user://saved.realm"
 const PANEL_WIDTH := 400.0
+## How long after one week ends before the next can, in seconds, so that a
+## double press doesn't skip one.
+const WEEK_PAUSE := 1.0
+## The new week's number and news start in this light, and settle.
+const FRESH := Color(1.6, 1.5, 1.3)
 
 var realm: Realm
 var map := CountyMap.new()
@@ -18,6 +23,9 @@ var _news := Label.new()
 var _end := Button.new()
 ## The gold round it, once every group has moved.
 var _rim: ColorRect
+var _night := Nightfall.new()
+## Runs while a new week begins.
+var _passing: Tween
 var _dialog := PanelContainer.new()
 var _dialog_text := Label.new()
 var _dialog_buttons := VBoxContainer.new()
@@ -34,6 +42,9 @@ func _ready() -> void:
 	map.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	map.offset_right = -PANEL_WIDTH
 	map.chosen.connect(select)
+	add_child(_night)
+	_night.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	_night.offset_right = -PANEL_WIDTH
 	_build_panel()
 	_build_dialog()
 	_sheet.visible = false
@@ -141,6 +152,7 @@ func _begin(with: Realm) -> void:
 	Realm.current = with
 	map.realm = with
 	_treaty_read = false
+	_settle()
 	select(realm.squad_at)
 
 
@@ -200,7 +212,7 @@ func _start_again() -> void:
 ## Ends the week, or turns to whoever has to fight first. Once the war is won,
 ## goes back to the treaty.
 func end_week() -> void:
-	if realm == null or _is_reading():
+	if realm == null or _is_reading() or is_week_passing():
 		return
 	if realm.won:
 		show_treaty()
@@ -212,7 +224,36 @@ func end_week() -> void:
 			_form_group()
 		return
 	realm.save(AUTOSAVE)
+	_pass_week()
 	refresh()
+
+
+## Whether a new week is just beginning, so that it can't be ended yet.
+func is_week_passing() -> bool:
+	return _passing != null and _passing.is_running()
+
+
+## Shows that time has gone by and that there is news. Everything but ending
+## the week can be used meanwhile.
+func _pass_week() -> void:
+	_night.cross(WEEK_PAUSE)
+	_heading.modulate = FRESH
+	_news.modulate = Color(FRESH, 0.0)
+	_passing = create_tween()
+	_passing.tween_property(_news, "modulate:a", 1.0, WEEK_PAUSE * 0.4)
+	_passing.tween_property(_news, "modulate", Color.WHITE, WEEK_PAUSE * 0.6)
+	_passing.parallel().tween_property(_heading, "modulate", Color.WHITE, WEEK_PAUSE * 0.6)
+	_passing.finished.connect(_settle)
+
+
+func _settle() -> void:
+	if _passing:
+		_passing.kill()
+		_passing = null
+	_night.stop()
+	_heading.modulate = Color.WHITE
+	_news.modulate = Color.WHITE
+	_show_end()
 
 
 func _turn_to(band: Band) -> void:
@@ -231,15 +272,7 @@ func refresh() -> void:
 	_news.text = "\n".join(realm.news.slice(maxi(0, realm.news.size() - 8)))
 	_describe(map.selected)
 	_list_squad()
-	_end.text = "End the week"
-	if realm.won:
-		_end.text = "Read the treaty again"
-	elif realm.attacked_band():
-		_end.text = "%s is under attack" % realm.attacked_band().title()
-	elif realm.must_form_band():
-		_end.text = "The college is under attack: form a group"
-	_rim.visible = realm.is_week_done()
-	Trim.light_up(_end, _rim.visible)
+	_show_end()
 	if realm.won:
 		if not _treaty_read:
 			show_treaty()
@@ -247,6 +280,20 @@ func refresh() -> void:
 		_ask(realm.ending, {"New game": _start_again, "Load the saved game (F9)": func() -> void: _begin_saved(SAVE)})
 	elif not realm.questions.is_empty():
 		_put_question(realm.questions[0])
+
+
+## What the button at the bottom says, and whether it can be pressed.
+func _show_end() -> void:
+	_end.disabled = is_week_passing()
+	_end.text = "End the week"
+	if realm.won:
+		_end.text = "Read the treaty again"
+	elif realm.attacked_band():
+		_end.text = "%s is under attack" % realm.attacked_band().title()
+	elif realm.must_form_band():
+		_end.text = "The college is under attack: form a group"
+	_rim.visible = realm.is_week_done() and not _end.disabled
+	Trim.light_up(_end, _rim.visible)
 
 
 func _describe(at: int) -> void:
