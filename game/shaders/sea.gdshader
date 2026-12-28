@@ -5,6 +5,8 @@ render_mode depth_draw_opaque;
 
 // 1 for a lake, which has no surf.
 instance uniform float calm = 0.0;
+// Metres a second that a river carries its ripples.
+instance uniform vec2 current = vec2(0.0);
 
 varying vec3 place;
 varying float deep;
@@ -37,7 +39,7 @@ void vertex() {
 }
 
 void fragment() {
-	vec2 at = place.xz;
+	vec2 at = place.xz - current * TIME;
 	float here = swell(at);
 	vec3 bump = normalize(vec3(here - swell(at + vec2(0.12, 0.0)), 0.42 + calm * 0.9, here - swell(at + vec2(0.0, 0.12))));
 	float ragged = cloud(turned(at, 0.8) * 0.7) * 0.55 + cloud(turned(at, 1.9) * 2.6) * 0.28 + cloud(turned(at, 2.7) * 9.0) * 0.17;

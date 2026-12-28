@@ -307,6 +307,9 @@ func _describe(at: int) -> void:
 		lines.append(Order.describe(realm.hundreds[at]))
 	if realm.creature_at(at):
 		lines.append("The %s has its lair here" % Rules.CREATURES[realm.creature_at(at)]["title"].to_lower())
+	for told: String in [Waters.describe(at), Roads.describe(at)]:
+		if told:
+			lines.append(told)
 	for threat in realm.threats:
 		if threat["at"] == at:
 			var leader := ChosenPlans.leader_against(realm, at) if threat["by"] == Faction.FOE else null

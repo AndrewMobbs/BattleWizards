@@ -309,6 +309,17 @@ These creatures are older than the Foe and owe it nothing. Some could become all
 
 **Proposed**
 
+- The map's water follows the lie of the land. (Playable in the prototype.)
+  - Every river rises in high ground and runs downhill to the sea or into a bigger river, and no two cross. The Averel and the Mere Water drain the eastern mountains to the south coast, the Harrow drains Drummoor, and the Hrafn runs west down a long northern valley.
+  - The large lakes are Langvatn in the north, Llyn Luan near the college and the Wychmere in Blackwold. Blackwater Moss and Withy Moss are bogs on the high moor, and the Harrow and the Averel end in fens.
+  - Monsters are moved to suit the water, never the other way round.
+  - The west coast is cut by long sea-lochs, as in the west of Ireland and Scotland. The islands off it are only for the look of it, for now.
+- Roads join every castle and town, through the hundreds between them, with a bridge wherever one crosses a river. (Playable in the prototype.)
+- Battlefields follow the county map. (Playable in the prototype.)
+  - A river lies on its real side of the farm, village, lair or town, is as wide as it is there, and runs the same way. In a village by the sea it runs down to the shore.
+  - Roads leave in their real directions and cross by a bridge: stone in the tamer counties, timber in the north and west. Where no road crosses, there is a footbridge.
+  - Streams can be waded. Rivers are too deep, except at one ford, so that breaking a bridge changes the battle but never cuts the map in two. Mountain rivers are frozen.
+  - The great lakes, the bogs and the fens are there too. Castles and Market Averel keep their own maps, without the river.
 - The north and west have four kinds of land, each with its own villages, weather and lairs. (Playable in the prototype.)
 
 | Land | Villages | In the wild |

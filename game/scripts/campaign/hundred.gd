@@ -31,6 +31,8 @@ var land := ""
 var lair := ""
 ## Whether it touches the sea. See Atlas.is_coastal.
 var coastal := false
+## How the rivers, lakes and roads of the county map run through it. See Lie.
+var lie := {}
 ## Which side holds it in the strategic game.
 var holder := 0
 ## How well the law is kept there, out of 100, and how much that has changed
@@ -57,8 +59,9 @@ var mourned: Array[int] = []
 ## How the enemy were placed last time. See Muster.Plan.
 var last_plan := -1
 ## Which plan of its map the damage was done to. The Foe's palace, the farms of the
-## tamer counties, most towns and the inland villages of the wild ones have each had two.
-var layout := 4
+## tamer counties, most towns and the inland villages of the wild ones have each had two,
+## and then the rivers and roads came.
+var layout := 5
 
 
 static func create(called: String, of_kind: Kind, from_seed := 0) -> Hundred:
@@ -93,16 +96,17 @@ static func examples() -> Array[Hundred]:
 		for place in places:
 			if place.title.trim_suffix(" Hundred") == Atlas.name_of(i):
 				place.coastal = Atlas.is_coastal(i)
+				place.lie = Lie.of(i)
 	return places
 
 
 func make_map() -> BattleMap:
 	if land and kind in [Kind.FARM, Kind.WILD]:
-		return OutlandMap.new(seed, land, lair, coastal)
+		return OutlandMap.new(seed, land, lair, coastal, lie)
 	match kind:
-		Kind.TOWN: return TownMap.new() if title == OLD_TOWN else MarketTown.new(title, seed)
-		Kind.FARM: return CountryMap.new(seed, false, style)
-		Kind.WILD: return CountryMap.new(seed, true, style)
+		Kind.TOWN: return TownMap.new() if title == OLD_TOWN else MarketTown.new(title, seed, lie)
+		Kind.FARM: return CountryMap.new(seed, false, style, lie)
+		Kind.WILD: return CountryMap.new(seed, true, style, lie)
 		Kind.CASTLE: return PalaceMap.new(holder) if style == "palace" else CastleMap.new(style, holder)
 	return BattleMap.new()
 

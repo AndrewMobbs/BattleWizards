@@ -42,6 +42,8 @@ const DOORSTEP := 0.4
 ## squad comes in.
 const EDGE := 2.6
 const ARRIVAL := 6.5
+## The least room between a house and the river.
+const QUAY := 3.0
 
 
 ## A road from the market place to the edge of the map.
@@ -85,12 +87,15 @@ var plots: Array[Plot] = []
 ## Where the squad arrives, and the way into the town from there.
 var arrival := Vector2.ZERO
 var inwards := Vector2.ZERO
+## A river along one side, or null.
+var river: Watercourse
 var _half := 0.0
 var _rng: RandomNumberGenerator
 
 
-func _init(of_shape: String, with_beasts: bool, half_size: float, rng: RandomNumberGenerator) -> void:
+func _init(of_shape: String, with_beasts: bool, half_size: float, rng: RandomNumberGenerator, beside: Watercourse = null) -> void:
 	shape = of_shape
+	river = beside
 	_half = half_size
 	_rng = rng
 	turn = (_rng.randi() % 4) * PI / 2 + _rng.randf_range(-0.22, 0.22)
@@ -106,9 +111,24 @@ func _init(of_shape: String, with_beasts: bool, half_size: float, rng: RandomNum
 	_lay_streets(flip, middle)
 	var first := _rng.randi() % streets.size()
 	for i in streets.size():
-		_arrive_by(streets[(first + i) % streets.size()])
+		var street := streets[(first + i) % streets.size()]
+		if arrival and _is_over_river(street):
+			continue
+		_arrive_by(street)
+		if _is_over_river(street):
+			# Only if every street is.
+			continue
 		if not with_beasts or _find_room_for_beasts():
 			break
+
+
+func _is_over_river(street: Street) -> bool:
+	return river != null and Array(street.path).any(func(p: Vector2) -> bool: return river.out(p) < 0.0)
+
+
+## Metres from the river, if there is one.
+func from_river(p: Vector2) -> float:
+	return river.out(p) if river else INF
 
 
 func _nudge(most: float) -> Vector2:
@@ -178,7 +198,7 @@ func _find_room_for_beasts() -> bool:
 func _room_in(ground: PackedVector2Array, beside: Street) -> float:
 	var to_market := INF
 	for p in _round(ground):
-		if maxf(absf(p.x), absf(p.y)) > _half - EDGE or p.distance_to(arrival) < ARRIVAL + 1.0:
+		if maxf(absf(p.x), absf(p.y)) > _half - EDGE or p.distance_to(arrival) < ARRIVAL + 1.0 or from_river(p) < QUAY:
 			return -INF
 		to_market = minf(to_market, _outside_of(market, p))
 		if streets.any(func(street: Street) -> bool: return street != beside and street.distance_to(p) < street.half + 1.5):
@@ -279,7 +299,7 @@ static func plot_on(front: Frontage, along: float, wide: float, deep: float, bac
 ## Whether a plot is on free ground, and leaves room to walk past.
 func fits(plot: Plot) -> bool:
 	for p in _round(plot.corners):
-		if maxf(absf(p.x), absf(p.y)) > _half - EDGE or p.distance_to(arrival) < ARRIVAL or from_open(p) < DOORSTEP - 0.1:
+		if maxf(absf(p.x), absf(p.y)) > _half - EDGE or p.distance_to(arrival) < ARRIVAL or from_open(p) < DOORSTEP - 0.1 or from_river(p) < QUAY:
 			return false
 	for other in plots:
 		var least := PARTY if plot.row >= 0 and other.row == plot.row else ALLEY
