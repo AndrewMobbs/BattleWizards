@@ -122,7 +122,7 @@ func open_towers() -> bool:
 
 func show_units() -> void:
 	for unit in battle.units + battle.crowd:
-		unit.visible = unit.spotted and (unit.scried or in_view(unit.global_position))
+		unit.visible = unit.spotted and (unit.scried or unit.aloft or in_view(unit.global_position))
 	battle.lingering.show_by_level()
 
 

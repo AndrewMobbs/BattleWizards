@@ -33,6 +33,7 @@ var sightlines := Sightlines.new(self)
 var fallen := Fallen.new(self)
 var lingering := Lingering.new(self)
 var walking := Walking.new(self)
+var flying := Flying.new(self)
 var spawner := Spawner.new(self)
 var foe_turn := FoeTurn.new(self)
 var commons := Commons.new(self)
@@ -300,7 +301,7 @@ func refresh() -> void:
 	overlays.ring.global_position = active.global_position + Vector3.UP * 0.05
 	if not busy and ability == "":
 		var kept := active.reserve()
-		walks.work_out(active, Rules.max_distance(active.mp - kept.x, active.energy - kept.y, is_sprinting(active)) / pace(active))
+		walks.work_out(active, Rules.max_distance(active.mp - kept.x, active.energy - kept.y, is_sprinting(active)) / pace(active), active.mp - kept.x)
 	elif not busy:
 		_show_range(active)
 
@@ -333,6 +334,7 @@ func routes(unit: Unit, distance: float) -> NavField.Reach:
 func order_move(destination: Vector3) -> bool:
 	if busy or selected == null or walks.reach == null:
 		return false
+	var landing := walks.landing if walks.is_flight(destination) else null
 	var path := walks.route(destination)
 	if path.is_empty():
 		return false
@@ -340,7 +342,10 @@ func order_move(destination: Vector3) -> bool:
 	var unit := selected
 	refresh()
 	overlays.ring.visible = false
-	await walking.along(unit, path, is_sprinting(unit))
+	if landing:
+		await flying.along(unit, landing, destination)
+	else:
+		await walking.along(unit, path, is_sprinting(unit))
 	watch.look()
 	busy = false
 	check_over()

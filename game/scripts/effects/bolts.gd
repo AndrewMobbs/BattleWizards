@@ -771,6 +771,41 @@ func _wind(from: Vector3, to: Vector3, lifted: float) -> void:
 		await get_tree().create_timer(time / GUSTS).timeout
 
 
+## The wind gathers round somebody and lifts what lies about them.
+func whirl(feet: Vector3) -> void:
+	const PARTS := 24
+	for i in 5:
+		var points := PackedVector3Array()
+		var turn := TAU * i / 5.0
+		for k in PARTS + 1:
+			var t := float(k) / PARTS
+			points.append(feet + Vector3(cos(turn + t * 7.0), 0, sin(turn + t * 7.0)) * lerpf(1.1, 0.55, t) + Vector3.UP * (0.15 + 2.0 * t))
+		_wisp(points, Color(0.86, 0.91, 0.95, 0.55), randf_range(0.8, 1.6), 0.8, randf_range(0.45, 0.7), 0.6)
+	_scatter(feet + Vector3.UP * 0.3, _feather_mesh(), _leaf(), 14, 3.0, 1.2, 1.3, 1.5)
+	_scatter(feet + Vector3.UP * 1.2, _feather_mesh(), _down(), 14, 2.0, 1.0, 1.7, 0.6)
+	await get_tree().create_timer(0.6).timeout
+
+
+## The wind that carries somebody along a way through the air, and is seen behind
+## them. `time` is how long they take.
+func slipstream(way: PackedVector3Array, time: float) -> void:
+	var whole := NavField.length_of(way)
+	var parts := maxi(8, ceili(whole / 0.6))
+	for i in 4:
+		var turn := TAU * i / 4.0
+		var points := PackedVector3Array()
+		for k in parts + 1:
+			var bend := turn + 2.5 * k / parts
+			points.append(Flight.along(way, whole * k / parts) + Vector3(cos(bend) * 0.5, 0.9 + sin(bend) * 0.5, sin(bend) * 0.3))
+		_wisp(points, Color(0.86, 0.91, 0.95, 0.5), randf_range(0.8, 1.6), 0.9, time * randf_range(1.02, 1.15), 0.8)
+	_scatter(way[0] + Vector3.UP * 0.2, _feather_mesh(), _leaf(), 12, 3.5, 1.2, 1.2, 2.5)
+
+
+func touch_down(feet: Vector3) -> void:
+	_puff(feet + Vector3.UP * 0.15, Color(0.42, 0.37, 0.28, 0.35), 8, 0.7, 2.0, 0.6)
+	_scatter(feet + Vector3.UP * 0.2, _feather_mesh(), _leaf(), 8, 2.5, 1.0, 0.9, 2.5)
+
+
 ## Dead leaves and grass.
 static func _leaf() -> StandardMaterial3D:
 	if "leaf" not in _materials:

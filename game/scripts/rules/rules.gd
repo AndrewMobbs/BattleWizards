@@ -197,6 +197,7 @@ const KINDS := {
 	"crows": {"at": At.ENEMY, "far": {"turns": 1}},
 	"heal": {"at": At.FRIEND, "heals": true},
 	"hearten": {"at": At.FRIEND},
+	"fly": {"at": At.FRIEND},
 	"blast": {"at": At.GROUND, "loud": true},
 	"panic": {"at": At.GROUND, "loud": true},
 	"break": {"at": At.GROUND, "loud": true},
@@ -209,6 +210,7 @@ const KINDS := {
 ## `kind` is one of KINDS. Those with `turns` stay that many turns of the bandits.
 ## Those that are `guided` can reach past any wall with an Augur's help. Cover is
 ## no help against those that reach `past_cover`, if any of the target shows.
+## Those that need a `touch` reach no further than an arm, as blows do.
 ## `action` is the movement that goes with it, if not a blow or a spell.
 const ABILITIES := {
 	"strike": {"name": "Strike", "kind": "attack", "melee": true, "mp": 4.0, "energy": 0.5, "cooldown": 0, "range": 1.7, "damage": 40},
@@ -227,6 +229,7 @@ const ABILITIES := {
 	"drain": {"name": "Drain", "kind": "drain", "mp": 4.0, "energy": 0.0, "cooldown": 1, "range": 12.0, "damage": 36, "gain": 3.0, "life": 24, "guided": true, "bolt": "drain"},
 	"unsettle": {"name": "Unsettle", "kind": "fright", "mp": 4.0, "energy": 2.0, "cooldown": 0, "range": 16.0, "damage": 0, "fright": 5.0, "guided": true, "past_cover": true, "bolt": "dread"},
 	"hearten": {"name": "Steady", "kind": "hearten", "mp": 4.0, "energy": 2.0, "cooldown": 0, "range": 12.0, "damage": 0, "heart": 6.0},
+	"fly": {"name": "Fly", "kind": "fly", "touch": true, "mp": 4.0, "energy": 4.0, "cooldown": 5, "range": 1.7, "damage": 0, "turns": 2},
 	"sword": {"name": "Strike", "kind": "attack", "melee": true, "mp": 4.0, "energy": 0.0, "cooldown": 0, "range": 1.7, "damage": 40},
 	"great_axe": {"name": "Great axe", "kind": "attack", "melee": true, "mp": 5.0, "energy": 0.0, "cooldown": 0, "range": 1.9, "damage": 55},
 	"bite": {"name": "Bite", "kind": "attack", "melee": true, "mp": 4.0, "energy": 0.0, "cooldown": 0, "range": 1.8, "damage": 34},
@@ -257,7 +260,7 @@ const CLASSES := {
 	"magus": {"title": "Magus", "look": "mercenary", "weapon": "staff", "hp": 120, "colour": Color("b5402e"), "melee": "strike", "ranged": "firebolt", "abilities": ["strike", "firebolt", "fireball", "wall_of_flame"]},
 	"druid": {"title": "Druid", "look": "herdsman", "weapon": "staff", "hp": 140, "colour": Color("5c7a3a"), "melee": "strike", "ranged": "staff_bolt", "ranged_as": {"name": "Elf-shot", "bolt": "flint"}, "abilities": ["strike", "staff_bolt", "break_stone", "swamp", "crows", "panic_beasts"]},
 	"sea_witch": {"title": "Sea Witch", "look": "fishwife", "weapon": "staff", "hp": 120, "colour": Color("2f6f82"), "melee": "strike", "ranged": "staff_bolt", "ranged_as": {"name": "Brine lash", "bolt": "water"}, "abilities": ["strike", "staff_bolt", "mend", "fog"]},
-	"augur": {"title": "Augur", "look": "falconer", "weapon": "staff", "hp": 100, "colour": Color("b9b48f"), "melee": "strike", "ranged": "staff_bolt", "ranged_as": {"name": "Stoop", "bolt": "falcon", "guided": true}, "abilities": ["strike", "staff_bolt", "gust", "scry"]},
+	"augur": {"title": "Augur", "look": "falconer", "weapon": "staff", "hp": 100, "colour": Color("b9b48f"), "melee": "strike", "ranged": "staff_bolt", "ranged_as": {"name": "Stoop", "bolt": "falcon", "guided": true}, "abilities": ["strike", "staff_bolt", "gust", "scry", "fly"]},
 	"warlock": {"title": "Warlock", "look": "scholar", "weapon": "staff", "hp": 120, "colour": Color("5b3a73"), "melee": "strike", "ranged": "staff_bolt", "ranged_as": {"name": "Long shadow", "bolt": "shadow"}, "abilities": ["strike", "staff_bolt", "drain", "unsettle", "hearten"]},
 }
 
@@ -424,13 +427,18 @@ static func is_kind(ability: Dictionary, what: String) -> bool:
 	return KINDS[ability["kind"]].get(what, false)
 
 
+## Whether an ability reaches only as far as an arm or a weapon does.
+static func is_close(ability: Dictionary) -> bool:
+	return ability.get("melee", false) or ability.get("touch", false)
+
+
 ## How strong an ability is at a distance: 1 up to its range, then falling to 0,
 ## fastest at first. Both the chance to hit and the effect are multiplied by it.
 static func strength(ability: Dictionary, distance: float) -> float:
 	var past: float = (distance - ability["range"]) / (ability["range"] * FADE)
 	if past <= 0.0:
 		return 1.0
-	if past >= 1.0 or ability.get("melee", false):
+	if past >= 1.0 or is_close(ability):
 		return 0.0
 	var left := (1.0 - past) * (1.0 - past)
 	return left if left >= FAINTEST else 0.0
@@ -438,7 +446,7 @@ static func strength(ability: Dictionary, distance: float) -> float:
 
 ## The furthest an ability has any effect.
 static func furthest(ability: Dictionary) -> float:
-	return ability["range"] if ability.get("melee", false) else ability["range"] * (1.0 + FADE * (1.0 - sqrt(FAINTEST)))
+	return ability["range"] if is_close(ability) else ability["range"] * (1.0 + FADE * (1.0 - sqrt(FAINTEST)))
 
 
 ## The ability as it is at that distance: weaker in whatever it does.
@@ -535,6 +543,16 @@ static func max_distance(mp: float, energy: float, sprint: bool) -> float:
 	if sprint:
 		return minf(mp / SPRINT_MOVE_FACTOR, energy / SPRINT_ENERGY_PER_METRE)
 	return mp
+
+
+## Someone in the air covers ground as fast as if they sprinted, but it is the
+## wind that does the work.
+static func max_flight(mp: float) -> float:
+	return mp / SPRINT_MOVE_FACTOR
+
+
+static func flight_cost(metres: float) -> float:
+	return tenths(metres * SPRINT_MOVE_FACTOR)
 
 
 ## An ability as someone of this class has it, to be changed freely.

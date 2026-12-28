@@ -54,8 +54,11 @@ func at(point: Vector3, target: Unit) -> String:
 		var kept := battle.selected.reserved
 		return "Out of reach" + (" with %s reserved" % battle.selected.ability(kept)["name"] if kept else "") + lasting
 	battle.overlays.show_path(path)
+	if battle.walks.is_flight(point):
+		return "Fly: %.1f movement" % Rules.flight_cost(Flying.distance_to(battle.walks.landing, point)) + lasting + "\n" + cover(point)
+	var on_foot := "On foot, and can still fly afterwards\n" if battle.walks.landing else ""
 	var cost := Rules.move_cost(battle.nav.effort_of(path) * battle.pace(battle.selected), battle.is_sprinting(battle.selected))
-	var text := "%.1f movement" % Rules.tenths(cost.x)
+	var text := on_foot + "%.1f movement" % Rules.tenths(cost.x)
 	if cost.y > 0:
 		text += ", %.1f energy" % Rules.tenths(cost.y)
 	for spot in path:

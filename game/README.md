@@ -63,6 +63,7 @@ Controls are shown at the top of the screen. Shift+Tab goes to the wizard with t
 - **Fallen wizards:** a wizard with no health left is dying, and you have three turns to bring another next to them. Click the fallen wizard, or use the button that appears, to put them into a coma with the sleep-thorn. Click again to drag them. Anyone at the edge of the map can leave, with whoever they are dragging. Winning saves everyone who isn't dead yet.
 - **Break stone (Druid):** cracks open walls, towers, boulders and anything else of stone, and knocks holes in houses whatever their walls are made of. One casting breaks a house wall, two breach a castle wall and three bring down a tower, with whoever is on it. Stone that has been struck but still stands shows it: the face is crushed where the blow fell, and cracks spread as it weakens. Fireballs mark stone too. The cracks are still there the next time you fight in the same place, unless the wall has been mended. Splinters hurt anyone next to it, whatever cover they are in.
 - **Gust (Augur):** throws every enemy in its way back 5 m. Being thrown against something hurts, and so does going over an edge.
+- **Fly (Augur):** lets the Augur or a wizard right beside them fly, once, this turn or next. A flight passes over walls, towers and water, and goes as far as a sprint for the same movement, but takes no energy. They must land in the open, somewhere they could walk on from. Indoors they go out by the nearest door first, and that counts towards the distance. Places in the blue area that a flight can't reach are walked to, which doesn't use it up. Enemies react to someone in the air as they do to someone walking. It can be cast again after five turns.
 - **Drain (Warlock):** takes health from an enemy, and gives you 24 health and 3 energy.
 - **Crows (Druid):** mob one bandit for two turns. He keeps about a third of his aim, can't react to anyone moving past, and loses a little health and nerve each turn. Fog and fire drive them off. Beside an Augur who has scried him, the Druid can send them indoors.
 - **Panic beasts (Druid):** bursts like a fireball, reaching 4 m every way, and takes up to 8 nerve from every animal in it: vargs, the cù-sìth, kelpies and lindworms. It hurts nobody, and people, trolls, redcaps, draugar and the nuckelavee feel nothing. One casting sends the more timid vargs running and shakes the rest. The big ones take two or three.
@@ -153,6 +154,7 @@ The campaign hands a battle a `Mission` and gets an `Outcome` back. Neither side
 | `tactics.gd`, `sightlines.gd` | Where one of a band goes, and what can be seen from there |
 | `muster.gd`, `spawner.gd` | Where enemies are posted, and putting everyone on the map |
 | `nav_field.gd`, `walk_plan.gd`, `walking.gd` | The hidden fine grid for finding paths, where the selected wizard can walk, and walking there |
+| `flying.gd` | Where a wizard can fly to with the Augur's spell, and flying there |
 | `previews.gd`, `pointer.gd` | What the player is told before they commit, and what they are pointing at |
 | `view/` | The camera, daylight, buildings cut open to look inside, and what is drawn on the ground |
 

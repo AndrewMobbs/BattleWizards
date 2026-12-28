@@ -1,12 +1,16 @@
 class_name WalkPlan
 extends RefCounted
-## Where the selected wizard can walk this turn, and the drawing of it.
+## Where the selected wizard can go this turn, on foot or by a flight that they
+## have been given, and the drawing of it.
 
 var battle: Battle
 ## Everywhere in reach, or null when nobody is about to walk.
 var reach: NavField.Reach
 ## The same without walking through fire, or null if nothing burns.
 var safe: NavField.Reach
+## Where a flight could take them, or null if they can't fly. Anywhere else in
+## reach they walk to.
+var landing: Flying.Landing
 ## The shape that was drawn last.
 var shape: ReachView
 ## Walls and towers whose tops the wizard could walk along, as last drawn.
@@ -30,19 +34,30 @@ func forget() -> void:
 		shape.cancelled = true
 	reach = null
 	safe = null
+	landing = null
 
 
-## Finds out where someone can walk with this much movement, and draws it.
-func work_out(unit: Unit, distance: float) -> void:
+## Finds out where someone can walk within a distance, or fly with this much
+## movement, and draws it.
+func work_out(unit: Unit, distance: float, movement: float) -> void:
 	var others := battle.positions_except(unit, true)
 	reach = battle.nav.flood(unit.global_position, distance, others)
 	if not battle.lingering.hot.is_empty():
 		safe = battle.nav.flood(unit.global_position, distance, others, battle.lingering.hot)
+	if Flying.is_ready(unit):
+		landing = battle.flying.landings(unit, movement)
 	_draw(unit, distance)
+
+
+## Whether they would fly to a place, and not walk.
+func is_flight(destination: Vector3) -> bool:
+	return landing != null and landing.cost.has(battle.nav.node_at(destination))
 
 
 ## A path to a place, which avoids fire if it can.
 func route(destination: Vector3) -> PackedVector3Array:
+	if is_flight(destination):
+		return battle.flying.route(landing, destination)
 	if safe:
 		var path := battle.nav.path_to(safe, destination)
 		if not path.is_empty():
@@ -94,10 +109,24 @@ func redraw() -> void:
 	at_work -= 1
 
 
+## Everywhere they can go, on foot or through the air.
+func _all_in_reach() -> NavField.Reach:
+	if landing == null:
+		return reach
+	var all := NavField.Reach.new()
+	all.start = reach.start
+	all.limit = landing.limit
+	all.cost = landing.cost.duplicate()
+	for id: int in reach.cost:
+		# As far from the edge as it is on foot.
+		all.cost[id] = minf(all.cost.get(id, INF), all.limit - reach.limit + reach.cost[id])
+	return all
+
+
 func _outline() -> void:
 	if shape:
 		shape.cancelled = true
-	var made := battle.cutaway.reach_view(reach)
+	var made := battle.cutaway.reach_view(_all_in_reach())
 	shape = made
 	var task := WorkerThreadPool.add_task(made.build)
 	_tasks.append(task)

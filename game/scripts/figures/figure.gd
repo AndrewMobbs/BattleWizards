@@ -145,6 +145,8 @@ func setup(outfit: String, colour: Color, weapon: String, variety := -1, swapped
 	# Not before anything is held: a new movement upsets the pose it is fitted to.
 	Wading.teach(_player, _skeleton)
 	Parrying.teach(_player, _skeleton)
+	if look:
+		Soaring.teach(_player, _skeleton)
 	_player.play("idle")
 	_player.seek(randf() * _player.current_animation_length, true)
 
