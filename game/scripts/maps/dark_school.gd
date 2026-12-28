@@ -53,6 +53,7 @@ func _at(x: float, y: float, z: float) -> Vector3:
 ## `size` is that of what blocks the way.
 func _put(at: Vector2, turn: float, hp: int, size: Vector3) -> Piece:
 	var piece := _school.new_piece(0)
+	piece.indoors = true
 	piece.transform = _school.place * Transform3D(Basis(Vector3.UP, turn), Vector3(at.x, 0, at.y))
 	piece.hp = hp
 	piece.add_block(size, Vector3.UP * size.y / 2)
@@ -252,6 +253,7 @@ static func _star(m: Masonry, middle: Vector3, radius: float, thick: float, turn
 func _lamp(at: Vector2) -> void:
 	const HEIGHT := 3.6
 	var lamp := _school.new_piece(1)
+	lamp.indoors = true
 	lamp.transform = _school.place * Transform3D(Basis(), Vector3(at.x, HEIGHT, at.y))
 	_school.give_look(lamp, "school lamp", func(m: Masonry) -> void:
 		m.limb(Vector3(0, 0.7, 0), Vector3(0, _school.storeys * Building.STOREY - HEIGHT + 3.0, 0), 0.025, 0.025, 4, Masonry.CANVAS, IRON)

@@ -1,7 +1,10 @@
 class_name Cutaway
 extends RefCounted
-## Decides which floors, walls and roofs are left out, so that everyone who
+## Decides which floors, walls and roofs are cut away, so that everyone who
 ## matters can be seen.
+
+## As many people as the shader can keep clear.
+const MOST_CLEARED := 32
 
 var battle: Battle
 ## The highest floor that is shown.
@@ -16,6 +19,7 @@ var viewed: Building
 var blocking: Array[Building] = []
 
 var _next_look := 0.0
+var _cleared := PackedVector3Array()
 
 
 func _init(for_battle: Battle) -> void:
@@ -129,6 +133,7 @@ func in_view(p: Vector3) -> bool:
 ## Called every frame. Checks a few times a second whether a building is in the
 ## camera's way.
 func look_past(delta: float) -> void:
+	_clear_over_people()
 	_next_look -= delta
 	if battle.busy and battle.nav == null or _next_look > 0.0:
 		return
@@ -152,3 +157,18 @@ func look_past(delta: float) -> void:
 		blocking = between
 		battle.map.set_view_level(level, viewed, blocking)
 		show_units()
+
+
+## Keeps the hatching and outlines of what is cut away off the people inside.
+func _clear_over_people() -> void:
+	var feet := PackedVector3Array()
+	for unit in battle.units:
+		if unit.visible and feet.size() < MOST_CLEARED:
+			feet.append(unit.global_position)
+	if feet == _cleared:
+		return
+	_cleared = feet
+	for kind: String in ["scenery_cut", "cut_outline", "tower"]:
+		var look := Masonry.material(kind)
+		look.set_shader_parameter("seen", feet)
+		look.set_shader_parameter("seen_count", feet.size())

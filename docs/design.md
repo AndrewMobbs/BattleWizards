@@ -200,7 +200,7 @@ These creatures are older than the Foe and owe it nothing. Some could become all
 - The game starts with six trained battle wizards, and the college builds up from there. A test game has a larger roster.
 - If the college falls, the game is lost.
 - The game is won by taking or freeing every county, including the Foe's base. That lies in a dark forest beside tall mountains, at the edge of civilization.
-- Learning new spells means staying at the college and missing missions.
+- Learning new spells means staying at the college and missing missions. So does making magic items, which gives those who stay behind something to do.
 - The strategy side (world map, college, recovery and learning) is built after the tactical game. The battles have now proved the basic idea, so work on them is paused and the strategy side is next.
 
 **Proposed**
@@ -393,7 +393,7 @@ The legend of the Cueva de Salamanca is that the devil taught black magic to sev
 - Nothing that flies through the air glows, unless it burns. A troll's rock is a rock, foul breath is a drifting murk, and venom is a spat liquid that smokes where it lands. Gust shows as dust, leaves and torn air. Spirit magic is a dark thread, and Drain pulls blood back along it.
 - Arrows and gunshots must be easy to follow without glowing. An arrow is a real one, a little thicker than life, with a faint wake, and those that miss stay standing in the ground. A gun gives a flash, a bank of powder smoke, and a line of thin smoke that hangs between the shooter and the target for a moment.
 - Buildings and leaves between the camera and what it looks at are cut away, but keep their shadows.
-- A building opens like a doll's house around any enemy who can be seen inside it, so the player never has to look for them floor by floor. The roof and the walls towards the camera are left out, with whatever else is in the way. Choosing a floor by hand overrides this.
+- A building opens like a doll's house around any enemy who can be seen inside it, so the player never has to look for them floor by floor. The roof and the walls towards the camera are cut away, with whatever else is in the way. They must never seem to be missing, since they still block sight and shots, so a stump, an outline and light hatching show where they stand. Choosing a floor by hand overrides this.
 - Horses are part of everyday life, for riding, carting and farm work. There are riding, draught and halter-led models. They rear when an explosion goes off nearby.
 - Farms in the tamer counties are smallholdings: one small farmhouse or thatched cottage, one boarded barn and perhaps a stable, with a hayrick, a dung heap, beehives and a bed of kale. Their barns and stables are rough-hewn: boards split from the log, of no two widths, silvered by the weather, under old thatch. See [the notes on what they are based on](../art/animals/README.md).
 - Farm animals suit the land. Lowland farms keep cows or sheep, and forest farms keep pigs. In the north and west there are small dark-faced sheep and a few black cattle. Pigs live by the house and hens by the door. No farm has everything, and none has more than about a dozen animals.
@@ -486,7 +486,7 @@ The legend of the Cueva de Salamanca is that the devil taught black magic to sev
 | Attribute | What each point changes |
 |---|---|
 | Might | 7% on the damage of blows |
-| Skill | 4% on hitting hand to hand, and on not being hit |
+| Skill | 4% on hitting hand to hand, and on not being hit (shown as a parry) |
 | Speed | 0.6 movement points |
 | Vigour | 8 health |
 | Craft | 5% on the strength of spells, and 1.5% on aim with them |
@@ -501,9 +501,14 @@ The legend of the Cueva de Salamanca is that the devil taught black magic to sev
 - The five kinds of spell include the standard attack, and a wizard below level 5 has one for each level. So a beginner has no room for a spell, and studies from level 2.
 - Studying takes a wizard out of their group. Being called away interrupts it without losing the weeks already spent. The wounded can study while they heal. Those recovering from a coma can't until they are well.
 - The Foe's chosen know all the spells of their school.
-- Eight places for belongings, which can only be changed or bought at the college: weapon, off hand, body, boots, neck, ring and two on the belt for draughts, which are drunk in battle. A weapon replaces the basic strike, and shows in the wizard's hand.
+- Eight places for belongings, which can only be changed at the college: weapon, off hand, body, boots, neck, ring and two on the belt for draughts, which are drunk in battle. A weapon replaces the basic strike, and shows in the wizard's hand.
 - Ordinary goods are bought at the college or found after battles.
+- Magic items can't be bought. A wizard makes them at the college with one of its craftsmen, such as the apothecary, the silversmith or the swordsmith. Some also turn up after battles.
+  - A simple potion takes one week and any wizard can make it. Stronger things take up to five weeks and a wizard of up to level 5, who can make a runed sword. The materials cost riches, paid at the start.
+  - It works like study. It takes the wizard out of their group, and being called away or changing to something else loses nothing. They can't study at the same time, and the wounded have to be well first.
 - There are twelve artefacts, each the only one of its kind, and each with a price. The first lair of each kind of creature hides one of eight. The rest are in later lairs and the Foe's castles. An artefact lost with its owner turns up again.
+
+- The sheet is the college's register, a leather-bound book with gilt edges, drawn like the county map. The names are on the cover, by group. Each school has a colour, a badge and a painted landscape behind the portrait: a burning house, standing stones, the sea, the northern mountains, or the Black Palace by night. The seal shows the wizard's level. Gold always marks something to choose or learn.
 
 **Open**
 

@@ -1,119 +1,187 @@
 class_name CharacterSheet
 extends Control
-## The page about each wizard: who they are, what they are good at, what they
-## have learned and what they carry. Belongings can be changed when it's opened
-## from the county map, and only read when it's opened in a battle.
+## The college's register: a leather book, open at a page about one wizard. It
+## says who they are, what they are good at, what they have learned and what
+## they carry. Belongings can be changed when it's opened from the county map,
+## and only read when it's opened in a battle.
 
 signal closed
 
-const PAGE := Vector2(1500, 850)
+const COVER := Vector2(1560, 868)
+## How much of the cover is for the names, at the left. In a battle there is only
+## one wizard to read about, and the book is that much narrower.
+const NAMES_WIDE := 262.0
+const LEAVES := Rect2(NAMES_WIDE + 14, 18, 1268, 832)
+const FOLD := 922.0
+const PORTRAIT := Rect2(436, 204, 330, 334)
+
+## What is laid out below the portrait: what the college owns, what merchants
+## sell, or what its craftsmen can help to make.
+enum Counter { STORES, SHOP, WORKSHOP }
 
 var realm: Realm
 var wizards: Array[Wizard] = []
 var who: Wizard
+var _book := Control.new()
+var _roster := ScrollContainer.new()
 var _names := VBoxContainer.new()
+var _vignette := Vignette.new()
+## What is painted on the page about the wizard, and changes with them.
+var _painting := Control.new()
 var _title := Label.new()
 var _about := Label.new()
 var _story := Label.new()
-var _bar := ProgressBar.new()
-var _experience := Label.new()
 var _slots := {}
+var _attributes_title := Label.new()
 var _attributes := VBoxContainer.new()
-var _numbers := Label.new()
+var _vitals := Control.new()
 var _spells := VBoxContainer.new()
+var _talents_title := _heading("Talents")
 var _talents := VBoxContainer.new()
 var _store := HFlowContainer.new()
 var _store_title := Label.new()
 var _shop := Button.new()
+var _workshop := Button.new()
+var _item_name := Label.new()
 var _item := Label.new()
-var _buying := false
+var _counter := Counter.STORES
 var _studio := SubViewport.new()
 var _stand := Node3D.new()
 var _shown := ""
 
+static var _cover := Trim.panel()
+static var _leaves := Trim.page()
+
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
-	theme = _look()
-	var shade := ColorRect.new()
-	shade.color = Color(0, 0, 0, 0.6)
-	shade.set_anchors_preset(PRESET_FULL_RECT)
-	add_child(shade)
-	var page := Control.new()
-	page.custom_minimum_size = PAGE
-	page.draw.connect(_draw_page.bind(page))
-	add_child(page)
-	page.set_anchors_preset(PRESET_CENTER)
-	page.offset_left = -PAGE.x / 2
-	page.offset_top = -PAGE.y / 2
-	page.offset_right = PAGE.x / 2
-	page.offset_bottom = PAGE.y / 2
+	theme = Trim.parchment()
+	theme.default_font_size = 19
+	var night := ColorRect.new()
+	night.color = Color(0.05, 0.03, 0.02, 0.72)
+	night.set_anchors_preset(PRESET_FULL_RECT)
+	add_child(night)
+	_book.draw.connect(_draw_book)
+	add_child(_book)
+	_build_names()
+	_build_person()
+	_build_store()
+	_build_learning()
+	Trim.capitals(_attributes_title, 25, Chart.RED)
+	_lay_book(false)
 
-	_put(page, _names, Rect2(40, 60, 230, 740))
-	_put(page, _title, Rect2(310, 34, 620, 52))
-	_title.add_theme_font_override("font", Chart.capitals)
-	_title.add_theme_font_size_override("font_size", 42)
-	_put(page, _about, Rect2(310, 86, 620, 26))
-	_put(page, _story, Rect2(310, 114, 620, 50))
+
+## In the middle of the screen, with the part for the names or without it.
+func _lay_book(alone: bool) -> void:
+	_roster.visible = not alone
+	_book.set_anchors_preset(PRESET_CENTER)
+	_book.offset_left = -COVER.x / 2 - (NAMES_WIDE / 2 if alone else 0.0)
+	_book.offset_top = -COVER.y / 2
+	_book.offset_right = _book.offset_left + COVER.x
+	_book.offset_bottom = COVER.y / 2
+	_book.queue_redraw()
+
+
+func _build_names() -> void:
+	_roster.theme = Trim.leather()
+	_roster.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_put(_roster, Rect2(22, 24, NAMES_WIDE - 18, COVER.y - 48))
+	_names.size_flags_horizontal = SIZE_EXPAND_FILL
+	_names.add_theme_constant_override("separation", 3)
+	_roster.add_child(_names)
+
+
+func _build_person() -> void:
+	_put(_painting, Rect2(Vector2.ZERO, COVER))
+	_painting.mouse_filter = MOUSE_FILTER_IGNORE
+	_painting.draw.connect(_draw_person)
+	_put(_title, Rect2(394, 40, 410, 54))
+	Trim.capitals(_title, 48, Chart.INK)
+	_put(_about, Rect2(396, 92, 410, 26))
+	_put(_story, Rect2(312, 119, 500, 46))
 	_story.add_theme_font_override("font", Chart.italic)
+	_story.add_theme_font_size_override("font_size", 17)
 	_story.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_build_portrait(page)
+	_build_portrait()
 	var i := 0
 	for slot: String in Items.SLOTS:
 		var square := ItemSlot.new("", slot, Items.SLOTS[slot])
-		_put(page, square, Rect2(330 if i % 2 == 0 else 848, 190 + (i / 2) * 84, ItemSlot.SIDE, ItemSlot.SIDE))
+		_put(square, Rect2(316 if i % 2 == 0 else 824, 200 + (i / 2) * 93, ItemSlot.SIDE, ItemSlot.SIDE))
 		square.pressed.connect(_take_off.bind(slot))
 		square.hovered.connect(_describe_item)
 		square.received.connect(_put_on.bind(slot))
 		_slots[slot] = square
 		i += 1
-	_put(page, _bar, Rect2(420, 548, 400, 30))
-	_bar.show_percentage = false
-	_put(page, _experience, Rect2(420, 549, 400, 28))
-	_experience.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 
-	_put(page, _store_title, Rect2(310, 600, 400, 30))
-	_store_title.add_theme_font_override("font", Chart.capitals)
-	_store_title.add_theme_font_size_override("font_size", 24)
-	_put(page, _shop, Rect2(700, 598, 230, 32))
-	_shop.pressed.connect(func() -> void:
-		_buying = not _buying
-		refresh())
+
+func _build_store() -> void:
+	_put(_store_title, Rect2(312, 624, 330, 32))
+	Trim.capitals(_store_title, 25, Chart.RED)
+	_put(_workshop, Rect2(636, 622, 122, 32))
+	_put(_shop, Rect2(766, 622, 122, 32))
+	_workshop.pressed.connect(_turn_to.bind(Counter.WORKSHOP))
+	_shop.pressed.connect(_turn_to.bind(Counter.SHOP))
+	for button: Button in [_workshop, _shop]:
+		button.focus_mode = FOCUS_NONE
 	var scroll := ScrollContainer.new()
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	_put(page, scroll, Rect2(310, 636, 620, 172))
+	_put(scroll, Rect2(312, 662, 580, 164))
 	_store.size_flags_horizontal = SIZE_EXPAND_FILL
-	_store.add_theme_constant_override("h_separation", 6)
-	_store.add_theme_constant_override("v_separation", 6)
+	_store.add_theme_constant_override("h_separation", 8)
+	_store.add_theme_constant_override("v_separation", 8)
 	scroll.add_child(_store)
 
-	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 5)
-	var side := ScrollContainer.new()
-	side.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	_put(page, side, Rect2(970, 60, 490, 570))
-	column.size_flags_horizontal = SIZE_EXPAND_FILL
-	side.add_child(column)
-	_attributes.add_theme_constant_override("separation", 0)
-	_spells.add_theme_constant_override("separation", 0)
-	for part: Control in [_attributes, _numbers, _heading("Attacks and spells"), _spells, _heading("Talents"), _talents]:
-		column.add_child(part)
-	_put(page, _item, Rect2(970, 642, 490, 172))
-	_item.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_item.clip_text = true
 
-	var close := Trim.choice("Close", _close)
-	_put(page, close, Rect2(PAGE.x - 120, 18, 90, 32))
+func _build_learning() -> void:
+	_put(_attributes_title, Rect2(956, 40, 430, 34))
+	_put(_attributes, Rect2(956, 78, 548, 162))
+	_attributes.add_theme_constant_override("separation", 0)
+	_put(_vitals, Rect2(956, 250, 548, 78))
+	_vitals.draw.connect(_draw_vitals)
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", 4)
+	column.size_flags_horizontal = SIZE_EXPAND_FILL
+	var scroll := ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_put(scroll, Rect2(956, 344, 550, 300))
+	scroll.add_child(column)
+	_spells.add_theme_constant_override("separation", 2)
+	for part: Control in [_heading("Attacks and spells"), _spells, _talents_title, _talents]:
+		column.add_child(part)
+	var note := PanelContainer.new()
+	note.add_theme_stylebox_override("panel", Trim.scrap())
+	note.clip_contents = true
+	_put(note, Rect2(956, 656, 548, 172))
+	var words := VBoxContainer.new()
+	words.add_theme_constant_override("separation", 0)
+	note.add_child(words)
+	for label: Label in [_item_name, _item]:
+		words.add_child(label)
+	Trim.capitals(_item_name, 22, Chart.RED)
+	_item.add_theme_font_size_override("font_size", 18)
+	_item.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_item.size_flags_vertical = SIZE_EXPAND_FILL
+	_item.clip_text = true
+	_put(Trim.choice("Close", _close), Rect2(1412, 40, 92, 32))
 
 
 ## Opens the page about one of a list of wizards. Without a realm nothing can be
 ## changed.
 func open(list: Array[Wizard], about: Wizard, in_realm: Realm = null) -> void:
-	wizards = list
-	who = about
 	realm = in_realm
-	_buying = false
+	wizards = []
+	for group in _groups_among(list):
+		wizards.append_array(group["wizards"])
+	who = about
+	_lay_book(wizards.size() < 2)
+	_counter = Counter.STORES
 	visible = true
+	refresh()
+
+
+## Lays out one of the counters, or the stores again if it was there already.
+func _turn_to(counter: Counter) -> void:
+	_counter = Counter.STORES if _counter == counter else counter
 	refresh()
 
 
@@ -145,37 +213,87 @@ func _turn_page(by: int) -> void:
 # --- Filling in the page ---
 
 func refresh() -> void:
-	Trim.clear(_names)
-	if wizards.size() > 1:
-		for wizard in wizards:
-			var button := Trim.choice("%s%s" % ["● " if realm and wizard in realm.party else "    ", wizard.title], func() -> void:
-				who = wizard
-				refresh())
-			button.alignment = HORIZONTAL_ALIGNMENT_LEFT
-			if wizard.has_choices() or realm and realm.should_study(wizard):
-				button.text += "  +"
-				button.add_theme_color_override("font_color", Chart.RED)
-			if wizard == who:
-				button.add_theme_stylebox_override("normal", _box(Color("f6ecd2"), Chart.INK))
-			_names.add_child(button)
-	_title.text = who.title
-	_about.text = "%s, level %d.  %s, %s%s" % [Rules.CLASSES[who.class_id]["title"], who.level, Words.count(who.battles, "battle"),
-			Words.count(who.kills, "kill"), "" if who.is_fit() else ".  %s for %s" % [(who.note if who.note else "wounded").capitalize(), Words.count(ceili(who.recovery / 7.0), "week") + (" once they reach the college" if who.is_in_coma() and realm and realm.band_of(who) else "")]]
+	_list_names()
+	_title.text = who.title.substr(1)
+	_about.text = "%s, level %d.  %s, %s" % [Rules.CLASSES[who.class_id]["title"], who.level, Words.count(who.battles, "battle"), Words.count(who.kills, "kill")]
 	_story.text = who.story
-	_bar.max_value = who.next_level()
-	_bar.value = who.experience
-	_experience.text = "%d of %d experience for level %d" % [who.experience, who.next_level(), who.level + 1] if who.level < Rules.HIGHEST_LEVEL else "Nothing left for the college to teach"
+	if not who.is_fit():
+		_story.text = "%s for %s%s. %s" % [(who.note if who.note else "wounded").capitalize(), Words.count(ceili(who.recovery / 7.0), "week"), " once they reach the college" if who.is_in_coma() and realm and realm.band_of(who) else "", who.story]
+	_story.add_theme_color_override("font_color", Chart.INK if who.is_fit() else Chart.RED)
 	for slot: String in _slots:
 		_slots[slot].id = who.worn.get(slot, "")
 		_slots[slot].locked = not _can_dress()
 		_slots[slot].queue_redraw()
+	_vignette.class_id = who.class_id
+	_painting.queue_redraw()
+	_vitals.queue_redraw()
 	_list_attributes()
-	_list_numbers()
 	_list_spells()
 	_list_talents()
 	_list_store()
 	_describe_item("")
 	_show_portrait()
+
+
+## The wizards in the order that the register lists them: each group, the
+## chosen one first, and then those at the college.
+func _groups_among(list: Array[Wizard]) -> Array[Dictionary]:
+	var groups: Array[Dictionary] = []
+	var left := list.duplicate()
+	var bands: Array[Band] = []
+	if realm:
+		bands = realm.bands.duplicate()
+		if realm.band in bands:
+			bands.erase(realm.band)
+			bands.push_front(realm.band)
+	for band in bands:
+		var there := band.wizards.filter(func(wizard: Wizard) -> bool: return wizard in left)
+		if not there.is_empty():
+			groups.append({"title": band.title(), "wizards": there})
+			left = left.filter(func(wizard: Wizard) -> bool: return wizard not in there)
+	if not left.is_empty():
+		groups.append({"title": "At the college", "wizards": left})
+	return groups
+
+
+func _list_names() -> void:
+	Trim.clear(_names)
+	if wizards.size() < 2:
+		return
+	for group in _groups_among(wizards):
+		var title := Label.new()
+		title.text = group["title"]
+		Trim.capitals(title, 22)
+		_names.add_child(title)
+		for wizard: Wizard in group["wizards"]:
+			_names.add_child(_name_button(wizard))
+
+
+func _name_button(wizard: Wizard) -> Button:
+	var button := Trim.choice(wizard.title, func() -> void:
+		who = wizard
+		refresh())
+	button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	Trim.light_up(button, wizard == who)
+	for state: String in ["normal", "hover", "pressed"]:
+		var plate: Plate = button.get_theme_stylebox(state) if wizard == who else Trim.button(Color({"normal": "6b4a30", "hover": "976b43", "pressed": "62432b"}[state]), Color("9a7a45") if state == "normal" else Color("d8b465"), state == "pressed")
+		plate.content_margin_left = 42
+		button.add_theme_stylebox_override(state, plate)
+	var waiting := wizard.has_choices() or realm and realm.should_study(wizard)
+	button.draw.connect(func() -> void:
+		var chart := Chart.new(button)
+		var middle := button.size.y / 2.0
+		Emblem.school(chart, Vector2(21, middle), 12.5, wizard.class_id)
+		if waiting:
+			# The same gold as whatever there is to do on their page.
+			var at := Vector2(button.size.x - 20, middle)
+			button.draw_circle(at, 9.0, Chart.RED if wizard == who else Color("e0b04a"), true, -1.0, true)
+			button.draw_arc(at, 9.0, 0, TAU, 24, Chart.INK, 1.2, true)
+			for arm: Vector2 in [Vector2(4.5, 0), Vector2(0, 4.5)]:
+				button.draw_line(at - arm, at + arm, Color("fff6dd") if wizard == who else Chart.INK, 2.2))
+	if waiting:
+		button.tooltip_text = "%s has something to choose or learn" % wizard.title
+	return button
 
 
 ## Choices are made between battles, wherever the wizard is, and even by those
@@ -191,60 +309,83 @@ func _can_dress() -> bool:
 
 func _list_attributes() -> void:
 	Trim.clear(_attributes)
-	var head := _heading("Attributes")
-	if who.points > 0 and _can_change():
-		head.text += ": %d to raise" % who.points
-		head.add_theme_color_override("font_color", Chart.RED)
-	_attributes.add_child(head)
+	var raising := who.points > 0 and _can_change()
+	_attributes_title.text = "Attributes: %d to raise" % who.points if raising else "Attributes"
 	for what: String in Rules.ATTRIBUTES:
 		var row := HBoxContainer.new()
+		row.custom_minimum_size.y = 27
 		var name := Label.new()
 		name.text = what.capitalize()
 		name.custom_minimum_size.x = 66
 		row.add_child(name)
 		var pips := Control.new()
-		pips.custom_minimum_size = Vector2(132, 25)
+		pips.custom_minimum_size = Vector2(144, 25)
 		pips.mouse_filter = MOUSE_FILTER_IGNORE
 		pips.draw.connect(_draw_pips.bind(pips, who.made[what], who.attribute(what)))
 		row.add_child(pips)
 		var value := Label.new()
 		value.text = str(who.attribute(what))
-		value.custom_minimum_size.x = 26
+		value.custom_minimum_size.x = 28
+		value.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		value.add_theme_font_size_override("font_size", 22)
 		row.add_child(value)
-		if who.can_raise(what) and _can_change():
+		if raising:
 			var up := Trim.choice("+", func() -> void:
 				who.raise(what)
 				refresh())
-			up.custom_minimum_size = Vector2(26, 22)
+			Trim.shrink(up, who.can_raise(what))
+			up.disabled = not who.can_raise(what)
+			up.custom_minimum_size = Vector2(28, 24)
+			up.size_flags_vertical = SIZE_SHRINK_CENTER
 			row.add_child(up)
 		var help := Label.new()
 		help.text = Rules.ATTRIBUTES[what]
 		help.add_theme_font_override("font", Chart.italic)
-		help.add_theme_font_size_override("font_size", 16)
+		help.add_theme_font_size_override("font_size", 17)
+		help.add_theme_color_override("font_color", Color(Chart.INK, 0.8))
 		help.size_flags_horizontal = SIZE_EXPAND_FILL
 		help.clip_text = true
 		row.add_child(help)
 		_attributes.add_child(row)
 
 
+## Lozenges, like those in the border of the county map. Those that come from
+## belongings are gold, and those that are lost to them are only outlined.
 func _draw_pips(on: Control, own: int, now: int) -> void:
+	var chart := Chart.new(on)
 	for i in 12:
 		if i >= 10 and i >= now:
 			break
-		var at := Vector2(6 + i * 11, 13)
-		if i < mini(own, now):
-			on.draw_circle(at, 4.2, Chart.INK, true, -1.0, true)
-		elif i < now:
-			on.draw_circle(at, 4.2, Chart.GOLD, true, -1.0, true)
+		var at := Vector2(8 + i * 13.2, 14)
+		var half := Vector2(5.6, 8.0)
+		var lozenge := PackedVector2Array([at - Vector2(0, half.y), at + Vector2(half.x, 0), at + Vector2(0, half.y), at - Vector2(half.x, 0)])
+		if i < now:
+			chart.shape(lozenge, Emblem.DYES[who.class_id] if i < own else Chart.GOLD, 1.1)
 		elif i < own:
-			on.draw_circle(at, 4.2, Color(Chart.RED, 0.8), false, 1.6, true)
+			chart.shape(lozenge, Color(Chart.RED, 0.12), 1.5, Chart.RED)
 		else:
-			on.draw_circle(at, 3.6, Color(Chart.INK, 0.35), false, 1.0, true)
+			chart.shape(lozenge, Color(Chart.INK, 0.07), 0.9, Color(Chart.INK, 0.35))
 
 
-func _list_numbers() -> void:
-	_numbers.text = "Health %d     Movement %.1f     Nerve %d     Armour %d\nEnergy %s, and %s a turn     Parry %+d%%" % [
-		who.max_hp(), who.movement(), roundi(who.max_nerve()), who.armour(), String.num(who.max_energy(), 1), String.num(who.breath(), 2), roundi(who.parry() * 100)]
+func _draw_vitals() -> void:
+	if who == null:
+		return
+	var chart := Chart.new(_vitals)
+	var numbers := {
+		"Health": str(who.max_hp()), "Movement": String.num(who.movement(), 1), "Nerve": str(roundi(who.max_nerve())),
+		"Armour": str(who.armour()), "Parry": "%+d%%" % roundi(who.parry() * 100), "Energy": String.num(who.max_energy(), 1),
+	}
+	var i := 0
+	for what: String in numbers:
+		var at := Vector2([0.0, 158.0, 340.0][i % 3], (i / 3) * 41.0)
+		Emblem.vital(chart, at + Vector2(17, 18), 13.0, what)
+		_vitals.draw_string(Chart.roman, at + Vector2(40, 25), what, HORIZONTAL_ALIGNMENT_LEFT, -1, 19, Chart.INK)
+		var after := 40.0 + Chart.roman.get_string_size(what, HORIZONTAL_ALIGNMENT_LEFT, -1, 19).x + 8.0
+		_vitals.draw_string(Chart.roman, at + Vector2(after, 26), numbers[what], HORIZONTAL_ALIGNMENT_LEFT, -1, 24, Chart.INK)
+		if what == "Energy":
+			after += Chart.roman.get_string_size(numbers[what], HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x + 5.0
+			_vitals.draw_string(Chart.italic, at + Vector2(after, 25), "%+.1f a turn" % who.breath(), HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(Chart.INK, 0.8))
+		i += 1
 
 
 func _list_spells() -> void:
@@ -268,7 +409,8 @@ func _list_spells() -> void:
 			var button := Trim.choice("●" if ready else "○", func() -> void:
 				who.memorise(id)
 				refresh())
-			button.custom_minimum_size = Vector2(26, 22)
+			Trim.shrink(button)
+			button.custom_minimum_size = Vector2(28, 24)
 			button.disabled = not ready and who.memorised.size() >= who.room()
 			button.tooltip_text = "Forget it for now" if ready else "Make room first" if button.disabled else "Memorise it"
 			row.add_child(button)
@@ -293,6 +435,9 @@ func _list_lessons() -> void:
 		state.text = "%s %s, %s left" % ["Learning" if busy else "Interrupted while learning", Rules.ABILITIES[who.studying]["name"], Words.count(who.weeks_to_learn(who.studying), "week")]
 	elif problem:
 		state.text += ". " + problem
+	elif realm.is_crafting(who):
+		state.text += ". It means putting down the %s" % Items.of(who.crafting)["name"].to_lower()
+	state.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	state.add_theme_font_override("font", Chart.italic)
 	_spells.add_child(state)
 	for id: String in lessons:
@@ -302,14 +447,12 @@ func _list_lessons() -> void:
 			refresh())
 		button.disabled = problem != "" or busy and who.studying == id
 		button.tooltip_text = "%s to go" % Words.count(who.weeks_to_learn(id), "week")
-		button.add_theme_font_size_override("font_size", 16)
-		button.custom_minimum_size.x = 76
+		Trim.shrink(button, problem == "" and not busy and not realm.is_crafting(who))
+		button.add_theme_font_size_override("font_size", 17)
+		button.custom_minimum_size = Vector2(82, 25)
 		if problem:
 			row.modulate.a = 0.75
-		elif not busy:
-			_invite(button)
 		row.add_child(button)
-		row.move_child(button, 0)
 		_spells.add_child(row)
 
 
@@ -332,24 +475,32 @@ func _spell_row(id: String, brief := false) -> HBoxContainer:
 	if data["cooldown"] > 0:
 		parts.append("every %d turns" % (data["cooldown"] + 1))
 	var row := HBoxContainer.new()
+	row.custom_minimum_size.y = 26
 	for text: String in [data["name"], ", ".join(parts)]:
 		var label := Label.new()
 		label.text = text
-		label.add_theme_font_size_override("font_size", 17)
 		if row.get_child_count() == 0:
-			label.custom_minimum_size.x = 110
+			label.custom_minimum_size.x = 124
+		else:
+			label.add_theme_font_size_override("font_size", 17)
+			label.add_theme_color_override("font_color", Color(Chart.INK, 0.85))
+			label.size_flags_horizontal = SIZE_EXPAND_FILL
 		row.add_child(label)
 	return row
 
 
 func _list_talents() -> void:
 	Trim.clear(_talents)
+	# A choice goes to the top, where it can't be missed.
+	var column := _talents.get_parent()
+	column.move_child(_talents_title, 0 if who.picks > 0 and _can_change() else -1)
+	column.move_child(_talents, 1 if _talents_title.get_index() == 0 else -1)
 	for id in who.talents:
 		_talents.add_child(_talent_label(id))
 	if who.picks > 0 and _can_change():
 		var ask := Label.new()
-		ask.text = "Choose %s:" % ("a talent" if who.picks == 1 else "%d talents" % who.picks)
-		ask.add_theme_color_override("font_color", Chart.RED)
+		ask.text = "Choose %s" % ("a talent" if who.picks == 1 else "%d talents" % who.picks)
+		ask.add_theme_font_override("font", Chart.italic)
 		_talents.add_child(ask)
 		for id in Talents.ahead_of(who):
 			var problem := Talents.why_not(who, id)
@@ -360,6 +511,8 @@ func _list_talents() -> void:
 			button.disabled = problem != ""
 			button.alignment = HORIZONTAL_ALIGNMENT_LEFT
 			button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			if problem == "":
+				Trim.light_up(button, true)
 			_talents.add_child(button)
 	elif who.talents.is_empty():
 		var none := Label.new()
@@ -382,26 +535,26 @@ func _talent_text(id: String) -> String:
 
 func _list_store() -> void:
 	Trim.clear(_store)
-	_store_title.visible = _can_change()
-	_shop.visible = _can_change()
+	for part: Control in [_store_title, _shop, _workshop]:
+		part.visible = _can_change()
 	if not _can_change():
 		return
-	_buying = _buying and _can_dress()
-	_store_title.text = "For sale, with %d riches" % realm.riches if _buying else "In the college's stores"
-	_shop.text = "Back to the stores" if _buying else "Buy something"
+	if not _can_dress():
+		_counter = Counter.STORES
+	_store_title.text = {Counter.STORES: "In the stores", Counter.SHOP: "For sale", Counter.WORKSHOP: "To be made"}[_counter]
+	if _counter != Counter.STORES:
+		_store_title.text += ", with %d riches" % realm.riches
+	_shop.text = "To the stores" if _counter == Counter.SHOP else "Buy goods"
+	_workshop.text = "To the stores" if _counter == Counter.WORKSHOP else "Make magic"
 	_shop.disabled = not _can_dress()
-	if _shop.disabled:
-		_shop.text = "Buy at the college"
-	if _buying:
-		for id in Items.goods():
-			var square := _square(id)
-			square.price = Items.of(id)["price"]
-			if realm.riches < square.price:
-				square.modulate.a = 0.45
-			square.pressed.connect(func() -> void:
-				realm.buy(id)
-				refresh())
-		return
+	_workshop.disabled = not _can_dress()
+	match _counter:
+		Counter.STORES: _list_belongings()
+		Counter.SHOP: _list_goods()
+		Counter.WORKSHOP: _list_crafts()
+
+
+func _list_belongings() -> void:
 	for id in realm.store:
 		var square := _square(id)
 		square.locked = not _can_dress()
@@ -411,26 +564,84 @@ func _list_store() -> void:
 		square.received.connect(func(from: ItemSlot) -> void: _take_off(from.slot))
 
 
-func _square(id: String) -> ItemSlot:
+func _list_goods() -> void:
+	for id in Items.goods():
+		var square := _square(id)
+		square.tag = str(Items.of(id)["price"])
+		if realm.riches < Items.of(id)["price"]:
+			square.modulate.a = 0.45
+		square.pressed.connect(func() -> void:
+			realm.buy(id)
+			refresh())
+
+
+## What a wizard could make with the college's craftsmen, and what each would
+## take.
+func _list_crafts() -> void:
+	for id in Items.crafts():
+		var square := _square(id, _describe_craft)
+		square.in_hand = realm.is_crafting(who) and who.crafting == id
+		if who.level < Items.of(id)["level"]:
+			square.tag = "level %d" % Items.of(id)["level"]
+		else:
+			square.tag = "%d wk left" % who.weeks_to_craft(id) if id in who.crafted else "%d, %d wk" % [Items.of(id)["price"], Items.of(id)["weeks"]]
+		if realm.why_not_make(who, id):
+			square.modulate.a = 0.45
+		square.pressed.connect(func() -> void:
+			realm.craft(who, id)
+			refresh())
+
+
+func _square(id: String, describe := _describe_item) -> ItemSlot:
 	var square := ItemSlot.new(id)
-	square.hovered.connect(_describe_item)
+	square.hovered.connect(describe)
 	_store.add_child(square)
 	return square
 
 
-func _describe_item(id: String) -> void:
+## What it does, and who and what it takes to make it.
+func _describe_craft(id: String) -> void:
+	_describe_item(id)
 	if id == "":
-		if _can_dress():
+		return
+	var item := Items.of(id)
+	var needs := "%s with the %s, and %d riches for materials." % [Words.count(item["weeks"], "week"), item["maker"], item["price"]]
+	if id in who.crafted:
+		needs = "%s left with the %s. The materials are paid for." % [Words.count(who.weeks_to_craft(id), "week"), item["maker"]]
+	var problem := realm.why_not_make(who, id)
+	# It comes first, so that a long description can't push it off the page.
+	_item.text = "%s%s\n%s" % [needs, " %s." % problem if problem else "", _item.text]
+
+
+## How things stand between this wizard and the craftsmen.
+func _describe_workshop() -> String:
+	var problem := realm.why_not_craft(who)
+	if realm.is_crafting(who):
+		return "%s is making a %s with the %s, with %s left. They can change to something else and lose nothing." % [who.title, Items.of(who.crafting)["name"].to_lower(), Items.of(who.crafting)["maker"], Words.count(who.weeks_to_craft(who.crafting), "week")]
+	if problem:
+		return "%s can't make anything now. %s." % [who.title, problem]
+	if realm.is_studying(who):
+		return "%s is learning %s. Making something would put that aside, but nothing learned is lost." % [who.title, Rules.ABILITIES[who.studying]["name"]]
+	return "Click something to have %s make it with the college's craftsmen. They stay at the college until it's done%s." % [who.title, ", and leave their group" if realm.band_of(who) else ""]
+
+
+func _describe_item(id: String) -> void:
+	_item_name.visible = id != ""
+	if id == "":
+		if _counter == Counter.WORKSHOP:
+			_item.text = _describe_workshop()
+		elif _can_dress():
 			_item.text = "Point at something to read about it. Click it, or drag it, to put it on or take it off."
 		elif realm:
 			_item.text = "%s is away. Belongings can only be changed at the college." % who.title
 		else:
 			_item.text = "Belongings can be changed between battles, at the college."
-		_item.modulate.a = 0.7
+		_item.add_theme_font_override("font", Chart.italic)
 		return
-	_item.modulate.a = 1.0
 	var item := Items.of(id)
-	_item.text = "%s%s\n%s\n%s" % [item["name"], ", an artefact" if item.get("artefact", false) else "", ". ".join(Items.describe(id)), item["about"]]
+	_item_name.text = item["name"] + (", an artefact" if item.get("artefact", false) else "")
+	_item.add_theme_font_override("font", Chart.roman)
+	_item.text = "%s\n%s" % [". ".join(Items.describe(id)), item["about"]]
 
 
 # --- Changing things ---
@@ -458,10 +669,11 @@ func _take_off(slot: String) -> void:
 
 # --- The portrait ---
 
-func _build_portrait(page: Control) -> void:
+func _build_portrait() -> void:
 	var frame := SubViewportContainer.new()
 	frame.stretch = true
-	_put(page, frame, Rect2(420, 176, 400, 366))
+	_put(_vignette, PORTRAIT)
+	_put(frame, PORTRAIT)
 	_studio.own_world_3d = true
 	_studio.transparent_bg = true
 	_studio.msaa_3d = Viewport.MSAA_4X
@@ -510,21 +722,51 @@ func _show_portrait() -> void:
 
 # --- Pieces of the page ---
 
-func _draw_page(page: Control) -> void:
-	var box := Rect2(Vector2.ZERO, PAGE)
-	page.draw_rect(box, Chart.PAPER)
-	page.draw_rect(box.grow(-10), Chart.INK, false, 2.5)
-	page.draw_rect(box.grow(-16), Chart.INK, false, 1.0)
-	for x: float in [290.0, 950.0]:
-		page.draw_line(Vector2(x, 34), Vector2(x, PAGE.y - 34), Color(Chart.INK, 0.4), 1.0)
-	page.draw_line(Vector2(310, 592), Vector2(930, 592), Color(Chart.INK, 0.4), 1.0)
-	page.draw_line(Vector2(970, 636), Vector2(1460, 636), Color(Chart.INK, 0.4), 1.0)
-	page.draw_rect(Rect2(420, 176, 400, 366), Color("d9c79d"))
-	page.draw_rect(Rect2(420, 176, 400, 366), Chart.INK, false, 1.5)
+## The cover, with two leaves open on it.
+func _draw_book() -> void:
+	var from := 0.0 if _roster.visible else NAMES_WIDE
+	_book.draw_style_box(_cover, Rect2(from, 0, COVER.x - from, COVER.y))
+	# The edges of the leaves underneath.
+	for i in range(3, 0, -1):
+		var under := LEAVES.grow_individual(i * 1.5, -8, i * 1.5, i * 1.5)
+		_book.draw_rect(under, Color("cbb585") if i % 2 else Color("a48c5c"))
+	_book.draw_style_box(_leaves, LEAVES)
+	# They sink towards the fold in the middle.
+	for side: float in [-1.0, 1.0]:
+		for shade: Array in [[70.0, 0.20], [16.0, 0.26]]:
+			var far: float = FOLD + side * shade[0]
+			var dark := Color(0.22, 0.13, 0.05, shade[1])
+			var clear := Color(dark, 0.0)
+			_book.draw_polygon([Vector2(FOLD, LEAVES.position.y + 4), Vector2(far, LEAVES.position.y + 4), Vector2(far, LEAVES.end.y - 4), Vector2(FOLD, LEAVES.end.y - 4)], [dark, clear, clear, dark])
+	_book.draw_line(Vector2(FOLD, LEAVES.position.y + 3), Vector2(FOLD, LEAVES.end.y - 3), Color(0.2, 0.12, 0.05, 0.6), 1.2, true)
 
 
-func _put(page: Control, part: Control, at: Rect2) -> void:
-	page.add_child(part)
+func _draw_person() -> void:
+	if who == null:
+		return
+	var chart := Chart.new(_painting)
+	var dye: Color = Emblem.DYES[who.class_id]
+	chart.initial(Rect2(312, 42, 74, 74), who.title[0], dye.darkened(0.2))
+	var seal := Vector2(850, 84)
+	chart.seal(seal, dye)
+	for pressed: Array in [[Vector2(1, 1.4), dye.darkened(0.6)], [Vector2.ZERO, dye.lightened(0.7)]]:
+		chart.write(str(who.level), seal + pressed[0] + Vector2(0, 11), 38, Chart.roman, pressed[1], 0.0, Color.TRANSPARENT)
+	chart.strapwork(PORTRAIT, dye.lerp(Chart.PAPER, 0.25))
+	var tube := Rect2(PORTRAIT.position.x - 20, 577, PORTRAIT.size.x + 40, 15)
+	var room := Gauge.empty(_painting, tube)
+	var full := who.level >= Rules.HIGHEST_LEVEL
+	var share := 1.0 if full else clampf(float(who.experience) / who.next_level(), 0.0, 1.0)
+	Gauge.pour(_painting, Rect2(room.position, Vector2(room.size.x * share, room.size.y)), dye.lightened(0.1))
+	var words := "Nothing left for the college to teach" if full else "%d of %d experience for level %d" % [who.experience, who.next_level(), who.level + 1]
+	chart.write(words, Vector2(tube.get_center().x, 610), 17, Chart.italic, Chart.INK, 0.0, Color.TRANSPARENT)
+	if not _can_change():
+		# Nothing from the college is laid out here, so there's room to spare.
+		chart.rule(Vector2(602, 648), 250.0)
+		chart.compass(Vector2(602, 750), 66.0)
+
+
+func _put(part: Control, at: Rect2) -> void:
+	_book.add_child(part)
 	part.position = at.position
 	part.size = at.size
 
@@ -532,47 +774,5 @@ func _put(page: Control, part: Control, at: Rect2) -> void:
 func _heading(text: String) -> Label:
 	var label := Label.new()
 	label.text = text
-	label.add_theme_font_override("font", Chart.capitals)
-	label.add_theme_font_size_override("font_size", 24)
+	Trim.capitals(label, 25, Chart.RED)
 	return label
-
-
-## Makes a button stand out as something worth doing, in the red of the headings.
-func _invite(button: Button) -> void:
-	var edge := Chart.RED.darkened(0.4)
-	button.add_theme_stylebox_override("normal", _box(Chart.RED, edge))
-	button.add_theme_stylebox_override("hover", _box(Chart.RED.lightened(0.15), edge))
-	button.add_theme_stylebox_override("pressed", _box(Chart.RED.darkened(0.2), edge))
-	for state: String in ["font_color", "font_hover_color", "font_pressed_color"]:
-		button.add_theme_color_override(state, Color("fbf1d8"))
-
-
-static func _box(fill: Color, edge: Color) -> StyleBoxFlat:
-	var style := StyleBoxFlat.new()
-	style.bg_color = fill
-	style.border_color = edge
-	style.set_border_width_all(1)
-	style.content_margin_left = 8
-	style.content_margin_right = 8
-	style.content_margin_top = 2
-	style.content_margin_bottom = 2
-	return style
-
-
-static func _look() -> Theme:
-	var look := Theme.new()
-	look.default_font = Chart.roman
-	look.default_font_size = 19
-	for kind: String in ["Label", "Button"]:
-		look.set_color("font_color", kind, Chart.INK)
-	look.set_constant("line_spacing", "Label", 0)
-	for state: String in ["font_hover_color", "font_pressed_color", "font_hover_pressed_color"]:
-		look.set_color(state, "Button", Chart.INK)
-	look.set_color("font_disabled_color", "Button", Color(Chart.INK, 0.45))
-	look.set_stylebox("normal", "Button", _box(Color("e4d5b0"), Color(Chart.INK, 0.45)))
-	look.set_stylebox("disabled", "Button", _box(Color.TRANSPARENT, Color(Chart.INK, 0.12)))
-	look.set_stylebox("hover", "Button", _box(Color("f6ecd2"), Chart.INK))
-	look.set_stylebox("pressed", "Button", _box(Color("d6c390"), Chart.INK))
-	look.set_stylebox("background", "ProgressBar", _box(Color("d6c390"), Color(Chart.INK, 0.5)))
-	look.set_stylebox("fill", "ProgressBar", _box(Chart.RED, Chart.INK))
-	return look

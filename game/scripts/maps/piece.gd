@@ -8,6 +8,12 @@ const OUTSIDE := -1
 const SAME_MARK := 1.2
 ## How many marks the masonry shader can draw.
 const MOST_MARKS := 2
+## How much of a wall that is cut away still stands, from its floor.
+const STUMP := 0.45
+## In place of that height for what leaves no stump.
+const ALL_CUT := -1000.0
+## How thick the lines of its outline are, in metres.
+const LINE := 0.04
 
 var hp := 30
 ## Its health when undamaged.
@@ -32,12 +38,22 @@ var support: Piece
 var hidden_by_cutaway := false
 ## The way that an outside wall faces, or nothing for anything else.
 var outwards := Vector3.ZERO
+## Whether it is a floor, stair or furnishing, which leaves no trace when hidden.
+var indoors := false
+## Pairs of points: the edges drawn in outline while it is cut away.
+var edges := PackedVector3Array()
+## The same for a door or window, which only shows if it leaves a stump.
+var opening := PackedVector3Array()
+## Where it is solid at the height of its stump, seen from above.
+var section: Array[Rect2] = []
 ## Bits of other pieces lying on this one.
 var rubble: Array[MeshInstance3D] = []
 ## Everything solid in the piece is within this distance of its origin.
 var reach := 0.0
 
-var _only_shadow := false
+var _keeps_shadow := false
+var _stump := false
+var _outline: MeshInstance3D
 
 
 func _init() -> void:
@@ -121,23 +137,68 @@ func show_damage() -> void:
 ## Takes in a bit of rubble that lands here, so it's hidden whenever this is.
 func hold(chunk: MeshInstance3D) -> void:
 	chunk.reparent(self)
-	chunk.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY if _only_shadow \
-			else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	rubble.append(chunk)
+	if hidden_by_cutaway:
+		_cut(chunk)
 
 
-## A piece hidden only because it blocks the camera still casts its shadow, so
-## that the light does not change as the camera turns.
-func set_cutaway(hide_piece: bool, keep_shadow := false) -> void:
-	var only_shadow := hide_piece and keep_shadow
-	if hide_piece == hidden_by_cutaway and only_shadow == _only_shadow:
+## Hides it, so that whoever is behind can be seen. Walls and roofs are still
+## hinted at, and a wall can leave a stump to show where it stands. A piece hidden
+## only because it blocks the camera still casts its shadow, so that the light
+## does not change as the camera turns.
+func set_cutaway(hide_piece: bool, keep_shadow := false, stump := false) -> void:
+	keep_shadow = keep_shadow and hide_piece
+	stump = stump and hide_piece
+	if hide_piece == hidden_by_cutaway and keep_shadow == _keeps_shadow and stump == _stump:
 		return
 	hidden_by_cutaway = hide_piece
-	_only_shadow = only_shadow
-	visible = keep_shadow or not hide_piece
-	var shadow := GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY if only_shadow \
-			else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	_keeps_shadow = keep_shadow
+	_stump = stump
+	visible = not hide_piece or keep_shadow or not indoors
 	for child in get_children():
-		if child is GeometryInstance3D and child.cast_shadow != shadow:
-			child.cast_shadow = shadow
+		if child is GeometryInstance3D and child != _outline:
+			_cut(child)
+	_draw_outline()
 
+
+func _cut(look: GeometryInstance3D) -> void:
+	var whole_look := Masonry.material("scenery")
+	var cut_look := Masonry.material("scenery_cut")
+	if look.material_override == cut_look:
+		look.material_override = whole_look
+	look.visible = true
+	look.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	if not hidden_by_cutaway:
+		return
+	if indoors or look in rubble or look.material_override != whole_look:
+		look.visible = _keeps_shadow
+		look.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+		return
+	look.material_override = cut_look
+	look.set_instance_shader_parameter("cut_at", global_position.y + STUMP if _stump else ALL_CUT)
+	if not _keeps_shadow:
+		look.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+func _draw_outline() -> void:
+	if _outline:
+		_outline.free()
+		_outline = null
+	if not hidden_by_cutaway or edges.is_empty():
+		return
+	var lines := edges + opening if _stump else edges
+	var tops: Array[Rect2] = []
+	if _stump:
+		tops = section
+	var mesh := Masonry.shape("outline %s %s" % [lines, tops], func(m: Masonry) -> void:
+		for i in range(0, lines.size(), 2):
+			var facing := Vector3.UP if absf(lines[i].z - lines[i + 1].z) > 0.1 else Vector3.BACK
+			m.beam(lines[i], lines[i + 1], LINE, LINE, Masonry.OAK, facing)
+		for top in tops:
+			var uvs: Array[Vector2] = [top.position, Vector2(top.end.x, top.position.y), top.end, Vector2(top.position.x, top.end.y)]
+			var corners: Array[Vector3] = []
+			for at in uvs:
+				corners.append(Vector3(at.x, STUMP, at.y))
+			m.face(corners, uvs, Vector3.UP, Masonry.ASHLAR))
+	_outline = add_look(mesh, Masonry.material("cut_outline"))
+	_outline.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

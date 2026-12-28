@@ -842,6 +842,34 @@ func blood(at: Vector3) -> void:
 	_scatter(at, fx.spark_mesh, _gore(), 22, 2.9, 0.075, 0.6, 9.0)
 
 
+## Where a blow is turned aside: sparks if it was steel on steel, and splinters
+## off anything of wood.
+func clash(at: Vector3, sparks: bool) -> void:
+	if not sparks:
+		_scatter(at, _flint_mesh(), _splinter(), 16, 2.8, 0.20, 0.7, 9.0)
+		return
+	_scatter(at, fx.spark_mesh, _spark(), 26, 4.2, 0.045, 0.4, 9.0)
+	var light := _light(fx, Color("ffb45a"), 2.0, 3.0)
+	light.global_position = at
+	light.create_tween().tween_property(light, "light_energy", 0.0, 0.2)
+	fx._remove_later(light, 0.25)
+
+
+static func _spark() -> StandardMaterial3D:
+	if "spark" not in _materials:
+		_materials["spark"] = Effects.glow(Color("ffc56b"), 5.0)
+	return _materials["spark"]
+
+
+static func _splinter() -> StandardMaterial3D:
+	if "splinter" not in _materials:
+		var splinter := StandardMaterial3D.new()
+		splinter.albedo_color = Color("d8b27c")
+		splinter.roughness = 0.8
+		_materials["splinter"] = splinter
+	return _materials["splinter"]
+
+
 static func _gore() -> StandardMaterial3D:
 	if "gore" not in _materials:
 		var gore := StandardMaterial3D.new()
@@ -862,6 +890,8 @@ func rehearse(at: Vector3) -> Array[Material]:
 	_scatter(at, fx.spark_mesh, _drop(), 2, 1.0, 0.04, 0.5)
 	_scatter(at, fx.spark_mesh, _drop(true), 2, 1.0, 0.04, 0.5)
 	_scatter(at, fx.spark_mesh, _gore(), 2, 1.0, 0.04, 0.5)
+	_scatter(at, fx.spark_mesh, _spark(), 2, 1.0, 0.04, 0.5)
+	_scatter(at, _flint_mesh(), _splinter(), 2, 1.0, 0.04, 0.5)
 	_puff(at, Color(0.5, 0.5, 0.5, 0.3), 2, 0.5, 0.5, 0.5)
 	var kept: Array[Material] = []
 	kept.assign(_materials.values())

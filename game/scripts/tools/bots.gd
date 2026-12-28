@@ -389,7 +389,9 @@ func _county() -> void:
 		for i in 6:
 			realm.threats.clear()
 			await _time("End the week", view.end_week, func() -> bool: return true)
-			realm.questions.clear())
+			realm.questions.clear()
+			while view.is_week_passing():
+				await get_tree().process_frame)
 	view.queue_free()
 	await view.tree_exited
 	Realm.current = null
