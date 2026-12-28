@@ -126,6 +126,53 @@ func tuft(at: Vector2) -> void:
 		stroke([at, at + Vector2(lean, -4.5 + absf(lean) * 0.5)], 0.9, Color(INK, 0.55))
 
 
+## Still water, with fine lines along it as the sea has.
+func lake(outline: PackedVector2Array, water: Color) -> void:
+	on.draw_colored_polygon(outline, water)
+	var box := Rect2(outline[0], Vector2.ZERO)
+	for p in outline:
+		box = box.expand(p)
+	var y := box.position.y + 4.0
+	while y < box.end.y:
+		for part in Geometry2D.intersect_polyline_with_polygon([Vector2(box.position.x, y), Vector2(box.end.x, y)], outline):
+			stroke(part, 0.8, Color(water.darkened(0.45), 0.6))
+		y += 3.6
+
+
+## Wet ground: broken lines of water with sedge standing in it, or tall reeds in
+## a fen.
+func bog(outline: PackedVector2Array, fen: bool) -> void:
+	on.draw_colored_polygon(outline, Color("7f9a86", 0.30))
+	var box := Rect2(outline[0], Vector2.ZERO)
+	for p in outline:
+		box = box.expand(p)
+	var row := 0
+	var y := box.position.y + 5.0
+	while y < box.end.y:
+		var x := box.position.x + (row % 2) * 9.0 + 3.0
+		var column := row / 2
+		while x < box.end.x:
+			var at := Vector2(x + sin(y * 1.7) * 2.5, y + cos(x) * 1.2)
+			if Geometry2D.is_point_in_polygon(at, outline):
+				stroke([at + Vector2(-6, 0), at + Vector2(6, 0)], 1.1, Color("4f7284", 0.8))
+				if column % 2 == 0:
+					for lean: float in [-2.0, 0.0, 2.0]:
+						stroke([at + Vector2(lean * 0.5, 0), at + Vector2(lean, -8.0 if fen else -5.0)], 0.9, Color(INK, 0.65))
+			x += 18.0
+			column += 1
+		y += 7.0
+		row += 1
+
+
+## Two parapets over a river.
+func bridge(at: Vector2, along: Vector2, wide: float) -> void:
+	var half := wide / 2.0 + 3.6
+	var side := along.orthogonal() * 2.9
+	shape([at - along * half - side, at + along * half - side, at + along * half + side, at - along * half + side], Color("f4ead0"), 0.0)
+	for way: float in [-1.0, 1.0]:
+		stroke([at - along * (half + 1.5) + side * way * 1.6, at - along * half + side * way, at + along * half + side * way, at + along * (half + 1.5) + side * way * 1.6], 1.5)
+
+
 # --- Places ---
 
 func house(at: Vector2, size: float, roof := RED) -> void:

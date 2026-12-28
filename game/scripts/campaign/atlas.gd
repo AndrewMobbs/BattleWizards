@@ -40,19 +40,35 @@ const LAIRS := {
 const LAWLESS := ["Thornwick", "Abbots Lea", "Cold Hatch"]
 const ORDER_OF_LAWLESS := 8.0
 
-## Clockwise from the north west. The land ends at mountains in the east.
-const COAST: PackedVector2Array = [
+## Roughly how far the land reaches. The hundreds spread out in this before the
+## sea cuts into it, so the shape of the coast doesn't move those inland.
+const EXTENT: PackedVector2Array = [
 	Vector2(330, 90), Vector2(400, 40), Vector2(520, 62), Vector2(640, 30), Vector2(760, 48), Vector2(900, 22), Vector2(1040, 40), Vector2(1200, 26), Vector2(1320, 70),
 	Vector2(1370, 170), Vector2(1470, 240), Vector2(1520, 360), Vector2(1510, 500), Vector2(1440, 580), Vector2(1310, 600), Vector2(1230, 680), Vector2(1200, 800),
 	Vector2(1110, 860), Vector2(1000, 850), Vector2(930, 910), Vector2(850, 960), Vector2(720, 975), Vector2(610, 940), Vector2(560, 850), Vector2(470, 830), Vector2(400, 870),
 	Vector2(270, 860), Vector2(180, 800), Vector2(250, 750), Vector2(160, 700), Vector2(230, 640), Vector2(270, 580), Vector2(180, 560), Vector2(110, 480), Vector2(190, 440),
 	Vector2(90, 390), Vector2(130, 310), Vector2(210, 330), Vector2(200, 250), Vector2(310, 270), Vector2(370, 220), Vector2(300, 170)]
+## Clockwise from the north west. Ice cut the west into long sea-lochs, with
+## headlands between them. The land ends at mountains in the east.
+const COAST: PackedVector2Array = [
+	Vector2(292, 128), Vector2(312, 92), Vector2(372, 98), Vector2(376, 84), Vector2(346, 62), Vector2(392, 36), Vector2(462, 52), Vector2(526, 50), Vector2(541, 88), Vector2(554, 84), Vector2(562, 44),
+	Vector2(640, 30), Vector2(760, 48), Vector2(900, 22), Vector2(1040, 40), Vector2(1200, 26), Vector2(1320, 70),
+	Vector2(1370, 170), Vector2(1470, 240), Vector2(1520, 360), Vector2(1510, 500), Vector2(1440, 580), Vector2(1310, 600), Vector2(1230, 680), Vector2(1200, 800),
+	Vector2(1110, 860), Vector2(1000, 850), Vector2(930, 910), Vector2(850, 960), Vector2(720, 975), Vector2(610, 940), Vector2(560, 850), Vector2(492, 836),
+	Vector2(450, 852), Vector2(443, 834), Vector2(434, 812), Vector2(430, 813), Vector2(422, 838), Vector2(414, 868), Vector2(384, 884), Vector2(354, 872), Vector2(337, 846), Vector2(331, 830), Vector2(328, 846), Vector2(318, 868), Vector2(286, 888), Vector2(250, 866), Vector2(226, 838), Vector2(214, 852), Vector2(188, 842), Vector2(160, 808), Vector2(176, 792),
+	Vector2(220, 784), Vector2(258, 768), Vector2(276, 758), Vector2(256, 753), Vector2(214, 756), Vector2(178, 762), Vector2(140, 744), Vector2(120, 712), Vector2(136, 696), Vector2(158, 702), Vector2(172, 698), Vector2(160, 688), Vector2(146, 676), Vector2(180, 668), Vector2(222, 662), Vector2(250, 650), Vector2(270, 640), Vector2(248, 635), Vector2(214, 634), Vector2(178, 646), Vector2(146, 626), Vector2(160, 608),
+	Vector2(200, 606), Vector2(240, 602), Vector2(276, 591), Vector2(295, 581), Vector2(274, 575), Vector2(236, 576), Vector2(196, 584), Vector2(150, 572), Vector2(112, 540), Vector2(124, 526), Vector2(152, 525), Vector2(168, 518), Vector2(150, 512), Vector2(122, 505), Vector2(88, 490), Vector2(92, 468), Vector2(140, 462), Vector2(172, 448), Vector2(188, 440), Vector2(170, 434), Vector2(138, 438), Vector2(98, 436),
+	Vector2(66, 410), Vector2(74, 388), Vector2(110, 387), Vector2(126, 380), Vector2(108, 373), Vector2(72, 364), Vector2(80, 338), Vector2(118, 340), Vector2(96, 312), Vector2(112, 288), Vector2(146, 300), Vector2(172, 322), Vector2(200, 343), Vector2(217, 349), Vector2(208, 328), Vector2(194, 302), Vector2(178, 268), Vector2(190, 236), Vector2(222, 230), Vector2(234, 250), Vector2(243, 268), Vector2(249, 250), Vector2(252, 226),
+	Vector2(276, 228), Vector2(302, 256), Vector2(328, 282), Vector2(348, 292), Vector2(341, 272), Vector2(326, 252), Vector2(320, 236), Vector2(342, 229), Vector2(376, 222), Vector2(394, 216), Vector2(414, 204), Vector2(392, 201), Vector2(366, 205), Vector2(312, 206), Vector2(284, 176), Vector2(290, 152), Vector2(318, 153), Vector2(334, 148), Vector2(316, 143)]
 ## The unmapped country beyond the mountains. Where the land meets this, there is
 ## no sea.
 const BEYOND: PackedVector2Array = [Vector2(1300, 62), Vector2(1380, 40), Vector2(1470, 58), Vector2(1560, 30), Vector2(1610, 44), Vector2(1610, 664), Vector2(1540, 640), Vector2(1440, 652), Vector2(1370, 622), Vector2(1310, 604)]
 ## Hundreds that change places once the land has been divided, so that Sealstrand
 ## and Morfa Ddu, whose creature comes out of the sea, are beside it.
 const SWAPPED := {3: 5, 11: 9}
+
+## Hundreds whose middles are further apart than this can't touch.
+const TOO_FAR := 260.0
 
 ## Outline of every hundred, the middle of each, and the numbers of those it
 ## borders. Hundreds are numbered through the counties in order.
@@ -108,7 +124,7 @@ static func survey() -> void:
 			sites.append(county["at"] + Vector2.from_angle(turn + i * TAU / (HUNDREDS - 1)) * rng.randf_range(75, 105))
 	for step in 14:
 		for i in sites.size():
-			var cell := biggest(Geometry2D.intersect_polygons(_cell(sites, i), COAST))
+			var cell := biggest(Geometry2D.intersect_polygons(_cell(sites, i), EXTENT))
 			if not cell.is_empty():
 				var pull := middle_of(cell).lerp(COUNTIES[county_of(i)]["at"], 0.06)
 				sites[i] = sites[i].lerp(pull, 0.8)
@@ -132,9 +148,11 @@ static func survey() -> void:
 	for i in sites.size():
 		var near := PackedInt32Array()
 		for j in sites.size():
-			if i != j and _shares_border(sites, i, j):
+			if i != j and sites[i].distance_to(sites[j]) < TOO_FAR and _shares_border(sites, i, j):
 				near.append(j)
 		borders.append(near)
+	Waters.survey()
+	Roads.survey()
 
 
 ## All the land nearer to one site than to any other.
@@ -167,9 +185,9 @@ static func _shares_border(sites: PackedVector2Array, i: int, j: int) -> bool:
 	for step in range(-40, 41):
 		var p := middle + along * step * 5.0
 		var gap := p.distance_to(sites[i])
-		if Geometry2D.is_point_in_polygon(p, COAST) and not Array(sites).any(func(site: Vector2) -> bool: return site.distance_to(p) < gap - 0.01):
+		if Geometry2D.is_point_in_polygon(p, coast) and not Array(sites).any(func(site: Vector2) -> bool: return site.distance_to(p) < gap - 0.01):
 			found += 1
-	return found >= 3
+	return found >= 4
 
 
 ## Bends straight edges. The bend depends only on the place, so two cells still

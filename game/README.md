@@ -17,6 +17,7 @@ On the map:
 - **Your aim** is to drive the Foe out of every hundred and kill its five named wizards. If the hundred with the star falls, the college is lost.
 - **The Foe's chosen** are those five. You learn who they are by meeting them. They guard Blackwold, lead attacks and corrupt counties. A black seal marks any that lead an attack, are near a group or your land, or have been placed by a report. When a group stands where one is hiding, it can hunt them down.
 - **Events** (E) are reports from spies, gossip and any augur at the college: what the Foe and the witchfinders mean to attack next, strangers who corrupt a county, monsters, and people who would welcome you. One or two come in each week. All are true, but gossip only knows the county. The college register also notes there when one of your wizards reaches a new level.
+- **Rivers and roads:** the panel names the rivers, lakes and bogs in a hundred, and where its roads lead. They don't change how far a group can march.
 - **The lamp** at the college shelters a group from the Foe. It shelters eight near the college and fewer further away, down to four, unless you rule a county nearby, when it shines from the castle too. The panel shows how many it shelters in each hundred.
 - **Order** is how well the law is kept in a hundred, from firmly held to lawless. The panel says it in words, and a sooty border on the map shows where it is failing. A lawless hundred that nobody holds belongs to bandits: three quarters as many as would have defended it, and badly led. Beating them brings order to the county, and you choose whether to keep the hundred or hand it back to its Reeve, for its people's thanks. Beating those who keep the law lowers order, most of all where the battle was. Whoever holds a hundred, or a free county's castle, slowly brings it back. Harrowdene starts with three lawless hundreds next to the college's land, which make good first battles.
 - **Hostile country** has half as many enemies again, and takes two steps to enter instead of one: land held by the Foe or the witchfinders, or where people have less than 40% consent.
@@ -134,7 +135,7 @@ The scripts are in folders. `rules` uses none of the others. Nothing above `batt
 | Folder | What is in it |
 |---|---|
 | `rules` | Every balance number, class, enemy and ability (`rules.gd`), wizards and what they carry and learn, the Foe's chosen, the sides |
-| `campaign` | The strategic game (`realm.gd`), with counties, order, groups, attacks, the plans of the chosen, reports, questions for the player and saved games |
+| `campaign` | The strategic game (`realm.gd`), with the lie of the land (`atlas.gd`, `waters.gd`, `roads.gd`), counties, order, groups, attacks, the plans of the chosen, reports, questions for the player and saved games |
 | `figures`, `effects` | Animated people and creatures, and everything that flies, burns or bursts |
 | `maps`, `maps/buildings` | The places fought over. `masonry.gd` turns boxes, beams and leaves into the visible shape of scenery, and `piece.gd` is anything that can be broken |
 | `battle` | The battle (below) |
@@ -171,6 +172,7 @@ The campaign hands a battle a `Mission` and gets an `Outcome` back. Neither side
 - **A building** extends `Building`. It says whether people can stand on it, whether it opens to view, where lookouts go and how it is dressed for whoever holds it, so that maps don't have to know what it is.
 - **An item or a talent** is a line in `items.gd` or `talents.gd`. An item with a `maker` is made at the college, and one with only a `price` is sold there.
 - **A report** is a block in `Reports._all`.
+- **A river, lake, bog or island** is a line in `Waters`, and a road one in `Roads`. The tests check that rivers run downhill on the hills listed there, so a new river may need a new hill.
 - **A question for the player** is a block in `Questions`, asked with `Realm.ask`.
 - **A variable of the campaign** is saved if it is in `SavedGame.FIELDS`. Variables of wizards, counties and hundreds are saved without that. Read the top of `saved_game.gd` before renaming any, or any id in the tables.
 
