@@ -829,7 +829,7 @@ On 2026-12-26 bots played every sort of battlefield, every spell and the county 
 
 On the reference machine at 3840 x 2160, battles, spells and enemy turns then ran at 55 to 61 frames a second as they are played, on 2026-12-27. Before, ordinary vsync often held it at 30. The worst frame while casting fell from 690 to 49 ms, though part of that is fairer bots, and the next wizard's reach is drawn in 173 ms instead of 334.
 
-On 2026-12-28 the enemy's thinking was spread out. Each band's routes are worked out at once on other threads, and what can be seen from the places they might go is looked at while the one before them moves. On a slower computer without a graphics card, 14 enemies in a farm, a town and a castle took 0.8 to 1.2 seconds to make up their minds instead of 1.8 to 3.0, and the longest frame fell from 21 to 9 ms.
+On 2026-12-28 the enemy's thinking was spread out. Each band's routes are worked out at once on other threads, and what can be seen from the places they might go is looked at while the one before them moves. On a slower computer without a graphics card, 14 enemies in a farm, a town and a castle took 0.8 to 1.4 seconds in all to make up their minds instead of 1.8 to 3.0, and the longest frame fell from 21 to 14 ms.
 
 The expected limits are:
 
