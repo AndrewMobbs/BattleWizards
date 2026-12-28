@@ -64,7 +64,7 @@ func test_strikes_for_three_turns() -> void:
 		battle.lingering.suffer(foe)
 		battle.lingering.pass_turn()
 	check(foe.hp == 1000 - harm * 4, "it strikes in each of three turns, and then it is gone, leaving %d" % foe.hp)
-	check(battle.lingering.storms.is_empty() and battle.lingering.hot.is_empty(), "with nothing left of it")
+	check(battle.lingering.of(StormCloud).is_empty() and battle.lingering.hot.is_empty(), "with nothing left of it")
 
 
 func test_strikes_whoever_walks_in() -> void:
@@ -161,7 +161,7 @@ func test_with_other_spells() -> void:
 	battle.lingering.light_flames(battle.lingering.flame_line(at + Vector3.LEFT * 3, at + Vector3.RIGHT * 3), Rules.ABILITIES["wall_of_flame"])
 	battle.lingering.mob(druid, foe, Rules.ABILITIES["crows"])
 	storm_at(at)
-	check(battle.lingering.flames.is_empty(), "a storm puts out fire")
+	check(battle.lingering.of(WallOfFlame).is_empty(), "a storm puts out fire")
 	check(not foe.mobbed, "and drives off crows")
 	check(battle.lingering.flame_line(at + Vector3.LEFT, at + Vector3.RIGHT).is_empty(), "and nothing can be lit in it")
 

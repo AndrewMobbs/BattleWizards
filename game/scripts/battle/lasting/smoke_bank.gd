@@ -63,3 +63,12 @@ func describe(p: Vector3) -> String:
 
 func vanish() -> void:
 	battle.fx.disperse(view)
+
+
+## Nobody can see through it, so it is looked for wherever fog is.
+func kind() -> Script:
+	return FogBank
+
+
+func keeps_off_crows() -> String:
+	return "smoke"

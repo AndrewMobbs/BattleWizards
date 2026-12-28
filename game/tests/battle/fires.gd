@@ -216,10 +216,10 @@ func test_storm_and_fog_put_it_out() -> void:
 		else:
 			battle.lingering.raise_storm(blaze.middle(), Rules.ABILITIES["raise_storm"])
 		check(battle.fires.blazes().is_empty(), "%s over a house puts out the fire" % spell)
-		check(smoke in battle.lingering.fogs, "the smoke hangs about")
+		check(smoke in battle.lingering.of(FogBank), "the smoke hangs about")
 		for i in 2:
 			battle.lingering.pass_turn()
-		check(smoke not in battle.lingering.fogs, "and then it clears")
+		check(smoke not in battle.lingering.of(FogBank), "and then it clears")
 		await cast_at("fireball", part_of("house").middle)
 		check(battle.fires.blazes().is_empty(), "nothing catches while the %s lasts" % spell)
 
@@ -287,7 +287,7 @@ func test_smoke_hides() -> void:
 	check(smoke.radius < early, "it shrinks once the fire is out")
 	for i in 2:
 		battle.lingering.pass_turn()
-	check(battle.lingering.fogs.is_empty(), "and then it is gone")
+	check(battle.lingering.of(FogBank).is_empty(), "and then it is gone")
 
 
 func test_scorching_is_remembered() -> void:

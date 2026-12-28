@@ -231,7 +231,7 @@ static func _search(battle: Battle, unit: Unit) -> PackedVector3Array:
 static func _bank_to_watch(battle: Battle, unit: Unit) -> FogBank:
 	if not battle.setup.tactics or unit.suspicion == Vector3.INF or battle.watch.leads(unit) != ([unit.suspicion] as Array[Vector3]):
 		return null
-	for fog in battle.lingering.fogs:
+	for fog: FogBank in battle.lingering.of(FogBank):
 		if fog.covers(unit.suspicion):
 			return fog
 	return null
@@ -244,7 +244,7 @@ static func blind_aim(battle: Battle, unit: Unit) -> Vector3:
 	var data := unit.ability(id)
 	if not battle.setup.tactics or not Rules.is_kind(data, "quick") or data.get("melee", false) or unit.why_not(id):
 		return Vector3.INF
-	for fog in battle.lingering.fogs:
+	for fog: FogBank in battle.lingering.of(FogBank):
 		var about := fog.at
 		var error: float = fog.radius * 0.9
 		var known := battle.watch.known.values().filter(fog.covers)

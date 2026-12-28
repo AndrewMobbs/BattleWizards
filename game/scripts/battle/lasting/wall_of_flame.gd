@@ -146,3 +146,7 @@ func deed() -> String:
 
 func show_on_floor() -> void:
 	view.visible = battle.cutaway.in_view(middle())
+
+
+func keeps_off_crows() -> String:
+	return "fire"

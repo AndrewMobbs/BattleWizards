@@ -83,3 +83,7 @@ func between(from: Vector3, to: Vector3) -> float:
 		if not in_gap(from.lerp(to, lerpf(enter, leave, (i + 0.5) / steps))):
 			thick += 1
 	return length * thick / steps
+
+
+func keeps_off_crows() -> String:
+	return "fog"

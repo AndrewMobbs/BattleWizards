@@ -37,6 +37,11 @@ func menaces(p: Vector3) -> bool:
 	return covers(p)
 
 
+## Whether any of it is this near.
+func is_near(at: Vector3, _reach: float) -> bool:
+	return covers(at)
+
+
 ## How much worse a place is for it, when an enemy chooses where to go.
 func dread_at(p: Vector3) -> float:
 	return dread() if covers(p) else 0.0

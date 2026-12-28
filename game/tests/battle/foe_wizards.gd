@@ -29,8 +29,8 @@ func test_chosen_cast() -> void:
 			check(who.energy < who.max_energy, "at a cost")
 		who.alive = false
 		who.collision_layer = 0
-		for spells: Array in [battle.lingering.fogs, battle.lingering.swamps, battle.lingering.flames]:
-			spells.clear()
+		for left in battle.lingering.every():
+			battle.lingering.remove(left)
 		for i in 3:
 			battle.units[i].alive = true
 			battle.units[i].hp = battle.units[i].max_hp

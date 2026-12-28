@@ -147,7 +147,7 @@ func _trouble(victim: Unit) -> Vector3:
 func beware_of_fog() -> void:
 	if not battle.setup.hiding:
 		return
-	for fog in battle.lingering.fogs:
+	for fog: FogBank in battle.lingering.of(FogBank):
 		if fog.suspect:
 			for foe in battle.living(Unit.Team.FOE):
 				if _sees_bank(foe, fog):

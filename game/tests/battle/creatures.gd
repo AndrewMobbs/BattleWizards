@@ -148,7 +148,7 @@ func test_great_beasts_can_be_panicked() -> void:
 func test_bogs_belong() -> void:
 	var hundred := Hundred.outland("M", "moor", 6)
 	await go_to(hundred)
-	check(not battle.map.bogs.is_empty() and battle.lingering.swamps.size() == battle.map.bogs.size(), "a moor has bogs")
+	check(not battle.map.bogs.is_empty() and battle.lingering.of(Swamp).size() == battle.map.bogs.size(), "a moor has bogs")
 	check(battle.nav.is_mired(battle.nav.ground_below(battle.map.bogs[0]["at"] + Vector3.UP * 2)), "that slow people down")
 	battle.leave_marks()
 	check(hundred.swamps.is_empty(), "and are not mistaken for a spell's work")

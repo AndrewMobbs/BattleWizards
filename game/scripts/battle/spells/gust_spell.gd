@@ -63,7 +63,7 @@ func describe(cast: Cast) -> String:
 	if cast.target == null:
 		var does := PackedStringArray()
 		if _is_for_fog(cast):
-			does.append("Blow a gap through the fog" if cast.battle.lingering.fogs.any(func(fog: FogBank) -> bool: return fog is not SmokeBank and fog.is_across(_path(cast))) else "Blow a gap through the smoke")
+			does.append("Blow a gap through the fog" if cast.battle.lingering.of(FogBank).any(func(fog: FogBank) -> bool: return fog is not SmokeBank and fog.is_across(_path(cast))) else "Blow a gap through the smoke")
 		return "\n".join(does + _on_fire(cast))
 	var text := super(cast) + "\nThrows them %d m, or against whatever is in the way" % roundi(cast.data["distance"])
 	for other in in_the_way(cast):

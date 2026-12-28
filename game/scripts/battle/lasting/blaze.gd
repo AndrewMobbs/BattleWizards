@@ -232,3 +232,12 @@ func vanish() -> void:
 	if smoke:
 		smoke.burned_out()
 	(view as BurningView).die_down()
+
+
+func keeps_off_crows() -> String:
+	return "fire"
+
+
+func arrive() -> void:
+	smoke = SmokeBank.new(battle, self)
+	battle.lingering.add(smoke)

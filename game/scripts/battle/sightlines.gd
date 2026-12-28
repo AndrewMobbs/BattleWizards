@@ -51,7 +51,7 @@ func stop() -> void:
 ## somebody may have been moved, or a wall or some fog may have changed.
 func check() -> void:
 	var state := battle.nav.version
-	for fog in battle.lingering.fogs:
+	for fog: FogBank in battle.lingering.of(FogBank):
 		state = hash([state, fog.at, fog.radius])
 	if state != _state:
 		_state = state

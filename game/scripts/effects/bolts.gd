@@ -4,8 +4,12 @@ extends Node3D
 ## bows and guns shoot, and what creatures spit. See "bolt" in Rules. None of it
 ## glows, unless it burns.
 
-## The kinds, by the name that Rules gives them.
-const KINDS := ["fire", "flint", "water", "falcon", "shadow", "witch", "arrow", "bullet", "rock", "breath", "venom", "wind", "dread", "drain"]
+## The kinds, by the name that Rules gives them. Those that can `find_a_way` go round
+## what is between. Those `with_a_gun` are another kind when shot from one.
+const KINDS := {
+	"fire": {}, "flint": {}, "water": {}, "falcon": {"find_a_way": true}, "shadow": {}, "witch": {}, "arrow": {"with_a_gun": "bullet"}, "bullet": {},
+	"rock": {}, "breath": {}, "venom": {}, "wind": {}, "dread": {}, "drain": {}}
+const SHAPE := {"find_a_way?": TYPE_BOOL, "with_a_gun?": TYPE_STRING}
 ## How many spent arrows are left standing about. Then the oldest go.
 const SPENT := 40
 ## What spirit magic looks like. It is thicker than smoke.
@@ -24,16 +28,16 @@ func _init(effects: Effects) -> void:
 	fx = effects
 
 
-## Sends one off, and returns as it arrives. What is left of it fades by itself.
-## `lifted` is how far it rises on the way: see Effects.lift.
-func loose(kind: String, from: Vector3, to: Vector3, feet: Vector3, hit: bool, lifted := 0.0) -> void:
+## Sends one off, and returns as it arrives. `lifted` is how far it rises on the way:
+## see Effects.lift. `way` is for those that can find a way round.
+func loose(kind: String, from: Vector3, to: Vector3, feet: Vector3, hit: bool, lifted := 0.0, way := PackedVector3Array()) -> void:
 	match kind:
 		"fire": await _fire(from, to, hit, lifted)
 		"witch": await _fire(from, to, hit, lifted, true)
 		"flint": await _flints(feet, to, hit, lifted)
 		"water": await _water(from, to, hit, lifted)
 		"venom": await _water(from, to, hit, lifted, true)
-		"falcon": await _falcon(from, to, hit)
+		"falcon": await _falcon(from, to, hit, way)
 		"shadow": await _shadow(feet, to, hit)
 		"arrow": await _arrow(from, to, hit, lifted)
 		"bullet": await _bullet(from, to, hit, lifted)
@@ -403,10 +407,6 @@ static func _drop(venom := false) -> StandardMaterial3D:
 # --- Augur: a pale falcon that climbs, folds its wings and stoops ---
 
 ## The same, by a way round to someone out of sight: see Flight.
-func falcon_round(way: PackedVector3Array, hit: bool) -> void:
-	await _falcon(way[0], way[-1], hit, way)
-
-
 func _falcon(from: Vector3, to: Vector3, hit: bool, round_by := PackedVector3Array()) -> void:
 	var bird := MeshInstance3D.new()
 	bird.mesh = Crow.shape()

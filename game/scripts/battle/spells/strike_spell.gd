@@ -61,10 +61,11 @@ func strike(cast: Cast, aim_factor := 1.0) -> void:
 			if not unseen:
 				struck = _astray(cast, to)
 				to = chest(struck) if struck else battle.aim.first_met(unit.eye(), to)
-		if unseen and cast.data["bolt"] == "falcon":
+		if unseen and Bolts.KINDS[cast.data["bolt"]].get("find_a_way", false):
 			if not hit:
 				to = battle.aim.first_met(chest(target), to)
-			await battle.fx.bolts.falcon_round(Flight.new(battle).find(unit.palm(to), to), hit)
+			var way := Flight.new(battle).find(unit.palm(to), to)
+			await battle.fx.bolts.loose(cast.data["bolt"], way[0], way[-1], unit.global_position, hit, 0.0, way)
 		elif unseen:
 			battle.fx.bolts.dark_cloud(unit.eye(), Bolts.SPIRIT)
 			await battle.get_tree().create_timer(0.4).timeout
@@ -146,7 +147,10 @@ func bystanders(cast: Cast) -> Array[Unit]:
 func loose(cast: Cast, to: Vector3, hit: bool) -> void:
 	var fx := cast.battle.fx
 	var palm := cast.unit.palm(to)
-	await fx.bolts.loose("bullet" if cast.unit.has_gun() and cast.data["bolt"] == "arrow" else cast.data["bolt"], palm, to, cast.unit.global_position, hit, fx.lift(cast.unit.eye(), to, palm))
+	var bolt: String = cast.data["bolt"]
+	if cast.unit.has_gun():
+		bolt = Bolts.KINDS[bolt].get("with_a_gun", bolt)
+	await fx.bolts.loose(bolt, palm, to, cast.unit.global_position, hit, fx.lift(cast.unit.eye(), to, palm))
 
 
 ## What a hit does.

@@ -53,3 +53,7 @@ func show_harm(unit: Unit) -> void:
 
 func dread() -> float:
 	return FoeAi.IN_STORM
+
+
+func keeps_off_crows() -> String:
+	return "a storm"

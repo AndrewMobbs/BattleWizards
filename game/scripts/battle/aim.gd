@@ -15,7 +15,7 @@ func _init(for_battle: Battle) -> void:
 func exposure(from: Vector3, feet: Vector3, through_fog := false, tall := 1.0, wide := Unit.RADIUS) -> float:
 	var seen := 0
 	for to in _body(from, feet, tall, wide):
-		if not through_fog and not battle.lingering.fogs.is_empty() and battle.lingering.hides(from, to):
+		if not through_fog and not battle.lingering.of(FogBank).is_empty() and battle.lingering.hides(from, to):
 			continue
 		if _is_clear(from, to):
 			seen += 1

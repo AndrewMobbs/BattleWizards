@@ -25,7 +25,7 @@ func survey() -> void:
 
 
 func blazes() -> Array[Blaze]:
-	return battle.lingering.blazes
+	return battle.lingering.of(Blaze)
 
 
 ## The fire in a building or a piece of scenery, or null.
@@ -103,7 +103,7 @@ func burn() -> void:
 		if wet[index] <= 0:
 			wet.erase(index)
 	var caught: Dictionary[Unit.Team, PackedInt32Array] = {}
-	for flame in battle.lingering.flames:
+	for flame: WallOfFlame in battle.lingering.of(WallOfFlame):
 		caught.get_or_add(flame.by, PackedInt32Array()).append_array(would_catch(flame.points, Rules.FLAME_WIDTH + LICKS))
 	var falling: Dictionary[Blaze, PackedInt32Array] = {}
 	for blaze in blazes():
@@ -217,12 +217,12 @@ func within(at: Vector3, radius: float) -> PackedInt32Array:
 ## Whether anything burns within `radius` of a place on the map, however high up.
 func within_ring(at: Vector3, radius: float) -> bool:
 	return blazes().any(func(blaze: Blaze) -> bool: return blaze.alight.keys().any(func(index: int) -> bool: return Paths.across(kindling.parts[index].middle, at) < radius)) \
-			or battle.lingering.flames.any(func(flame: WallOfFlame) -> bool: return Array(flame.points).any(func(point: Vector3) -> bool: return Paths.across(point, at) < radius))
+			or battle.lingering.of(WallOfFlame).any(func(flame: WallOfFlame) -> bool: return Array(flame.points).any(func(point: Vector3) -> bool: return Paths.across(point, at) < radius))
 
 
 ## Whether there is any fire there to put out, of either sort.
 func is_burning_near(at: Vector3, radius: float) -> bool:
-	return not within(at, radius).is_empty() or battle.lingering.flames.any(func(flame: WallOfFlame) -> bool: return flame.is_near(at, radius))
+	return not within(at, radius).is_empty() or battle.lingering.of(WallOfFlame).any(func(flame: WallOfFlame) -> bool: return flame.is_near(at, radius))
 
 
 ## Puts out everything within `radius` of a place. Returns whether it did.
@@ -230,7 +230,7 @@ func douse(at: Vector3, radius: float) -> bool:
 	if not is_burning_near(at, radius):
 		return false
 	put_out(within(at, radius))
-	for flame: WallOfFlame in battle.lingering.flames.duplicate():
+	for flame: WallOfFlame in battle.lingering.of(WallOfFlame).duplicate():
 		flame.put_out(func(point: Vector3) -> bool: return point.distance_to(at) <= radius)
 	return true
 

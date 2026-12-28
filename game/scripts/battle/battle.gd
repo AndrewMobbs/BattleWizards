@@ -303,7 +303,7 @@ func refresh() -> void:
 func _show_range(unit: Unit) -> void:
 	var data: Dictionary = unit.ability(ability)
 	if "douses" in data or data["kind"] in ["storm", "fog"]:
-		overlays.show_fires(lingering.blazes)
+		overlays.show_fires(lingering.of(Blaze))
 	overlays.spell_range.mesh = RangeView.draw(map, unit, data)
 	for other in units:
 		var cast := Cast.new(self, unit, ability, other.global_position, other)

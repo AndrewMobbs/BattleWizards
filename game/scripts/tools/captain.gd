@@ -10,13 +10,15 @@ const PLACES := 24
 ## What a point of harm that might be done to a wizard counts for, against one
 ## done to an enemy.
 const CAUTION := 0.35
+## Places from which each wizard considers every spell, which takes longer.
+const VANTAGES := 4
+## Energy that a spell takes is worth this much of its harm, as it can't be used twice.
+const THRIFT := 0.04
 ## Movement that is kept back for a shot at whoever comes into view.
 const KEPT := 4.0
 ## How many turns to wait for enemies who have been seen to come closer.
 const PATIENCE := 2
 const PATIENCE_AT_HOME := 12
-## Health missing before someone is worth mending.
-const HURT := 30
 
 var battle: Battle
 ## Whether to wait for the enemy, and not go looking for them for a long time.
@@ -29,6 +31,8 @@ class Choice:
 	var path := PackedVector3Array()
 	var id := ""
 	var target: Unit
+	## The spell, if it isn't an ordinary attack.
+	var cast: Cast
 	var score := 0.0
 
 
@@ -58,8 +62,10 @@ func play_turn() -> void:
 			await _walk(best.who, best.path)
 		if battle.over or not best.who.alive:
 			continue
-		if not best.target.alive or not await battle.use_ability(best.who, best.id, best.target.global_position, best.target):
-			done[best.who] = true
+		if best.cast and best.cast.target == null or best.target and best.target.alive:
+			if await battle.perform(best.cast if best.cast else Cast.new(battle, best.who, best.id, best.target.global_position, best.target)):
+				continue
+		done[best.who] = true
 	if battle.over:
 		return
 	if fought or _is_noticed():
@@ -117,13 +123,8 @@ func _tend() -> void:
 func _consider(wizard: Unit) -> Choice:
 	var foes := _spotted()
 	var best: Choice = null
-	var hurt := _most_hurt(wizard)
-	if hurt:
-		best = Choice.new()
-		best.who = wizard
-		best.id = "mend"
-		best.target = hurt
-		best.score = 30.0
+	if not wizard.is_spent():
+		best = _spell_from(wizard, wizard.global_position, 0.0, foes)
 	if foes.is_empty() or wizard.is_spent():
 		return best
 	var reach := await battle.routes(wizard, wizard.mp)
@@ -134,6 +135,9 @@ func _consider(wizard: Unit) -> Choice:
 		var at := wizard.global_position if id < 0 else battle.nav.position_of(id)
 		var cost: float = 0.0 if id < 0 else reach.cost[id]
 		var trial := _attack_from(wizard, at, cost, foes)
+		var spell := _spell_from(wizard, at, cost, foes) if i > 0 and i <= VANTAGES else null
+		if spell and (trial == null or spell.score > trial.score):
+			trial = spell
 		if trial == null:
 			continue
 		trial.score -= (_danger(at, foes) - here) * CAUTION + cost * 0.3
@@ -146,6 +150,7 @@ func _consider(wizard: Unit) -> Choice:
 	return best
 
 
+## The best blow or shot that a wizard could make from a place.
 func _attack_from(wizard: Unit, at: Vector3, cost: float, foes: Array[Unit]) -> Choice:
 	var best: Choice = null
 	for foe in foes:
@@ -155,53 +160,60 @@ func _attack_from(wizard: Unit, at: Vector3, cost: float, foes: Array[Unit]) -> 
 			continue
 		for id: String in wizard.abilities:
 			var data := wizard.ability(id)
-			if wizard.why_not(id) or wizard.mp - cost < data["mp"] or Rules.strength(data, distance) <= 0.0:
+			var kind := Spells.of(data["kind"]) as StrikeSpell
+			if kind == null or not kind.goes_with_moving() or wizard.why_not(id) or wizard.mp - cost < data["mp"] or Rules.strength(data, distance) <= 0.0:
 				continue
-			var worth := 0.0
 			var there := Rules.faded(data, distance)
-			match data["kind"]:
-				"attack", "lash", "drain":
-					worth = Rules.hit_chance(data, distance, showing, foe.parry) * _harm(foe, Rules.through_armour(there, there["damage"], foe.armour))
-				"blast", "panic":
-					for unit in battle.living(Unit.Team.FOE) + battle.living(Unit.Team.WIZARDS):
-						var gap := (at if unit == wizard else unit.global_position).distance_to(foe.global_position)
-						if gap > data["radius"] + 0.5 or not unit.spotted:
-							continue
-						var does := 0.0
-						if data["kind"] == "blast":
-							does = _harm(unit, Rules.blast_damage(there["damage"], gap, data["radius"], 1.0))
-						elif unit.get("animal"):
-							does = _fright(unit, there["fright"])
-						worth += does if unit.team == Unit.Team.FOE else -3.0 * does
-				"storm":
-					for unit in battle.living(Unit.Team.FOE) + battle.living(Unit.Team.WIZARDS):
-						var gap := (at if unit == wizard else unit.global_position).distance_to(foe.global_position)
-						if gap < data["radius"] + (0.0 if unit.team == Unit.Team.FOE else 1.0) and unit.spotted:
-							worth += _harm(unit, there["damage"] * 2) * (1.0 if unit.team == Unit.Team.FOE else -3.0)
-				"fright":
-					if not foe.fearless:
-						worth = Rules.hit_chance(data, distance, 1.0) * _fright(foe, there["fright"])
-			# Several cheap attacks are worth more than one that takes everything.
-			worth *= 1.0 - 0.04 * data["energy"]
+			var harm := kind.harm(there, foe)
+			if data["damage"] > 0:
+				harm = _harm(foe, harm)
+			elif foe.broken or kind.unfit(Cast.new(battle, wizard, id, foe.global_position, foe)):
+				continue
+			var worth := (Rules.hit_chance(data, distance, showing, foe.parry) * harm + kind.gain(there, wizard)) * _thrift(data)
 			if worth > (best.score if best else 0.0):
-				best = Choice.new()
-				best.who = wizard
-				best.id = id
+				best = _choice(wizard, id, worth)
 				best.target = foe
-				best.score = worth
 	return best
+
+
+## The best spell that a wizard could cast from a place, going by what an enemy in
+## their shoes would think of it. See Spell.options.
+func _spell_from(wizard: Unit, at: Vector3, cost: float, foes: Array[Unit]) -> Choice:
+	var best: Choice = null
+	var stood := wizard.global_position
+	wizard.global_position = at
+	for id: String in wizard.abilities:
+		var data := wizard.ability(id)
+		if wizard.why_not(id) or wizard.mp - cost < data["mp"]:
+			continue
+		var any := Cast.new(battle, wizard, id)
+		for cast in any.spell.options(any, foes):
+			var worth := cast.worth * _thrift(data)
+			if worth > maxf(Rules.WORTH_A_SPELL * 0.5, best.score if best else 0.0) and cast.strength() >= 0.6 and cast.problem() == "":
+				best = _choice(wizard, id, worth)
+				best.cast = cast
+				best.target = cast.target
+	wizard.global_position = stood
+	return best
+
+
+func _choice(who: Unit, id: String, score: float) -> Choice:
+	var choice := Choice.new()
+	choice.who = who
+	choice.id = id
+	choice.score = score
+	return choice
+
+
+## Several cheap attacks are worth more than one that takes everything.
+func _thrift(data: Dictionary) -> float:
+	return 1.0 - THRIFT * data["energy"]
 
 
 ## What harm is worth. Finishing somebody off is worth more, and so is keeping on
 ## at somebody who is already hurt.
 func _harm(foe: Unit, damage: float) -> float:
 	return minf(damage, foe.hp) * (1.8 if damage >= foe.hp else 1.0 + 0.6 * (1.0 - float(foe.hp) / foe.max_hp))
-
-
-func _fright(foe: Unit, amount: float) -> float:
-	if foe.broken:
-		return 0.0
-	return foe.hp * 0.8 if foe.nerve - amount <= Rules.BREAKING_POINT else minf(foe.nerve, amount) * 3.0
 
 
 ## The harm that everyone in sight could do next turn to somebody standing here.
@@ -215,16 +227,6 @@ func _danger(at: Vector3, foes: Array[Unit]) -> float:
 			var spare: float = foe.max_mp - data["mp"] + data["range"] - foe.global_position.distance_to(at)
 			sum += data["damage"] * foe.turns * clampf(spare / 4.0 + 0.5, 0.0, 1.0)
 	return sum
-
-
-func _most_hurt(wizard: Unit) -> Unit:
-	if "mend" not in wizard.abilities or wizard.why_not("mend"):
-		return null
-	var best: Unit = null
-	for other in battle.living(Unit.Team.WIZARDS):
-		if other.max_hp - other.hp >= HURT and (best == null or other.hp < best.hp) and Cast.new(battle, wizard, "mend", other.global_position, other).problem() == "":
-			best = other
-	return best
 
 
 ## Uses what movement is left to get out of reach, without leaving the others.

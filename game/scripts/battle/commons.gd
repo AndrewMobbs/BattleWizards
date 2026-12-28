@@ -191,7 +191,7 @@ func play() -> void:
 
 ## Whether there is a fire too near, or a storm overhead.
 func _is_unsafe(p: Vector3) -> bool:
-	return not battle.lingering.is_safe(p) or battle.lingering.flames.any(func(flame: WallOfFlame) -> bool: return Array(flame.points).any(func(point: Vector3) -> bool: return point.distance_to(p) < TOO_HOT))
+	return battle.lingering.perils().any(func(peril: Peril) -> bool: return peril.menaces(p) or peril.is_near(p, TOO_HOT))
 
 
 ## The way home, if it is safe there, or else to the edge of the map.

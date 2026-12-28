@@ -22,7 +22,7 @@ func test_flames_burn() -> void:
 	# So that nobody shoots as well.
 	for unit in battle.living(Unit.Team.WIZARDS):
 		unit.mp = 0.0
-	var flame := battle.lingering.flames[0]
+	var flame: WallOfFlame = battle.lingering.of(WallOfFlame)[0]
 	check(absf(flat_gap(flame.points[0], flame.points[-1]) - 8.0) < 0.3, "it is as long as it was drawn")
 	await place(foe, at + Vector3.FORWARD * 2)
 	await battle.walking.along(foe, PackedVector3Array([foe.global_position, battle.nav.ground_below(at + Vector3.BACK * 2)]))
@@ -93,7 +93,7 @@ func test_gust_fans_fire() -> void:
 	var gust := Cast.new(battle, augur, "gust", at)
 	check("from the fire" in gust.spell.preview(gust), "the player is told who would be burned")
 	check(await battle.use_ability(augur, "gust", at, null), "a gust can be aimed at a fire")
-	check(flame.turns == 3 and battle.lingering.flames.size() == 1, "the same fire burns for three turns again")
+	check(flame.turns == 3 and battle.lingering.of(WallOfFlame).size() == 1, "the same fire burns for three turns again")
 	check(flame.covers(battle.nav.ground_below(at + Vector3.FORWARD * 2.8)), "it spreads downwind")
 	check(not flame.covers(battle.nav.ground_below(at + Vector3.FORWARD * 4)), "for a few metres")
 	check(not flame.covers(battle.nav.ground_below(at + Vector3.BACK * 1.5)), "not upwind")
@@ -103,7 +103,7 @@ func test_gust_fans_fire() -> void:
 	battle.lingering.raise_storm(at + Vector3.FORWARD * 3, {"radius": 2.0, "damage": 35, "turns": 3})
 	check(flame.covers(at) and not flame.covers(battle.nav.ground_below(at + Vector3.FORWARD * 2)), "a small storm puts out the part under it")
 	battle.lingering.raise_storm(at, Rules.ABILITIES["raise_storm"])
-	check(battle.lingering.flames.is_empty(), "and a full one all of it")
+	check(battle.lingering.of(WallOfFlame).is_empty(), "and a full one all of it")
 
 
 func test_gust_fans_fire_along() -> void:
@@ -215,7 +215,7 @@ func test_fog_is_suspicious() -> void:
 	battle.lingering.spread_fog(at, {"radius": 5.0, "turns": 3}, false)
 	foe.face(at)
 	check(not foe.alert, "nobody minds fog from their own side")
-	battle.lingering.fogs[0].suspect = true
+	battle.lingering.of(FogBank)[0].suspect = true
 	foe.face(at + Vector3.BACK * 20)
 	battle.watch.beware_of_fog()
 	check(not foe.alert, "or fog behind their back")
@@ -305,7 +305,7 @@ func test_fog_puts_out_fire() -> void:
 	check(battle.lingering.flames_at(at + Vector3.RIGHT * 3).is_empty(), "fog puts out the fire it covers")
 	check(not battle.lingering.flames_at(at + Vector3.LEFT * 3).is_empty(), "and leaves the rest burning")
 	battle.lingering.spread_fog(at, {"radius": 5.0, "turns": 3})
-	check(battle.lingering.flames.is_empty() and battle.lingering.hot.is_empty(), "all of it can be put out")
+	check(battle.lingering.of(WallOfFlame).is_empty() and battle.lingering.hot.is_empty(), "all of it can be put out")
 
 
 func test_scrying_finds() -> void:
@@ -512,10 +512,10 @@ func test_fire_boils_swamp() -> void:
 	var magus := wizard("magus")
 	await place(magus, at + Vector3.BACK * 7)
 	await battle.use_ability(magus, "wall_of_flame", at + Vector3.LEFT * 4, null, at + Vector3.RIGHT * 4)
-	check(battle.lingering.swamps.is_empty() and battle.nav.mire.is_empty(), "fire dries a swamp")
-	check(battle.lingering.fogs.size() == 1 and battle.lingering.flames.is_empty(), "leaving steam, and no fire")
+	check(battle.lingering.of(Swamp).is_empty() and battle.nav.mire.is_empty(), "fire dries a swamp")
+	check(battle.lingering.of(FogBank).size() == 1 and battle.lingering.of(WallOfFlame).is_empty(), "leaving steam, and no fire")
 	battle.lingering.pass_turn()
-	check(battle.lingering.fogs.is_empty(), "which clears after a turn")
+	check(battle.lingering.of(FogBank).is_empty(), "which clears after a turn")
 	fire_at(at)
 	battle.lingering.make_swamp(at, Rules.ABILITIES["swamp"]["radius"])
 	check(battle.lingering.flames_at(at).is_empty(), "a swamp puts out fire already there")
@@ -523,7 +523,7 @@ func test_fire_boils_swamp() -> void:
 	magus.cooldowns.clear()
 	magus.energy = 10
 	await battle.use_ability(magus, "fireball", at, null)
-	check(battle.lingering.swamps.is_empty(), "a fireball dries it too")
+	check(battle.lingering.of(Swamp).is_empty(), "a fireball dries it too")
 
 
 func test_gust_into_swamp() -> void:
@@ -567,7 +567,7 @@ func test_crows_mob() -> void:
 	battle.lingering.pass_turn()
 	check(foe.mobbed, "they stay for a second turn")
 	battle.lingering.pass_turn()
-	check(not foe.mobbed and battle.lingering.mobs.is_empty(), "and then leave")
+	check(not foe.mobbed and battle.lingering.of(CrowMob).is_empty(), "and then leave")
 
 
 func test_crows_driven_off() -> void:
@@ -594,12 +594,13 @@ func test_crows_driven_off() -> void:
 	fire_at(at)
 	battle.lingering.suffer(foe)
 	check(not foe.mobbed, "fire drives them off")
-	battle.lingering.flames.clear()
+	for flame: WallOfFlame in battle.lingering.of(WallOfFlame).duplicate():
+		battle.lingering.remove(flame)
 	battle.lingering.mob(druid, foe, Rules.ABILITIES["crows"])
 	battle.harm.hurt(foe, 500)
 	await tree.process_frame
 	await tree.process_frame
-	check(battle.lingering.mobs.is_empty(), "and they leave the dead")
+	check(battle.lingering.of(CrowMob).is_empty(), "and they leave the dead")
 
 
 func test_augur_guides_crows() -> void:
@@ -768,9 +769,9 @@ func test_spells_fade_away() -> void:
 	lone_foe()
 	fire_at(await bare_ground())
 	for i in 3:
-		check(battle.lingering.flames.size() == 1, "still burning after %d turns" % i)
+		check(battle.lingering.of(WallOfFlame).size() == 1, "still burning after %d turns" % i)
 		battle.lingering.pass_turn()
-	check(battle.lingering.flames.is_empty() and battle.lingering.hot.is_empty(), "burned out after three")
+	check(battle.lingering.of(WallOfFlame).is_empty() and battle.lingering.hot.is_empty(), "burned out after three")
 	var far := Rules.faded(Rules.ABILITIES["fog"], 25.0)
 	check(far["radius"] < 5.0, "fog cast from too far away is smaller")
 
@@ -784,10 +785,10 @@ func test_flame_takes_two_clicks() -> void:
 	battle.choose_ability("wall_of_flame")
 	battle.previews.at(at, null)
 	battle._click({"point": at + Vector3.LEFT * 3})
-	check(battle.line_from != Vector3.INF and battle.lingering.flames.is_empty(), "the first click sets one end")
+	check(battle.line_from != Vector3.INF and battle.lingering.of(WallOfFlame).is_empty(), "the first click sets one end")
 	check("Burns" in battle.previews.at(at + Vector3.RIGHT * 3, null), "the preview says what it will do")
 	battle._click({"point": at + Vector3.RIGHT * 3})
 	while battle.busy:
 		await tree.process_frame
-	check(battle.lingering.flames.size() == 1 and battle.line_from == Vector3.INF, "the second lights it")
+	check(battle.lingering.of(WallOfFlame).size() == 1 and battle.line_from == Vector3.INF, "the second lights it")
 	check("Wall of flame" in battle.lingering.describe(at), "and it is described on pointing at it")
