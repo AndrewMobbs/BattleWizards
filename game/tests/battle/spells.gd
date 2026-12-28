@@ -648,7 +648,7 @@ func test_gust_takes_several() -> void:
 func test_gust_dashes() -> void:
 	var foe := lone_foe()
 	var at := await bare_ground()
-	battle.map._boulder(at + Vector3(0, 0, -2.2), 0.0)
+	battle.map.props.boulder(at + Vector3(0, 0, -2.2), 0.0)
 	battle.map.pieces.back().index = -1
 	await battle.harm.ground_changed(at, 4.0)
 	await place(foe, at)

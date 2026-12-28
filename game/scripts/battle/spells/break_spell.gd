@@ -24,7 +24,7 @@ func happen(cast: Cast) -> void:
 	var destroyed := battle.map.blast(at, radius, cast.data["structure_damage"], true)
 	var standing := battle.map.crackable_near(at, radius)
 	if not standing.is_empty():
-		battle.fx.chips(standing[0], at, cast.unit.global_position)
+		battle.fx.rubble.chips(standing[0], at, cast.unit.global_position)
 	battle.hud.say("It cracks" if destroyed.is_empty() else "It breaks apart")
 	await battle.harm.bring_down(destroyed, at, radius)
 	await battle.get_tree().create_timer(0.4).timeout

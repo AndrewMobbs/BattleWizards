@@ -50,7 +50,7 @@ func _ready() -> void:
 	torus.inner_radius = 0.45
 	torus.outer_radius = 0.55
 	ring.mesh = torus
-	_splash.texture_albedo = Effects.soft_spot(Color(0.30, 0.68, 1.0, 0.85))
+	_splash.texture_albedo = Matter.soft_spot(Color(0.30, 0.68, 1.0, 0.85))
 	_splash.visible = false
 	add_child(_splash)
 

@@ -15,6 +15,7 @@ func happen(cast: Cast) -> void:
 	var at := battle.aim.impact_point(cast.unit.eye(), cast.point + astray)
 	await battle.fx.projectile(cast.unit.eye(), at, Color(1.0, 0.45, 0.1), 0.45, 18.0)
 	battle.fx.explosion(at, data["radius"])
+	battle.fires.scorch(at, data["radius"])
 	battle.map.startle(at, data["radius"] * 4.0)
 	battle.watch.noise(at, Senses.BLAST_NOISE, at)
 	battle.morale.blast(at, data["radius"], cast.unit.team)

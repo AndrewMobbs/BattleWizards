@@ -29,7 +29,7 @@ func happen(cast: Cast) -> void:
 func loose(cast: Cast, to: Vector3, hit: bool) -> void:
 	await super(cast, to, hit)
 	if cast.battle.fires.douse(to, cast.data["douses"]):
-		cast.battle.fx.steam(to, cast.data["douses"])
+		cast.battle.fx.fire.steam(to, cast.data["douses"])
 
 
 func show(cast: Cast, refused: bool) -> void:

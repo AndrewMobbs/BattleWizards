@@ -215,9 +215,9 @@ func scorches_left() -> Array[Dictionary]:
 	return left
 
 
-## Notes down everything that a battle has changed on its map, with the burns it
-## added and all the swamps there are now, as {"at", "radius"}.
-func remember(map: BattleMap, new_scorches: Array[Dictionary], all_swamps: Array[Dictionary]) -> void:
+## Notes down everything that a battle has changed on its map, with all the
+## swamps there are now, as {"at", "radius"}.
+func remember(map: BattleMap, all_swamps: Array[Dictionary]) -> void:
 	for piece in map.pieces:
 		if piece.hp < piece.whole:
 			worn[piece.index] = piece.hp
@@ -230,7 +230,7 @@ func remember(map: BattleMap, new_scorches: Array[Dictionary], all_swamps: Array
 		blows.erase(index)
 		burnt.erase(index)
 	mounds.append_array(map.mounds)
-	scorches.append_array(new_scorches)
+	scorches.append_array(map.scorches)
 	# Swamps can be boiled away, so the list is made again each time.
 	var before := swamps
 	swamps = []

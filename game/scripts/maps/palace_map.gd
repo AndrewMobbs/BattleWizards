@@ -310,9 +310,9 @@ func _scatter_props() -> void:
 	for each: Array in [[Vector2(9.0, 1.9), EMBERS], [Vector2(0.4, 2.6), EMBERS], [Vector2(5.95, -11.6), EMBERS], [Vector2(-1.4, -9.0), DarkSchool.WITCHLIGHT], [Vector2(-5.2, 3.0), DarkSchool.WITCHLIGHT], [Vector2(0.6, -20.8), DarkSchool.WITCHLIGHT]]:
 		_brazier(each[0], each[1])
 	_well(Vector3(-2.6, TERRACE, -11.2))
-	_cart(Vector3(6.2, 0, 2.6), 0.5)
+	props.cart(Vector3(6.2, 0, 2.6), 0.5)
 	for at: Vector3 in [Vector3(5.9, 0, -8.4), Vector3(5.8, 0, -9.3), Vector3(-6.2, 0, 7.6), Vector3(-4.2, TERRACE, 0.2)]:
-		_barrel(at)
+		props.barrel(at)
 	for at: Vector3 in [Vector3(0.3, 0, 0.4), Vector3(6.1, 0, -22.2), Vector3(-1.2, TERRACE, -6.4), Vector3(2.4, TERRACE, -17.5), Vector3(-13.4, TERRACE, -16.6)]:
 		_crates(at, at.x * 1.7)
 	# Cover on the bank, and the ruins of a parapet round the outwork.
@@ -326,7 +326,7 @@ func _scatter_props() -> void:
 	for at: Array in [[Vector2(-29.5, 28.5), 1.2], [Vector2(30, 28), 1.15], [Vector2(-22, 25.5), 1.0], [Vector2(-9.5, 29.6), 1.1], [Vector2(3.5, 29.8), 0.95], [Vector2(20.5, 29.5), 1.0]]:
 		var p := Vector3(at[0].x, 0, at[0].y)
 		p.y = ground_height(p)
-		_tree(p, at[1])
+		_dead_tree(p, at[1])
 
 
 func _water() -> void:
@@ -343,7 +343,7 @@ func _water() -> void:
 
 
 func _field_wall(at: Vector2, angle: float) -> void:
-	_low_wall(Vector3(at.x, ground_height(Vector3(at.x, 0, at.y)), at.y), angle)
+	props.low_wall(Vector3(at.x, ground_height(Vector3(at.x, 0, at.y)), at.y), angle)
 
 
 ## Holds up the terrace. Its parapet is high enough to shelter behind.
@@ -353,7 +353,7 @@ func _retaining_wall(from: Vector2, to: Vector2, parapet := true) -> void:
 	var way := (to - from).normalized()
 	for i in count:
 		var at := from + way * (i + 0.5) * length
-		var wall := _prop(Vector3(at.x, 0, at.y), atan2(-way.y, way.x), 120)
+		var wall := props.add(Vector3(at.x, 0, at.y), atan2(-way.y, way.x), 120)
 		wall.called = "terrace"
 		var top := TERRACE + (0.95 if parapet else 0.0)
 		wall.add_block(Vector3(length, top, 0.5), Vector3(0, top / 2, 0))
@@ -375,7 +375,7 @@ func _ramp_sides() -> void:
 		var tall := TERRACE * (i + 1.0) / COUNT + 0.55
 		for side: float in [-1.0, 1.0]:
 			var at := RAMP_FOOT + way * (i + 0.5) + _outwards(way) * side * (RAMP_HALF + 0.1)
-			var wall := _prop(Vector3(at.x, 0, at.y), atan2(-way.y, way.x), 90)
+			var wall := props.add(Vector3(at.x, 0, at.y), atan2(-way.y, way.x), 90)
 			wall.called = "ramp"
 			wall.add_block(Vector3(way.length(), tall, 0.4), Vector3(0, tall / 2, 0))
 			give_look(wall, "ramp side %d" % i, func(m: Masonry) -> void:
@@ -387,7 +387,7 @@ func _ramp_sides() -> void:
 func _founder(at: Vector2, angle: float) -> void:
 	var p := Vector3(at.x, 0, at.y)
 	p.y = ground_height(p)
-	var statue := _prop(p, angle, 60)
+	var statue := props.add(p, angle, 60)
 	statue.called = "statue"
 	statue.remains = "stones"
 	statue.add_block(Vector3(0.9, 3.2, 0.9), Vector3(0, 1.6, 0))
@@ -418,7 +418,7 @@ func _draw_founder(m: Masonry) -> void:
 func _brazier(at: Vector2, colour: Color) -> void:
 	var p := Vector3(at.x, 0, at.y)
 	p.y = ground_height(p)
-	var brazier := _prop(p, at.x, 12)
+	var brazier := props.add(p, at.x, 12)
 	brazier.called = "brazier"
 	brazier.add_block(Vector3(0.6, 1.1, 0.6), Vector3(0, 0.55, 0))
 	give_look(brazier, "brazier %s" % colour, func(m: Masonry) -> void:
@@ -436,7 +436,7 @@ func _brazier(at: Vector2, colour: Color) -> void:
 		for i in 6:
 			var out := Vector3(cos(i * 2.4), 0, sin(i * 2.4)) * 0.13
 			m.limb(out + Vector3.UP * 0.98, out * 0.5 + Vector3(m.random(-0.06, 0.06), m.random(1.25, 1.55), m.random(-0.06, 0.06)), m.random(0.05, 0.08), 0.0, 6, Masonry.CANVAS))
-	flame.material_override = Effects.glow(colour, 1.6)
+	flame.material_override = Matter.glow(colour, 1.6)
 	flame.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	brazier.add_child(flame)
 	var light := OmniLight3D.new()
@@ -451,7 +451,7 @@ func _brazier(at: Vector2, colour: Color) -> void:
 func _cage(at: Vector2, angle: float) -> void:
 	var p := Vector3(at.x, 0, at.y)
 	p.y = ground_height(p)
-	var cage := _prop(p, angle, 25)
+	var cage := props.add(p, angle, 25)
 	cage.called = "cage"
 	cage.add_block(Vector3(1.6, 1.0, 1.2), Vector3(0, 0.5, 0))
 	give_look(cage, "cage", func(m: Masonry) -> void:
@@ -472,9 +472,9 @@ func _cage(at: Vector2, angle: float) -> void:
 				m.limb(Vector3(-0.8, 1.42, -0.6 + i * 0.2), Vector3(0.8, 1.42, -0.6 + i * 0.2), 0.014, 0.014, 4, Masonry.CANVAS, iron))
 
 
-func _tree(at: Vector3, tree_scale: float) -> void:
+func _dead_tree(at: Vector3, tree_scale: float) -> void:
 	# Every tree near the palace is dead.
-	var tree := _prop(at, at.x * 2.0, 12)
+	var tree := props.add(at, at.x * 2.0, 12)
 	tree.remains = "stump"
 	tree.called = "tree"
 	tree.add_block(Vector3(0.45, 3.0, 0.45), Vector3(0, 1.3, 0))
@@ -510,7 +510,7 @@ func _bridges() -> void:
 	for each: Array in [[Vector2(22.7, 21.9), 0.5], [Vector2(18.9, 24.4), -0.6]]:
 		var at := Vector3(each[0].x, 0, each[0].y)
 		at.y = ground_height(at)
-		var post := _prop(at, each[1], 14)
+		var post := props.add(at, each[1], 14)
 		post.called = "gibbet"
 		post.add_block(Vector3(0.3, 4.4, 0.3), Vector3(0, 2.2, 0))
 		give_look(post, "gibbet", _draw_gibbet)
@@ -523,7 +523,7 @@ func _bridge(from: Vector2, to: Vector2, spans: int) -> void:
 	var turn := atan2(step.x, step.y)
 	for i in spans:
 		var at := from + step * (i + 0.5)
-		var span := _prop(Vector3(at.x, 0, at.y), turn, 90)
+		var span := props.add(Vector3(at.x, 0, at.y), turn, 90)
 		span.called = "bridge"
 		span.kept_up = true
 		span.add_block(Vector3(DECK * 2, 0.24, length), Vector3(0, -0.08, 0))
@@ -532,7 +532,7 @@ func _bridge(from: Vector2, to: Vector2, spans: int) -> void:
 		give_look(span, "palace bridge %.2f" % length, _draw_span.bind(length))
 	for i in range(1, spans):
 		var at := from + step * i
-		var pier := _prop(Vector3(at.x, 0, at.y), turn, 300)
+		var pier := props.add(Vector3(at.x, 0, at.y), turn, 300)
 		pier.called = "pier"
 		pier.stone = true
 		pier.add_block(Vector3(3.2, -bed + 0.4, 1.1), Vector3(0, bed / 2 - 0.35, 0))

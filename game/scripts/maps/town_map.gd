@@ -189,15 +189,15 @@ func _scatter_props() -> void:
 	for stall: Array in stalls:
 		_stall(stall[0], stall[1], stall[2], stall[3])
 	# A carter's horse stands between its shafts, and two more are tied up at the inn.
-	_cart(Vector3(-13.8, 0, 1.6), -0.25)
-	_horse("draught", Vector3(-13.8, 0, 1.6) + Basis(Vector3.UP, -0.25) * Vector3(2.4, 0, 0), -0.25 - PI / 2, "idle")
-	_horse("riding", Vector3(-11.4, 0, 10.0), PI, "idle")
-	_horse("mare", Vector3(-9.8, 0, 10.05), PI + 0.12, "idle")
-	_horse("mare", Vector3(-24.0, 0, 14.6), 0.9, "graze")
-	_horse("riding", Vector3(-9.3, 0, 23.4), PI, "graze")
-	_cart(Vector3(-2.6, 0, 23.6), 1.9)
+	props.cart(Vector3(-13.8, 0, 1.6), -0.25)
+	props.horse("draught", Vector3(-13.8, 0, 1.6) + Basis(Vector3.UP, -0.25) * Vector3(2.4, 0, 0), -0.25 - PI / 2, "idle")
+	props.horse("riding", Vector3(-11.4, 0, 10.0), PI, "idle")
+	props.horse("mare", Vector3(-9.8, 0, 10.05), PI + 0.12, "idle")
+	props.horse("mare", Vector3(-24.0, 0, 14.6), 0.9, "graze")
+	props.horse("riding", Vector3(-9.3, 0, 23.4), PI, "graze")
+	props.cart(Vector3(-2.6, 0, 23.6), 1.9)
 	for at: Vector3 in [Vector3(-0.4, 0, 11.6), Vector3(0.4, 0, 11.8), Vector3(-13.4, 0, 12.0), Vector3(12.6, 0, -8.4), Vector3(13.2, 0, -7.8), Vector3(-5.4, 0, -8.5), Vector3(7.8, 0, 11.6)]:
-		_barrel(at)
+		props.barrel(at)
 	for at: Vector3 in [Vector3(-8.0, 0, -6.2), Vector3(11.6, 0, 4.4), Vector3(-6.6, 0, 4.2), Vector3(5.8, 0, 6.2), Vector3(-12.6, 0, 22.6)]:
 		_crates(at, at.x * 1.7)
 	_hay(Vector3(-13.0, 0, 25.0))
@@ -206,18 +206,18 @@ func _scatter_props() -> void:
 	_rail(Vector3(-10.6, 0, 11.6))
 	# Walls round the churchyard, the inn yard and the cottage garden.
 	for x: float in [21.2, 23.6, 26.0, 28.4, 30.8]:
-		_low_wall(Vector3(x, 0, -4.2), 0.0)
+		props.low_wall(Vector3(x, 0, -4.2), 0.0)
 	for z: float in [22.4, 24.8, 27.2]:
-		_low_wall(Vector3(-14.6, 0, z), PI / 2)
-		_low_wall(Vector3(0.6, 0, z), PI / 2)
+		props.low_wall(Vector3(-14.6, 0, z), PI / 2)
+		props.low_wall(Vector3(0.6, 0, z), PI / 2)
 	for x: float in [-25.0, -22.6, -17.0, -14.6]:
-		_low_wall(Vector3(x, 0, -15.6), 0.0)
+		props.low_wall(Vector3(x, 0, -15.6), 0.0)
 	for at: Array in [[Vector3(20, 0, -18), 1.2], [Vector3(27.5, 0, -19.5), 1.1], [Vector3(-26, 0, -14), 1.1], [Vector3(-11, 0, -22), 1.0], [Vector3(2, 0, -24), 1.2],
 			[Vector3(11, 0, -22), 1.0], [Vector3(12, 0, 26), 1.15], [Vector3(21, 0, 19), 1.2], [Vector3(27, 0, 25), 1.0], [Vector3(-23, 0, 17), 1.1],
 			[Vector3(-27, 0, 25), 1.2], [Vector3(28, 0, 8), 1.0], [Vector3(-28, 0, 10), 0.95], [Vector3(5.0, 0, 28), 1.05], [Vector3(-28, 0, -26), 1.2]]:
 		var p: Vector3 = at[0]
 		p.y = ground_height(p)
-		_tree(p, at[1])
+		props.tree(p, at[1])
 
 
 ## The church tower, 15 m to its battlements, in five lengths.
@@ -225,7 +225,7 @@ func _tower(at: Vector3, angle := 0.0) -> void:
 	const WIDE := 4.4
 	var below: Piece = null
 	for level in 5:
-		var stage := _prop(at + Vector3.UP * level * 3.0, angle, 90)
+		var stage := props.add(at + Vector3.UP * level * 3.0, angle, 90)
 		stage.level = mini(level, highest_level) if level > 0 else 0
 		stage.support = below
 		stage.called = "church tower"
@@ -287,7 +287,7 @@ func _draw_tower(m: Masonry, level: int, wide: float) -> void:
 
 
 func _market_cross(at: Vector3) -> void:
-	var cross := _prop(at, 0.3, 60)
+	var cross := props.add(at, 0.3, 60)
 	cross.called = "market cross"
 	for i in 3:
 		cross.add_block(Vector3(2.4 - i * 0.7, 0.3, 2.4 - i * 0.7), Vector3(0, 0.15 + i * 0.3, 0))
@@ -304,7 +304,7 @@ func _market_cross(at: Vector3) -> void:
 
 
 func _well(at: Vector3) -> void:
-	var well := _prop(at, 0.4, 40)
+	var well := props.add(at, 0.4, 40)
 	well.called = "well"
 	well.stone = true
 	well.add_block(Vector3(1.5, 0.95, 1.5), Vector3(0, 0.45, 0))
@@ -326,7 +326,7 @@ func _well(at: Vector3) -> void:
 
 ## A trestle under a striped awning. The counter faces +z.
 func _stall(at: Vector3, angle: float, dye: Color, goods: String) -> void:
-	var stall := _prop(at, angle, 10)
+	var stall := props.add(at, angle, 10)
 	stall.called = "stall"
 	stall.add_block(Vector3(2.6, 0.95, 1.0), Vector3(0, 0.47, 0.3))
 	give_look(stall, "stall %s %s" % [goods, dye.to_html()], _draw_stall.bind(dye, goods))
@@ -396,7 +396,7 @@ func _cloth(m: Masonry, from: Vector3, to: Vector3, wide: float, tint: Color) ->
 
 
 func _crates(at: Vector3, angle: float) -> void:
-	var crates := _prop(at, angle, 10)
+	var crates := props.add(at, angle, 10)
 	crates.called = "crates"
 	crates.add_block(Vector3(1.3, 0.75, 0.8), Vector3(0, 0.37, 0))
 	var draw := func(m: Masonry) -> void:
@@ -411,7 +411,7 @@ func _crates(at: Vector3, angle: float) -> void:
 
 
 func _hay(at: Vector3) -> void:
-	var hay := _prop(at, at.z, 6)
+	var hay := props.add(at, at.z, 6)
 	hay.called = "hay"
 	hay.add_block(Vector3(1.9, 1.2, 1.7), Vector3(0, 0.55, 0))
 	var draw := func(m: Masonry) -> void:
@@ -420,7 +420,7 @@ func _hay(at: Vector3) -> void:
 
 
 func _trough(at: Vector3, angle: float) -> void:
-	var trough := _prop(at, angle, 25)
+	var trough := props.add(at, angle, 25)
 	trough.called = "trough"
 	trough.add_block(Vector3(1.8, 0.6, 0.6), Vector3(0, 0.3, 0))
 	var draw := func(m: Masonry) -> void:
@@ -434,7 +434,7 @@ func _trough(at: Vector3, angle: float) -> void:
 
 ## A rail to tie horses to.
 func _rail(at: Vector3, angle := 0.0) -> void:
-	var rail := _prop(at, angle, 8)
+	var rail := props.add(at, angle, 8)
 	rail.add_block(Vector3(3.0, 1.1, 0.14), Vector3(0, 0.55, 0))
 	var draw := func(m: Masonry) -> void:
 		for x: float in [-1.4, 0.0, 1.4]:

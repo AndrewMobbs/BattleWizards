@@ -106,12 +106,11 @@ func _restore_marks() -> void:
 		lingering.make_swamp(swamp["at"], swamp["radius"])
 	for scorch in setup.hundred.scorches_left():
 		fx.scorch(scorch["at"], scorch["radius"], scorch["strength"])
-	fx.scorches.clear()
 
 
 ## Has the place remember what this battle did to it.
 func leave_marks() -> void:
-	setup.hundred.remember(map, fx.scorches, lingering.made_swamps())
+	setup.hundred.remember(map, lingering.made_swamps())
 	commons.leave_marks()
 
 

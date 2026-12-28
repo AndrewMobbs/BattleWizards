@@ -406,7 +406,7 @@ func _enclose_church() -> void:
 
 
 func _wall_at(at: Vector3, angle: float) -> void:
-	_low_wall(_ground_at(Vector2(at.x, at.z)), angle)
+	props.low_wall(_ground_at(Vector2(at.x, at.z)), angle)
 	_things.append(Vector3(at.x, at.z, 1.2))
 
 
@@ -476,7 +476,7 @@ func _beast_market() -> void:
 	for i in TRIES:
 		var at := plan.middle_of(ground) + way * _rng.randf_range(-5, 5) - back * _rng.randf_range(0.5, 3.5)
 		if _is_clear(at, 1.1):
-			_horse("draught", _ground_at(at), angle + _rng.randf_range(-0.5, 0.5), "idle")
+			props.horse("draught", _ground_at(at), angle + _rng.randf_range(-0.5, 0.5), "idle")
 			_things.append(Vector3(at.x, at.y, 1.1))
 			break
 
@@ -502,15 +502,15 @@ func _horses_at_inn() -> void:
 			_rail(_ground_at(Vector2(rail.x, rail.z)), angle)
 			for side: float in [-0.75, 0.75]:
 				var at := _inn.place * (local + Vector3(side, 0, 1.4))
-				_horse("riding" if side < 0.0 else "mare", _ground_at(Vector2(at.x, at.z)), angle + _rng.randf_range(-0.1, 0.1), "idle")
+				props.horse("riding" if side < 0.0 else "mare", _ground_at(Vector2(at.x, at.z)), angle + _rng.randf_range(-0.1, 0.1), "idle")
 			_things.append(Vector3(tied.x, tied.z, 1.7))
 			break
 	for i in TRIES:
 		var at := plan.middle_of(plan.market) + Vector2(_rng.randf_range(-20, 20), _rng.randf_range(-10, 10)).rotated(plan.turn)
 		if plan.from_market(at) < -3.2 and _is_clear(at, 2.8):
 			var angle := _rng.randf() * TAU
-			_cart(_ground_at(at), angle)
-			_horse("draught", _ground_at(at + Vector2(2.4, 0).rotated(-angle)), angle - PI / 2, "idle")
+			props.cart(_ground_at(at), angle)
+			props.horse("draught", _ground_at(at + Vector2(2.4, 0).rotated(-angle)), angle - PI / 2, "idle")
 			_things.append(Vector3(at.x, at.y, 2.8))
 			return
 
@@ -534,7 +534,7 @@ func _lean_against_walls() -> void:
 		if crates:
 			_crates(_ground_at(spot), building.place.basis.get_euler().y + (_rng.randi() % 2) * PI / 2)
 		else:
-			_barrel(_ground_at(spot))
+			props.barrel(_ground_at(spot))
 		_things.append(Vector3(at.x, at.z, radius))
 		left -= 1
 		if left == 0:
@@ -585,7 +585,7 @@ func _fill_yards() -> void:
 			bed.rotation.y = angle
 		elif stacks:
 			stacks -= 1
-			var pile := _prop(_ground_at(at), angle, 20)
+			var pile := props.add(_ground_at(at), angle, 20)
 			pile.called = "woodpile"
 			pile.remains = "timbers"
 			pile.add_block(Vector3(2.4, 1.3, 0.7), Vector3(0, 0.5, 0))
@@ -601,7 +601,7 @@ func _plant_trees() -> void:
 		var at := Vector2(_rng.randf_range(-1, 1), _rng.randf_range(-1, 1)) * (half_size - 2.0)
 		if plan.from_open(at) < 1.6 or _distance_to_house(Vector3(at.x, 0, at.y)) < 2.4 or at.distance_to(plan.arrival) < 5.0 or not _is_clear(at, 0.8):
 			continue
-		_tree(_ground_at(at), _rng.randf_range(0.9, 1.25))
+		props.tree(_ground_at(at), _rng.randf_range(0.9, 1.25))
 		_things.append(Vector3(at.x, at.y, 0.8))
 		left -= 1
 		if left == 0:

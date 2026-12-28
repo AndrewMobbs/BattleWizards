@@ -302,7 +302,7 @@ func test_scorching_is_remembered() -> void:
 			worst = index
 	var black := battle.fires.kindling.parts[worst].piece.charred
 	check(black > 0.2, "fire blackens a wall: %.2f" % black)
-	place_name.remember(battle.map, [], [])
+	place_name.remember(battle.map, [])
 	await go_to(place_name)
 	check(battle.fires.blazes().is_empty(), "it has gone out by the next battle")
 	check(is_equal_approx(battle.fires.kindling.parts[worst].piece.charred, black), "but the wall is still black")

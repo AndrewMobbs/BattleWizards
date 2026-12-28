@@ -97,7 +97,7 @@ func _fold(kind: String, count: int, stony: bool) -> void:
 					# The hurdle that closes it, swung open.
 					_hurdle(at + facing * Vector3(-step / 2, 0, step / 2 + 0.05), turn + side * PI / 2 + PI / 2)
 			elif stony:
-				_map._low_wall(at, turn + side * PI / 2)
+				_map.props.low_wall(at, turn + side * PI / 2)
 			else:
 				_hurdle(at, turn + side * PI / 2)
 	# Spread over the fold, but clear of the gate.
@@ -114,7 +114,7 @@ func _hurdle(at: Vector3, turn: float) -> void:
 
 
 static func raise_hurdle(map: BattleMap, at: Vector3, turn: float) -> Piece:
-	var hurdle := map._prop(at, turn, 8)
+	var hurdle := map.props.add(at, turn, 8)
 	hurdle.add_block(Vector3(2.0, 1.25, 0.12), Vector3(0, 0.50, 0))
 	map.give_look(hurdle, "hurdle %d" % (map.pieces.size() % 3), Farmyard.hurdle)
 	return hurdle
@@ -274,7 +274,7 @@ func _stand(kind: String, at: Vector3, turn: float) -> void:
 static func stand_still(map: BattleMap, kind: String, at: Vector3, turn: float, resting: String, luck: int) -> void:
 	var looks: Dictionary = Animal.KINDS[kind]
 	var size: Vector3 = looks["size"]
-	var stand := map._prop(at, turn, 0)
+	var stand := map.props.add(at, turn, 0)
 	stand.make_unbreakable()
 	stand.called = looks["called"]
 	stand.add_block(Vector3(size.x, size.y, size.z), Vector3(0, size.y / 2, 0))

@@ -199,7 +199,7 @@ func build_bridges(map: BattleMap) -> void:
 		var stone: bool = bridge_at["stone"]
 		for i in count:
 			var at: Vector2 = bridge_at["at"] + way * (i - (count - 1) / 2.0) * step
-			var span := map._prop(Vector3(at.x, level + DECK, at.y), -way.angle(), 90 if stone else 30)
+			var span := map.props.add(Vector3(at.x, level + DECK, at.y), -way.angle(), 90 if stone else 30)
 			span.called = "bridge"
 			span.stone = stone
 			span.add_block(Vector3(step + 0.02, 0.3, wide), Vector3(0, -0.14, 0))

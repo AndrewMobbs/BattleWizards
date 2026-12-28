@@ -420,7 +420,7 @@ func _yard(placed: Array[Vector3]) -> void:
 		var p := _heart + Vector3(_rng.randf_range(2.5, 5.0), 0, 0).rotated(Vector3.UP, _rng.randf() * TAU)
 		if _rng.randf() < 0.02 or _distance_to_house(p) < 2.2 or _track(p) < 1.8 or placed.any(func(other: Vector3) -> bool: return Vector2(other.x - p.x, other.z - p.z).length() < 2.6):
 			continue
-		_cart(_on_ground(placed, p), _rng.randf() * TAU)
+		props.cart(_on_ground(placed, p), _rng.randf() * TAU)
 		break
 
 
@@ -458,7 +458,7 @@ func _kale(placed: Array[Vector3], home: Building) -> void:
 func _thing(at: Vector3, turn: float, named: String, known_as: String, hp: int, size: Vector3, draw: Callable, remains := "", kinds := 2) -> Piece:
 	if at == Vector3.INF:
 		return null
-	var thing := _prop(at, turn, hp)
+	var thing := props.add(at, turn, hp)
 	thing.called = known_as
 	thing.remains = remains
 	thing.add_block(size, Vector3(0, size.y / 2 - 0.15, 0))
@@ -507,7 +507,7 @@ func _field_walls(placed: Array[Vector3]) -> void:
 		for i in range(-4, 5):
 			var p := from + along * i * WALL_STEP
 			if posmod(i, gap + 2) != gap and _is_free(placed, p, WALL_STEP - 0.1):
-				_low_wall(_on_ground(placed, p), turn)
+				props.low_wall(_on_ground(placed, p), turn)
 
 
 func _copses(placed: Array[Vector3], count: int, trees: int) -> void:
@@ -516,7 +516,7 @@ func _copses(placed: Array[Vector3], count: int, trees: int) -> void:
 		for i in trees:
 			var p := middle + Vector3(6.0 * sqrt(_rng.randf()), 0, 0).rotated(Vector3.UP, _rng.randf() * TAU)
 			if _is_free(placed, p, 2.6):
-				_tree(_on_ground(placed, p), _rng.randf_range(0.85, 1.25))
+				props.tree(_on_ground(placed, p), _rng.randf_range(0.85, 1.25))
 
 
 func _strew(placed: Array[Vector3], count: int, stones: bool) -> void:
@@ -525,9 +525,9 @@ func _strew(placed: Array[Vector3], count: int, stones: bool) -> void:
 		if not _is_free(placed, p, 3.0):
 			continue
 		if stones or _rng.randf() < 0.4:
-			_boulder(_on_ground(placed, p), _rng.randf() * TAU)
+			props.boulder(_on_ground(placed, p), _rng.randf() * TAU)
 		else:
-			_tree(_on_ground(placed, p), _rng.randf_range(0.85, 1.25))
+			props.tree(_on_ground(placed, p), _rng.randf_range(0.85, 1.25))
 
 
 func _stone_circle(placed: Array[Vector3]) -> void:
@@ -537,7 +537,7 @@ func _stone_circle(placed: Array[Vector3]) -> void:
 			continue
 		var turn := TAU * i / count
 		var p := _heart + Vector3(sin(turn), 0, cos(turn)) * 6.0
-		var stone := _prop(_on_ground(placed, p), turn + _rng.randf_range(-0.2, 0.2), 90)
+		var stone := props.add(_on_ground(placed, p), turn + _rng.randf_range(-0.2, 0.2), 90)
 		stone.remains = "stones"
 		stone.called = "standing stone"
 		stone.add_block(Vector3(1.1, 2.6, 0.7), Vector3(0, 1.0, 0))

@@ -209,7 +209,7 @@ func _circle() -> void:
 			var at := turn * Vector3(0, 0, REACH - 0.14)
 			m.block(Vector3(0.022, 0.012, 0.17), Transform3D(turn, at), Masonry.CANVAS, Color.WHITE)
 			m.block(Vector3(0.10, 0.012, 0.020), Transform3D(turn * Basis(Vector3.UP, m.random(-0.9, 0.9)), at + turn * Vector3(0.03, 0, m.random(-0.06, 0.06))), Masonry.CANVAS, Color.WHITE))
-	marks.material_override = Effects.glow(WITCHLIGHT.darkened(0.25), 1.6)
+	marks.material_override = Matter.glow(WITCHLIGHT.darkened(0.25), 1.6)
 	marks.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_map.add_child(marks)
 	marks.transform = _school.place * Transform3D(Basis(), Vector3(CIRCLE.x, 0.012, CIRCLE.y))

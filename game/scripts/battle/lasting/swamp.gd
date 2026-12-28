@@ -14,7 +14,7 @@ func _init(in_battle: Battle, middle: Vector3, wide: float, by_nature: bool) -> 
 	at = middle
 	radius = wide
 	natural = by_nature
-	view = battle.fx.reeds(_firm_footing())
+	view = Reeds.at(_firm_footing())
 
 
 func covers(p: Vector3) -> bool:

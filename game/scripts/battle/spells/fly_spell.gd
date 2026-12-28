@@ -13,7 +13,7 @@ func unfit(cast: Cast) -> String:
 func happen(cast: Cast) -> void:
 	cast.target.flying = cast.data["turns"]
 	cast.battle.hud.say("%s can fly, once" % cast.target.title)
-	await cast.battle.fx.bolts.whirl(cast.target.global_position)
+	await cast.battle.fx.bolts.wind.whirl(cast.target.global_position)
 
 
 func describe(cast: Cast) -> String:

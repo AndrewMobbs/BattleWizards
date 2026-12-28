@@ -19,7 +19,7 @@ func _init(in_battle: Battle, middle: Vector3, data: Dictionary, wondered_at: bo
 
 
 func _draw() -> Node3D:
-	return battle.fx.fog(at, radius)
+	return battle.fx.skies.fog(at, radius)
 
 
 func covers(p: Vector3) -> bool:
@@ -42,7 +42,7 @@ func is_across(path: PackedVector3Array) -> bool:
 func blow(path: PackedVector3Array) -> void:
 	if is_across(path):
 		gaps.append_array(path)
-		battle.fx.part_fog(view, gaps, Elements.GUST_WIDTH)
+		battle.fx.skies.part_fog(view, gaps, Elements.GUST_WIDTH)
 
 
 func show_on_floor() -> void:

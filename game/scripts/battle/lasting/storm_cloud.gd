@@ -14,7 +14,7 @@ func _init(in_battle: Battle, over: Vector3, data: Dictionary, side: Unit.Team) 
 	damage = data["damage"]
 	turns = data["turns"]
 	by = side
-	view = battle.fx.storm(at, radius)
+	view = battle.fx.skies.storm(at, radius)
 
 
 func covers(p: Vector3) -> bool:
@@ -48,7 +48,7 @@ func deed() -> String:
 
 
 func show_harm(unit: Unit) -> void:
-	battle.fx.lightning(unit.global_position + Vector3.UP * unit.stature)
+	battle.fx.skies.lightning(unit.global_position + Vector3.UP * unit.stature)
 
 
 func dread() -> float:

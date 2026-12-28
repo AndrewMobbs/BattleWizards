@@ -134,7 +134,7 @@ func _clear_along(way: Vector3, far: float) -> float:
 		if _map.building_at(p) or _map.is_deep(p) or p.y < _map.tide or absf(p.y - _map.surface_height(p - way)) > 1.1:
 			return clear
 		for piece in _map.pieces:
-			if piece.level == Piece.OUTSIDE and piece.position.distance_to(p) < piece.reach + 1.0 and _map.gap_to(piece, p + Vector3.UP * 0.3) < 0.5:
+			if piece.level == Piece.OUTSIDE and piece.position.distance_to(p) < piece.reach + 1.0 and piece.gap_to(p + Vector3.UP * 0.3) < 0.5:
 				return clear
 		clear += LOOK_EVERY
 	return far

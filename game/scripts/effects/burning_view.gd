@@ -25,7 +25,7 @@ var _began := 0.0
 
 func _init() -> void:
 	_set_up(_flames, preload("res://shaders/fire_tongue.gdshader"), Vector2(0, 0.5))
-	(_flames.material_override as ShaderMaterial).set_shader_parameter("turbulence", Effects.eddies())
+	(_flames.material_override as ShaderMaterial).set_shader_parameter("turbulence", Matter.eddies())
 	_set_up(_smoke, preload("res://shaders/smoke_column.gdshader"), Vector2.ZERO)
 	(_smoke.material_override as ShaderMaterial).set_shader_parameter("tall", COLUMN)
 
@@ -124,30 +124,16 @@ func _light(places: Array[Vector3]) -> void:
 func _scatter_embers(bounds: AABB) -> void:
 	if _embers:
 		_embers.queue_free()
-	_embers = GPUParticles3D.new()
-	var process := ParticleProcessMaterial.new()
-	process.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
-	process.emission_box_extents = (bounds.size / 2.0 - Vector3.ONE * 1.5).max(Vector3.ONE * 0.3)
-	process.direction = Vector3.UP
-	process.spread = 25.0
-	process.initial_velocity_min = 0.8
-	process.initial_velocity_max = 2.6
-	process.gravity = Vector3(0.5, 0.7, 0.2)
-	process.turbulence_enabled = true
-	process.turbulence_noise_strength = 1.2
-	process.scale_min = 0.02
-	process.scale_max = 0.055
-	_embers.process_material = process
 	var spark := SphereMesh.new()
 	spark.radius = 0.5
 	spark.height = 1.0
 	spark.radial_segments = 6
 	spark.rings = 3
-	_embers.draw_pass_1 = spark
-	_embers.material_override = Effects.glow(Color(1.0, 0.28, 0.04), 3.0)
-	_embers.amount = clampi(_shown.size() * 6, 20, 140)
-	_embers.lifetime = 2.6
-	_embers.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var moves := Particles.in_box((bounds.size / 2.0 - Vector3.ONE * 1.5).max(Vector3.ONE * 0.3))
+	moves.merge({"spread": 25.0, "gravity": Vector3(0.5, 0.7, 0.2), "turbulence_enabled": true, "turbulence_noise_strength": 1.2})
+	moves.merge(Particles.speeds(0.8, 2.6))
+	moves.merge(Particles.sizes_between(0.02, 0.055))
+	_embers = Particles.of(spark, Matter.glow(Color(1.0, 0.28, 0.04), 3.0), clampi(_shown.size() * 6, 20, 140), 2.6, moves)
 	_embers.position = bounds.get_center()
 	_embers.visibility_aabb = AABB(-bounds.size / 2.0, bounds.size).grow(6.0)
 	add_child(_embers)

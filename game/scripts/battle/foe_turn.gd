@@ -193,7 +193,8 @@ func _stand_guard(foe: Unit) -> void:
 	var path := PackedVector3Array()
 	if battle.units.find(foe) % 2 == 0 and foe.watching == Vector3.INF and battle.map.level_at(foe.global_position) <= 0:
 		var reach: NavField.Reach = await battle.routes(foe, 5.0)
-		path = battle.nav.path_to(reach, battle.nav.position_of(reach.cost.keys()[battle.rng.randi() % reach.cost.size()]))
+		for node in Search.new(battle, reach, foe.global_position).some(1):
+			path = battle.nav.path_to(reach, battle.nav.position_of(node))
 	if path.size() > 1:
 		await battle.walking.along(foe, path)
 	elif foe.alive:

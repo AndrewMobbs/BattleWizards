@@ -90,7 +90,7 @@ func along(unit: Unit, landing: Landing, destination: Vector3) -> void:
 	unit.aloft = true
 	unit.set_moving(true)
 	var whole := Paths.length_of(way)
-	battle.fx.bolts.slipstream(way, whole / SPEED)
+	battle.fx.bolts.wind.slipstream(way, whole / SPEED)
 	var reacted := {}
 	var suffered := battle.lingering.perils_at(unit.global_position)
 	var found: Array[Unit] = []
@@ -110,7 +110,7 @@ func along(unit: Unit, landing: Landing, destination: Vector3) -> void:
 			return
 	unit.aloft = false
 	unit.set_moving(false)
-	battle.fx.bolts.touch_down(unit.global_position)
+	battle.fx.bolts.wind.touch_down(unit.global_position)
 	battle.map.disturb(unit.global_position)
 	await battle.walking.point_out(unit, found)
 

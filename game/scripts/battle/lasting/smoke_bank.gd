@@ -16,7 +16,7 @@ func _init(in_battle: Battle, from: Blaze) -> void:
 
 
 func _draw() -> Node3D:
-	return battle.fx.smoke_bank(at, radius)
+	return battle.fx.skies.smoke_bank(at, radius)
 
 
 static func _size(blaze: Blaze) -> float:
@@ -41,7 +41,7 @@ func _become(middle: Vector3, wide: float) -> void:
 		return
 	at = middle
 	radius = wide
-	battle.fx.disperse(view)
+	battle.fx.skies.disperse(view)
 	view = _draw()
 	battle.lingering.add_child(view)
 	show_on_floor()
@@ -62,7 +62,7 @@ func describe(p: Vector3) -> String:
 
 
 func vanish() -> void:
-	battle.fx.disperse(view)
+	battle.fx.skies.disperse(view)
 
 
 ## Nobody can see through it, so it is looked for wherever fog is.

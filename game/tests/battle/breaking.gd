@@ -90,7 +90,7 @@ func test_stone_breaks() -> void:
 	alone(druid)
 	var foe := lone_foe()
 	var at := await bare_ground()
-	battle.map._low_wall(at, 0.0)
+	battle.map.props.low_wall(at, 0.0)
 	battle.map.pieces.back().index = -1
 	await battle.harm.ground_changed(at, 3.0)
 	await place(druid, at + Vector3(0, 0, 7))
@@ -164,7 +164,7 @@ func test_only_stone_breaks() -> void:
 	var druid := wizard("druid")
 	alone(druid)
 	var at := await bare_ground()
-	battle.map._barrel(at)
+	battle.map.props.barrel(at)
 	await place(druid, at + Vector3(0, 0, 6))
 	check(Cast.new(battle, druid, "break_stone", at).problem() != "", "a barrel isn't stone")
 
@@ -174,7 +174,7 @@ func test_units_fall_when_floor_goes() -> void:
 	await place(foe, in_house(9, 3, 3))
 	check(battle.map.level_at(foe.global_position) == 1, "starts upstairs")
 	for piece in battle.map.pieces.duplicate():
-		if piece.level == 1 and battle.map.gap_to(piece, foe.global_position) < 0.3:
+		if piece.level == 1 and piece.gap_to(foe.global_position) < 0.3:
 			battle.map.pieces.erase(piece)
 			piece.queue_free()
 	await battle.harm.ground_changed(foe.global_position, 4.0)

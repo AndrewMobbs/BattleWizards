@@ -8,29 +8,23 @@ const FUNCTION_LINES := 50
 ## Longer than this is hard to read, and hard to merge.
 const WIDTH := 200
 ## How many lines are wider than that. Rows of tables don't count.
-const WIDE_LINES := 93
+const WIDE_LINES := 91
 const LARGE_SCRIPTS := {
-	"battle/battle.gd": 704,
+	"battle/battle.gd": 620,
 	"campaign/realm.gd": 703,
-	"effects/bolts.gd": 936,
-	"effects/effects.gd": 844,
 	"figures/figure.gd": 732,
 	"interface/character_sheet.gd": 765,
-	"maps/battle_map.gd": 793,
 	"maps/buildings/building.gd": 805,
 	"maps/market_town.gd": 638,
-	"maps/outland_map.gd": 689,
+	"maps/outland_map.gd": 670,
 	"maps/palace_map.gd": 629,
 }
 ## "script, function": lines.
 const LONG_FUNCTIONS := {
-	"battle/foe_ai.gd, _choose": 54,
 	"battle/nav_field.gd, flood": 69,
-	"battle/unit.gd, setup": 73,
 	"battle/view/daylight.gd, _init": 55,
 	"campaign/annals.gd, _words": 60,
-	"campaign/chosen_plans.gd, plan": 54,
-	"effects/bolts.gd, _falcon": 51,
+	"campaign/chosen_plans.gd, plan": 53,
 	"figures/figure.gd, setup": 51,
 	"interface/hud.gd, _ready": 80,
 	"maps/buildings/building.gd, _draw_framed": 74,
@@ -77,4 +71,5 @@ func test_nothing_grows_too_large() -> void:
 
 func _limit(what: String, lines: int, exceptions: Dictionary, usual: int) -> void:
 	var most: int = exceptions.get(what, usual)
+	check(what not in exceptions or lines > usual, "%s has %d lines, and needs no limit of its own any more" % [what, lines])
 	check(lines <= most, "%s has %d lines, and may have %d" % [what, lines, most])

@@ -12,7 +12,7 @@ func _init(in_battle: Battle, by: Unit, middle: Vector3, data: Dictionary) -> vo
 	at = middle
 	radius = data["radius"]
 	turns = data["turns"]
-	view = battle.fx.birds(at, radius)
+	view = battle.fx.skies.birds(at, radius)
 
 
 ## They look down from above, so height makes no difference.

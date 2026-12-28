@@ -226,26 +226,26 @@ func _scatter_props() -> void:
 	_water()
 	_well(Vector3(1.5, 0, -3.5))
 	_footbridge()
-	_cart(Vector3(-3.6, 0, -5.0), 0.5)
-	_horse("draught", Vector3(-4.7, 0, -6.0), -PI / 2, "graze")
-	_horse("riding", Vector3(4.6, 0, 3.6), 0.4, "idle")
+	props.cart(Vector3(-3.6, 0, -5.0), 0.5)
+	props.horse("draught", Vector3(-4.7, 0, -6.0), -PI / 2, "graze")
+	props.horse("riding", Vector3(4.6, 0, 3.6), 0.4, "idle")
 	_rail(Vector3(4.9, 0, 5.0))
 	_hay(Vector3(-6.2, 0, 2.2))
 	_trough(Vector3(3.6, 0, -3.4), PI / 2)
 	for at: Vector3 in [Vector3(6.3, 0, -5.6), Vector3(5.8, 0, -10.4), Vector3(5.5, 0, -5.3), Vector3(-4.4, 0, 0.6), Vector3(9.8, 0, 7.0), Vector3(-9.6, 0, 7.2)]:
-		_barrel(at)
+		props.barrel(at)
 	for at: Vector3 in [Vector3(3.9, 0, -9.8), Vector3(-6.0, 0, 6.4), Vector3(8.4, 0, -4.4), Vector3(6.6, 0, 6.9), Vector3(-3.4, 0, -9.6)]:
 		_crates(at, at.x * 1.7)
 	# Cover for whoever comes along the causeway.
 	for at: Array in [[Vector3(-4.6, 0, 23.6), 0.1], [Vector3(4.4, 0, 23.9), -0.12], [Vector3(-9.6, 0, 24.4), 0.3], [Vector3(10.0, 0, 24.6), -0.2]]:
-		_low_wall(at[0], at[1])
-	_barrel(Vector3(-2.9, 0, 14.6))
+		props.low_wall(at[0], at[1])
+	props.barrel(Vector3(-2.9, 0, 14.6))
 	_crates(Vector3(3.2, 0, 15.2), 0.5)
 	_hang_banners()
 	for at: Array in [[Vector3(-29.5, 0, 28.5), 1.2], [Vector3(29, 0, 27.5), 1.15], [Vector3(-29.6, 0, 9), 1.0], [Vector3(29.8, 0, -12), 1.1], [Vector3(29.6, 0, 6), 0.95], [Vector3(20.5, 0, 29.5), 1.0], [Vector3(-19, 0, 29.8), 1.05]]:
 		var p: Vector3 = at[0]
 		p.y = ground_height(p)
-		_tree(p, at[1])
+		props.tree(p, at[1])
 
 
 ## One down the front of each of the gatehouse's towers.
@@ -272,7 +272,7 @@ func _water() -> void:
 func _footbridge() -> void:
 	var length := (moat.y - moat.x + 1.4) / 3.0
 	for i in 3:
-		var span := _prop(Vector3(MIDDLE.x - moat.x + 0.7 - (i + 0.5) * length, 0, POSTERN_Z), 0.0, 30)
+		var span := props.add(Vector3(MIDDLE.x - moat.x + 0.7 - (i + 0.5) * length, 0, POSTERN_Z), 0.0, 30)
 		span.position.y = 0.0
 		span.called = "footbridge"
 		span.add_block(Vector3(length, 0.16, 2.0), Vector3(0, -0.02, 0))

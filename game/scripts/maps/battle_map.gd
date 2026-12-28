@@ -28,9 +28,9 @@ var opened := {}
 var buildings: Array[Building] = []
 var horses: Array[Horse] = []
 var animals: Array[Animal] = []
+var props := Props.new(self)
 ## The buildings near each square of the map, row by row. See PLOT.
 var _plots: Array[Array] = []
-var _crowns: Array[MeshInstance3D] = []
 ## The place of the building that scripted demos and tests use, and which one it is.
 var house := Transform3D()
 var main_building := 0
@@ -54,6 +54,8 @@ var highest_level := 0
 ## Pieces destroyed so far, by number, and mounds raised.
 var lost: Array[int] = []
 var mounds: Array[Dictionary] = []
+## Burns that this battle has left on the ground, in the same way.
+var scorches: Array[Dictionary] = []
 ## The share of each damaged building that was already gone when the squad came.
 var ruin := {}
 var _chunk_meshes: Array[MeshInstance3D] = []
@@ -114,54 +116,10 @@ func remove(gone: Array[Piece]) -> void:
 	_topple(gone)
 	for piece in gone:
 		if piece.remains:
-			_leave_remains(piece)
+			Remains.leave(self, piece)
 		# Its shape must be gone before the walkable area is worked out.
 		remove_child(piece)
 		piece.queue_free()
-
-
-func _leave_remains(piece: Piece) -> void:
-	var heap := MeshInstance3D.new()
-	var draw: Callable = {"stump": _draw_stump, "stones": _draw_stones, "rubble": _draw_rubble, "sods": _draw_sods, "timbers": _draw_timbers}[piece.remains]
-	heap.mesh = Masonry.shape("%s %d" % [piece.remains, piece.index % 3], draw)
-	heap.material_override = Masonry.material("scenery")
-	add_child(heap)
-	heap.transform = piece.transform
-
-
-func _draw_stump(m: Masonry) -> void:
-	m.limb(Vector3(0, -0.4, 0), Vector3(0.02, 0.35, 0), 0.40, 0.24)
-	m.limb(Vector3(0.02, 0.33, 0), Vector3(0.02, 0.37, 0), 0.22, 0.0, 8, Masonry.BOARDS)
-
-
-func _draw_stones(m: Masonry) -> void:
-	for i in 9:
-		m.boulder(Vector3(m.random(0.25, 0.5), m.random(0.2, 0.36), m.random(0.25, 0.42)), Vector3(m.random(-1.0, 1.0), 0.02, m.random(-0.45, 0.45)), Masonry.ROCK)
-
-
-## Broken stone and plaster, with charred timbers across it.
-func _draw_rubble(m: Masonry) -> void:
-	for i in 14:
-		var spread := m.random(-0.5, 0.5)
-		m.boulder(Vector3(m.random(0.2, 0.46), m.random(0.14, 0.32), m.random(0.2, 0.4)), Vector3(m.random(-0.9, 0.9), 0.10 - absf(spread) * 0.1, spread), Masonry.RUBBLE if i % 3 else Masonry.PLASTER)
-	for i in 3:
-		var from := Vector3(m.random(-0.9, 0.0), 0.12, m.random(-0.5, 0.5))
-		m.beam(from, from + Vector3(m.random(0.7, 1.2), m.random(0.0, 0.3), m.random(-0.4, 0.4)), 0.11, 0.11, Masonry.OAK)
-
-
-## A turf wall slumps into a bank.
-func _draw_sods(m: Masonry) -> void:
-	for i in 11:
-		var spread := m.random(-0.7, 0.7)
-		m.boulder(Vector3(m.random(0.4, 0.8), m.random(0.22, 0.42), m.random(0.35, 0.6)), Vector3(m.random(-0.85, 0.85), 0.14 - absf(spread) * 0.12, spread), Masonry.TURF if i % 3 else Masonry.EARTH)
-	for i in 8:
-		m.tuft(Vector3(m.random(-0.9, 0.9), 0.18, m.random(-0.4, 0.4)), 0.22, 0.14, Masonry.GRASS)
-
-
-func _draw_timbers(m: Masonry) -> void:
-	for i in 9:
-		var from := Vector3(m.random(-1.0, 0.1), m.random(0.03, 0.12), m.random(-0.6, 0.6))
-		m.beam(from, from + Vector3(m.random(0.6, 1.3), m.random(0.0, 0.22), m.random(-0.5, 0.5)), 0.20, 0.05, Masonry.BOARDS if i % 3 else Masonry.OAK, Vector3.UP)
 
 
 # --- Layout ---
@@ -489,7 +447,7 @@ func buildings_between(from: Vector3, to: Vector3) -> Array[Building]:
 
 ## Leaves between the camera and any of these points keep only their shadow.
 func clear_leaves(from: Vector3, along: Array[Vector3]) -> void:
-	for crown in _crowns:
+	for crown in props.crowns:
 		if not is_instance_valid(crown):
 			continue
 		var middle := crown.global_position + Vector3.UP * 3.7
@@ -515,159 +473,15 @@ func _scatter_props() -> void:
 		placed.append(p)
 		p.y = ground_height(p)
 		if placed.size() % 5 < 2:
-			_tree(p, rng.randf_range(0.85, 1.25))
+			props.tree(p, rng.randf_range(0.85, 1.25))
 		elif placed.size() % 5 == 2:
-			_boulder(p, rng.randf_range(0.0, TAU))
+			props.boulder(p, rng.randf_range(0.0, TAU))
 		else:
-			_low_wall(p, rng.randf_range(0.0, TAU))
-
-
-func _prop(at: Vector3, angle: float, hp: int) -> Piece:
-	var piece := Piece.new()
-	piece.hp = hp
-	piece.position = at
-	piece.rotation.y = angle
-	add_piece(piece)
-	return piece
+			props.low_wall(p, rng.randf_range(0.0, TAU))
 
 
 func give_look(piece: Piece, named: String, draw: Callable) -> void:
 	piece.add_look(Masonry.shape(named, draw), Masonry.material("scenery"))
-
-
-func _tree(at: Vector3, tree_scale: float) -> void:
-	var tree := _prop(at, 0.0, 12)
-	tree.remains = "stump"
-	tree.called = "tree"
-	tree.add_block(Vector3(0.45, 3.0, 0.45), Vector3(0, 1.3, 0))
-	var kind := pieces.size() % 3
-	# The trunk is turned with the crown, and both vary in size with the tree.
-	var turn := Basis(Vector3.UP, at.x * 2.4).scaled(Vector3(tree_scale, 1.0, tree_scale))
-	tree.add_look(Masonry.shape("trunk %d" % kind, _draw_trunk), Masonry.material("scenery")).basis = turn
-	var crown := tree.add_look(Masonry.shape("crown %d" % kind, _draw_crown), Masonry.material("foliage"))
-	crown.basis = turn
-	_crowns.append(crown)
-
-
-func _draw_trunk(m: Masonry) -> void:
-	m.limb(Vector3(0, -0.4, 0), Vector3(0.02, 0.35, 0), 0.40, 0.24)
-	m.limb(Vector3(0.02, 0.35, 0), Vector3(0.08, 2.2, 0.04), 0.24, 0.19)
-	m.limb(Vector3(0.08, 2.2, 0.04), Vector3(0.0, 4.4, 0.0), 0.19, 0.07)
-	for i in 6:
-		var a := i * 2.4 + m.random(-0.4, 0.4)
-		var from := Vector3(0.06, 1.9 + i * 0.28, 0.03)
-		m.limb(from, from + Vector3(cos(a), m.random(0.7, 1.1), sin(a)) * m.random(0.9, 1.25), 0.095, 0.03, 6)
-
-
-## Leaves in clumps, open enough below to see who is standing there.
-func _draw_crown(m: Masonry) -> void:
-	var middle := Vector3(0, 3.5, 0)
-	for i in 9:
-		var a := i * 2.4
-		var clump := Vector3(cos(a) * 1.05, 3.1 + m.random(-0.15, 0.7), sin(a) * 1.05)
-		if i >= 6:
-			clump = Vector3(cos(a) * 0.45, 4.3 + m.random(0.0, 0.5), sin(a) * 0.45)
-		for k in 24:
-			var out := Vector3(m.random(-1, 1), m.random(-0.6, 1), m.random(-1, 1)).normalized()
-			var at := clump + out * m.random(0.15, 0.68)
-			# Darker inside and underneath.
-			var light := clampf(0.55 + (at - middle).length() * 0.22 + (at.y - 3.4) * 0.12, 0.45, 1.05)
-			var facing := (out + Vector3(m.random(-0.7, 0.7), m.random(-0.7, 0.7), m.random(-0.7, 0.7))).normalized()
-			m.card(at, facing, m.random(0.85, 1.2), middle - Vector3(0, 0.6, 0), Color(light, light, light))
-
-
-## A horse blocks the way and can be sheltered behind, but no spell harms it.
-func _horse(kind: String, at: Vector3, angle: float, resting: String) -> void:
-	var stand := _prop(at, angle, 0)
-	stand.make_unbreakable()
-	stand.called = "horse"
-	stand.add_block(Vector3(0.6, 0.75, 1.7), Vector3(0, 1.1, 0))
-	stand.add_block(Vector3(0.4, 0.75, 1.3), Vector3(0, 0.37, 0))
-	var horse := Horse.new()
-	stand.add_child(horse)
-	horse.setup(kind, resting, fposmod(at.x * 0.37, 1.0))
-	horses.append(horse)
-
-
-func _boulder(at: Vector3, angle: float) -> void:
-	var boulder := _prop(at, angle, 60)
-	boulder.remains = "stones"
-	boulder.called = "boulder"
-	boulder.add_block(Vector3(1.6, 1.5, 1.2), Vector3(0, 0.5, 0))
-	var draw := func(m: Masonry) -> void:
-		m.boulder(Vector3(1.75, 1.75, 1.35), Vector3(0, 0.42, 0), Masonry.ROCK)
-	boulder.add_look(Masonry.shape("boulder %d" % (pieces.size() % 3), draw), Masonry.material("scenery"))
-
-
-func _low_wall(at: Vector3, angle: float) -> void:
-	var wall := _prop(at, angle, 20)
-	wall.remains = "stones"
-	wall.called = "wall"
-	wall.add_block(Vector3(2.4, 1.5, 0.35), Vector3(0, 0.4, 0))
-	wall.add_look(Masonry.shape("field wall %d" % (pieces.size() % 3), _draw_low_wall), Masonry.material("scenery"))
-
-
-## Dry stone, with a row of stones set on edge along the top.
-func _draw_low_wall(m: Masonry) -> void:
-	m.box(Vector3(2.4, 1.3, 0.40), Vector3(0, 0.30, 0), Masonry.RUBBLE)
-	for end: float in [-1.0, 1.0]:
-		for y: float in [0.0, 0.32, 0.64]:
-			m.boulder(Vector3(m.random(0.35, 0.5), 0.36, m.random(0.44, 0.52)), Vector3(end * 1.13, y + 0.1, 0), Masonry.ROCK)
-	var x := -1.15
-	while x < 1.15:
-		var wide := m.random(0.16, 0.27)
-		m.boulder(Vector3(wide * 1.15, m.random(0.30, 0.40), m.random(0.40, 0.48)), Vector3(x + wide / 2, 1.0, 0), Masonry.ROCK)
-		x += wide
-
-
-## A two-wheeled cart, loaded with sacks. Its shafts point along +x.
-func _cart(at: Vector3, angle: float) -> void:
-	var cart := _prop(at, angle, 18)
-	cart.called = "cart"
-	cart.add_block(Vector3(2.4, 0.9, 1.4), Vector3(-0.1, 0.95, 0))
-	give_look(cart, "cart", _draw_cart)
-
-
-func _draw_cart(m: Masonry) -> void:
-	m.block(Vector3(2.5, 0.07, 1.2), Transform3D(Basis(), Vector3(-0.1, 0.92, 0)), Masonry.BOARDS)
-	for z: float in [-0.5, 0.5]:
-		m.beam(Vector3(-1.35, 0.85, z), Vector3(1.2, 0.85, z * 0.95), 0.10, 0.09)
-		m.beam(Vector3(1.15, 0.85, z * 0.95), Vector3(3.5, 1.06, z * 0.88), 0.09, 0.075)
-	for z: float in [-0.62, 0.62]:
-		for x: float in [-1.25, -0.5, 0.3, 1.05]:
-			m.beam(Vector3(x, 0.85, z), Vector3(x, 1.52, z * 1.12), 0.06, 0.06)
-		for y: float in [1.12, 1.36]:
-			m.beam(Vector3(-1.35, y, z * 1.06), Vector3(1.15, y, z * 1.06), 0.15, 0.03)
-		_draw_wheel(m, Vector3(-0.1, 0.66, z * 1.28), 0.66)
-	m.beam(Vector3(-1.32, 1.24, -0.6), Vector3(-1.32, 1.24, 0.6), 0.34, 0.04)
-	m.beam(Vector3(-0.1, 0.66, -0.85), Vector3(-0.1, 0.66, 0.85), 0.10, 0.10, Masonry.OAK, Vector3.UP)
-	for i in 6:
-		m.boulder(Vector3(0.75, 0.46, 0.55), Vector3(-0.95 + (i % 3) * 0.72, 1.16 + (i / 3) * 0.30, -0.27 + (i % 2) * 0.54), Masonry.CANVAS, Color(0.80, 0.70, 0.52))
-
-
-## A spoked wheel that turns about z.
-func _draw_wheel(m: Masonry, at: Vector3, radius: float) -> void:
-	for i in 14:
-		var turn := Basis(Vector3.BACK, i * TAU / 14)
-		m.block(Vector3(radius * 0.46, 0.09, 0.07), Transform3D(turn, at + turn * Vector3(0, radius - 0.045, 0)), Masonry.OAK, Color(0.85, 0.82, 0.78))
-	for i in 10:
-		var out := Vector3(cos(i * TAU / 10), sin(i * TAU / 10), 0)
-		m.beam(at + out * 0.08, at + out * (radius - 0.06), 0.045, 0.045)
-	m.limb(at - Vector3(0, 0, 0.13), at + Vector3(0, 0, 0.13), 0.11, 0.11, 8, Masonry.OAK)
-
-
-func _barrel(at: Vector3) -> void:
-	var barrel := _prop(at, at.x, 10)
-	barrel.called = "barrel"
-	barrel.add_block(Vector3(0.62, 0.92, 0.62), Vector3(0, 0.46, 0))
-	var draw := func(m: Masonry) -> void:
-		m.limb(Vector3(0, 0, 0), Vector3(0, 0.46, 0), 0.27, 0.34, 12, Masonry.OAK)
-		m.limb(Vector3(0, 0.46, 0), Vector3(0, 0.92, 0), 0.34, 0.27, 12, Masonry.OAK)
-		m.limb(Vector3(0, 0.86, 0), Vector3(0, 0.88, 0), 0.26, 0.0, 12, Masonry.BOARDS)
-		for y: float in [0.10, 0.30, 0.62, 0.82]:
-			var wide := 0.283 + 0.07 * (1.0 - absf(y + 0.02 - 0.46) / 0.46)
-			m.limb(Vector3(0, y, 0), Vector3(0, y + 0.04, 0), wide, wide, 12, Masonry.OAK, Color(0.35, 0.36, 0.38))
-	give_look(barrel, "barrel", draw)
 
 
 # --- Damage ---
@@ -703,7 +517,7 @@ func fell(burned: Array[Piece]) -> Array[Piece]:
 
 func _within(centre: Vector3, radius: float, only_cracking: bool) -> Array[Piece]:
 	return pieces.filter(func(piece: Piece) -> bool:
-		return piece.global_position.distance_to(centre) <= piece.reach + radius and (not only_cracking or piece.can_crack()) and gap_to(piece, centre) < radius * 0.75)
+		return piece.global_position.distance_to(centre) <= piece.reach + radius and (not only_cracking or piece.can_crack()) and piece.gap_to(centre) < radius * 0.75)
 
 
 func _add_what_stands_on(fallen: Array[Piece]) -> void:
@@ -745,23 +559,6 @@ func disturb(someone: Vector3) -> void:
 		animal.notice(someone)
 
 
-func gap_to(piece: Piece, p: Vector3) -> float:
-	var local := piece.global_transform.affine_inverse() * p
-	var nearest := INF
-	for child in piece.get_children():
-		var shape := child as CollisionShape3D
-		if shape:
-			var q := shape.transform.affine_inverse() * local
-			var drum := shape.shape as CylinderShape3D
-			if drum:
-				var beyond := Vector2(Vector2(q.x, q.z).length() - drum.radius, absf(q.y) - drum.height / 2.0)
-				nearest = minf(nearest, beyond.max(Vector2.ZERO).length())
-				continue
-			var half: Vector3 = (shape.shape as BoxShape3D).size / 2.0
-			nearest = minf(nearest, q.distance_to(q.clamp(-half, half)))
-	return nearest
-
-
 ## How people would say where this is, such as "near the well", or nothing if
 ## there is nothing to tell it by.
 func whereabouts(p: Vector3) -> String:
@@ -775,7 +572,7 @@ func whereabouts(p: Vector3) -> String:
 		if not piece.called or piece.position.distance_to(p) > LANDMARK_REACH + piece.reach:
 			continue
 		trees += int(piece.called == "tree")
-		var to_piece := gap_to(piece, p)
+		var to_piece := piece.gap_to(p)
 		if to_piece < gap:
 			gap = to_piece
 			nearest = piece

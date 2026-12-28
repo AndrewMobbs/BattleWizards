@@ -145,7 +145,7 @@ func _bring_down(blaze: Blaze, burned: PackedInt32Array) -> void:
 		battle.hud.say(("The %s comes down in flames" if blaze.thing is Building else "The %s has burned away") % blaze.called)
 		battle.watch.noise(middle, Senses.BLAST_NOISE, middle)
 	if battle.rig.shows(middle):
-		battle.fx.sparks(middle, clampf(reach, 1.0, 5.0))
+		battle.fx.fire.sparks(middle, clampf(reach, 1.0, 5.0))
 	var culprit := battle.harm.culprit
 	battle.harm.culprit = blaze.by
 	battle.harm.by_magic = false
@@ -278,3 +278,15 @@ func would_drive(blaze: Blaze, path: PackedVector3Array, eye: Vector3) -> Packed
 
 func drive(numbers: PackedInt32Array, by: Unit.Team) -> void:
 	_light(numbers, by)
+
+
+## Leaves a burn on the ground, for good.
+func scorch(at: Vector3, radius: float) -> void:
+	battle.map.scorches.append({"at": at, "radius": radius, "days": 0.0})
+	battle.fx.scorch(at, radius)
+
+
+## Burnt ground along a line, which stays after the fire is out.
+func char_line(points: PackedVector3Array) -> void:
+	for i in range(0, points.size(), 4):
+		scorch(points[i], 0.85)

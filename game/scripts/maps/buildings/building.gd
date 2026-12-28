@@ -251,7 +251,7 @@ func in_the_way(eye: Vector3, people: Array[Vector3], storeys_shown: Array[int])
 			if piece.outwards.dot(Vector3(to_eye.x, 0, to_eye.z).normalized()) > 0.1:
 				found.append(piece)
 				continue
-		if people.any(func(feet: Vector3) -> bool: return _map.gap_to(piece, feet) < 0.3):
+		if people.any(func(feet: Vector3) -> bool: return piece.gap_to(feet) < 0.3):
 			continue
 		if people.any(func(feet: Vector3) -> bool: return _hides(piece, feet + Vector3.UP * 0.9, eye)):
 			found.append(piece)
@@ -264,7 +264,7 @@ func _hides(piece: Piece, body: Vector3, eye: Vector3) -> bool:
 		return false
 	var way := body.direction_to(eye)
 	for i in range(1, ceili(size().length() / 0.4) + 1):
-		if _map.gap_to(piece, body + way * i * 0.4) < SIGHT_LINE:
+		if piece.gap_to(body + way * i * 0.4) < SIGHT_LINE:
 			return true
 	return false
 

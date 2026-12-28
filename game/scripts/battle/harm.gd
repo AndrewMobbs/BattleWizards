@@ -99,7 +99,7 @@ func bring_down(destroyed: Array[Piece], at: Vector3, radius: float) -> void:
 		extent = maxf(extent, Vector2(piece.global_position.x - at.x, piece.global_position.z - at.z).length() + piece.reach)
 	var crushed := beneath(destroyed)
 	for piece in destroyed:
-		battle.fx.debris(piece, gone)
+		battle.fx.rubble.debris(piece, gone)
 		piece.queue_free()
 	battle.commons.wreck(destroyed)
 	for unit in crushed:
@@ -140,7 +140,7 @@ func _where_over(piece: Piece, head: Vector3) -> Vector3:
 	var y := maxf(head.y, piece.global_position.y - piece.reach)
 	while y <= top:
 		var p := Vector3(head.x, y, head.z)
-		if battle.map.gap_to(piece, p) < 0.25:
+		if piece.gap_to(p) < 0.25:
 			return p
 		y += 0.4
 	return Vector3.INF

@@ -360,9 +360,9 @@ func _strew(placed: Array[Vector3], count: int, stones: bool) -> void:
 		if not _is_free(placed, p, 3.4):
 			continue
 		if stones:
-			_boulder(_on_ground(placed, p), _rng.randf() * TAU)
+			props.boulder(_on_ground(placed, p), _rng.randf() * TAU)
 		else:
-			_tree(_on_ground(placed, p), _rng.randf_range(0.65, 0.85))
+			props.tree(_on_ground(placed, p), _rng.randf_range(0.65, 0.85))
 
 
 ## Somewhere free near a place, or INF.
@@ -423,13 +423,13 @@ func _village_props(placed: Array[Vector3]) -> void:
 	for i in 4:
 		var at := _spot(placed, _heart, 11.0, 1.6)
 		if at != Vector3.INF:
-			_barrel(at)
+			props.barrel(at)
 	var by := _spot(placed, _heart, 12.0, 4.0)
 	if by != Vector3.INF:
-		_cart(by, _rng.randf() * TAU)
+		props.cart(by, _rng.randf() * TAU)
 	by = _spot(placed, _heart + Vector3(-coast * 8, 0, 4), 12.0, 3.0)
 	if by != Vector3.INF:
-		_horse("draught", by, _rng.randf() * TAU, "graze")
+		props.horse("draught", by, _rng.randf() * TAU, "graze")
 
 
 ## A boat on the beach leans with it, so that the ground doesn't come up inside.
@@ -462,7 +462,7 @@ func _nets(at: Vector3, turn: float) -> void:
 	# Nets hide nobody and stop nothing.
 	if at == Vector3.INF:
 		return
-	var poles := _prop(at, turn, 10)
+	var poles := props.add(at, turn, 10)
 	poles.called = "nets"
 	for x: float in [-2.0, 0.0, 2.0]:
 		poles.add_block(Vector3(0.12, 1.8, 0.12), Vector3(x, 0.9, 0))
@@ -483,7 +483,7 @@ func _jetty(placed: Array[Vector3]) -> void:
 	edge.x += coast * _inland(edge)
 	for i in 5:
 		var at := Vector3(edge.x + coast * (i * LENGTH - 3.4), 0.42, z)
-		var span := _prop(at, 0.0 if coast > 0.0 else PI, 30)
+		var span := props.add(at, 0.0 if coast > 0.0 else PI, 30)
 		span.called = "jetty"
 		span.add_block(Vector3(LENGTH, 0.16, 2.1), Vector3(0, -0.05, 0))
 		span.add_look(Masonry.shape("jetty", Tackle.jetty.bind(LENGTH)), Masonry.material("scenery"))
@@ -554,7 +554,7 @@ func _boulder_pile(placed: Array[Vector3], middle: Vector3, count: int) -> void:
 		var p := middle + Vector3(sin(turn), 0, cos(turn)) * 4.4
 		if not _is_free(placed, p, 1.6):
 			continue
-		var rock := _prop(_on_ground(placed, p), _rng.randf() * TAU, 120)
+		var rock := props.add(_on_ground(placed, p), _rng.randf() * TAU, 120)
 		rock.remains = "stones"
 		rock.called = "crag"
 		rock.add_block(Vector3(2.2, 2.6, 1.8), Vector3(0, 1.0, 0))
@@ -570,7 +570,7 @@ func _barrow(placed: Array[Vector3]) -> void:
 	var door := _heart + Vector3(0, 0, 7.4)
 	door.y = ground_height(door)
 	placed.append(door)
-	var mouth := _prop(door, 0.0, 120)
+	var mouth := props.add(door, 0.0, 120)
 	mouth.called = "barrow door"
 	mouth.remains = "stones"
 	for x: float in [-1.0, 1.0]:
@@ -590,7 +590,7 @@ func _barrow(placed: Array[Vector3]) -> void:
 		var high := 0.7 + 0.8 * pow(absf(cos(t)), 3.0)
 		if _distance_to_house(p) < 2.0 or absf(p.x) > half_size - 2.0 or river and not _is_dry(p):
 			continue
-		var stone := _prop(_on_ground(placed, p), t, 60)
+		var stone := props.add(_on_ground(placed, p), t, 60)
 		stone.remains = "stones"
 		stone.called = "standing stone"
 		stone.add_block(Vector3(0.7, high * 1.6, 0.5), Vector3(0, high * 0.6, 0))
@@ -607,7 +607,7 @@ func _pine_stand(placed: Array[Vector3], trees: int) -> void:
 
 
 func _pine(at: Vector3, size: float) -> void:
-	var tree := _prop(at, 0.0, 12)
+	var tree := props.add(at, 0.0, 12)
 	tree.remains = "stump"
 	tree.called = "tree"
 	tree.add_block(Vector3(0.42, 3.0, 0.42), Vector3(0, 1.3, 0))
@@ -616,7 +616,7 @@ func _pine(at: Vector3, size: float) -> void:
 	tree.add_look(Masonry.shape("pine trunk %d" % kind, Tackle.pine_trunk), Masonry.material("scenery")).basis = turn
 	var crown := tree.add_look(Masonry.shape("pine crown %d" % kind, Tackle.pine_crown), Masonry.material("foliage"))
 	crown.basis = turn
-	_crowns.append(crown)
+	props.crowns.append(crown)
 
 
 ## Heather and sedge standing out of the ground, thickest where it is wildest.
@@ -647,21 +647,6 @@ func _undergrowth() -> void:
 
 
 func _falling_snow() -> GPUParticles3D:
-	var flakes := GPUParticles3D.new()
-	flakes.amount = 900
-	flakes.lifetime = 9.0
-	flakes.preprocess = 9.0
-	flakes.visibility_aabb = AABB(Vector3(-half_size, -2, -half_size), Vector3(half_size * 2, 16, half_size * 2))
-	var move := ParticleProcessMaterial.new()
-	move.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
-	move.emission_box_extents = Vector3(half_size, 1.0, half_size)
-	move.direction = Vector3(0.35, -1, 0.1)
-	move.spread = 12.0
-	move.initial_velocity_min = 1.1
-	move.initial_velocity_max = 1.7
-	move.gravity = Vector3.ZERO
-	flakes.process_material = move
-	flakes.position.y = 13.0
 	var flake := QuadMesh.new()
 	flake.size = Vector2(0.07, 0.07)
 	var look := StandardMaterial3D.new()
@@ -669,20 +654,16 @@ func _falling_snow() -> GPUParticles3D:
 	look.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
 	look.albedo_color = Color(0.93, 0.95, 1.0)
 	# Soft and round, and gone before one can fill the screen.
-	var fade := Gradient.new()
-	fade.colors = PackedColorArray([Color.WHITE, Color(1, 1, 1, 0)])
-	var round_flake := GradientTexture2D.new()
-	round_flake.gradient = fade
-	round_flake.fill = GradientTexture2D.FILL_RADIAL
-	round_flake.fill_from = Vector2(0.5, 0.5)
-	round_flake.fill_to = Vector2(1.0, 0.5)
-	round_flake.width = 32
-	round_flake.height = 32
-	look.albedo_texture = round_flake
+	look.albedo_texture = Matter.soft_spot(Color.WHITE)
 	look.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	look.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_ALPHA
 	look.distance_fade_min_distance = 3.0
 	look.distance_fade_max_distance = 8.0
-	flake.material = look
-	flakes.draw_pass_1 = flake
+	var moves := Particles.in_box(Vector3(half_size, 1.0, half_size))
+	moves.merge({"direction": Vector3(0.35, -1, 0.1), "spread": 12.0, "gravity": Vector3.ZERO})
+	moves.merge(Particles.speeds(1.1, 1.7))
+	var flakes := Particles.of(flake, look, 900, 9.0, moves)
+	Particles.already_going(flakes)
+	flakes.visibility_aabb = AABB(Vector3(-half_size, -2, -half_size), Vector3(half_size * 2, 16, half_size * 2))
+	flakes.position.y = 13.0
 	return flakes

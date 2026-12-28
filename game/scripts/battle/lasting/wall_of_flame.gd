@@ -19,8 +19,8 @@ func _init(in_battle: Battle, along: PackedVector3Array, data: Dictionary) -> vo
 	lasts = data["turns"]
 	turns = lasts
 	view = Node3D.new()
-	view.add_child(battle.fx.flames(points))
-	battle.fx.char_line(points)
+	view.add_child(battle.fx.fire.flames(points))
+	battle.fires.char_line(points)
 
 
 func covers(p: Vector3) -> bool:
@@ -76,7 +76,7 @@ func put_out(is_wet: Callable) -> void:
 	lines = left_alight
 	view = Node3D.new()
 	for line in lines:
-		view.add_child(battle.fx.flames(line))
+		view.add_child(battle.fx.fire.flames(line))
 	battle.lingering.add_child(view)
 	change_ground()
 
@@ -125,8 +125,8 @@ func fan(along: Array[PackedVector3Array], side: Unit.Team, _path: PackedVector3
 	for line in along:
 		lines.append(line)
 		points.append_array(line)
-		view.add_child(battle.fx.flames(line, true))
-		battle.fx.char_line(line)
+		view.add_child(battle.fx.fire.flames(line, true))
+		battle.fires.char_line(line)
 	change_ground()
 
 

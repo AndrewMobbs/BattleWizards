@@ -39,12 +39,17 @@ The campaign hands a battle a `Mission` and gets an `Outcome` back. Neither side
 | `previews.gd`, `pointer.gd` | What the player is told before they commit, and what they are pointing at |
 | `view/` | The camera, daylight, buildings cut open to look inside, and what is drawn on the ground |
 
+What it looks like is in `effects`, which knows nothing of the rules. `effects.gd` has a part for each subject: `bolts.gd`, `fire_view.gd`, `skies.gd` for fog, storms and birds, and `rubble.gd`. `Particles` makes every cloud of particles, and `Matter` what they and the bolts are made of. Marks that stay on the ground belong to the map, since they are saved with it.
+
+A map is put together by `battle_map.gd` and whatever extends it. What several kinds of place have in common is in parts of its own: `props.gd` for trees, carts and walls, `watercourse.gd`, `livestock.gd`, `remains.gd` and `buildings/`. Put new things there, and not in a map that others extend.
+
 ### To add something
 
 The tables in `rules`, `Figure.LOOKS` and the counties have a shape beside them, such as `Abilities.KIND_SHAPE`. A test holds every line against it, so a misspelt or missing entry fails there. A new entry goes into the shape first.
 
 - **An ability** that does what others do is a line in `Abilities.ALL`. Add its name to the `abilities` of a class or an enemy.
 - **A new kind of ability** is a class in `battle/spells`, a line in `Abilities.KINDS` and one in `Spells`. Extend `StrikeSpell` if it is aimed at an enemy and may miss, `PersonSpell` if it is aimed at anyone, and `GroundSpell` if it is aimed at a place. It says when it is allowed, what happens, what the player is told, and when an enemy would cast it.
+- **A kind of bolt** is a class in `effects/bolts` that extends `Bolt`, and a line in `Bolts.KINDS` and in the list below it.
 - **Something that stays** is a class in `battle/lasting`, put on the map with `Lingering.add` and found with `Lingering.of`. It says for itself what fire, wind and other spells do to it. If it hurts whoever is in it, extend `Peril`, and the enemy will keep out of it.
 - **A class of wizard** is a line in `Beings.CLASSES`, with names in `Wizard.NAMES`, a colour and a badge in `Emblem`, and a landscape in `Vignette`.
 - **A way of fighting** is a line in `Bands.TEMPERS`, given to a side in `Faction.SIDES`.
