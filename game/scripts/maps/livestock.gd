@@ -252,7 +252,7 @@ func _outwards(home: Building, at: Vector3) -> float:
 ## Like the map's own rule, but things can stand in the yard and near a house.
 func _is_clear(at: Vector3, gap: float) -> bool:
 	return maxf(absf(at.x), absf(at.z)) < _map.half_size - 2.5 and at.z < _map.squad_start()[0].z - 4.0 and _map._distance_to_house(at) > 1.1 \
-			and _map._track(at) > 1.6 and _map._inland(at) > 1.5 and not _placed.any(func(other: Vector3) -> bool: return Vector2(other.x - at.x, other.z - at.z).length() < gap) \
+			and _map._track(at) > 1.6 and _map._is_dry(at) and not _placed.any(func(other: Vector3) -> bool: return Vector2(other.x - at.x, other.z - at.z).length() < gap) \
 			and not _map.pieces.any(func(piece: Piece) -> bool: return piece.level == Piece.OUTSIDE and piece.position.distance_to(at) < piece.reach + 0.6)
 
 

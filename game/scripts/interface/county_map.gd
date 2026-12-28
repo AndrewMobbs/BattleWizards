@@ -25,13 +25,7 @@ const NIGHT := Color("2c1a33")
 const REACHED := Color("ffd84f")
 const SQUAD := Color("f7e3a1")
 const ROOM := Rect2(30, -62, 1580, 1172)
-## Water that runs from the hills to the sea, for the look of it.
-const RIVERS := [
-	[Vector2(1085, 262), Vector2(985, 330), Vector2(925, 420), Vector2(868, 520), Vector2(868, 640), Vector2(800, 730), Vector2(820, 830), Vector2(790, 968)],
-	[Vector2(585, 415), Vector2(618, 520), Vector2(700, 610), Vector2(690, 760), Vector2(560, 800), Vector2(480, 832)],
-	[Vector2(1395, 330), Vector2(1255, 420), Vector2(1150, 560), Vector2(1075, 640), Vector2(1055, 790), Vector2(1052, 858)],
-	[Vector2(905, 215), Vector2(740, 235), Vector2(610, 215), Vector2(500, 250), Vector2(372, 222)],
-]
+const ROAD := Color("e9d7a6")
 
 var realm: Realm:
 	set(value):
@@ -59,7 +53,6 @@ var _names := Control.new()
 var _marks := Control.new()
 var _shader := ShaderMaterial.new()
 var _outlines: Array[PackedVector2Array] = []
-var _rivers: Array[PackedVector2Array] = []
 ## Who held each hundred, how lawless it was, and how corrupted each county was, when the washes and
 ## names were last drawn.
 var _drawn := []
@@ -101,8 +94,6 @@ func _ready() -> void:
 				_press.add_child(_inked)
 	for county in Atlas.COUNTIES.size():
 		_outlines.append(_outline_of(county))
-	for course: Array in RIVERS:
-		_rivers.append(_wander(course))
 	resized.connect(_fit)
 	get_viewport().size_changed.connect(_fit)
 	_fit()
@@ -187,18 +178,6 @@ func _outline_of(county: int) -> PackedVector2Array:
 	return whole
 
 
-## Bends a few points into a river.
-static func _wander(course: Array) -> PackedVector2Array:
-	var curve := Curve2D.new()
-	for i in course.size():
-		var pull: Vector2 = (course[mini(i + 1, course.size() - 1)] - course[maxi(i - 1, 0)]) / 5.0
-		curve.add_point(course[i], -pull, pull)
-	var river := PackedVector2Array()
-	for p in curve.tessellate_even_length(5, 7.0):
-		river.append(p + Vector2(sin(p.y * 0.13 + p.x * 0.05), cos(p.x * 0.15 + p.y * 0.04)) * 4.5)
-	return river
-
-
 # --- Paper ---
 
 func _draw_paper() -> void:
@@ -217,10 +196,16 @@ func _draw_paper() -> void:
 	var beyond := Atlas.roughen(Atlas.BEYOND)
 	for i in 5:
 		var strength := Color("5f7f84", 0.30 - i * 0.05)
+		for island in Waters.islands:
+			_paper.draw_polyline(Chart.closed(island), strength, 3.0 + i * 5.0, true)
 		_paper.draw_polyline(Chart.closed(Atlas.coast), strength, 6.0 + i * 11.0, true)
 		_paper.draw_polyline(beyond, strength, 6.0 + i * 11.0, true)
 	_paper.draw_colored_polygon(beyond, PAPER)
 	_paper.draw_polyline(beyond, INK, 1.6, true)
+	# A headland cut off from its hundred by a sea-loch still has to be land.
+	_paper.draw_colored_polygon(Atlas.coast, LAND["coast"])
+	for island in Waters.islands:
+		_paper.draw_colored_polygon(island, LAND["coast"])
 	for i in Atlas.cells.size():
 		var land: String = Atlas.COUNTIES[Atlas.county_of(i)]["land"]
 		_paper.draw_colored_polygon(Atlas.cells[i], LAND[land])
@@ -279,22 +264,45 @@ func _draw_ink() -> void:
 		return
 	_ink.draw_set_transform(_corner, 0.0, Vector2.ONE * _zoom)
 	var chart := Chart.new(_ink)
-	for river in _rivers:
-		for i in river.size() - 1:
-			var wide := 1.5 + 4.0 * i / river.size()
-			_ink.draw_line(river[i], river[i + 1], INK, wide + 1.8, true)
-		for i in river.size() - 1:
-			_ink.draw_line(river[i], river[i + 1], RIVER, 1.5 + 4.0 * i / river.size(), true)
+	_draw_waters(chart)
 	for i in Atlas.cells.size():
 		_ink.draw_polyline(Chart.closed(Atlas.cells[i]), Color(INK, 0.45), 1.1, true)
 	for outline in _outlines:
 		_draw_dotted(outline)
 	_ink.draw_polyline(Chart.closed(Atlas.coast), INK, 2.2, true)
+	for island in Waters.islands:
+		_ink.draw_polyline(Chart.closed(island), INK, 1.6, true)
+	_draw_roads(chart)
 	var marks := _marks_on_land()
 	marks.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["at"].y < b["at"].y)
 	for mark in marks:
 		chart.callv(mark["draw"], [mark["at"]] + mark.get("with", []))
 	_draw_ornaments(chart)
+
+
+func _draw_waters(chart: Chart) -> void:
+	for i in Waters.bogs.size():
+		chart.bog(Waters.bogs[i], Waters.BOGS[i]["fen"])
+	for bank in [true, false]:
+		for river in Waters.courses.size():
+			var course := Waters.courses[river]
+			for i in course.size() - 1:
+				var wide := Waters.widths[river][i]
+				_ink.draw_line(course[i], course[i + 1], INK if bank else RIVER, wide + 1.8 if bank else wide, true)
+		# Rivers run through the lakes, so nothing of them shows there.
+		for lake in Waters.lakes:
+			if bank:
+				_ink.draw_polyline(Chart.closed(lake), INK, 2.6, true)
+			else:
+				chart.lake(lake, RIVER)
+
+
+func _draw_roads(chart: Chart) -> void:
+	for bank in [true, false]:
+		for stretch in Roads.stretches:
+			_ink.draw_polyline(stretch["course"], Color(INK, 0.85) if bank else ROAD, 3.8 if bank else 2.1, true)
+	for bridge in Roads.bridges:
+		chart.bridge(bridge["at"], bridge["along"], bridge["wide"])
 
 
 ## Names are pale where the Foe has darkened the land.
@@ -339,7 +347,7 @@ func _draw_dotted(outline: PackedVector2Array) -> void:
 
 func _draw_ornaments(chart: Chart) -> void:
 	chart.ship(Vector2(420, 1010), 1.5)
-	chart.ship(Vector2(98, 640), 0.95, -1.0)
+	chart.ship(Vector2(88, 738), 0.85, -1.0)
 	chart.ship(Vector2(1000, 975), 0.9, -1.0)
 	chart.serpent(Vector2(600, 1042), 1.05)
 	chart.whale(Vector2(145, 205), 1.0)
@@ -398,6 +406,9 @@ func _marks_on_land() -> Array[Dictionary]:
 		else:
 			marks.append({"draw": {Hundred.Kind.TOWN: "town", Hundred.Kind.FARM: "village"}.get(realm.hundreds[i].kind, "spot"), "at": at})
 		_clothe(i, marks)
+	for island: Array in Waters.ISLANDS:
+		if island[1] >= 9.0:
+			marks.append({"draw": "hill", "at": island[0] + Vector2(0, island[1] * 0.35), "with": [island[1] / 21.0]})
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 7
 	var beyond := Atlas.roughen(Atlas.BEYOND)
@@ -412,7 +423,15 @@ func _marks_on_land() -> Array[Dictionary]:
 	return marks
 
 
-## Scatters what grows on one hundred, clear of its name, its town and rivers.
+## Whether a river, lake, bog or road is in the way of drawing something here.
+func _is_wet_or_trodden(p: Vector2) -> bool:
+	var near := func(course: PackedVector2Array, gap: float) -> bool:
+		return Array(course).any(func(q: Vector2) -> bool: return q.distance_squared_to(p) < gap)
+	return Waters.courses.any(near.bind(170.0)) or Roads.stretches.any(func(stretch: Dictionary) -> bool: return near.call(stretch["course"], 90.0)) \
+			or (Waters.lakes + Waters.bogs).any(func(shape: PackedVector2Array) -> bool: return Geometry2D.is_point_in_polygon(p, shape) or near.call(shape, 120.0))
+
+
+## Scatters what grows on one hundred, clear of its name, its town, water and roads.
 func _clothe(i: int, marks: Array[Dictionary]) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = i + 1
@@ -429,7 +448,7 @@ func _clothe(i: int, marks: Array[Dictionary]) -> void:
 		var p := middle + Vector2(rng.randf_range(-105, 105), rng.randf_range(-90, 90))
 		if not Geometry2D.is_point_in_polygon(p, inside[0]) or taken.has_point(p) or placed.any(func(q: Vector2) -> bool: return q.distance_to(p) < gap):
 			continue
-		if _rivers.any(func(river: PackedVector2Array) -> bool: return Array(river).any(func(q: Vector2) -> bool: return q.distance_squared_to(p + Vector2(0, -4)) < 170.0)):
+		if _is_wet_or_trodden(p + Vector2(0, -4)):
 			continue
 		placed.append(p)
 		var chance := rng.randf()
