@@ -66,55 +66,12 @@ func curl(at: Vector2, radius: float, start: float, turns: float, wide := 2.0, i
 
 # --- Land ---
 
-func hill(at: Vector2, size: float, wash := Color("a9a25c")) -> void:
-	var crest := PackedVector2Array()
-	for i in 11:
-		var t := i / 10.0
-		crest.append(at + Vector2(lerpf(-11, 11, t), -10.5 * pow(sin(PI * pow(t, 0.82)), 1.25)) * size)
-	on.draw_colored_polygon(crest, Color(wash, 0.75))
-	var lee := crest.slice(4)
-	lee.append(at + Vector2(1.5, 0) * size)
-	on.draw_colored_polygon(lee, Color(wash.darkened(0.45), 0.55))
-	stroke(crest, 1.1)
-	for i in 3:
-		var from := crest[5 + i] + Vector2(0.4, 1.4) * size
-		stroke([from, from + Vector2(1.5 + i * 0.5, 5.5 - i * 1.5) * size], 0.8, Color(INK, 0.6))
-
-
-func peak(at: Vector2, size: float, snow: bool) -> void:
-	var left: Array[Vector2] = [Vector2(-13, 0), Vector2(-9, -6), Vector2(-6.5, -7), Vector2(-3, -15), Vector2(0, -20)]
-	var right: Array[Vector2] = [Vector2(0, -20), Vector2(3, -14), Vector2(5, -13), Vector2(9, -5), Vector2(13, 0)]
-	var whole := PackedVector2Array()
-	for p in left + right.slice(1):
-		whole.append(at + p * size)
-	on.draw_colored_polygon(whole, Color("e9e4d6") if snow else Color("c7b48c"))
-	var lee := PackedVector2Array()
-	for p in right + [Vector2(3, 0), Vector2(1, -8)]:
-		lee.append(at + p * size)
-	on.draw_colored_polygon(lee, Color("8f8b86") if snow else Color("8a7450"))
-	stroke(whole, 1.2)
-	for i in 4:
-		var from := at + Vector2(1.5 + i * 2.4, -15.0 + i * 3.6) * size
-		stroke([from, from + Vector2(0.5 + i * 0.4, 7.0 - i) * size], 0.8, Color(INK, 0.65))
-	if snow:
-		stroke([at + Vector2(-4, -12) * size, at + Vector2(-2, -10) * size, at + Vector2(-0.5, -13) * size, at + Vector2(1.5, -10) * size], 0.8, Color(INK, 0.6))
-
-
 func tree(at: Vector2, size: float, wash := Color("6f8245")) -> void:
 	stroke([at, at + Vector2(0, -4) * size], 1.4)
 	on.draw_circle(at + Vector2(0.8, -7.6) * size, 4.2 * size, wash.darkened(0.35))
 	on.draw_circle(at + Vector2(-0.5, -8.2) * size, 3.7 * size, wash)
 	on.draw_arc(at + Vector2(0, -8) * size, 4.3 * size, 0, TAU, 12, INK, 0.9, true)
 	stroke([at + Vector2(0.5, 0.2) * size, at + Vector2(6, 0.2) * size], 0.8, Color(INK, 0.45))
-
-
-## A tall dark fir.
-func fir(at: Vector2, size: float, wash := Color("44543a")) -> void:
-	stroke([at, at + Vector2(0, -4) * size], 1.4)
-	var outline := PackedVector2Array()
-	for p: Vector2 in [Vector2(-4.5, -3), Vector2(-2, -7), Vector2(-3.4, -7), Vector2(-1.2, -11), Vector2(-2.2, -11), Vector2(0, -17), Vector2(2.2, -11), Vector2(1.2, -11), Vector2(3.4, -7), Vector2(2, -7), Vector2(4.5, -3)]:
-		outline.append(at + p * size)
-	shape(outline, wash, 0.9)
 
 
 func tuft(at: Vector2) -> void:
@@ -202,29 +159,6 @@ func spot(at: Vector2) -> void:
 	on.draw_circle(at, 3.4, PAPER)
 	on.draw_arc(at, 3.4, 0, TAU, 14, INK, 1.2, true)
 	on.draw_circle(at, 1.0, INK)
-
-
-func castle(at: Vector2, palace: bool) -> void:
-	var stone := Color("6b5876") if palace else Color("f4ead0")
-	var cap := Color("241631") if palace else RED
-	# Width, height and whether it's capped, from the back to the front.
-	for tower: Array in [[-6.0, 27.0, 6.0], [6.0, 27.0, 6.0], [0.0, 22.0, 9.0], [-14.0, 17.0, 7.5], [14.0, 17.0, 7.5]]:
-		var foot := at + Vector2(tower[0], 9)
-		var half: float = tower[2] / 2.0
-		var tall: float = tower[1] * (1.12 if palace else 1.0)
-		shape([foot + Vector2(-half, 0), foot + Vector2(-half, -tall), foot + Vector2(half, -tall), foot + Vector2(half, 0)], stone, 1.0)
-		on.draw_rect(Rect2(foot + Vector2(half * 0.25, -tall), Vector2(half * 0.75, tall)), Color(INK, 0.20))
-		if palace or tower[0] in [-6.0, 6.0]:
-			shape([foot + Vector2(-half - 1.4, -tall), foot + Vector2(0, -tall - (13 if palace else 7)), foot + Vector2(half + 1.4, -tall)], cap, 1.0)
-		else:
-			for i in 3:
-				on.draw_rect(Rect2(foot + Vector2(-half + i * half * 0.8, -tall - 2.2), Vector2(half * 0.45, 2.4)), INK)
-		on.draw_rect(Rect2(foot + Vector2(-0.8, -tall + 4), Vector2(1.6, 3)), Color("a6e04a") if palace else INK)
-	shape([at + Vector2(-13, 10), at + Vector2(-13, -1), at + Vector2(13, -1), at + Vector2(13, 10)], stone, 1.0)
-	for i in 7:
-		on.draw_rect(Rect2(at + Vector2(-12.5 + i * 3.8, -3), Vector2(2.2, 2.2)), INK)
-	on.draw_rect(Rect2(at + Vector2(-2.6, 3), Vector2(5.2, 7)), INK)
-	on.draw_circle(at + Vector2(0, 3), 2.6, INK)
 
 
 # --- Sea ---

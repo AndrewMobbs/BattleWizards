@@ -220,7 +220,7 @@ func refresh() -> void:
 		_slots[slot].id = who.worn.get(slot, "")
 		_slots[slot].locked = not _can_dress()
 		_slots[slot].queue_redraw()
-	_vignette.class_id = who.class_id
+	_vignette.who = who
 	_painting.queue_redraw()
 	_vitals.queue_redraw()
 	_list_attributes()

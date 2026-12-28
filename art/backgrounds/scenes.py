@@ -1,0 +1,1072 @@
+"""One picture for each wizard, from their own story in `Wizard.PEOPLE`."""
+
+import os
+import sys
+import time
+from PIL import Image
+from easel import F, H, W, Scene, crag, curve, fbm, fill, ink, math, mix, np, pen, poly, ridged, skia, smooth
+
+SPRING = dict(grass=['#8a8a45', '#5e6433'], fields=['#8f8f48', '#6d7a3c', '#a89a58', '#5c6c3a', '#93824c'], leaf=['#2f3b20', '#8c9550'])
+SUMMER = dict(grass=['#8a7f3e', '#5d5a2e'], fields=['#c09a45', '#b08d40', '#7f7d3e', '#c9a758', '#8d7a3c'], leaf=['#272f1a', '#6f7538'])
+AUTUMN = dict(
+    grass=['#8d7438', '#5c4c28'], fields=['#a57a38', '#8a6a35', '#7a6a38', '#b58a48', '#6b5a30'], leaf=['#3a2413', '#a86a2c'], haze='#93a5a0'
+)
+WINTER = dict(
+    snow=1.0,
+    grass=['#8d8763', '#5d583f'],
+    fields=['#a09a7a', '#8d8767'],
+    leaf=['#2c2f25', '#74765c'],
+    haze='#b3bfb2',
+    rock=['#8b8574', '#3f3c36'],
+    sky=['#6f8f88', '#9db0a0', '#d3cfae'],
+    cloud=['#7d9088', '#c9cdb6'],
+    cover=0.3,
+    sea=['#8fa79a', '#5f7f78'],
+)
+DUSK = dict(sky=['#39434a', '#8a7a68', '#e6b777'], cloud=['#3f3a3c', '#d79a62'], cover=0.62, haze='#a08a72', sun=[-0.8, 0.4, 0.2])
+
+
+def roll(x, z, high=9, wide=270):
+    return 6 + high * (fbm(x / wide, z / wide, 5) - 0.38) * smooth(50, 260, z)
+
+
+def river(h, x, z, mid, wide, seed=0.0):
+    d = np.abs(x - mid + (fbm(x / 60 + seed, z / 60, 4) - 0.5) * wide * 2.4)
+    return h * smooth(wide, wide * 4 + z * 0.03, d) - 3.5 * smooth(wide * 1.25, wide * 0.55, d)
+
+
+def far(x, z, high=1000, start=5000, wide=4200, seed=0.0):
+    return smooth(start, start * 2.4, z) * high * ridged(x / wide + seed, z / wide)
+
+
+def village(s, places, **k):
+    walls = ['#b59c72', '#a5835a', '#9a6248', '#bfae8a']
+    roofs = ['#7d6037', '#6a5234', '#8c4a30', '#85683e']
+    for i, (u, z) in enumerate(places):
+        q = dict(
+            wall=walls[i % 4],
+            roof=roofs[(i * 3 + 1) % 4],
+            turn=[0.35, -0.5, 0.8, -0.25, 1.2][i % 5],
+            long=9 + i * 3 % 6,
+            wide=6 + i % 3,
+            marks=['', 'timber', 'brick', ''][i % 4],
+            tiles='tile' if i % 4 in (2,) else 'thatch',
+            smoke=i % 3 == 0,
+        )
+        q.update(k)
+        s.house(u, z, **q)
+
+
+def trunk(s, x, y, tall, lean=0.0, spread=1.0, bark=None, birds=0, leaves=None):
+    """A tree on the near hill, at the side of the picture."""
+
+    def draw(c):
+        r = s.rng
+        tips = s.branches(c, r, x, y, tall, bark or s.bark, 1, lean, spread)
+        s.tips = tips
+        if leaves:
+            for tx, ty in tips:
+                for _ in range(leaves[2] if len(leaves) > 2 else 3):
+                    a, b = r.normal(0, 13, 2)
+                    k = r.uniform(3, 6)
+                    c.drawOval(skia.Rect.MakeXYWH(tx + a, ty + b, k * 1.5, k), fill(mix(leaves[0], leaves[1], r.random()), 0.95))
+        for i in range(birds):
+            t = tips[int(r.integers(len(tips)))]
+            s.stamp(c, ['raven', 'raven2', 'raven3'][i % 3], t[0], t[1], r.uniform(95, 130), shadow=False)
+
+    s.layer(draw)
+
+
+def on_hill(s, x, dy=0):
+    return x * W, s.edge[int(x * W)] + dy
+
+
+def ship(s, u, z, name='ship', big=1.0, lean=0.0, flip=False, dim=1.0, sink=0.5):
+    def draw(c):
+        x, y = u * W, s.hy + F * s.eye / z
+        q = F / z * big
+        s.stamp(c, name, x, y, q, flip, z, dim, lean=lean, shadow=False, sink=sink)
+        c.drawOval(skia.Rect(x - 13 * q, y - 0.5 * q, x + 13 * q, y + 1.6 * q), fill(s.air('#1c2a2a', z), 0.5, q * 0.4))
+        c.drawPath(
+            curve([(x - 13 * q, y - 0.2 * q), (x - 4 * q, y + 0.3 * q), (x + 6 * q, y + 0.1 * q), (x + 14 * q, y - 0.5 * q)], False),
+            pen(s.air('#d5d8c8', z), max(1, 0.35 * q), 0.7),
+        )
+
+    s.add(z, draw)
+
+
+# --- Magi: fire, and what it has done -------------------------------------
+
+
+def isolde():  # Left a great house by night, and it burned the same evening.
+    def land(x, z):
+        h = river(roll(x, z), x, z, -8 - 0.10 * z + 60 * np.sin(z / 300), 9 + z * 0.012)
+        return h + crag(x, z, 172, 460, 120, 130, 66, 0.4) + far(x, z, 700, 4500)
+
+    s = Scene(11, land=land, **{**AUTUMN, **DUSK})
+    s.paths = [([(0.62, 55), (0.72, 130), (0.70, 200), (0.80, 300), (0.84, 420)], 4)]
+    s.paint_sky()
+    s.paint_land()
+    gx, gy = s.at(s.x_at(0.845, 440), 440)
+    s.smoke(gx, gy - 150, 105, 560, -0.62, ('#1b1718', '#7a5c48'), 0.93, 0.9, mask=s.depth > 435)
+    s.add(452, lambda c: s.flames(c, gx, gy - 70, 200, 230, 4))
+    s.castle(0.845, 440, 1.7, '#8d7050', '#4a2c22', lit=True)
+    s.add(430, lambda c: [s.flames(c, gx + a, gy - b, w, h, a) for a, b, w, h in ((-34, 142, 44, 96), (26, 118, 52, 120), (74, 92, 40, 74))])
+    village(s, [(0.04, 128), (0.13, 150), (0.23, 175), (0.06, 200), (0.17, 235), (0.27, 270)], lit=True)
+    s.church(0.10, 330, 1.0)
+    s.crowd(26, (0.62, 0.82), (105, 230))
+    s.crowd(16, (0.02, 0.30), (100, 150))
+    s.fence([(0.0, 108), (0.10, 112), (0.22, 122), (0.30, 135)])
+    s.plant(2600, 115, 3500, ['autumn', 'autumn', 'bare'], tall=(6, 12))
+    s.paint_things()
+    s.dusk('#e2c4b4', 0.84, 0.9)
+    s.foreground([(0, 0.74), (0.3, 0.79), (0.62, 0.80), (1, 0.73)], leaves=60, light=0.78)
+    s.near('mare', 0.80, 40, 88, flip=True, dim=0.8)
+    s.near('goodwife4', 0.885, 34, 88, flip=True, dim=0.85)
+    s.near('husbandman0', 0.95, 40, 92, flip=True, hold='torch', dim=0.9)
+    s.near('child4', 0.73, 44, 56, flip=True, dim=0.85)
+    trunk(s, 90, 1290, 1180, 0.10)
+    s.shine(0.85)
+    return s.finish(depth=1.0)
+
+
+def ruy():  # A captain of mercenaries: the enemy's powder always caught.
+    def land(x, z):
+        h = river(roll(x, z, 14, 300), x, z, 20 + 0.10 * z + 110 * np.sin(z / 500), 9 + z * 0.014)
+        return h + crag(x, z, -560, 1250, 270, 300, 230, 0.5) + crag(x, z, 1500, 3000, 700, 600, 380) + far(x, z, 900)
+
+    s = Scene(
+        22, land=land, **{**SUMMER, 'sky': ['#6d7f78', '#c0b083', '#ecd09a'], 'cloud': ['#7a705c', '#efd9a8'], 'cover': 0.58, 'haze': '#a7ab8c'}
+    )
+    s.paint_sky()
+    s.paint_land()
+    s.castle(0.115, 1180, 2.0)
+    village(s, [(0.70, 330), (0.76, 360), (0.95, 340), (0.06, 330), (0.13, 360)])
+    ours = ['soldier1', 'soldier2', 'soldier3', 'redhat', 'husbandman0', 'husbandman8']
+    theirs = ['soldier2', 'soldier3', 'husbandman2', 'husbandman5']
+    s.crowd(170, (0.00, 0.32), (108, 190), ours, 1.35, 'pike', both=False)
+    s.crowd(110, (0.70, 1.0), (125, 210), theirs, 1.35, 'pike', both=False, flip=True)
+    for u, z, k in ((0.05, 112, '#b43a28'), (0.18, 130, '#c9a548'), (0.28, 160, '#b43a28')):
+        s.put(u, z, 'soldier1', 1.5, hold='banner', colour=k)
+    for u, z, k in ((0.76, 140, '#4f7078'), (0.93, 165, '#cdc6a8')):
+        s.put(u, z, 'soldier2', 1.5, flip=True, hold='banner', colour=k)
+    for u, z in ((0.10, 104), (0.22, 118)):
+        s.put(u, z, 'rider', 1.35)
+    bx, by = s.at(s.x_at(0.955, 235), 235)
+    s.add(236, lambda c: s.flames(c, bx, by, 190, 230, 3))
+    s.plant(2600, 230, 4500, ['leafy', 'bush'], tall=(6, 12))
+    s.paint_things()
+    s.smoke(bx, by - 90, 85, 520, -0.25, ('#2c2622', '#a08a6a'), 0.92, 0.9, mask=s.depth > 240)
+    s.foreground([(0, 0.77), (0.3, 0.80), (0.65, 0.79), (1, 0.75)], light=0.9)
+    s.near('cannon', 0.155, 125, 165)
+    s.near('keg', 0.80, 150, 120)
+    s.near('keg', 0.875, 90, 112)
+    s.near('keg', 0.925, 175, 125)
+    s.shine(0.8)
+    return s.finish()
+
+
+def leonor():  # Fought eleven duels, and lost the last one on purpose.
+    def land(x, z):
+        return (
+            river(roll(x, z, 8), x, z, 62 + 0.02 * z + 60 * np.sin(z / 260), 22 + z * 0.02) + crag(x, z, -1500, 3600, 800, 700, 420) + far(x, z, 900)
+        )
+
+    s = Scene(
+        33, land=land, **{**WINTER, 'sky': ['#9a9474', '#c9b98c', '#ead3a2'], 'cloud': ['#a89c7c', '#dfcda0'], 'haze': '#c9bd98', 'cover': 0.25}
+    )
+    s.paint_sky()
+    s.paint_land()
+    village(s, [(0.93, 165), (0.97, 215), (0.88, 255), (0.78, 300), (0.95, 290)])
+    s.church(0.82, 380, 1.3)
+    village(s, [(0.03, 190), (0.12, 215), (0.05, 265), (0.18, 280), (0.10, 330)])
+    s.tower(0.24, 330, 7, 16, 7, '#8d7660', '#4a4640')
+    s.fence([(0.0, 130), (0.12, 140), (0.25, 165)])
+    s.crowd(34, (0.56, 0.84), (110, 330), big=1.3)
+    s.crowd(8, (0.02, 0.3), (120, 190))
+    s.plant(2400, 115, 4000, ['bare', 'bare', 'bush'], tall=(6, 13))
+    s.paint_things()
+    s.foreground([(0, 0.70), (0.3, 0.765), (0.66, 0.79), (1, 0.75)], snow=('#e9e3d0', '#8f978c'), tufts=0.35)
+    s.near('duellist', 0.115, 62, 104, hold='sword')
+    s.near('redhat', 0.235, 60, 104, flip=True, hold='sword')
+    s.near('husbandman6', 0.315, 30, 90, flip=True)
+    trunk(s, 1500, 1330, 1250, -0.08, birds=5)
+    trunk(s, 1395, 1290, 760, 0.05)
+    trunk(s, 15, 1200, 900, -0.08)
+    return s.finish()
+
+
+def anselm():  # Tended the bell furnace of an abbey, and heard something answer.
+    def land(x, z):
+        return (
+            river(roll(x, z, 12), x, z, -5 - 0.10 * z + 60 * np.sin(z / 350), 9 + z * 0.014)
+            + crag(x, z, 900, 2300, 420, 400, 330)
+            + far(x, z, 1100, seed=2.0)
+        )
+
+    s = Scene(44, land=land, **{**AUTUMN, 'sky': ['#3f4c50', '#7f8576', '#e0c48c'], 'cloud': ['#353b3e', '#b7a27a'], 'cover': 0.60})
+    s.paths = [([(0.66, 55), (0.70, 120), (0.78, 160)], 3.5)]
+    s.paint_sky()
+    s.paint_land()
+    s.house(0.82, 205, 34, 12, 11, 0.25, '#a8977a', '#5d5a58', '', 'tile', True, False, pitch=1.2)
+    s.tower(0.72, 190, 9, 27, 13, '#a8977a', '#4b525a', 0.25, lit=True, cross=True)
+    s.house(0.95, 165, 16, 9, 6, 1.4, '#9a8a6e', '#6a5040', '', 'tile', chimney=False)
+    s.house(0.13, 132, 11, 8, 4.5, -0.35, '#8a5a40', '#6a4a30', 'brick', 'tile', True, False)
+    fx, fy = s.at(s.x_at(0.14, 128), 128)
+    village(s, [(0.03, 210), (0.24, 240), (0.30, 300)])
+    s.tower(0.215, 134, 3.4, 9, 0, '#7d4c36', turn=-0.35)
+    for i in range(7):
+        s.put(0.70 + i * 0.025, 118 + i * 4, ['monk1', 'monk2'][i % 2], 1.35, flip=False)
+    for u, z in ((0.05, 112), (0.08, 116), (0.19, 112), (0.25, 122)):
+        s.put(u, z, 'husbandman3', 1.35, flip=u > 0.1)
+    s.fence([(0.62, 100), (0.72, 104), (0.86, 112), (1.0, 118)])
+    s.plant(3200, 140, 4500, ['autumn', 'autumn', 'leafy'], tall=(6, 13))
+    s.paint_things()
+    tx, ty = s.at(s.x_at(0.215, 134), 134)
+    s.smoke(tx, ty - 104, 28, 480, 0.35, ('#2a2422', '#8d7a66'), 0.8, 1.0)
+    s.layer(lambda c: s.flames(c, tx, ty - 100, 36, 70, 2))
+    s.lights.append((fx - 20, fy - 20, 120, '#ff8a30'))
+    s.dusk('#ecd8c0', 0.97, 0.95)
+    s.foreground([(0, 0.75), (0.3, 0.80), (0.6, 0.80), (1, 0.74)], leaves=130)
+    s.near('bell', 0.865, 140, 150)
+    s.near('monk2', 0.745, 45, 92)
+    s.near('husbandman3', 0.08, 42, 96, hold='staff')
+    s.shine(0.9)
+    return s.finish()
+
+
+# --- Druids: beasts, woods and old stones ---------------------------------
+
+
+def bran():  # Once carried a bull calf off the hill in a blizzard.
+    def land(x, z):
+        return (
+            river(roll(x, z, 22, 330), x, z, 0 + 0.06 * z + 60 * np.sin(z / 260), 8 + z * 0.012)
+            + crag(x, z, 620, 1300, 330, 330, 340, 0.6)
+            + crag(x, z, -900, 1900, 520, 500, 470, 0.6)
+            + far(x, z, 1500, 4000)
+        )
+
+    s = Scene(55, land=land, **{**WINTER, 'sky': ['#4c5c5e', '#7f8f8a', '#b9bda9'], 'cloud': ['#4a5558', '#aab3a6'], 'cover': 0.62, 'farmland': 0.6})
+    s.paint_sky()
+    s.paint_land()
+    r = s.rng
+    village(s, [(0.80, 160), (0.92, 175), (0.73, 230)], marks='', wall='#8f8570', long=13, high=2.6)
+    s.fence([(0.87, 122), (0.94, 128), (1.02, 124)])
+    for i in range(12):
+        s.put(r.uniform(0.68, 0.98), r.uniform(100, 148), ['kyloe_walk', 'cow_walk', 'kyloe_graze', 'kyloe_back', 'cow_idle'][i % 5], 1.8, flip=True)
+    s.put(0.66, 106, 'drover', 1.4, flip=True, hold='staff')
+    s.plant(2200, 130, 3500, ['bare', 'fir', 'bush'], tall=(5, 11))
+    s.paint_things()
+    s.foreground([(0, 0.70), (0.32, 0.775), (0.65, 0.795), (1, 0.76)], snow=('#e2e2d6', '#7f8a86'), tufts=0.4)
+    s.near('kyloe_idle', 0.06, 50, 105)
+    s.near('cow_graze', 0.30, 30, 96, flip=True)
+    s.near('kyloe_walk', 0.175, 100, 122)
+    trunk(s, 1490, 1310, 1200, -0.10, birds=3)
+    trunk(s, 40, 1150, 950, 0.08)
+
+    def flakes(c):
+        for _ in range(2400):
+            x, y, k = r.uniform(0, W), r.uniform(0, H), r.uniform(1, 3.2)
+            c.drawLine(x, y, x - k * 2.2, y + k * 1.5, pen('#eeeade', k, 0.55))
+
+    s.layer(flakes)
+    return s.finish()
+
+
+def oonagh():  # Has never owned shoes, and has never been caught.
+    def land(x, z):
+        return (
+            river(roll(x, z, 26, 260), x, z, 0 + 0.10 * z + 45 * np.sin(z / 130), 6 + z * 0.012)
+            + crag(x, z, -520, 900, 260, 260, 190, 0.5)
+            + far(x, z, 900, 4000)
+        )
+
+    s = Scene(66, land=land, woods=0.80, farmland=0.35, **{**SPRING, 'leaf': ['#2b351d', '#80864a']})
+    s.paths = [([(0.36, 55), (0.30, 130), (0.38, 190), (0.31, 280)], 2.5)]
+    s.paint_sky()
+    s.paint_land()
+    for u, z, k in ((0.70, 108, 'hind'), (0.74, 112, 'hind_graze'), (0.67, 125, 'stag'), (0.28, 118, 'hind'), (0.24, 122, 'hind_graze')):
+        s.put(u, z, k, 1.6, flip=u < 0.5)
+    s.plant(7000, 135, 4500, ['leafy', 'leafy', 'fir', 'bush'], tall=(8, 17))
+    s.paint_things()
+    s.foreground([(0, 0.72), (0.3, 0.79), (0.65, 0.80), (1, 0.74)], near='#33301a', far='#6d6a36', grass=('#3a4420', '#8a8c4e'), tufts=1.5)
+    trunk(s, 40, 1330, 1150, -0.05, bark='#33281c', leaves=('#2c381c', '#838846', 5))
+    trunk(s, 1560, 1330, 1150, 0.04, bark='#33281c', leaves=('#2f3a1c', '#787f42', 5))
+    s.near('stag', 0.815, 58, 128, flip=True)
+    s.near('hind_graze', 0.925, 95, 120, flip=True)
+    s.near('fox', 0.245, 120, 88)
+    s.brambles(175, 1345, 190, '#5d3a20', 20, '#a5301e')
+    return s.finish()
+
+
+def cormac():  # Drove stolen cattle over three counties; every ford in the dark.
+    def land(x, z):
+        return (
+            river(roll(x, z, 20, 300), x, z, 14 + 0.16 * z * np.sin(z / 230 + 0.3), 13 + z * 0.012)
+            + crag(x, z, 800, 1700, 420, 420, 330, 0.6)
+            + crag(x, z, -1300, 2300, 620, 600, 430, 0.6)
+            + far(x, z, 1100, 4200)
+        )
+
+    s = Scene(77, land=land, **{**AUTUMN, 'farmland': 0.4, 'sky': ['#3c4e58', '#7d8a84', '#d8bd88'], 'cloud': ['#38434a', '#a89a80'], 'cover': 0.5})
+    s.paths = [([(1.02, 100), (0.86, 122), (0.70, 150)], 4), ([(0.50, 170), (0.36, 200), (0.22, 220), (0.10, 300)], 4)]
+    s.paint_sky()
+    s.paint_land()
+    r = s.rng
+    for i in range(24):
+        f = i / 23
+        s.put(
+            0.97 - 0.72 * f + r.normal(0, 0.008),
+            108 + 95 * f + r.normal(0, 3),
+            ['kyloe_walk', 'cow_walk', 'kyloe_walk', 'kyloe_back', 'cow_walk'][i % 5],
+            2.0,
+            flip=True,
+            wading=True,
+            shadow=not 0.3 < f < 0.75,
+        )
+    s.put(0.985, 100, 'drover', 1.5, flip=True, hold='torch')
+    s.put(0.66, 142, 'rider', 1.7, flip=True, wading=True)
+    s.house(0.12, 330, 12, 7, 2.6, 0.5, '#8a8068', '#6d6238', lit=True)
+    s.plant(1700, 150, 3800, ['autumn', 'bare', 'bush'], tall=(5, 10))
+    s.paint_things()
+    s.dusk('#cdd3d6', 0.92, 0.85)
+    s.foreground([(0, 0.74), (0.3, 0.79), (0.65, 0.795), (1, 0.745)], light=0.85, leaves=40)
+    s.near('kyloe_graze', 0.08, 60, 112)
+    s.near('cow_walk', 0.215, 74, 114)
+    s.near('hillwoman', 0.32, 34, 92, flip=True, hold='torch')
+    trunk(s, 1510, 1300, 1150, -0.08)
+    s.moon(1210, 170, 40, t=0.4)
+    s.shine(0.8)
+    return s.finish()
+
+
+def maeve():  # Slept a night on a fairy hill, and woke up seven years later.
+    def land(x, z):
+        mound = 24 * np.exp(-((((x - 52) / 36) ** 2 + ((z - 190) / 40) ** 2) ** 1.6))
+        return (
+            river(roll(x, z, 9, 300), x, z, -48 - 0.08 * z + 50 * np.sin(z / 300), 9 + z * 0.014)
+            + mound
+            + crag(x, z, -1200, 2700, 620, 600, 400)
+            + far(x, z, 800)
+        )
+
+    s = Scene(88, land=land, **{**SPRING, 'farmland': 0.7, 'sky': ['#33485a', '#7a8f94', '#e2d0a4'], 'cloud': ['#445560', '#d8c8a4'], 'cover': 0.42})
+    s.paths = [([(0.62, 55), (0.66, 110), (0.745, 140), (0.765, 158)], 2.2)]
+    s.paint_sky()
+    s.paint_land()
+    x0 = s.x_at(0.775, 156)
+    dx, dy = s.at(x0, 156)
+    q = F / 156
+
+    def door(c):
+        c.drawPath(
+            curve([(dx - 2.1 * q, dy + 2), (dx - 2.0 * q, dy - 3.4 * q), (dx, dy - 4.4 * q), (dx + 2.0 * q, dy - 3.4 * q), (dx + 2.1 * q, dy + 2)]),
+            fill('#f0bd66'),
+        )
+        c.drawPath(
+            curve([(dx - 1.2 * q, dy), (dx - 1.1 * q, dy - 2.6 * q), (dx, dy - 3.5 * q), (dx + 1.1 * q, dy - 2.6 * q), (dx + 1.2 * q, dy)]),
+            fill('#ffeeb8'),
+        )
+        s.stamp(c, 'stone4', dx - 2.7 * q, dy + 0.3 * q, q * 2.3, shadow=False, z=156)
+        s.stamp(c, 'stone2', dx + 2.8 * q, dy + 0.3 * q, q * 1.75, shadow=False, z=156)
+        s.stamp(c, 'stone4', dx + 3.7 * q, dy - 4.6 * q, q * 3.9, lean=-math.pi / 2, shadow=False, z=156)
+
+    s.add(155, door)
+    s.lights += [(dx, dy - 25, 120, '#ffcf6a'), (dx, dy + 18, 70, '#ffe09a')]
+    s.kept.append((0.775, 156, 14))
+    for i in range(10):
+        a = i / 10 * 6.28
+        s.put(0.725 + 0.072 * math.cos(a), 118 + 9 * math.sin(a), ['fairy1', 'fairy2', 'fairy3', 'fairy2'][i % 4], 2.0, flip=math.sin(a) > 0)
+    x = 52
+    s.add(190, lambda c: s.tree(c, *s.at(x, 190), 110, 'bare', 190, 5))
+    village(s, [(0.05, 260), (0.12, 290)], lit=True)
+    s.plant(2200, 200, 4200, ['leafy', 'bush'], tall=(6, 12))
+    s.paint_things()
+    s.dusk('#cbd6e2', 0.88, 0.88)
+    s.foreground(
+        [(0, 0.73), (0.3, 0.79), (0.65, 0.80), (1, 0.75)], near='#2f2f1e', far='#676a3e', grass=('#3a4424', '#8f935a'), tufts=1.4, light=0.85
+    )
+    for n, u, d, k in (('stone3', 0.06, 110, 118), ('stone1', 0.165, 62, 100), ('stone4', 0.25, 36, 96), ('stone2', 0.925, 90, 112)):
+        s.near(n, u, d, k)
+    s.shine(1.0)
+    return s.finish()
+
+
+# --- Sea witches ----------------------------------------------------------
+
+SEA = dict(sea=['#93a79c', '#3f5a58'], farmland=0.5, rock=['#8f8570', '#3a352c'], swell=0.45)
+
+
+def coast(x, z, side=1, near=120, seed=0.0):
+    """Land on one side only, falling to the sea in cliffs."""
+    d = side * x - (near * 0.15 + 0.20 * z + 60 * (fbm(z / 160 + seed, x * 0 + seed, 4) - 0.5) + 70 * (fbm(x / 60, z / 60 + seed, 4) - 0.5))
+    return -4 + 34 * smooth(0, 26, d) * (0.7 + 0.6 * fbm(x / 90, z / 90, 4)) + 46 * smooth(30, 420, d) * fbm(x / 300 + seed, z / 300, 4)
+
+
+def muirne():  # Has buried three husbands at sea, and still talks to them.
+    def land(x, z):
+        return np.maximum(coast(x, z, -1, 60, 3), -4) + crag(x, z, 900, 2600, 240, 300, 260, 0.5)
+
+    s = Scene(99, land=land, **SEA, sky=['#5b6a6c', '#98a096', '#d9cfae'], cloud=['#525e60', '#cfc8ac'], cover=0.55, haze='#a9b1a2')
+    s.paint_sky()
+    s.paint_land()
+    ship(s, 0.79, 175, 'ship', 1.05, -0.03, dim=0.72)
+    ship(s, 0.915, 270, 'ship2', 1.05, 0.03, dim=0.72)
+    ship(s, 0.69, 420, 'ship3', 1.05, 0.02, dim=0.72)  # Pale, and they never come in.
+    village(s, [(0.05, 230), (0.13, 260), (0.03, 300), (0.17, 330)], marks='', wall='#9a927c', high=2.7)
+    s.crowd(6, (0.02, 0.16), (180, 230))
+    s.paint_things()
+    r = s.rng
+    s.foreground([(0, 0.73), (0.3, 0.79), (0.65, 0.80), (1, 0.77)], near='#4a402c', far='#8f8258', grass=('#4c5030', '#9a9560'), stones=16)
+    for u, d, k in ((0.085, 105, 125), (0.18, 70, 112), (0.265, 42, 100)):
+        s.near('cross', u, d, k, lean=r.normal(0, 0.05))
+    s.layer(
+        lambda c: [
+            s.bird(c, r.uniform(0.60, 0.98) * W, r.uniform(0.08, 0.30) * H, r.uniform(14, 30), r.normal(0, 0.3), '#dcd8c6', 0.45) for _ in range(8)
+        ]
+    )
+    s.near('fishwife', 0.90, 60, 92)
+    return s.finish()
+
+
+def gudrun():  # Rowed out for the drowned when nobody else would.
+    def land(x, z):
+        return np.maximum(coast(x, z, 1, 200, 8), -4) + crag(x, z, -900, 2400, 300, 300, 240)
+
+    s = Scene(
+        110,
+        land=land,
+        **{**SEA, 'sea': ['#7a8c82', '#2c4442'], 'swell': 1.0},
+        sky=['#2b3236', '#5c6664', '#c2b592'],
+        cloud=['#23292d', '#95917e'],
+        cover=0.72,
+        haze='#7a847c',
+    )
+    s.paint_sky()
+    s.paint_land()
+    r = s.rng
+    ship(s, 0.74, 215, 'wreck', 1.05, 0.40, dim=0.8, sink=1.6)
+    s.paint_things()
+
+    def out(c):
+        x, y = 0.165 * W, 985
+        s.stamp(c, 'rowboat', x, y, 92, lean=-0.10, shadow=False)
+        c.drawOval(skia.Rect(x - 200, y - 4, x + 190, y + 26), fill('#1d302f', 0.45, 8))
+        for a, b, l in ((0.30, 905, -0.1), (0.055, 870, 0.2), (0.27, 800, 0.1)):
+            s.stamp(c, 'drowned', a * W, b + 78, 84, lean=l, shadow=False, sink=0.98, flip=a > 0.2)
+        for _ in range(9):
+            s.bird(c, r.uniform(0.03, 0.97) * W, r.uniform(60, 420), r.uniform(14, 28), r.normal(0, 0.4), '#cfcdbd', 0.5)
+
+    s.layer(out)
+    s.foreground(
+        [(0, 0.79), (0.3, 0.80), (0.65, 0.795), (1, 0.73)],
+        near='#2f2a22',
+        far='#6a6450',
+        grass=('#3a3c28', '#7a7850'),
+        stones=40,
+        light=0.88,
+        tufts=0.5,
+    )
+    s.near('husbandman7', 0.90, 50, 92, flip=True, hold='torch')
+    s.near('goodwife9', 0.83, 44, 88, flip=True)
+
+    def rain(c):
+        for _ in range(1300):
+            x, y, k = r.uniform(0, W * 1.1), r.uniform(0, H), r.uniform(20, 60)
+            c.drawLine(x, y, x - k * 0.5, y + k, pen('#c5cbbf', 1.2, 0.20))
+
+    s.layer(rain)
+    s.shine(0.8)
+    return s.finish(depth=1.0)
+
+
+def senara():  # Came ashore in a barrel as a child, and has never explained it.
+    def land(x, z):
+        return np.maximum(np.maximum(coast(x, z, -1, 50, 5), coast(x, z, 1, 420, 11)), -4) + crag(x, z, 500, 1700, 90, 110, 130, 0.5)
+
+    s = Scene(
+        121,
+        land=land,
+        **{**SPRING, **SEA, 'sea': ['#a3b8a6', '#4d776f'], 'swell': 0.3, 'farmland': 0.6},
+        sky=['#5f8790', '#a9bfae', '#f0dfb2'],
+        cloud=['#9aa89c', '#f4e8c8'],
+        cover=0.42,
+        haze='#b5c6b4',
+    )
+    s.paint_sky()
+    s.paint_land()
+    s.castle(0.777, 1700, 2.6)
+    village(s, [(0.04, 160), (0.12, 185), (0.03, 215), (0.16, 240), (0.09, 265)], wall='#b0a488', marks='')
+    ship(s, 0.70, 330, 'ship2', 1.05)
+    ship(s, 0.29, 620, 'ship', 1.1)
+    s.crowd(9, (0.02, 0.2), (125, 180))
+    s.plant(1200, 150, 2500, ['bush', 'leafy'], tall=(4, 8))
+    s.paint_things()
+    r = s.rng
+    s.foreground(
+        [(0, 0.74), (0.3, 0.80), (0.65, 0.78), (1, 0.735)], near='#8a7448', far='#c4ae78', grass=('#6d6a3c', '#a89c60'), tufts=0.45, stones=22
+    )
+    s.near('seal', 0.77, 44, 88)
+    s.near('seal', 0.915, 78, 112, flip=False)
+    s.near('barrel', 0.155, 150, 190)
+    s.layer(lambda c: [s.bird(c, r.uniform(0, 1) * W, r.uniform(50, 420), r.uniform(12, 26), r.normal(0, 0.3), '#ece6d2', 0.45) for _ in range(11)])
+    return s.finish()
+
+
+def nell():  # Sold winds to sailors, tied up in a knotted cord.
+    def land(x, z):
+        return (
+            np.maximum(
+                -4 + 40 * smooth(-30, 90, z - (1050 + 0.12 * x + 130 * (fbm(x / 160, z / 200, 4) - 0.5))) * (0.5 + fbm(x / 200, z / 200, 4)), -4
+            )
+            + crag(x, z, 900, 2600, 560, 500, 300)
+            + far(x, z, 800, 4000)
+        )
+
+    s = Scene(
+        132,
+        land=land,
+        **{**SEA, 'sea': ['#8a9686', '#33504c'], 'swell': 0.8},
+        sky=['#4e4a44', '#a08a6c', '#efcf9c'],
+        cloud=['#544a45', '#e8c698'],
+        cover=0.62,
+        haze='#b09f80',
+    )
+    s.paint_sky()
+    s.paint_land()
+    r = s.rng
+    for i in range(34):
+        s.house(
+            r.uniform(0.02, 0.98),
+            r.uniform(1150, 1330),
+            r.uniform(12, 24),
+            12,
+            r.uniform(8, 16),
+            r.uniform(-0.6, 0.8),
+            ['#a5835a', '#9a6248', '#b9a47c'][i % 3],
+            ['#8c4a30', '#5d5048'][i % 2],
+            '',
+            'tile',
+        )
+    s.church(0.22, 1290, 2.4)
+    s.church(0.75, 1300, 2.0)
+    s.tower(0.93, 1130, 22, 34, 0, battle=True)
+    s.tower(0.04, 1130, 20, 30, 0, battle=True)
+    for u, z, n, b, l in (
+        (0.125, 128, 'ship', 1.05, 0.07),
+        (0.875, 150, 'ship2', 1.05, 0.08),
+        (0.72, 240, 'ship3', 1.1, 0.06),
+        (0.285, 250, 'ship2', 1.1, 0.05),
+        (0.06, 300, 'ship3', 1.1, 0.06),
+        (0.18, 420, 'ship', 1.1, 0.05),
+        (0.84, 380, 'ship', 1.1, 0.07),
+        (0.66, 560, 'ship', 1.2, 0.05),
+        (0.94, 330, 'ship3', 1.1, 0.05),
+    ):
+        ship(s, u, z, n, b, l)
+    s.paint_things()
+    s.foreground([(0, 0.79), (0.3, 0.81), (0.65, 0.80), (1, 0.775)], near='#4a3a26', far='#8f7d56', stones=12, tufts=0.8)
+
+    def quay(c):
+        x, y = 0.87 * W, 1500
+        sh = skia.GradientShader.MakeLinear(
+            [skia.Point(x - 24, 0), skia.Point(x + 26, 0)], [ink(k) for k in ('#6a5030', '#94754a', '#5a4228', '#241a10')], [0, 0.25, 0.6, 1]
+        )
+        c.drawOval(skia.Rect(x - 40, y - 2, x + 90, y + 36), fill('#120d08', 0.5, 7))
+        c.drawPath(
+            curve(
+                [
+                    (x - 24, y + 20),
+                    (x - 22, y - 100),
+                    (x - 20, y - 212),
+                    (x + 4, y - 224),
+                    (x + 26, y - 212),
+                    (x + 25, y - 100),
+                    (x + 27, y + 20),
+                    (x, y + 28),
+                ]
+            ),
+            skia.Paint(AntiAlias=True, Shader=sh),
+        )
+        for _ in range(90):
+            a, b = r.uniform(-20, 22), r.uniform(0, 195)
+            c.drawLine(x + a, y - b, x + a + r.normal(0, 1), y - b - r.uniform(8, 32), pen(['#3a2a18', '#a5865a'][int(r.integers(2))], 1.3, 0.5))
+
+        def cord(p):
+            c.drawPath(curve([(a + 3, b + 5) for a, b in p], False), pen('#1a120a', 13, 0.5))
+            c.drawPath(curve(p, False), pen('#6d5630', 13))
+            c.drawPath(curve([(a - 2, b - 2) for a, b in p], False), pen('#b89f6c', 6))
+            m = skia.PathMeasure(curve(p, False), False)
+            q = 0
+            while q < m.getLength():
+                pt, tn = m.getPosTan(q)[:2] if len(m.getPosTan(q)) > 1 else (None, None)
+                c.drawLine(pt.x() - 5, pt.y() - 4, pt.x() + 4, pt.y() + 5, pen('#4a3820', 1.8, 0.8))
+                q += 8
+
+        for i in range(4):
+            cord([(x - 27, y - 130 + i * 14), (x, y - 118 + i * 14), (x + 31, y - 132 + i * 14)])
+        cord([(x + 25, y - 85), (x + 60, y - 40), (x + 75, y + 20), (x + 45, y + 55), (x - 20, y + 62), (x - 90, y + 50)])
+        for a, b in ((x + 66, y - 18), (x + 50, y + 50), (x - 30, y + 61)):
+            cord([(a - 9, b - 8), (a + 10, b - 5), (a + 8, b + 10), (a - 10, b + 8), (a - 7, b - 9), (a + 11, b + 6)])  # Three knots.
+        for _ in range(9):
+            s.bird(c, r.uniform(0.02, 0.98) * W, r.uniform(40, 380), r.uniform(12, 26), 0.3, '#d8d0b8', 0.5)
+
+    s.layer(quay)
+    s.near('keg', 0.085, 120, 125)
+    s.near('keg', 0.15, 80, 118)
+    s.near('husbandman6', 0.235, 40, 92)
+    return s.finish()
+
+
+# --- Augurs: high places and birds ----------------------------------------
+
+
+def faolan():  # Raised by a falconer, and by the falcons. Sees best from above.
+    def land(x, z):
+        return (
+            river(roll(x, z, 30, 420), x, z, 60 + 0.10 * z + 260 * np.sin(z / 800), 24 + z * 0.012)
+            + crag(x, z, -430, 800, 210, 220, 330, 0.6, 2.6)
+            + crag(x, z, 640, 1300, 260, 300, 420, 0.65, 2.6)
+            + crag(x, z, 1500, 2600, 600, 500, 700, 0.6)
+            + far(x, z, 2300, 4200, 3600)
+        )
+
+    s = Scene(
+        143,
+        land=land,
+        eye=150.0,
+        reach=6500.0,
+        **{
+            **AUTUMN,
+            'fields': ['#94743c', '#83693a', '#77693c', '#9d7c44', '#6d6036'],
+            'hedges': 0.3,
+            'sky': ['#3f6f82', '#8fb0ae', '#efe0b8'],
+            'cloud': ['#7d9498', '#f2e6c8'],
+            'cover': 0.42,
+            'haze': '#9db8b8',
+        },
+    )
+    s.paths = [([(0.60, 300), (0.68, 420), (0.72, 600), (0.74, 800), (0.70, 1200)], 7)]
+    s.paint_sky()
+    s.paint_land()
+    s.castle(0.875, 1270, 1.7)
+    village(s, [(0.70, 520), (0.76, 560), (0.82, 540), (0.74, 620), (0.80, 660), (0.70, 700), (0.27, 900), (0.31, 950)], long=16, wide=10, high=6)
+    s.church(0.77, 740, 1.6)
+    s.plant(6000, 330, 6500, ['autumn', 'fir', 'fir', 'leafy'], tall=(12, 24))
+    s.paint_things()
+    s.foreground([(0, 0.66), (0.18, 0.74), (0.34, 0.80), (0.7, 0.81), (0.88, 0.77), (1, 0.70)], near='#4a3a26', far='#93805a', stones=26, tufts=0.7)
+    s.layer(
+        lambda c: [
+            s.stamp(c, 'falcon', x * W, y, k, flip=f, shadow=False, lean=l)
+            for x, y, k, f, l in (
+                (0.21, 400, 170, False, 0),
+                (0.80, 235, 105, True, 0.3),
+                (0.93, 480, 70, False, 0.5),
+                (0.09, 170, 58, True, -0.2),
+                (0.34, 90, 45, False, 0),
+            )
+        ]
+    )
+
+    def perch(c):
+        x, y = 1420, 1440
+        c.drawLine(x + 5, y + 20, x + 5, y - 130, pen('#241a10', 20))
+        c.drawLine(x, y + 20, x, y - 130, pen('#5a4228', 13))
+        c.drawLine(x - 62, y - 128, x + 62, y - 134, pen('#241a10', 21))
+        c.drawLine(x - 62, y - 131, x + 62, y - 137, pen('#6d5232', 13))
+        s.stamp(c, 'hawk', x, y - 138, 250, flip=True, shadow=False)
+
+    s.layer(perch)
+    return s.finish()
+
+
+def sibyl():  # Blind from birth, and has read every book in the college.
+    def land(x, z):
+        return (
+            river(roll(x, z, 16, 300), x, z, 22 + 0.10 * z + 60 * np.sin(z / 250), 13 + z * 0.016)
+            + crag(x, z, -118, 330, 78, 80, 36, 0.3)
+            + crag(x, z, 1200, 2300, 460, 460, 560, 0.65)
+            + far(x, z, 1900, 4000)
+        )
+
+    s = Scene(154, land=land, **WINTER)
+    s.paths = [([(0.30, 55), (0.27, 130), (0.32, 190), (0.22, 250), (0.18, 290)], 3)]
+    s.paint_sky()
+    s.paint_land()
+    s.house(0.155, 318, 34, 13, 13, 0.3, '#a3917a', '#6a5a50', '', 'tile', True, True, pitch=1.2)
+    s.tower(0.075, 305, 10, 34, 16, '#a3917a', '#50565a', 0.3, lit=True)
+    s.tower(0.245, 312, 8, 24, 11, '#98876f', '#50565a', 0.3, lit=True)
+    s.house(0.20, 285, 16, 9, 8, 1.2, '#a58468', '#6a5a50', 'timber', 'tile', True)
+    village(s, [(0.06, 135), (0.16, 160), (0.03, 190), (0.68, 180), (0.76, 205), (0.70, 250), (0.86, 240), (0.93, 280)])
+    s.church(0.80, 330)
+    s.fence([(0.0, 105), (0.10, 110), (0.20, 122), (0.25, 140)])
+    s.crowd(26, (0.50, 0.72), (130, 330))
+    s.crowd(9, (0.05, 0.34), (100, 150))
+    s.plant(2600, 110, 4500, ['bare', 'bush', 'fir'], tall=(6, 13))
+    s.paint_things()
+    s.foreground([(0, 0.74), (0.3, 0.795), (0.62, 0.79), (1, 0.70)], snow=('#e9e4d2', '#87918b'), tufts=0.3)
+    trunk(s, 1455, 1230, 1230, -0.05, birds=9)
+    trunk(s, 1300, 1290, 820, 0.02, birds=3)
+    s.near('books', 0.165, 190, 235)
+    return s.finish()
+
+
+def corbin():  # A spy for two kings, until the rooks told each about the other.
+    def land(x, z):
+        return (
+            river(roll(x, z, 14, 300), x, z, 0 + 50 * np.sin(z / 230), 11 + z * 0.018)
+            + crag(x, z, -152, 500, 95, 105, 72, 0.45)
+            + crag(x, z, 156, 500, 95, 105, 78, 0.45)
+            + far(x, z, 900, 4500)
+        )
+
+    s = Scene(165, land=land, **{**AUTUMN, 'sky': ['#55656a', '#9c9c86', '#ead09a'], 'cloud': ['#4c5458', '#d8bf92'], 'cover': 0.52})
+    s.paths = [
+        ([(0.30, 55), (0.22, 120), (0.24, 190), (0.18, 300), (0.20, 420)], 3.5),
+        ([(0.68, 55), (0.76, 120), (0.75, 190), (0.78, 300), (0.80, 420)], 3.5),
+    ]
+    s.paint_sky()
+    s.paint_land()
+    r = s.rng
+    s.castle(0.205, 480, 1.4, '#a5907a', '#8a3a28')
+    s.castle(0.80, 480, 1.4, '#8f948c', '#35505e')
+    village(s, [(0.07, 170), (0.16, 195), (0.05, 230), (0.30, 260), (0.84, 165), (0.93, 190), (0.87, 235), (0.70, 255)])
+    for i in range(16):
+        s.put(0.23 + r.normal(0, 0.02), 108 + i * 4, ['soldier1', 'redhat'][i % 2], 1.4, hold='pike' if i else 'banner', colour='#a03826')
+        s.put(
+            0.765 + r.normal(0, 0.02), 108 + i * 4, ['soldier2', 'soldier3'][i % 2], 1.4, flip=True, hold='pike' if i else 'banner', colour='#3f6470'
+        )
+    s.plant(2600, 130, 4200, ['autumn', 'bare', 'bush'], tall=(6, 12))
+    s.paint_things()
+    s.foreground([(0, 0.72), (0.3, 0.79), (0.65, 0.795), (1, 0.725)], leaves=110)
+    trunk(s, 25, 1290, 1000, -0.05, 0.8, birds=9)
+    trunk(s, 1575, 1290, 1050, 0.06, 0.8, birds=9)
+    s.layer(
+        lambda c: [
+            s.bird(c, x * W + r.normal(0, 60), y * H + r.normal(0, 40), r.uniform(18, 38), r.normal(0, 0.5), flap=r.uniform(0.25, 0.7))
+            for x, y in [
+                (0.30, 0.10),
+                (0.36, 0.07),
+                (0.24, 0.2),
+                (0.70, 0.08),
+                (0.64, 0.13),
+                (0.75, 0.2),
+                (0.5, 0.05),
+                (0.43, 0.1),
+                (0.58, 0.06),
+                (0.80, 0.3),
+                (0.2, 0.31),
+            ]
+            for _ in range(2)
+        ]
+    )
+    for n, u, d, k, f in (('raven', 0.19, 130, 150, False), ('raven2', 0.28, 190, 155, False), ('raven', 0.79, 150, 150, True)):
+        s.near(n, u, d, k, flip=f)
+    return s.finish()
+
+
+def tamsin():  # Foretold a hanging, and was asked how. Left the day before it.
+    def land(x, z):
+        return (
+            river(roll(x, z, 14, 280), x, z, 18 + 0.12 * z + 40 * np.sin(z / 200), 9 + z * 0.016)
+            + crag(x, z, -1050, 2300, 420, 420, 330)
+            + crag(x, z, 760, 1500, 330, 330, 210, 0.5)
+            + far(x, z, 800, 4500)
+        )
+
+    s = Scene(176, land=land, **{**SUMMER, 'sky': ['#6a8a8c', '#a9b8a0', '#f0dcaa'], 'cloud': ['#7d8a84', '#efe0ba'], 'cover': 0.46, 'woods': 0.55})
+    s.paths = [([(0.30, 55), (0.22, 115), (0.27, 150), (0.17, 190), (0.20, 260)], 3.5)]
+    s.paint_sky()
+    s.paint_land()
+    village(s, [(0.05, 125), (0.14, 145), (0.34, 175), (0.06, 180), (0.19, 205), (0.29, 225), (0.10, 250)])
+    s.church(0.13, 300, 1.2)
+    s.castle(0.87, 1450, 2.0)
+    s.crowd(30, (0.02, 0.34), (98, 170))
+    s.fence([(0.0, 98), (0.09, 102), (0.17, 112)])
+    for i in range(9):
+        s.haycock(0.60 + (i % 3) * 0.035 + i * 0.004, 125 + i * 9)
+    s.crowd(6, (0.58, 0.70), (115, 180))
+    s.plant(3800, 120, 4500, ['leafy', 'leafy', 'bush'], tall=(7, 14))
+    s.paint_things()
+    s.foreground([(0, 0.75), (0.3, 0.80), (0.62, 0.79), (1, 0.69)], tufts=1.1)
+    s.near('gallows', 0.855, 95, 128)
+    for n, u, d, f in (
+        ('husbandman5', 0.055, 40, False),
+        ('goodwife5', 0.115, 34, True),
+        ('husbandman7', 0.185, 40, False),
+        ('goodwife9', 0.25, 30, True),
+        ('child4', 0.305, 48, False),
+    ):
+        s.near(n, u, d, 86 if n[0] != 'c' else 56, flip=f)
+    return s.finish()
+
+
+# --- Warlocks: the dark, and those at home in it --------------------------
+
+NIGHT = dict(sky=['#4a5564', '#7f8790', '#c2bba2'], cloud=['#4a5058', '#c9c4ae'], haze='#8d949a', sun=[-0.55, 0.55, -0.1])
+
+
+def vane():  # Finished the college's last course. Has not cast a shadow since.
+    # Low, wooded country under a wide sky, so that nothing in it looks like Faolan's.
+    def land(x, z):
+        return (
+            roll(x, z, 12, 330)
+            + 5
+            + river(np.full_like(x, 8.0), x, z, 34 + 0.24 * z + 40 * np.sin(z / 240), 12 + z * 0.02)
+            - 8
+            + crag(x, z, -150, 400, 74, 90, 34, 0.35, 3.2)
+            + smooth(2500, 9000, z) * 120 * fbm(x / 3000, z / 3000, 3)
+        )
+
+    s = Scene(187, land=land, horizon=0.36, woods=0.7, **{**AUTUMN, **NIGHT, 'cover': 0.5, 'farmland': 0.4})
+    s.paths = [([(0.30, 55), (0.33, 110), (0.27, 170), (0.30, 250), (0.17, 330)], 3.5)]
+    s.paint_sky()
+    s.paint_land()
+    s.castle(0.155, 385, 2.5, '#6a6068', '#2e2a34', lit=True, dark=True)
+    village(s, [(0.93, 230), (0.86, 260)], lit=True)
+    for i in range(7):
+        s.put(0.325 - i * 0.008, 105 + i * 11, 'monk1' if i % 2 else 'monk2', 1.7, hold='torch' if i % 3 == 0 else None)
+    s.plant(5500, 130, 3800, ['fir', 'bare', 'fir'], tall=(8, 17))
+    s.paint_things()
+    s.dusk('#a8b4ce', 0.92, 0.5)
+    s.moon(1300, 250, 74)
+    s.foreground(
+        [(0, 0.76), (0.3, 0.80), (0.65, 0.79), (1, 0.73)], near='#262630', far='#5f6068', grass=('#2c3032', '#70766c'), light=0.78, tufts=0.8
+    )
+
+    def shadows(c):  # Everything else here has one, and it is too long.
+        for u, d, h in ((0.075, 95, 0.85), (0.80, 60, 0.85), (0.93, 110, 1)):
+            x, y = on_hill(s, u, d)
+            c.drawPath(
+                curve(
+                    [
+                        (x + 42 * h, y),
+                        (x - 120 * h, y + 80 * h),
+                        (x - 330 * h, y + 215 * h),
+                        (x - 400 * h, y + 205 * h),
+                        (x - 180 * h, y + 60 * h),
+                        (x - 42 * h, y - 6),
+                    ]
+                ),
+                fill('#06060b', 0.66, 6),
+            )
+
+    s.layer(shadows)
+    s.near('stone4', 0.075, 100, 112, dim=0.62, shadow=False, flip=True)
+    s.near('stone2', 0.80, 66, 104, dim=0.62, shadow=False, flip=True)
+    s.near('stone1', 0.93, 118, 108, dim=0.62, shadow=False, flip=True)
+    s.shine(0.8)
+    return s.finish(warm='#ece6d4', mute=0.1)
+
+
+def hester():  # Nobody has seen what is under the mask, and one of them asked.
+    def land(x, z):
+        return roll(x, z, 4, 300) + far(x, z, 700, 4000)
+
+    s = Scene(198, land=land, horizon=0.24, **{**AUTUMN, **NIGHT, 'cover': 0.52, 'farmland': 0, 'grass': ['#8a7450', '#6a583c']})
+    s.paint_sky()
+    s.paint_land()
+    for i, (u, z) in enumerate(
+        (
+            (0.02, 104),
+            (0.09, 128),
+            (0.17, 152),
+            (0.24, 182),
+            (0.30, 218),
+            (0.355, 260),
+            (0.98, 104),
+            (0.915, 128),
+            (0.84, 152),
+            (0.765, 182),
+            (0.71, 218),
+            (0.655, 260),
+            (0.42, 290),
+            (0.62, 290),
+        )
+    ):
+        s.house(
+            u,
+            z,
+            10,
+            11,
+            11 + i % 3 * 2,
+            (-0.25 if u < 0.5 else 0.25) + math.pi / 2,
+            ['#a5835a', '#9a5a44', '#b9a47c', '#8a6a4a'][i % 4],
+            ['#7a4030', '#5a4a40'][i % 2],
+            ['timber', 'brick'][i % 2],
+            'tile',
+            True,
+            stepped=i % 2 == 1,
+            pitch=1.5,
+        )
+    s.church(0.53, 360, 2.0, lit=True)
+    bx, by = s.at(s.x_at(0.73, 112), 112)
+    s.add(112, lambda c: s.flames(c, bx, by, 115, 180, 6))
+    folk = [a + str(i) for a in ('husbandman', 'goodwife') for i in range(10)] + ['beak', 'masker2', 'masker3', 'redhat', 'fairy1'] * 2
+    s.crowd(150, ((0.0, 0.37), (0.62, 1)), (86, 215), folk, 1.35)
+    s.crowd(9, ((0.05, 0.3), (0.66, 0.95)), (90, 160), ['husbandman5', 'husbandman0'], 1.4, 'torch')
+    s.paint_things()
+    s.dusk('#c0b0be', 0.86, 0.85)
+    s.moon(1130, 130, 38)
+    s.foreground(
+        [(0, 0.79), (0.3, 0.81), (0.65, 0.81), (1, 0.79)],
+        near='#2c2620',
+        far='#75624c',
+        grass=('#4a3d2c', '#7a6849'),
+        tufts=0.05,
+        stones=22,
+        light=0.95,
+    )
+    for n, u, d, k, f in (
+        ('beak', 0.085, 85, 128, False),
+        ('redhat', 0.225, 58, 118, True),
+        ('masker2', 0.92, 85, 130, False),
+        ('fairy1', 0.79, 52, 118, False),
+        ('child4', 0.30, 70, 74, True),
+    ):
+        s.near(n, u, d, k, flip=f, dim=0.85)
+    s.lights.append((bx, by + 20, 300, '#b8642a'))
+    s.shine(0.8)
+    return s.finish(mute=0.1)
+
+
+def crispin():  # Cheated at cards with a stranger at a crossroads, and won.
+    def land(x, z):
+        return roll(x, z, 14, 300) + crag(x, z, -700, 1700, 330, 330, 210) + far(x, z, 900, 4200, seed=3.0)
+
+    s = Scene(
+        209,
+        land=land,
+        **{
+            **AUTUMN,
+            'sky': ['#3a3c42', '#7d6660', '#dc9058'],
+            'cloud': ['#2e2c32', '#c0745a'],
+            'cover': 0.58,
+            'haze': '#8a7468',
+            'sun': [-0.8, 0.45, 0.1],
+        },
+    )
+    s.paths = [
+        ([(-0.05, 106), (0.20, 112), (0.42, 118), (0.66, 126), (0.84, 150), (1.05, 190)], 4),
+        ([(0.55, 76), (0.50, 96), (0.42, 118), (0.36, 150), (0.40, 210), (0.32, 330), (0.36, 600)], 4),
+    ]
+    s.paint_sky()
+    s.paint_land()
+    s.house(0.86, 128, 14, 9, 6.5, -0.4, '#a58a62', '#6a4a30', 'timber', 'thatch', True, smoke=True)
+    s.house(0.965, 150, 10, 7, 3.2, 0.5, '#8a6a4a', '#6a4a30')
+    village(s, [(0.08, 230), (0.15, 260), (0.05, 290)], lit=True)
+    s.put(0.72, 122, 'cart', 1.5)
+    s.put(0.80, 112, 'draught', 1.3)
+    s.crowd(9, (0.70, 0.95), (100, 122))
+    s.fence([(0.0, 125), (0.12, 130), (0.26, 140), (0.33, 170)])
+    s.plant(2000, 150, 3800, ['bare', 'autumn', 'bush'], tall=(6, 12))
+    s.paint_things()
+    s.dusk('#dcc0b6', 1.0, 0.95)
+    s.foreground([(0, 0.745), (0.3, 0.80), (0.65, 0.80), (1, 0.755)], leaves=60, light=0.82, tufts=0.8)
+    s.near('rider', 0.175, 75, 120, dim=0.72)
+    s.near('post', 0.87, 115, 150)
+
+    def cards(c):
+        for a, b, t, k in ((1210, 1500, 24, '#a8321e'), (1262, 1530, -15, '#1a1614'), (1318, 1492, 50, '#a8321e'), (330, 1520, -30, '#1a1614')):
+            c.save()
+            c.translate(a, b)
+            c.scale(1, 0.62)
+            c.rotate(t)
+            c.drawRect(skia.Rect(-19, -26, 24, 32), fill('#0f0a06', 0.5, 3))
+            c.drawRoundRect(skia.Rect(-20, -28, 20, 28), 3, 3, fill('#d8cba6'))
+            [c.drawPath(poly([(-5, q), (0, q - 7), (5, q), (0, q + 7)]), fill(k)) for q in (-14, 0, 14)]
+            c.restore()
+
+    s.layer(cards)
+    trunk(s, 10, 1240, 900, -0.02)
+    s.shine(0.9)
+    return s.finish()
+
+
+def shade():  # Ran a foundling hospital. The children never feared the dark.
+    def land(x, z):
+        return (
+            river(roll(x, z, 8, 300), x, z, 10 + 0.16 * z + 40 * np.sin(z / 200), 9 + z * 0.014)
+            + crag(x, z, 1000, 2400, 460, 420, 300)
+            + far(x, z, 800, 4000)
+        )
+
+    s = Scene(220, land=land, **{**AUTUMN, **NIGHT, 'cover': 0.38})
+    s.paths = [([(0.36, 55), (0.30, 115), (0.20, 135)], 4)]
+    s.paint_sky()
+    s.paint_land()
+    s.house(0.14, 152, 27, 12, 12, 0.22, '#a58a6a', '#6a4a3c', 'brick', 'tile', True, True, stepped=True, pitch=1.4)
+    s.tower(0.285, 165, 6, 19, 8, '#a58a6a', '#4c4a50', 0.22, lit=True, cross=True)
+    village(s, [(0.74, 200), (0.83, 220), (0.92, 190), (0.70, 260)], lit=True)
+    s.church(0.82, 330, 1.2)
+    kids = [f'child{i}' for i in range(10)]
+    s.crowd(64, ((0.0, 0.36), (0.62, 1)), (90, 150), kids, 0.98)
+    for i in range(11):
+        a = i / 11 * 6.28
+        s.put(0.79 + 0.085 * math.cos(a), 112 + 11 * math.sin(a), ['child5', 'child7', 'child9'][i % 3], 1.0, flip=math.sin(a) > 0)
+    s.fence([(0.62, 170), (0.74, 160), (0.88, 156), (1.0, 150)])
+    s.plant(2200, 170, 3500, ['bare', 'autumn', 'bush'], tall=(6, 12))
+    s.paint_things()
+    s.dusk('#afb8d0', 0.98, 0.65)
+    s.moon(1330, 205, 56)
+    s.foreground(
+        [(0, 0.755), (0.3, 0.80), (0.65, 0.80), (1, 0.755)], near='#2c2a2e', far='#63605c', grass=('#2f3230', '#777a68'), light=0.82, tufts=0.6
+    )
+    playing = (
+        ('child5', 0.055, 62, 78, False),
+        ('child7', 0.135, 58, 72, True),
+        ('child4', 0.245, 50, 74, False),
+        ('child9', 0.79, 50, 76, False),
+        ('child5', 0.865, 62, 76, True),
+        ('child3', 0.945, 72, 80, True),
+    )
+
+    def dark(c):  # Their shadows are bigger than they are, and play their own game.
+        for i, (n, u, d, k, f) in enumerate(playing):
+            x, y = on_hill(s, u, d)
+            c.saveLayerAlpha(None, 165)
+            c.translate(x, y - 6)
+            c.skew(-0.35 if u > 0.5 else 0.35, 0)
+            c.scale(1.25, -1.35)
+            s.stamp(c, 'child%d' % ((i * 3 + 3) % 10), 0, 0, k, not f, dim=0.03, shadow=False)
+            c.restore()
+
+    s.layer(dark)
+    for n, u, d, k, f in playing:
+        s.near(n, u, d, k, flip=f, dim=0.85)
+    trunk(s, 1560, 1290, 1000, -0.05, bark='#19171b', birds=2)
+    s.shine(0.85)
+    return s.finish(warm='#efe6d0', mute=0.1)
+
+
+EVERYONE = {
+    'isolde': isolde,
+    'ruy': ruy,
+    'leonor': leonor,
+    'anselm': anselm,
+    'bran': bran,
+    'oonagh': oonagh,
+    'cormac': cormac,
+    'maeve': maeve,
+    'muirne': muirne,
+    'gudrun': gudrun,
+    'senara': senara,
+    'old_nell': nell,
+    'faolan': faolan,
+    'sibyl': sibyl,
+    'corbin': corbin,
+    'tamsin': tamsin,
+    'doctor_vane': vane,
+    'hester': hester,
+    'crispin': crispin,
+    'mother_shade': shade,
+}
+
+OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'game', 'interface', 'backgrounds')
+
+if __name__ == '__main__':
+    for name in sys.argv[1:] or EVERYONE:
+        began = time.time()
+        Image.fromarray(EVERYONE[name]()).save(f'{OUT}/{name}.webp', quality=90, method=6)
+        print(name, round(time.time() - began), 's', flush=True)

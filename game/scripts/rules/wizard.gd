@@ -96,9 +96,14 @@ static func looking(id: String, like: String) -> Wizard:
 	return wizard
 
 
+## Who in PEOPLE they are, or are named after.
+func namesake() -> String:
+	return title.trim_suffix(" the Younger")
+
+
 ## Gives them their attributes, their history and what they came with.
 func become_someone(index := 0) -> void:
-	var name := title.trim_suffix(" the Younger")
+	var name := namesake()
 	var who: Dictionary = PEOPLE[name]
 	var points_in: Array = who["made"].duplicate()
 	story = who["story"]
