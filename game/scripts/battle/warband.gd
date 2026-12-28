@@ -165,12 +165,16 @@ func _companies() -> Array[Array]:
 		while i < men.size():
 			for other: Unit in left.duplicate():
 				var reach := Rules.CHIEF_SHOUT if men[i].is_chief or other.is_chief else Rules.BAND_LINK
-				if men[i].global_position.distance_to(other.global_position) < reach:
+				if men[i].global_position.distance_to(other.global_position) < reach * minf(_togetherness(men[i]), _togetherness(other)):
 					men.append(other)
 					left.erase(other)
 			i += 1
 		companies.append(men)
 	return companies
+
+
+static func _togetherness(man: Unit) -> float:
+	return Rules.TEMPERS.get(man.temper, {}).get("together", 1.0)
 
 
 func _form(men: Array[Unit]) -> Company:

@@ -18,6 +18,7 @@ On the map:
 - **The Foe's chosen** are those five. You learn who they are by meeting them. They guard Blackwold, lead attacks and corrupt counties. A black seal marks any that lead an attack, are near a group or your land, or have been placed by a report. When a group stands where one is hiding, it can hunt them down.
 - **Events** (E) are reports from spies, gossip and any augur at the college: what the Foe and the witchfinders mean to attack next, strangers who corrupt a county, monsters, and people who would welcome you. One or two come in each week. All are true, but gossip only knows the county. The college register also notes there when one of your wizards reaches a new level.
 - **The lamp** at the college shelters a group from the Foe. It shelters eight near the college and fewer further away, down to four, unless you rule a county nearby, when it shines from the castle too. The panel shows how many it shelters in each hundred.
+- **Order** is how well the law is kept in a hundred, from firmly held to lawless. The panel says it in words, and a sooty border on the map shows where it is failing. A lawless hundred that nobody holds belongs to bandits: three quarters as many as would have defended it, and badly led. Beating them brings order to the county, and you choose whether to keep the hundred or hand it back to its Reeve, for its people's thanks. Beating those who keep the law lowers order, most of all where the battle was. Whoever holds a hundred, or a free county's castle, slowly brings it back. Harrowdene starts with three lawless hundreds next to the college's land, which make good first battles.
 - **Hostile country** has half as many enemies again, and takes two steps to enter instead of one: land held by the Foe or the witchfinders, or where people have less than 40% consent.
 - **Taking a county** needs its castle and two more of its six hundreds. Then you choose to rule it, for riches, or set it free, for its people's trust.
 - **Consent** falls in counties that dislike magic. At nothing they rebel, and crushing them brings them closer to the Foe.
@@ -105,7 +106,7 @@ This fights battles by itself, with a careful but unimaginative captain for the 
 godot --headless --fixed-fps 60 --path game --script res://scripts/tools/trials.gd -- --lair=varg --men=8 --level=3 --battles=8
 ```
 
-`--lair` is a creature, `people` for a northern village, or `farm`, `town` or `castle` with `--side=witchfinders` or `foe`. `--leader=no` takes away their commander, and `--defend=yes` has them attack the squad there. The captain isn't as good as a person, so compare one kind of battle with another. The top of the script lists the rest.
+`--lair` is a creature, `people` for a northern village, or `farm`, `town` or `castle` with `--side=witchfinders`, `foe` or `outlaws`. `--leader=no` takes away their commander, and `--defend=yes` has them attack the squad there. The captain isn't as good as a person, so compare one kind of battle with another. The top of the script lists the rest.
 
 ## Not in it yet
 
@@ -131,7 +132,7 @@ The scripts are in folders. `rules` uses none of the others. Nothing above `batt
 | Folder | What is in it |
 |---|---|
 | `rules` | Every balance number, class, enemy and ability (`rules.gd`), wizards and what they carry and learn, the Foe's chosen, the sides |
-| `campaign` | The strategic game (`realm.gd`), with counties, groups, attacks, the plans of the chosen, reports, questions for the player and saved games |
+| `campaign` | The strategic game (`realm.gd`), with counties, order, groups, attacks, the plans of the chosen, reports, questions for the player and saved games |
 | `figures`, `effects` | Animated people and creatures, and everything that flies, burns or bursts |
 | `maps`, `maps/buildings` | The places fought over. `masonry.gd` turns boxes, beams and leaves into the visible shape of scenery, and `piece.gd` is anything that can be broken |
 | `battle` | The battle (below) |

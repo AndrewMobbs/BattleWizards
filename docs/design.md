@@ -280,6 +280,27 @@ These creatures are older than the Foe and owe it nothing. Some could become all
 - Force works at once, but corrupts. Each use moves the county a step towards the Foe, until it goes over to them. The Foe uses force freely, because corruption is what they want.
 - So the whole map can't be held by force. What holds is wild lands ruled by consent and cities left free, which is the divided land the player is fighting for.
 
+### Order and allegiance
+
+**Decided**
+
+- Each hundred has order. Where it is low the land is lawless, and the enemies are bandits and outlaws. Where it is higher they are the Reeve or Jarl and their people. Whoever holds a county raises order, whichever side they are on.
+- Bandits number about three quarters of the forces of order, and are less co-ordinated.
+- Beating the forces of order lowers it, and beating bandits raises it.
+- Bandits are on nobody's side, though the Foe can buy some. On its own land the Foe has people pressed to fight for it.
+- When a hundred's bandits are beaten, the player chooses to keep it or hand it back to its Reeve.
+- Harrowdene starts with three lawless hundreds and the others close to it, so that there are easier battles to begin with than the witchfinders, monsters or friendly Drummoor.
+- Disorder shows on the map as a shade along a hundred's border. Order and allegiance are told in words, not percentages.
+- Consent will become an alignment to several factions. The college wins people by consent. The Foe and the witchfinders win them by oppression, which independent-minded counties resist. If either holds a place for long enough its independent faction is crushed, especially if rebellions fail.
+- A rebellion will go through a time of disorder before the county settles on the side its people prefer.
+
+**Proposed.** Order is built in the prototype. Allegiance, rebellion and a county screen come next.
+
+- Five levels: lawless, unruly, uneasy, orderly and firmly held. Only an independent hundred can be lawless, and never one with a castle. Creatures' lairs have no order.
+- A lost battle costs most in the hundred where it was fought. Neighbours held by the same side lose less, and never become lawless from that alone, so that conquest doesn't make itself easier and easier.
+- An independent county's castle has a small chance each week of driving bandits out by itself, so that lawlessness doesn't only ever spread.
+- The Foe takes a lawless hundred more easily, and its wizards would sooner work in one.
+
 ### Keeping battles different
 
 **Decided**
