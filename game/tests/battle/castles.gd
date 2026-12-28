@@ -575,9 +575,9 @@ func test_castle_defended() -> void:
 func test_strongholds_hold() -> void:
 	var bandits := func() -> Array: return battle.living(Unit.Team.FOE).filter(func(foe: Unit) -> bool: return not foe.is_chief)
 	await go_to(Hundred.create("Castle", Hundred.Kind.CASTLE))
-	check(bandits.call().all(func(foe: Unit) -> bool: return foe.max_nerve >= Rules.FOE_NERVE.x * Rules.CASTLE_NERVE), "those who hold a castle are braver")
+	check(bandits.call().all(func(foe: Unit) -> bool: return foe.nerve.most >= Rules.FOE_NERVE.x * Rules.CASTLE_NERVE), "those who hold a castle are braver")
 	var palace: PalaceMap = await go_to_palace()
-	check(bandits.call().all(func(foe: Unit) -> bool: return foe.max_nerve >= Rules.FOE_NERVE.x * Rules.PALACE_NERVE), "and in the palace braver still")
+	check(bandits.call().all(func(foe: Unit) -> bool: return foe.nerve.most >= Rules.FOE_NERVE.x * Rules.PALACE_NERVE), "and in the palace braver still")
 	for unit in battle.units:
 		if unit != battle.units[0] and unit != bandits.call()[0]:
 			unit.alive = false
@@ -588,17 +588,17 @@ func test_strongholds_hold() -> void:
 	await place(battle.units[0], Vector3(9.5, 0, -1.5))
 	await place(foe, Vector3(3, 0, 1))
 	battle.watch.look()
-	foe.nerve = 0.0
-	foe.broken = true
+	foe.nerve.left = 0.0
+	foe.nerve.broken = true
 	check(not battle.morale.is_cornered(foe), "someone whose nerve has gone")
 	var turns := 0
-	while foe.broken and turns < 8:
+	while foe.nerve.broken and turns < 8:
 		foe.start_turn()
 		await battle.morale.fall_back(foe)
 		turns += 1
 	check(not foe.fled and foe.alive and palace.is_post(foe.global_position), "stays within the walls")
-	check(not foe.broken and turns >= 2, "and is ready to fight again after %d turns" % turns)
-	foe.broken = true
+	check(not foe.nerve.broken and turns >= 2, "and is ready to fight again after %d turns" % turns)
+	foe.nerve.broken = true
 	await place(battle.units[0], foe.global_position + Vector3(1.5, 0, 0))
 	battle.watch.look()
 	check(battle.morale.is_cornered(foe) or battle.watch.targets().is_empty(), "or at once if cornered")

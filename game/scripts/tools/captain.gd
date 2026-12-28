@@ -10,6 +10,8 @@ const PLACES := 24
 ## What a point of harm that might be done to a wizard counts for, against one
 ## done to an enemy.
 const CAUTION := 0.35
+## And what a point of movement counts for.
+const EFFORT := 0.3
 ## Places from which each wizard considers every spell, which takes longer.
 const VANTAGES := 4
 ## Energy that a spell takes is worth this much of its harm, as it can't be used twice.
@@ -127,27 +129,26 @@ func _consider(wizard: Unit) -> Choice:
 		best = _spell_from(wizard, wizard.global_position, 0.0, foes)
 	if foes.is_empty() or wizard.is_spent():
 		return best
-	var reach := await battle.routes(wizard, wizard.mp)
-	var ids := reach.cost.keys()
+	var search := Search.new(battle, await battle.routes(wizard, wizard.mp), wizard.global_position)
 	var here := _danger(wizard.global_position, foes)
-	for i in PLACES + 1:
-		var id: int = -1 if i == 0 or ids.is_empty() else ids[battle.rng.randi() % ids.size()]
-		var at := wizard.global_position if id < 0 else battle.nav.position_of(id)
-		var cost: float = 0.0 if id < 0 else reach.cost[id]
-		var trial := _attack_from(wizard, at, cost, foes)
-		var spell := _spell_from(wizard, at, cost, foes) if i > 0 and i <= VANTAGES else null
+	var nodes := search.here_or_some(PLACES)
+	var found: Dictionary[int, Choice] = {}
+	var worth := func(node: int) -> float:
+		var at := search.place(node)
+		var trial := _attack_from(wizard, at, search.cost(node), foes)
+		var spell := _spell_from(wizard, at, search.cost(node), foes) if node != Search.HERE and found.size() <= VANTAGES else null
 		if spell and (trial == null or spell.score > trial.score):
 			trial = spell
+		found[node] = trial
 		if trial == null:
-			continue
-		trial.score -= (_danger(at, foes) - here) * CAUTION + cost * 0.3
-		if trial.score > (best.score if best else 1.0):
-			if id >= 0:
-				trial.path = battle.nav.path_to(reach, at)
-				if trial.path.size() < 2:
-					continue
-			best = trial
-	return best
+			return -INF
+		trial.score -= (_danger(at, foes) - here) * CAUTION + search.cost(node) * EFFORT
+		return trial.score
+	var goal := await search.best(nodes, worth, best.score if best else 1.0)
+	if goal == Search.NOWHERE:
+		return best
+	found[goal].path = search.way(goal)
+	return found[goal]
 
 
 ## The best blow or shot that a wizard could make from a place.
@@ -167,7 +168,7 @@ func _attack_from(wizard: Unit, at: Vector3, cost: float, foes: Array[Unit]) -> 
 			var harm := kind.harm(there, foe)
 			if data["damage"] > 0:
 				harm = _harm(foe, harm)
-			elif foe.broken or kind.unfit(Cast.new(battle, wizard, id, foe.global_position, foe)):
+			elif foe.nerve.broken or kind.unfit(Cast.new(battle, wizard, id, foe.global_position, foe)):
 				continue
 			var worth := (Rules.hit_chance(data, distance, showing, foe.parry) * harm + kind.gain(there, wizard)) * _thrift(data)
 			if worth > (best.score if best else 0.0):
@@ -220,7 +221,7 @@ func _harm(foe: Unit, damage: float) -> float:
 func _danger(at: Vector3, foes: Array[Unit]) -> float:
 	var sum := 0.0
 	for foe in foes:
-		if foe.broken or not foe.alert:
+		if foe.nerve.broken or not foe.alert:
 			continue
 		for id: String in foe.abilities.slice(0, 1):
 			var data := foe.ability(id)
@@ -235,21 +236,11 @@ func _back_away(wizard: Unit) -> void:
 	var here := _danger(wizard.global_position, foes)
 	if here <= 0.0 or wizard.mp < 1.0:
 		return
-	var reach := await battle.routes(wizard, wizard.mp)
-	var ids := reach.cost.keys()
-	var goal := -1
-	var best := here + 0.5 * _apart(wizard, wizard.global_position) - 5.0
-	for i in mini(PLACES * 2, ids.size()):
-		var id: int = ids[battle.rng.randi() % ids.size()]
-		var at := battle.nav.position_of(id)
-		var score := _danger(at, foes) + 0.5 * _apart(wizard, at)
-		if score < best:
-			best = score
-			goal = id
-	if goal >= 0:
-		var path := battle.nav.path_to(reach, battle.nav.position_of(goal))
-		if path.size() > 1:
-			await _walk(wizard, path)
+	var search := Search.new(battle, await battle.routes(wizard, wizard.mp), wizard.global_position)
+	var worth := func(node: int) -> float: return -_danger(search.place(node), foes) - 0.5 * _apart(wizard, search.place(node))
+	var path := search.way(await search.best(search.some(PLACES * 2), worth, 5.0 + worth.call(Search.HERE)))
+	if not path.is_empty():
+		await _walk(wizard, path)
 
 
 ## How far a place is from the rest of the squad, over what is close enough.
@@ -275,7 +266,7 @@ func _advance() -> void:
 	for wizard in squad:
 		if battle.over or not wizard.alive or _is_noticed():
 			return
-		var path := await FoeAi._go_to(battle, wizard, func(p: Vector3) -> bool: return p.distance_to(places[0]) < 3.0, wizard.mp - KEPT)
+		var path := await FoeAi.go_to(battle, wizard, func(p: Vector3) -> bool: return p.distance_to(places[0]) < 3.0, wizard.mp - KEPT)
 		if front == INF:
 			# Whoever leads waits for those behind.
 			var last: float = squad.map(func(other: Unit) -> float: return other.global_position.distance_to(places[0])).max()

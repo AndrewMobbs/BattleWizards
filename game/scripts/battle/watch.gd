@@ -195,7 +195,7 @@ func leads(foe: Unit) -> Array[Vector3]:
 func reaction(watcher: Unit, mover: Unit) -> String:
 	var best := ""
 	var best_value := 0.0
-	if not watcher.alert or watcher.broken or watcher.is_shaken() or watcher.mobbed or not sees(watcher, mover):
+	if not watcher.alert or watcher.nerve.broken or watcher.nerve.is_shaken() or watcher.mobbed or not sees(watcher, mover):
 		return best
 	for id: String in watcher.abilities:
 		if not Rules.is_kind(watcher.ability(id), "quick") or watcher.why_not(id):
@@ -210,7 +210,7 @@ func reaction(watcher: Unit, mover: Unit) -> String:
 
 ## Whether an enemy stands close enough to strike a unit at this spot.
 func holds(watcher: Unit, mover: Unit, at: Vector3) -> bool:
-	return watcher.alert and not watcher.broken and not watcher.mobbed and watcher.dragging == null and watcher.melee() != "" \
+	return watcher.alert and not watcher.nerve.broken and not watcher.mobbed and watcher.dragging == null and watcher.melee() != "" \
 			and watcher.global_position.distance_to(at) <= watcher.ability(watcher.melee())["range"] \
 			and battle.aim.exposure_of(watcher.eye(), mover) > 0.0
 

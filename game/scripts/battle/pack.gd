@@ -4,6 +4,11 @@ extends RefCounted
 ## instead, where people are. They creep up out of sight until enough of them
 ## are near, and then all go for the same wizard at once.
 
+## What makes a victim, for each creature that could reach them: each friend who is
+## near them counts against it, and being hurt counts for it.
+const GUARDED := 0.5
+const HURT := 2.0
+
 var battle: Battle
 ## Whoever they mean to pull down, or null.
 var prey: Unit
@@ -20,7 +25,7 @@ func _init(for_battle: Battle) -> void:
 
 ## Everyone in it who has noticed that there is something to hunt.
 func hunters() -> Array[Unit]:
-	return battle.living(Unit.Team.FOE).filter(func(foe: Unit) -> bool: return foe.is_creature and foe.alert and not foe.broken)
+	return battle.living(Unit.Team.FOE).filter(func(foe: Unit) -> bool: return foe.is_creature and foe.alert and not foe.nerve.broken)
 
 
 ## The wizards they could go for: those they can see, and those near enough to
@@ -66,8 +71,8 @@ func _promise(wizard: Unit, pack: Array[Unit], wizards: Array[Unit]) -> float:
 			score += 1.0
 	for other in wizards:
 		if other != wizard and other.global_position.distance_to(wizard.global_position) < Rules.PACK_ALONE:
-			score -= 0.5
-	return score + 2.0 * (1.0 - float(wizard.hp) / wizard.max_hp)
+			score -= GUARDED
+	return score + HURT * (1.0 - float(wizard.hp) / wizard.max_hp)
 
 
 ## Whether somebody could be struck this turn, or in the next by those who are

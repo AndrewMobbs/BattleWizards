@@ -22,8 +22,8 @@ func storm_at(at: Vector3) -> StormCloud:
 func hardy(unit: Unit) -> void:
 	unit.max_hp = 1000
 	unit.hp = 1000
-	unit.max_nerve = 1000.0
-	unit.nerve = 1000.0
+	unit.nerve.most = 1000.0
+	unit.nerve.left = 1000.0
 
 
 func test_only_by_the_sea() -> void:

@@ -452,7 +452,7 @@ func end_turn() -> void:
 		lingering.suffer(wizard)
 		lingering.peck(wizard)
 		check_over()
-		if wizard.broken and wizard.alive:
+		if wizard.nerve.broken and wizard.alive:
 			await morale.panic(wizard)
 			check_over()
 		elif wizard.alive:

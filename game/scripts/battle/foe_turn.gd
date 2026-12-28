@@ -23,7 +23,7 @@ func play() -> void:
 		if foe.is_chief:
 			order.erase(foe)
 			order.push_front(foe)
-			if foe.alert and not foe.broken and not foe.leaving and battle.setup.tactics and not led:
+			if foe.alert and not foe.nerve.broken and not foe.leaving and battle.setup.tactics and not led:
 				led = true
 				await battle.morale.lead(foe)
 	for foe in order:
@@ -47,9 +47,9 @@ func _take_turn(foe: Unit) -> void:
 			await _withdraw(foe)
 			battle.check_over()
 			return
-	if foe.broken:
+	if foe.nerve.broken:
 		battle.morale.rest(foe)
-		if foe.broken and not battle.morale.is_cornered(foe):
+		if foe.nerve.broken and not battle.morale.is_cornered(foe):
 			if foe.spotted:
 				battle.rig.follow(foe)
 			if battle.map.enemy_nerve() > 1.0:
@@ -133,7 +133,7 @@ func act(foe: Unit) -> void:
 		await battle.get_tree().create_timer(0.25).timeout
 		if not battle.over and foe.alive:
 			await Tactics.step_back(battle, foe)
-	elif plan.target == null and not foe.is_shaken():
+	elif plan.target == null and not foe.nerve.is_shaken():
 		await shoot_at_large(foe)
 
 

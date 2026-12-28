@@ -23,7 +23,7 @@ func _ready() -> void:
 	add_child(column)
 	var title := Label.new()
 	title.text = "Events"
-	title.add_theme_font_override("font", Chart.capitals)
+	title.add_theme_font_override("font", Fonts.capitals)
 	title.add_theme_font_size_override("font_size", 34)
 	column.add_child(title)
 	var scroll := ScrollContainer.new()
@@ -43,10 +43,10 @@ func open(realm: Realm) -> void:
 		var event := realm.events[i]
 		if event["week"] != week:
 			week = event["week"]
-			var heading := _line("This week" if week == realm.week else "Last week" if week == realm.week - 1 else "Week %d" % week, Chart.capitals, 23)
+			var heading := _line("This week" if week == realm.week else "Last week" if week == realm.week - 1 else "Week %d" % week, Fonts.capitals, 23)
 			heading.add_theme_color_override("font_color", Chart.RED)
-		_line("%s:" % event["source"], Chart.italic, 18)
-		_line(event["text"], Chart.roman, 19)
+		_line("%s:" % event["source"], Fonts.italic, 18)
+		_line(event["text"], Fonts.roman, 19)
 		if event["at"] >= 0:
 			_link("Show on the map", pointed_at.emit.bind(event["at"]))
 		if event["about"] == "risen":
@@ -55,7 +55,7 @@ func open(realm: Realm) -> void:
 					_link("Turn to their page", asked_about.emit.bind(wizard))
 		_list.add_child(HSeparator.new())
 	if realm.events.is_empty():
-		_line("Nobody has heard anything worth repeating.", Chart.italic, 19)
+		_line("Nobody has heard anything worth repeating.", Fonts.italic, 19)
 	realm.has_read_events()
 	visible = true
 

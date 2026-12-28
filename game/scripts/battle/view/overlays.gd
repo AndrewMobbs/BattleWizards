@@ -177,7 +177,7 @@ func _mark_on(target: Unit, colour: Color, words: String) -> MeshInstance3D:
 	var label := Label3D.new()
 	label.text = words
 	label.modulate = Color("ffd9a0")
-	label.font = Chart.roman
+	label.font = Fonts.roman
 	label.font_size = 54
 	label.outline_size = 16
 	label.fixed_size = true

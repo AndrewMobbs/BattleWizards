@@ -77,7 +77,7 @@ func is_guided(attacker: Unit, data: Dictionary, target: Unit) -> bool:
 
 ## How well someone aims in the state they are in, from 0 to 1.
 func steadiness(attacker: Unit) -> float:
-	return (Rules.SHAKEN_AIM if attacker.is_shaken() else 1.0) * (Rules.CROW_AIM if attacker.mobbed else 1.0)
+	return (Rules.SHAKEN_AIM if attacker.nerve.is_shaken() else 1.0) * (Rules.CROW_AIM if attacker.mobbed else 1.0)
 
 
 ## Where a thrown spell really lands: the first thing it meets on the way.

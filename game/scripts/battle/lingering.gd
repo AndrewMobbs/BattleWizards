@@ -208,7 +208,7 @@ func dread(unit: Unit) -> float:
 	var worst := 0
 	for peril in _perils:
 		worst = maxi(worst, peril.damage)
-	return Rules.FLAME_DREAD * (5.0 if worst >= unit.hp or unit.is_shaken() else 1.0)
+	return Rules.FLAME_DREAD * (5.0 if worst >= unit.hp or unit.nerve.is_shaken() else 1.0)
 
 
 ## How much worse a place is for whatever would hurt somebody there.

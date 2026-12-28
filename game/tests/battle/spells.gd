@@ -225,7 +225,7 @@ func test_fog_is_suspicious() -> void:
 	check(battle.watch.targets().is_empty(), "though they can't see anyone")
 	foe.mp = foe.max_mp
 	for i in 2:
-		var path := await FoeAi._search(battle, foe)
+		var path := await FoeAi.look_for_someone(battle, foe)
 		if path.size() > 1:
 			await place(foe, path[path.size() - 1])
 	var far := foe.global_position.distance_to(at)
@@ -391,12 +391,12 @@ func test_augur_guides_warlock() -> void:
 	check("Augur" in Cast.new(battle, warlock, "unsettle", foe.global_position, foe).problem(), "the augur has to stay close")
 	await place(augur, near)
 	battle.rng.seed = 3
-	var nerve := foe.nerve
+	var nerve := foe.nerve.left
 	for i in 4:
 		warlock.start_turn()
 		await battle.use_ability(warlock, "unsettle", foe.global_position, foe)
-	check(foe.nerve < nerve, "the spell takes effect")
-	check(foe.suspicion.distance_to(foe.global_position) < 1.0 or foe.broken, "and he can't tell where it came from")
+	check(foe.nerve.left < nerve, "the spell takes effect")
+	check(foe.suspicion.distance_to(foe.global_position) < 1.0 or foe.nerve.broken, "and he can't tell where it came from")
 
 
 func test_augur_strikes_whom_the_birds_see() -> void:
@@ -420,7 +420,7 @@ func test_augur_strikes_whom_the_birds_see() -> void:
 		augur.start_turn()
 		await battle.use_ability(augur, "staff_bolt", foe.global_position, foe)
 	check(foe.hp < foe.max_hp, "and strikes him")
-	check(foe.suspicion.distance_to(foe.global_position) < 1.0 or foe.broken, "and he can't tell where it came from")
+	check(foe.suspicion.distance_to(foe.global_position) < 1.0 or foe.nerve.broken, "and he can't tell where it came from")
 	# Out in the open, with a house between them.
 	foe.alive = true
 	foe.hp = foe.max_hp
@@ -561,9 +561,9 @@ func test_crows_mob() -> void:
 	check(foe.mobbed and absf(battle.aim.chance(foe, "bow", druid) - aim * Rules.CROW_AIM) < 0.01, "they spoil his aim")
 	check(battle.watch.reaction(foe, druid) == "", "and he can't react")
 	check(Cast.new(battle, druid, "crows", foe.global_position, foe).problem() != "", "he can't be mobbed twice")
-	var nerve := foe.nerve
+	var nerve := foe.nerve.left
 	battle.lingering.peck(foe)
-	check(foe.hp == foe.max_hp - 5 and foe.nerve < nerve, "they hurt him a little and wear down his nerve")
+	check(foe.hp == foe.max_hp - 5 and foe.nerve.left < nerve, "they hurt him a little and wear down his nerve")
 	battle.lingering.pass_turn()
 	check(foe.mobbed, "they stay for a second turn")
 	battle.lingering.pass_turn()

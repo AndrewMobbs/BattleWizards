@@ -16,6 +16,20 @@ enum Mood {
 	FALL_BACK,
 }
 
+## What makes somewhere good to rally: each metre from the wizards, each metre to go,
+## being in view of one, and being beside a friend who hasn't joined in.
+const RALLY_FAR := 0.3
+const RALLY_EFFORT := 0.1
+const RALLY_IN_VIEW := 2.0
+const RALLY_FRIENDS := 1.5
+## What makes a wizard worth going for all together: each metre away costs, and it
+## counts to be in sight, hurt, within reach of each man, and far from each friend.
+const MARK_DISTANCE := 0.1
+const MARK_IN_SIGHT := 1.0
+const MARK_HURT := 2.0
+const MARK_IN_REACH := 0.3
+const MARK_GUARDED := 0.4
+
 var battle: Battle
 var bands: Array[Company] = []
 ## Where those who came to attack the squad expect to find it, or INF.
@@ -157,7 +171,7 @@ func _call_the_others() -> void:
 ## Everyone who can fight, in groups that are near enough to act as one. A
 ## leader's voice carries further than theirs.
 func _companies() -> Array[Array]:
-	var left := battle.living(Unit.Team.FOE).filter(func(foe: Unit) -> bool: return foe.alert and not foe.is_creature and not foe.broken and not foe.leaving)
+	var left := battle.living(Unit.Team.FOE).filter(func(foe: Unit) -> bool: return foe.alert and not foe.is_creature and not foe.nerve.broken and not foe.leaving)
 	var companies: Array[Array] = []
 	while not left.is_empty():
 		var men: Array[Unit] = [left.pop_back()]
@@ -211,15 +225,15 @@ func _choose_mark(band: Company) -> Unit:
 		if not wizard.alive:
 			continue
 		var at: Vector3 = battle.watch.known[wizard]
-		var score := -band.middle.distance_to(at) * 0.1
+		var score := -band.middle.distance_to(at) * MARK_DISTANCE
 		if band.leader:
-			score += 1.0 if wizard in battle.watch.exposed else 0.0
-			score += 2.0 * (1.0 - float(wizard.hp) / wizard.max_hp)
+			score += MARK_IN_SIGHT if wizard in battle.watch.exposed else 0.0
+			score += MARK_HURT * (1.0 - float(wizard.hp) / wizard.max_hp)
 			for man in band.men:
-				score += float(_can_strike(man, at)) * 0.3
+				score += float(_can_strike(man, at)) * MARK_IN_REACH
 			for other: Unit in battle.watch.known:
 				if other != wizard and at.distance_to(battle.watch.known[other]) < Rules.PACK_ALONE:
-					score -= 0.4
+					score -= MARK_GUARDED
 		if score > most:
 			most = score
 			best = wizard
@@ -237,7 +251,7 @@ func _can_strike(man: Unit, at: Vector3) -> bool:
 func odds(band: Company) -> float:
 	var ours := 0.0
 	for man in band.men:
-		ours += (Rules.MIGHT_OF_CHOSEN if man.chosen else Rules.MIGHT_OF_CHIEF if man.is_chief else 1.0) * man.hp / man.max_hp * (0.5 if man.is_shaken() else 1.0)
+		ours += (Rules.MIGHT_OF_CHOSEN if man.chosen else Rules.MIGHT_OF_CHIEF if man.is_chief else 1.0) * man.hp / man.max_hp * (0.5 if man.nerve.is_shaken() else 1.0)
 	var theirs := 0.0
 	for wizard in _facing(band):
 		theirs += Rules.MIGHT_OF_WIZARD * wizard.hp / wizard.max_hp
@@ -354,7 +368,7 @@ func _find_places(man: Unit, found: Dictionary) -> void:
 ## go. Best of all is beside friends who haven't joined in yet.
 func _choose_rally(band: Company) -> Vector3:
 	const TRIES := 60
-	var friends := battle.living(Unit.Team.FOE).filter(func(foe: Unit) -> bool: return foe not in band.men and not foe.broken and not foe.leaving)
+	var friends := battle.living(Unit.Team.FOE).filter(func(foe: Unit) -> bool: return foe not in band.men and not foe.nerve.broken and not foe.leaving)
 	var near: Array[int] = []
 	var pacer := Pacer.new(battle.get_tree())
 	for node: int in band.way.cost:
@@ -362,19 +376,13 @@ func _choose_rally(band: Company) -> Vector3:
 			await pacer.rest()
 		if battle.nav.position_of(node).distance_to(band.middle) < Rules.BAND_RETREAT and battle.map.is_post(battle.nav.position_of(node)):
 			near.append(node)
-	var best := band.middle
-	var most := -INF
-	for i in mini(TRIES, near.size()):
-		if pacer.is_due():
-			await pacer.rest()
-		var node := near[battle.rng.randi() % near.size()]
-		var p := battle.nav.position_of(node)
-		var score := minf(band.distance(node), Rules.SIGHT) * 0.3 - p.distance_to(band.middle) * 0.1 - battle.lingering.dread_at(p)
+	var search := Search.new(battle, band.way, band.middle)
+	var worth := func(node: int) -> float:
+		var p := search.place(node)
+		var score := minf(band.distance(node), Rules.SIGHT) * RALLY_FAR - p.distance_to(band.middle) * RALLY_EFFORT - battle.lingering.dread_at(p)
 		for wizard: Unit in battle.watch.known:
-			score -= battle.sightlines.shown(node, wizard) * 2.0
+			score -= battle.sightlines.shown(node, wizard) * RALLY_IN_VIEW
 		for friend: Unit in friends:
-			score += maxf(0.0, 1.0 - p.distance_to(friend.global_position) / Rules.CHIEF_SHOUT) * 1.5
-		if score > most:
-			most = score
-			best = p
-	return best
+			score += maxf(0.0, 1.0 - p.distance_to(friend.global_position) / Rules.CHIEF_SHOUT) * RALLY_FRIENDS
+		return score
+	return search.place(maxi(Search.HERE, await search.best(search.some(TRIES, near), worth)))

@@ -84,7 +84,7 @@ func cover(there: Vector3) -> String:
 			watchers += 1
 			var id := foe.usual_attack()
 			var shot := Rules.hit_chance(foe.ability(id), foe.global_position.distance_to(there), seen)
-			if foe.alert and not foe.mobbed and not foe.is_shaken() and foe.why_not(id) == "" and shot * Rules.REACTION_AIM >= Rules.REACTION_MIN_CHANCE:
+			if foe.alert and not foe.mobbed and not foe.nerve.is_shaken() and foe.why_not(id) == "" and shot * Rules.REACTION_AIM >= Rules.REACTION_MIN_CHANCE:
 				ready += 1
 			worst = maxf(worst, seen)
 	if watchers == 0:

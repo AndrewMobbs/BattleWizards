@@ -4,6 +4,12 @@ extends RefCounted
 ## they break. Wounds, falling comrades and explosions all wear it down.
 
 const RALLYING := ["Stand and fight!", "Turn round, you cowards!", "They bleed like anyone!", "Run and I'll find you!"]
+## No wizard is any threat from further away than this to someone who runs, or to
+## someone who only wants a quiet corner. Being in view of one there is as bad as this
+## much further to go.
+const FAR_ENOUGH := 30.0
+const QUIET := 25.0
+const IN_VIEW := 30.0
 
 var battle: Battle
 ## The wizard that the chief has told everyone to attack this turn.
@@ -17,14 +23,14 @@ func _init(for_battle: Battle) -> void:
 ## `as_animal` is for what reaches animals that fear nothing else, and `by_magic`
 ## for what troubles some people more than others.
 func frighten(unit: Unit, amount: float, as_animal := false, by_magic := false) -> void:
-	if not battle.setup.fear or not unit.alive or (unit.fearless and not (as_animal and unit.animal)):
+	if not battle.setup.fear or not unit.alive or (unit.nerve.fearless and not (as_animal and unit.animal)):
 		return
-	var was_shaken := unit.is_shaken()
-	unit.nerve = maxf(0.0, unit.nerve - felt(unit, amount, by_magic))
-	if not unit.broken and unit.nerve <= Rules.BREAKING_POINT:
-		unit.broken = true
+	var was_shaken := unit.nerve.is_shaken()
+	unit.nerve.left = maxf(0.0, unit.nerve.left - felt(unit, amount, by_magic))
+	if not unit.nerve.broken and unit.nerve.left <= Rules.BREAKING_POINT:
+		unit.nerve.broken = true
 		_announce(unit, "Breaks!")
-	elif unit.is_shaken() and not was_shaken:
+	elif unit.nerve.is_shaken() and not was_shaken:
 		_announce(unit, "Shaken")
 	unit.refresh_label()
 
@@ -32,12 +38,12 @@ func frighten(unit: Unit, amount: float, as_animal := false, by_magic := false) 
 ## What is left of a fright once their own calm, or the chief's
 ## presence, has taken the edge off it.
 func felt(unit: Unit, amount: float, by_magic := false) -> float:
-	amount *= 1.0 - unit.calm
+	amount *= 1.0 - unit.nerve.calm
 	if by_magic and unit.temper:
 		amount *= Rules.TEMPERS[unit.temper]["magic"]
 	if unit.team == Unit.Team.FOE and not unit.is_chief:
 		for foe in battle.living(Unit.Team.FOE):
-			if foe.is_chief and not foe.broken and not foe.leaving and foe.global_position.distance_to(unit.global_position) < Rules.CHIEF_REACH:
+			if foe.is_chief and not foe.nerve.broken and not foe.leaving and foe.global_position.distance_to(unit.global_position) < Rules.CHIEF_REACH:
 				return amount * Rules.CHIEF_COVER
 	return amount
 
@@ -57,11 +63,11 @@ func lead(chief: Unit) -> void:
 			unaware = unaware or gap < Rules.CHIEF_REACH
 		elif gap < Rules.CHIEF_REACH:
 			steady(foe, Rules.CHIEF_STEADIES)
-		if foe.broken and (runner == null or gap < runner.global_position.distance_to(chief.global_position)):
+		if foe.nerve.broken and (runner == null or gap < runner.global_position.distance_to(chief.global_position)):
 			runner = foe
 	var words := ""
 	if runner:
-		steady(runner, runner.max_nerve * Rules.SHAKEN - runner.nerve + 1.0)
+		steady(runner, runner.nerve.most * Rules.SHAKEN - runner.nerve.left + 1.0)
 		words = RALLYING[battle.rng.randi() % RALLYING.size()]
 	elif unaware and not battle.watch.leads(chief).is_empty():
 		battle.watch.noise(chief.global_position, Rules.CHIEF_REACH, battle.watch.leads(chief)[0])
@@ -110,7 +116,7 @@ func _shout(chief: Unit, words: String) -> void:
 
 ## Whether the chief has to fight for himself.
 func must_fight(chief: Unit) -> bool:
-	var men := battle.living(Unit.Team.FOE).filter(func(foe: Unit) -> bool: return foe != chief and not foe.broken)
+	var men := battle.living(Unit.Team.FOE).filter(func(foe: Unit) -> bool: return foe != chief and not foe.nerve.broken)
 	return men.size() < Rules.CHIEF_FEWEST_MEN or battle.watch.targets().any(func(wizard: Unit) -> bool:
 		return wizard.global_position.distance_to(chief.global_position) < Rules.CHIEF_CORNERED)
 
@@ -123,9 +129,9 @@ func _chief_lost(chief: Unit) -> void:
 
 
 func steady(unit: Unit, amount: float) -> void:
-	unit.nerve = minf(unit.max_nerve, unit.nerve + amount)
-	if unit.broken and not unit.is_shaken():
-		unit.broken = false
+	unit.nerve.left = minf(unit.nerve.most, unit.nerve.left + amount)
+	if unit.nerve.broken and not unit.nerve.is_shaken():
+		unit.nerve.broken = false
 		_announce(unit, "Rallies")
 	unit.refresh_label()
 
@@ -180,27 +186,13 @@ func rest(unit: Unit) -> void:
 ## A broken bandit runs for the nearest edge of the map that is away from the
 ## squad, and is gone once it gets there.
 func flee(foe: Unit) -> void:
-	var reach: NavField.Reach = await battle.routes(foe, 120.0)
 	var wizards := battle.living(Unit.Team.WIZARDS)
-	var goal := -1
-	var best := INF
-	var pacer := Pacer.new(battle.get_tree())
-	for id: int in reach.cost:
-		if pacer.is_due():
-			await pacer.rest()
-		var p := battle.nav.position_of(id)
-		if not battle.map.at_edge(p):
-			continue
-		var nearest := 30.0
-		for wizard in wizards:
-			nearest = minf(nearest, wizard.global_position.distance_to(p))
-		var score: float = reach.cost[id] - nearest
-		if score < best:
-			best = score
-			goal = id
-	if goal < 0:
+	var search := Search.new(battle, await battle.routes(foe, 120.0), foe.global_position)
+	var edge := search.all().filter(func(node: int) -> bool: return battle.map.at_edge(search.place(node)))
+	var goal := await search.best(edge, func(node: int) -> float: return search.gap(node, wizards, FAR_ENOUGH) - search.cost(node))
+	if goal == Search.NOWHERE:
 		return
-	var path := FoeAi.shorten(battle.nav, battle.nav.path_to(reach, battle.nav.position_of(goal)), foe.mp)
+	var path := FoeAi.shorten(battle.nav, search.way(goal), foe.mp)
 	if path.size() > 1:
 		await battle.walking.along(foe, path)
 	if foe.alive and battle.map.at_edge(foe.global_position):
@@ -222,31 +214,23 @@ func is_cornered(foe: Unit) -> bool:
 ## goes they make for a quiet corner of it, and pull themselves together there.
 func fall_back(foe: Unit) -> void:
 	const PLACES := 60
-	var reach: NavField.Reach = await battle.routes(foe, 60.0)
 	var wizards := battle.living(Unit.Team.WIZARDS)
 	var hidden := func(p: Vector3) -> bool:
 		return wizards.all(func(wizard: Unit) -> bool: return battle.aim.exposure(wizard.eye(), p) <= 0.0)
 	if not (battle.map.is_post(foe.global_position) and hidden.call(foe.global_position) and battle.lingering.is_safe(foe.global_position)):
-		var within := reach.cost.keys().filter(func(id: int) -> bool: return battle.map.is_post(battle.nav.position_of(id)))
-		var goal := -1
-		var best := INF
-		for i in mini(PLACES, within.size()):
-			var id: int = within[battle.rng.randi() % within.size()]
-			var p := battle.nav.position_of(id)
-			var nearest := 25.0
-			for wizard in wizards:
-				nearest = minf(nearest, wizard.global_position.distance_to(p))
-			var score: float = reach.cost[id] - nearest + (0.0 if hidden.call(p) else 30.0) + battle.lingering.dread_at(p)
-			if score < best:
-				best = score
-				goal = id
-		if goal >= 0:
+		var search := Search.new(battle, await battle.routes(foe, 60.0), foe.global_position)
+		var within := search.all().filter(func(node: int) -> bool: return battle.map.is_post(search.place(node)))
+		var worth := func(node: int) -> float:
+			var p := search.place(node)
+			return search.gap(node, wizards, QUIET) - search.cost(node) - (0.0 if hidden.call(p) else IN_VIEW) - battle.lingering.dread_at(p)
+		var goal := await search.best(search.some(PLACES, within), worth)
+		if goal != Search.NOWHERE:
 			battle.hud.say("%s falls back" % foe.title)
-			var path := FoeAi.shorten(battle.nav, battle.nav.path_to(reach, battle.nav.position_of(goal)), foe.mp)
+			var path := FoeAi.shorten(battle.nav, search.way(goal), foe.mp)
 			if path.size() > 1:
 				await battle.walking.along(foe, path)
 	if foe.alive and hidden.call(foe.global_position):
-		steady(foe, foe.max_nerve * Rules.REGROUPING)
+		steady(foe, foe.nerve.most * Rules.REGROUPING)
 
 
 ## A broken wizard bolts for the safest place in reach, loses the turn, and
@@ -278,8 +262,8 @@ func panic(wizard: Unit) -> void:
 			await battle.walking.along(wizard, path)
 	if wizard.alive:
 		wizard.mp = 0.0
-		wizard.broken = false
-		wizard.nerve = maxf(wizard.nerve, wizard.max_nerve * 0.4)
+		wizard.nerve.broken = false
+		wizard.nerve.left = maxf(wizard.nerve.left, wizard.nerve.most * 0.4)
 		wizard.refresh_label()
 
 

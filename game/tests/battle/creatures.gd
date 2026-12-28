@@ -56,7 +56,7 @@ func test_creatures_fight() -> void:
 		var hurt := false
 		for i in 12:
 			magus.hp = magus.max_hp
-			magus.nerve = magus.max_nerve
+			magus.nerve.left = magus.nerve.most
 			foe.start_turn()
 			battle.player_turn = false
 			battle.watch.look()
@@ -68,10 +68,10 @@ func test_creatures_fight() -> void:
 				hurt = true
 				break
 		check(hurt, kind + " hurts someone")
-		if foe.fearless:
-			var before := foe.nerve
+		if foe.nerve.fearless:
+			var before := foe.nerve.left
 			battle.morale.frighten(foe, 50.0)
-			check(foe.nerve == before and not foe.broken, kind + " knows no fear")
+			check(foe.nerve.left == before and not foe.nerve.broken, kind + " knows no fear")
 		check(battle.nav.blocked_by(battle.positions_except(magus)).size() > 0, kind + " takes up room")
 
 
@@ -87,8 +87,8 @@ func _druid_among(kind: String, count: int) -> Vector3:
 	for i in foes.size():
 		if i < count:
 			await place(foes[i], at + Vector3(i, 0, 0))
-			foes[i].max_nerve = 12.0
-			foes[i].nerve = 12.0
+			foes[i].nerve.most = 12.0
+			foes[i].nerve.left = 12.0
 		else:
 			foes[i].alive = false
 			foes[i].collision_layer = 0
@@ -101,19 +101,19 @@ func test_animals_can_be_panicked() -> void:
 	var druid := wizard("druid")
 	var pack := battle.living(Unit.Team.FOE)
 	await place(pack[2], at + Vector3(6, 0, 0))
-	pack[0].nerve = 5.0
+	pack[0].nerve.left = 5.0
 	var cast := Cast.new(battle, druid, "panic_beasts", at)
 	check("enough to break" in cast.spell.preview(cast), "the player is told what it would do")
-	var before := druid.nerve
+	var before := druid.nerve.left
 	check(await battle.use_ability(druid, "panic_beasts", at, null), "it is cast")
-	check(pack[0].broken, "a nervous varg breaks")
-	check(pack[1].nerve < 7.0 and pack[1].nerve > 3.0 and pack[1].is_shaken() and not pack[1].broken, "a bold one is shaken: %.1f" % pack[1].nerve)
-	check(pack[2].nerve == 12.0, "and one outside it feels nothing")
+	check(pack[0].nerve.broken, "a nervous varg breaks")
+	check(pack[1].nerve.left < 7.0 and pack[1].nerve.left > 3.0 and pack[1].nerve.is_shaken() and not pack[1].nerve.broken, "a bold one is shaken: %.1f" % pack[1].nerve.left)
+	check(pack[2].nerve.left == 12.0, "and one outside it feels nothing")
 	check(pack.all(func(foe: Unit) -> bool: return foe.hp == foe.max_hp), "nobody is hurt")
 	check(pack[0].alert and pack[1].alert, "they know there is a fight")
 	check(druid.deeds >= Rules.DEED_ROUT, "the druid gets the credit")
 	await cast_at("panic_beasts", druid.global_position, druid)
-	check(druid.nerve == before and druid.hp == druid.max_hp, "it does nothing to people")
+	check(druid.nerve.left == before and druid.hp == druid.max_hp, "it does nothing to people")
 
 
 func test_walls_keep_panic_out() -> void:
@@ -129,17 +129,17 @@ func test_great_beasts_can_be_panicked() -> void:
 		var druid := wizard("druid")
 		var foe := battle.living(Unit.Team.FOE)[0]
 		await cast_at("panic_beasts", at, druid)
-		check((foe.nerve < 12.0) == Rules.CREATURES[kind].get("animal", false), "%s: %.1f nerve left" % [kind, foe.nerve])
-		if not foe.animal or not foe.fearless:
+		check((foe.nerve.left < 12.0) == Rules.CREATURES[kind].get("animal", false), "%s: %.1f nerve left" % [kind, foe.nerve.left])
+		if not foe.animal or not foe.nerve.fearless:
 			continue
-		check(foe.is_shaken() and not foe.broken, kind + " is shaken by the first")
+		check(foe.nerve.is_shaken() and not foe.nerve.broken, kind + " is shaken by the first")
 		await cast_at("panic_beasts", at, druid)
-		check(foe.broken, kind + " is broken by the second")
+		check(foe.nerve.broken, kind + " is broken by the second")
 		druid.mp = 0.0
 		for i in 8:
 			if battle.over:
 				break
-			foe.nerve = 0.0
+			foe.nerve.left = 0.0
 			await battle.end_turn()
 			druid.mp = 0.0
 		check(foe.fled and battle.over, kind + " runs off the map, which wins the battle")
@@ -223,11 +223,11 @@ func test_dead_stare() -> void:
 	var magus := wizard("magus")
 	var hit := false
 	for i in 12:
-		var before := magus.nerve
+		var before := magus.nerve.left
 		foes[0].start_turn()
 		foes[0].cooldowns.clear()
 		await battle.strike(foes[0], "dead_stare", magus)
-		hit = hit or magus.nerve < before
+		hit = hit or magus.nerve.left < before
 	check(hit and magus.hp == magus.max_hp, "a draugr's eyes take nerve, and nothing else")
 
 

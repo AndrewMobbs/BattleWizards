@@ -89,7 +89,7 @@ func _ready() -> void:
 	_end.text = "End turn"
 	_end.focus_mode = Control.FOCUS_NONE
 	_end.custom_minimum_size = Vector2(158, 56)
-	_end.add_theme_font_override("font", Chart.capitals)
+	_end.add_theme_font_override("font", Fonts.capitals)
 	_end.add_theme_font_size_override("font_size", 25)
 	root.add_child(_end)
 	_end.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT, Control.PRESET_MODE_MINSIZE, 20)
@@ -221,7 +221,7 @@ func show_unit(unit: Unit, active_ability: String, sprinting: bool, tasks: Array
 	_gauges["Health"].show_amount(unit.hp, unit.max_hp, "%d/%d" % [unit.hp, unit.max_hp])
 	_gauges["Movement"].show_amount(unit.mp, unit.max_mp, _amount(unit.mp, kept.x), kept.x)
 	_gauges["Energy"].show_amount(unit.energy, unit.max_energy, _amount(unit.energy, kept.y), kept.y)
-	_gauges["Nerve"].show_amount(unit.nerve, unit.max_nerve, "%d/%d" % [roundi(unit.nerve), roundi(unit.max_nerve)])
+	_gauges["Nerve"].show_amount(unit.nerve.left, unit.nerve.most, "%d/%d" % [roundi(unit.nerve.left), roundi(unit.nerve.most)])
 	var sprint := _button("", "Sprint", "on" if sprinting else "off", sprinting)
 	_on_press(sprint, func() -> void: sprint_toggled.emit())
 	for i in unit.abilities.size():

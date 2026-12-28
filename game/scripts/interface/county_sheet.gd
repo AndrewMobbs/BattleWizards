@@ -167,7 +167,7 @@ static func hold_of(in_realm: Realm, at: int) -> String:
 func _tell_state() -> void:
 	Trim.clear(_state)
 	var state := realm.counties[county]
-	_line(_state, Gazetteer.of_county(county), Chart.italic, 19)
+	_line(_state, Gazetteer.of_county(county), Fonts.italic, 19)
 	_state.add_child(_heading("How it stands"))
 	_line(_state, _capital(rule_of(realm, county).get_slice(": ", 1)))
 	_line(_state, Allegiance.describe(Allegiance.of_county(realm, county)))
@@ -191,7 +191,7 @@ func _tell_places() -> void:
 			pointed_at.emit(at))
 		name.tooltip_text = "Show on the county map"
 		name.size_flags_horizontal = SIZE_SHRINK_BEGIN
-		name.add_theme_font_override("font", Chart.capitals)
+		name.add_theme_font_override("font", Fonts.capitals)
 		name.add_theme_font_size_override("font_size", 20)
 		Trim.light_up(name, at == _hundred)
 		_places.add_child(name)
@@ -200,7 +200,7 @@ func _tell_places() -> void:
 		var has_law := hundred.lair == "" or realm.holder(at) != Faction.NOBODY
 		_line(_places, "%s. %s" % [hold_of(realm, at), Order.describe(hundred) if has_law else "The %s has its lair here" % Rules.CREATURES[hundred.lair]["title"].to_lower()])
 		_line(_places, Allegiance.describe(hundred.support))
-		_line(_places, Gazetteer.of_hundred(at), Chart.italic)
+		_line(_places, Gazetteer.of_hundred(at), Fonts.italic)
 		for told: String in [Waters.describe(at), Roads.describe(at)]:
 			if told:
 				_line(_places, told)
@@ -210,12 +210,12 @@ func _tell_places() -> void:
 func _tell_past() -> void:
 	Trim.clear(_past)
 	for week in Annals.of_county(realm, county):
-		var when := _line(_past, "This week" if week["week"] == realm.week else "Week %d" % week["week"], Chart.capitals, 19)
+		var when := _line(_past, "This week" if week["week"] == realm.week else "Week %d" % week["week"], Fonts.capitals, 19)
 		when.add_theme_color_override("font_color", Chart.RED)
 		for told: String in week["told"]:
 			_line(_past, told)
 	if _past.get_child_count() == 0:
-		_line(_past, "The war hasn't come here yet.", Chart.italic, 19)
+		_line(_past, "The war hasn't come here yet.", Fonts.italic, 19)
 
 
 func _offer_government() -> void:

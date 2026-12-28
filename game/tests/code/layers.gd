@@ -17,8 +17,6 @@ const MAY_USE := {
 ## What breaks this today, as "script > class". Take lines out, and never add any.
 const EXCEPTIONS := [
 	"battle/battle.gd > Hud",
-	"battle/unit.gd > Chart",
-	"battle/view/overlays.gd > Chart",
 ]
 
 

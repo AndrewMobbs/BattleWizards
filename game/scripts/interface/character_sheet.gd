@@ -96,7 +96,7 @@ func _build_person() -> void:
 	Trim.capitals(_title, 48, Chart.INK)
 	_put(_about, Rect2(396, 92, 410, 26))
 	_put(_story, Rect2(312, 119, 500, 46))
-	_story.add_theme_font_override("font", Chart.italic)
+	_story.add_theme_font_override("font", Fonts.italic)
 	_story.add_theme_font_size_override("font_size", 17)
 	_story.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_build_portrait()
@@ -337,7 +337,7 @@ func _list_attributes() -> void:
 			row.add_child(up)
 		var help := Label.new()
 		help.text = Rules.ATTRIBUTES[what]
-		help.add_theme_font_override("font", Chart.italic)
+		help.add_theme_font_override("font", Fonts.italic)
 		help.add_theme_font_size_override("font_size", 17)
 		help.add_theme_color_override("font_color", Color(Chart.INK, 0.8))
 		help.size_flags_horizontal = SIZE_EXPAND_FILL
@@ -376,12 +376,12 @@ func _draw_vitals() -> void:
 	for what: String in numbers:
 		var at := Vector2([0.0, 158.0, 340.0][i % 3], (i / 3) * 41.0)
 		Emblem.vital(chart, at + Vector2(17, 18), 13.0, what)
-		_vitals.draw_string(Chart.roman, at + Vector2(40, 25), what, HORIZONTAL_ALIGNMENT_LEFT, -1, 19, Chart.INK)
-		var after := 40.0 + Chart.roman.get_string_size(what, HORIZONTAL_ALIGNMENT_LEFT, -1, 19).x + 8.0
-		_vitals.draw_string(Chart.roman, at + Vector2(after, 26), numbers[what], HORIZONTAL_ALIGNMENT_LEFT, -1, 24, Chart.INK)
+		_vitals.draw_string(Fonts.roman, at + Vector2(40, 25), what, HORIZONTAL_ALIGNMENT_LEFT, -1, 19, Chart.INK)
+		var after := 40.0 + Fonts.roman.get_string_size(what, HORIZONTAL_ALIGNMENT_LEFT, -1, 19).x + 8.0
+		_vitals.draw_string(Fonts.roman, at + Vector2(after, 26), numbers[what], HORIZONTAL_ALIGNMENT_LEFT, -1, 24, Chart.INK)
 		if what == "Energy":
-			after += Chart.roman.get_string_size(numbers[what], HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x + 5.0
-			_vitals.draw_string(Chart.italic, at + Vector2(after, 25), "%+.1f a turn" % who.breath(), HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(Chart.INK, 0.8))
+			after += Fonts.roman.get_string_size(numbers[what], HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x + 5.0
+			_vitals.draw_string(Fonts.italic, at + Vector2(after, 25), "%+.1f a turn" % who.breath(), HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(Chart.INK, 0.8))
 		i += 1
 
 
@@ -397,7 +397,7 @@ func _list_spells() -> void:
 		return
 	var room := Label.new()
 	room.text = "%d of %d spells memorised for battle" % [who.memorised.size(), who.room()]
-	room.add_theme_font_override("font", Chart.italic)
+	room.add_theme_font_override("font", Fonts.italic)
 	_spells.add_child(room)
 	for id in who.spells:
 		var row := _spell_row(id)
@@ -435,7 +435,7 @@ func _list_lessons() -> void:
 	elif realm.college.is_crafting(who):
 		state.text += ". It means putting down the %s" % Items.of(who.crafting)["name"].to_lower()
 	state.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	state.add_theme_font_override("font", Chart.italic)
+	state.add_theme_font_override("font", Fonts.italic)
 	_spells.add_child(state)
 	for id: String in lessons:
 		var row := _spell_row(id, true)
@@ -499,7 +499,7 @@ func _list_talents() -> void:
 	if who.picks > 0 and _can_change():
 		var ask := Label.new()
 		ask.text = "Choose %s" % ("a talent" if who.picks == 1 else "%d talents" % who.picks)
-		ask.add_theme_font_override("font", Chart.italic)
+		ask.add_theme_font_override("font", Fonts.italic)
 		_talents.add_child(ask)
 		for id in Talents.ahead_of(who):
 			var problem := Talents.why_not(who, id)
@@ -516,7 +516,7 @@ func _list_talents() -> void:
 	elif who.talents.is_empty():
 		var none := Label.new()
 		none.text = "None yet. The first comes at level 2."
-		none.add_theme_font_override("font", Chart.italic)
+		none.add_theme_font_override("font", Fonts.italic)
 		_talents.add_child(none)
 
 
@@ -635,11 +635,11 @@ func _describe_item(id: String) -> void:
 			_item.text = "%s is away. Belongings can only be changed at the college." % who.title
 		else:
 			_item.text = "Belongings can be changed between battles, at the college."
-		_item.add_theme_font_override("font", Chart.italic)
+		_item.add_theme_font_override("font", Fonts.italic)
 		return
 	var item := Items.of(id)
 	_item_name.text = item["name"] + (", an artefact" if item.get("artefact", false) else "")
-	_item.add_theme_font_override("font", Chart.roman)
+	_item.add_theme_font_override("font", Fonts.roman)
 	_item.text = "%s\n%s" % [". ".join(Items.describe(id)), item["about"]]
 
 
@@ -736,7 +736,7 @@ func _draw_person() -> void:
 	var seal := Vector2(850, 84)
 	chart.seal(seal, dye)
 	for pressed: Array in [[Vector2(1, 1.4), dye.darkened(0.6)], [Vector2.ZERO, dye.lightened(0.7)]]:
-		chart.write(str(who.level), seal + pressed[0] + Vector2(0, 11), 38, Chart.roman, pressed[1], 0.0, Color.TRANSPARENT)
+		chart.write(str(who.level), seal + pressed[0] + Vector2(0, 11), 38, Fonts.roman, pressed[1], 0.0, Color.TRANSPARENT)
 	chart.strapwork(PORTRAIT, dye.lerp(Chart.PAPER, 0.25))
 	var tube := Rect2(PORTRAIT.position.x - 20, 577, PORTRAIT.size.x + 40, 15)
 	var room := Gauge.empty(_painting, tube)
@@ -744,7 +744,7 @@ func _draw_person() -> void:
 	var share := 1.0 if full else clampf(float(who.experience) / who.next_level(), 0.0, 1.0)
 	Gauge.pour(_painting, Rect2(room.position, Vector2(room.size.x * share, room.size.y)), dye.lightened(0.1))
 	var words := "Nothing left for the college to teach" if full else "%d of %d experience for level %d" % [who.experience, who.next_level(), who.level + 1]
-	chart.write(words, Vector2(tube.get_center().x, 610), 17, Chart.italic, Chart.INK, 0.0, Color.TRANSPARENT)
+	chart.write(words, Vector2(tube.get_center().x, 610), 17, Fonts.italic, Chart.INK, 0.0, Color.TRANSPARENT)
 	if not _can_change():
 		# Nothing from the college is laid out here, so there's room to spare.
 		chart.rule(Vector2(602, 648), 250.0)

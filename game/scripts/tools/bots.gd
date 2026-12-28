@@ -296,8 +296,8 @@ func _spells() -> void:
 	for foe in foes:
 		foe.max_hp = 10000
 		foe.hp = 10000
-		foe.max_nerve = 10000.0
-		foe.nerve = 10000.0
+		foe.nerve.most = 10000.0
+		foe.nerve.left = 10000.0
 	for i in 6:
 		battle.units[i].global_position = battle.nav.ground_below(house * Vector3(1 + i * 1.6, 0.1, 16), 3.0)
 	for i in 4:
@@ -305,7 +305,7 @@ func _spells() -> void:
 	await battle.physics_settled()
 	battle.watch.look()
 	for unit in battle.units:
-		unit.max_nerve = 10000.0
+		unit.nerve.most = 10000.0
 	var known := {}
 	# Nobody could see to cast anything else once there is fog.
 	for last: bool in [false, true]:

@@ -322,12 +322,12 @@ func _draw_names() -> void:
 	for i in Atlas.COUNTIES.size():
 		var at := Atlas.middles[Atlas.castle_of(i)] + Vector2(0, 37)
 		var dark := realm.holder(Atlas.castle_of(i)) == Faction.FOE
-		chart.write(Atlas.COUNTIES[i]["name"], at, 28, Chart.capitals, PALE if dark else INK, 2.0, Color(NIGHT if dark else PAPER, 0.9))
-		written.append(_room_for(Atlas.COUNTIES[i]["name"], at, 28, Chart.capitals, 2.0))
+		chart.write(Atlas.COUNTIES[i]["name"], at, 28, Fonts.capitals, PALE if dark else INK, 2.0, Color(NIGHT if dark else PAPER, 0.9))
+		written.append(_room_for(Atlas.COUNTIES[i]["name"], at, 28, Fonts.capitals, 2.0))
 	for i in Atlas.cells.size():
 		if not Atlas.is_castle(i):
 			var dark := realm.holder(i) == Faction.FOE
-			chart.write(Atlas.name_of(i), _label_at(i, written), 18, Chart.italic, PALE if dark else INK, 0.0, Color(NIGHT if dark else PAPER, 0.88))
+			chart.write(Atlas.name_of(i), _label_at(i, written), 18, Fonts.italic, PALE if dark else INK, 0.0, Color(NIGHT if dark else PAPER, 0.88))
 
 
 func _room_for(text: String, at: Vector2, font_size: int, font: Font, spread := 0.0) -> Rect2:
@@ -339,7 +339,7 @@ func _room_for(text: String, at: Vector2, font_size: int, font: Font, spread := 
 func _label_at(i: int, written: Array[Rect2]) -> Vector2:
 	for shift: float in [24.0, 34.0, 44.0, -15.0, -28.0]:
 		var at := Atlas.middles[i] + Vector2(0, shift)
-		var room := _room_for(Atlas.name_of(i), at, 18, Chart.italic)
+		var room := _room_for(Atlas.name_of(i), at, 18, Fonts.italic)
 		if not written.any(func(other: Rect2) -> bool: return other.intersects(room)):
 			return at
 	return Atlas.middles[i] + Vector2(0, 24)
@@ -359,17 +359,17 @@ func _draw_ornaments(chart: Chart) -> void:
 	chart.serpent(Vector2(600, 1042), 1.05)
 	chart.whale(Vector2(145, 205), 1.0)
 	chart.compass(Vector2(1135, 1000), 58)
-	chart.write("The Western Sea", Vector2(250, 935), 34, Chart.italic, Color(INK, 0.85), 4.0, Color(SEA, 0.8))
-	chart.write("Here the roads end", Vector2(1484, 128), 19, Chart.italic)
+	chart.write("The Western Sea", Vector2(250, 935), 34, Fonts.italic, Color(INK, 0.85), 4.0, Color(SEA, 0.8))
+	chart.write("Here the roads end", Vector2(1484, 128), 19, Fonts.italic)
 	var title := Rect2(1274, 726, 290, 142)
 	chart.strapwork(title, Color("8b6a86"))
 	var middle := title.get_center().x
-	chart.write("The Twelve Counties", Vector2(middle, 768), 31, Chart.capitals, INK, 0.0, Color(PAPER, 0))
-	chart.write("with their hundreds, castles", Vector2(middle, 796), 20, Chart.italic, INK, 0.0, Color(PAPER, 0))
-	chart.write("& rivers, truly set down for", Vector2(middle, 819), 20, Chart.italic, INK, 0.0, Color(PAPER, 0))
-	chart.write("the College of Magic", Vector2(middle, 846), 23, Chart.capitals, Chart.RED, 0.0, Color(PAPER, 0))
+	chart.write("The Twelve Counties", Vector2(middle, 768), 31, Fonts.capitals, INK, 0.0, Color(PAPER, 0))
+	chart.write("with their hundreds, castles", Vector2(middle, 796), 20, Fonts.italic, INK, 0.0, Color(PAPER, 0))
+	chart.write("& rivers, truly set down for", Vector2(middle, 819), 20, Fonts.italic, INK, 0.0, Color(PAPER, 0))
+	chart.write("the College of Magic", Vector2(middle, 846), 23, Fonts.capitals, Chart.RED, 0.0, Color(PAPER, 0))
 	chart.scale_bar(Vector2(1274, 1014), 290.0 / 3.0, 3)
-	chart.write("Hundreds crossed in a week of marching", Vector2(middle, 1062), 17, Chart.italic, INK, 0.0, Color(SEA, 0.7))
+	chart.write("Hundreds crossed in a week of marching", Vector2(middle, 1062), 17, Fonts.italic, INK, 0.0, Color(SEA, 0.7))
 	_draw_key(chart)
 	chart.border(ROOM)
 	var centre := ROOM.get_center()
@@ -378,7 +378,7 @@ func _draw_ornaments(chart: Chart) -> void:
 		_ink.draw_set_transform(_corner + quarter[1] * _zoom, quarter[2], Vector2.ONE * _zoom)
 		_ink.draw_rect(Rect2(-62, -10, 124, 20), PAPER)
 		_ink.draw_rect(Rect2(-62, -10, 124, 20), INK, false, 1.2, true)
-		chart.write(quarter[0], Vector2(0, 6), 18, Chart.capitals, INK, 2.0, Color(PAPER, 0))
+		chart.write(quarter[0], Vector2(0, 6), 18, Fonts.capitals, INK, 2.0, Color(PAPER, 0))
 
 
 func _draw_key(chart: Chart) -> void:
@@ -390,17 +390,17 @@ func _draw_key(chart: Chart) -> void:
 		_ink.draw_rect(patch, LAND["lowland"])
 		_ink.draw_rect(patch, Faction.SIDES[side]["wash"])
 		_ink.draw_rect(patch, INK, false, 1.1, true)
-		_ink.draw_string(Chart.roman, at + Vector2(30, 14), Faction.name_of(side), HORIZONTAL_ALIGNMENT_LEFT, -1, 19, INK)
+		_ink.draw_string(Fonts.roman, at + Vector2(30, 14), Faction.name_of(side), HORIZONTAL_ALIGNMENT_LEFT, -1, 19, INK)
 		at.y += 23
 	var lawless := Rect2(at, Vector2(20, 15))
 	_ink.draw_rect(lawless, LAND["lowland"])
 	for i in 5:
 		_ink.draw_rect(lawless.grow(-0.5 - i), Color(SOOT, 0.75 - i * 0.15), false, 1.4)
 	_ink.draw_rect(lawless, INK, false, 1.1, true)
-	_ink.draw_string(Chart.roman, at + Vector2(30, 14), "Lawless", HORIZONTAL_ALIGNMENT_LEFT, -1, 19, INK)
+	_ink.draw_string(Fonts.roman, at + Vector2(30, 14), "Lawless", HORIZONTAL_ALIGNMENT_LEFT, -1, 19, INK)
 	at.y += 23
 	_draw_reached(_ink, at + Vector2(10, 8))
-	_ink.draw_string(Chart.roman, at + Vector2(30, 14), "In reach this week", HORIZONTAL_ALIGNMENT_LEFT, -1, 19, INK)
+	_ink.draw_string(Fonts.roman, at + Vector2(30, 14), "In reach this week", HORIZONTAL_ALIGNMENT_LEFT, -1, 19, INK)
 
 
 ## Every hill, tree and town, before they are sorted from north to south.

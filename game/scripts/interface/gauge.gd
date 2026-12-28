@@ -44,8 +44,8 @@ func show_amount(amount: float, most: float, text: String, kept := 0.0) -> void:
 
 
 func _draw() -> void:
-	draw_string(Chart.roman, Vector2(1, 14), _what, HORIZONTAL_ALIGNMENT_LEFT, size.x, 16, Trim.DIM)
-	draw_string(Chart.roman, Vector2(0, 14), _text, HORIZONTAL_ALIGNMENT_RIGHT, size.x - 1, 18, Trim.PALE)
+	draw_string(Fonts.roman, Vector2(1, 14), _what, HORIZONTAL_ALIGNMENT_LEFT, size.x, 16, Trim.DIM)
+	draw_string(Fonts.roman, Vector2(0, 14), _text, HORIZONTAL_ALIGNMENT_RIGHT, size.x - 1, 18, Trim.PALE)
 	var tube := Rect2(0, size.y - HEIGHT - 1, size.x, HEIGHT)
 	var inside := empty(self, tube)
 	# What is saved is at the bottom of the tube, and pale.

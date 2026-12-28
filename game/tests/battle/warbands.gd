@@ -25,8 +25,8 @@ func _band(kinds: Array[String], wizards: int, gap: float) -> Array[Unit]:
 			battle.units[i].global_position = battle.nav.ground_below(at + Vector3((i - wizards / 2.0) * 1.5, 1, gap / 2))
 	for i in men.size():
 		men[i].alert = true
-		men[i].max_nerve = 12.0
-		men[i].nerve = 12.0
+		men[i].nerve.most = 12.0
+		men[i].nerve.left = 12.0
 		men[i].global_position = battle.nav.ground_below(at + Vector3((i - men.size() / 2.0) * 1.5, 1, -gap / 2))
 		men[i].start_turn()
 	await battle.physics_settled()
@@ -44,7 +44,7 @@ func test_bad_odds() -> void:
 	var before := men[0].global_position.distance_to(battle.units[2].global_position)
 	var plan := await FoeAi.plan(battle, men[0])
 	check(not plan.path.is_empty() and plan.path[-1].distance_to(battle.units[2].global_position) > before, "away from the wizards")
-	check(men.all(func(man: Unit) -> bool: return not man.broken), "though nobody has lost their nerve")
+	check(men.all(func(man: Unit) -> bool: return not man.nerve.broken), "though nobody has lost their nerve")
 	for man in men:
 		man.temper = "zealot"
 	battle.warband._waited.clear()

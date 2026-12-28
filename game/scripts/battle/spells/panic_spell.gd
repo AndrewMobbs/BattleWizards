@@ -30,9 +30,9 @@ func happen(cast: Cast) -> void:
 		if unit.spotted:
 			seen += 1
 			battle.fx.floating_text(unit.eye(), "-%d nerve" % roundi(caught[unit]), Color("c9a2ff"))
-		var was_broken := unit.broken
+		var was_broken := unit.nerve.broken
 		battle.morale.frighten(unit, caught[unit], true)
-		if unit.broken and not was_broken:
+		if unit.nerve.broken and not was_broken:
 			cast.unit.deeds += Rules.DEED_ROUT
 	battle.hud.say("%s panics %s" % [cast.unit.title, Words.count(seen, "animal")] if seen else "No animal is seen to panic")
 	await battle.get_tree().create_timer(0.8).timeout
@@ -43,8 +43,8 @@ func describe(cast: Cast) -> String:
 	var caught := victims(cast.battle, landing(cast), cast.data)
 	for unit in caught:
 		if unit.spotted:
-			var breaks := unit.nerve - caught[unit] <= Rules.BREAKING_POINT
-			lines.append("%s: takes %d of their %d nerve%s" % [unit.title, roundi(caught[unit]), roundi(unit.nerve), ", enough to break them" if breaks else ""])
+			var breaks := unit.nerve.left - caught[unit] <= Rules.BREAKING_POINT
+			lines.append("%s: takes %d of their %d nerve%s" % [unit.title, roundi(caught[unit]), roundi(unit.nerve.left), ", enough to break them" if breaks else ""])
 	if cast.data.get("scatter", 0.0) > 0.3:
 		lines.append("May land up to %.1f m away" % cast.data["scatter"])
 	return "\n".join(lines) if lines.size() else "Panics only animals, and none can be seen there"
@@ -59,5 +59,5 @@ static func victims(battle: Battle, at: Vector3, data: Dictionary) -> Dictionary
 			if distance < data["radius"] + 0.5:
 				var fright := Rules.blast_fright(data["fright"], maxf(0.0, distance - 0.5), data["radius"], battle.aim.exposure_of(at, unit, true))
 				if fright > 0.0:
-					caught[unit] = minf(unit.nerve, battle.morale.felt(unit, fright))
+					caught[unit] = minf(unit.nerve.left, battle.morale.felt(unit, fright))
 	return caught

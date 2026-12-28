@@ -58,8 +58,8 @@ func test_chosen_help_their_side() -> void:
 	check(spell != null and spell.id == "mend" and spell.target == man, "the hurt are mended")
 	widow.alive = false
 	man.hp = man.max_hp
-	man.nerve = 0.0
-	man.broken = true
+	man.nerve.left = 0.0
+	man.nerve.broken = true
 	var master := await bring("Master Crake", at + Vector3(0, 0, -8))
 	battle.watch.look()
 	spell = FoeAi.spell(battle, master)
@@ -145,7 +145,7 @@ func test_school_of_the_foe() -> void:
 	check(foes.filter(func(foe: Unit) -> bool: return foe.chosen != null).size() == 2, "with the chosen who are there")
 	check(foes.all(func(foe: Unit) -> bool: return foe.chosen or foe.class_id in ["sworn", "acolyte", "adept"]), "and nobody at the palace is a mere bandit")
 	check(foes.any(func(foe: Unit) -> bool: return foe.class_id == "adept"), "someone teaches them")
-	check(battle.units[0].is_shaken() == (Realm.IN_THE_DARK < Rules.SHAKEN) and battle.units[0].nerve < battle.units[0].max_nerve, "six are too many for the light this far away")
+	check(battle.units[0].nerve.is_shaken() == (Realm.IN_THE_DARK < Rules.SHAKEN) and battle.units[0].nerve.left < battle.units[0].nerve.most, "six are too many for the light this far away")
 	var first := foes[0].chosen
 	var second := foes[1].chosen
 	battle.harm.hurt(foes[0], 999)

@@ -41,7 +41,7 @@ func _spawn_for_mission(places: Array[Vector3]) -> void:
 	if battle.setup.mission.strained:
 		# Too many for the light they carry. See Realm.light_at.
 		for wizard in battle.units:
-			wizard.nerve = wizard.max_nerve * Realm.IN_THE_DARK
+			wizard.nerve.left = wizard.nerve.most * Realm.IN_THE_DARK
 			wizard.refresh_label()
 	if battle.setup.mission.enemy == Faction.FOE:
 		_spawn_followers(places, battle.setup.mission.count, battle.setup.mission.chosen, battle.setup.mission.initiates)
@@ -116,7 +116,8 @@ func _enemies(squad: Array[Vector3], count: int) -> Array[Dictionary]:
 
 func spawn(id: String, team: Unit.Team, at: Vector3, exact_height := false, look := "", who: Wizard = null) -> Unit:
 	var unit := Unit.new()
-	unit.setup(id, team, "", look, battle.units.size(), who)
+	unit.setup(id, team, look, who)
+	unit.embody(battle.units.size())
 	unit.place = battle.setup.hundred
 	battle.add_child(unit)
 	battle.units.append(unit)
@@ -128,12 +129,11 @@ func spawn(id: String, team: Unit.Team, at: Vector3, exact_height := false, look
 	if team == Unit.Team.FOE and battle.setup.hiding:
 		unit.alert = false
 		unit.spotted = false
-		if unit.chosen == null:
-			unit.max_nerve = battle.rng.randf_range(Rules.FOE_NERVE.x, Rules.FOE_NERVE.y)
-		if unit.is_chief and unit.max_nerve < Rules.CHIEF_NERVE:
-			unit.max_nerve = Rules.CHIEF_NERVE
-		unit.max_nerve *= battle.map.enemy_nerve() * Rules.being(id).get("courage", 1.0) * (Rules.TEMPERS[unit.temper]["courage"] if unit.temper else 1.0)
-		unit.nerve = unit.max_nerve
+		var most := unit.nerve.most if unit.chosen else battle.rng.randf_range(Rules.FOE_NERVE.x, Rules.FOE_NERVE.y)
+		if unit.is_chief:
+			most = maxf(most, Rules.CHIEF_NERVE)
+		var courage: float = Rules.being(id).get("courage", 1.0) * (Rules.TEMPERS[unit.temper]["courage"] if unit.temper else 1.0)
+		unit.nerve.fill(most * courage * battle.map.enemy_nerve())
 		unit.face(at + Vector3.FORWARD.rotated(Vector3.UP, battle.rng.randf() * TAU))
 		unit.refresh_label()
 	return unit
@@ -175,9 +175,10 @@ func toggle_crowd() -> void:
 	var ids := Rules.CLASSES.keys() + Rules.FOLK.keys()
 	while battle.units.size() + battle.crowd.size() < 30:
 		var unit := Unit.new()
-		unit.setup(ids[battle.crowd.size() % ids.size()], Unit.Team.WIZARDS if battle.crowd.size() % 2 else Unit.Team.FOE, "Bystander", "", battle.crowd.size())
+		unit.setup(ids[battle.crowd.size() % ids.size()], Unit.Team.WIZARDS if battle.crowd.size() % 2 else Unit.Team.FOE)
+		unit.embody(battle.crowd.size())
 		unit.collision_layer = 0
-		unit._label.visible = false
+		unit.hide_name()
 		battle.add_child(unit)
 		battle.crowd.append(unit)
 		unit.global_position = _free_spot(Vector3(battle.rng.randf_range(-18, 18), 0, battle.rng.randf_range(6, 18)), false)

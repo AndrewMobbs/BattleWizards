@@ -103,7 +103,7 @@ func _build_panel() -> void:
 	_end.custom_minimum_size.y = 48
 	_end.focus_mode = FOCUS_NONE
 	_end.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_end.add_theme_font_override("font", Chart.capitals)
+	_end.add_theme_font_override("font", Fonts.capitals)
 	_end.add_theme_font_size_override("font_size", 23)
 	_end.pressed.connect(end_week)
 	_rim = Trim.rim(_end)
@@ -112,7 +112,7 @@ func _build_panel() -> void:
 	_news.set_anchors_and_offsets_preset(PRESET_BOTTOM_LEFT)
 	_news.grow_vertical = GROW_DIRECTION_BEGIN
 	_news.position += Vector2(34, -30)
-	_news.add_theme_font_override("font", Chart.roman)
+	_news.add_theme_font_override("font", Fonts.roman)
 	_news.add_theme_font_size_override("font_size", 18)
 	_news.add_theme_constant_override("line_spacing", 0)
 	_news.add_theme_color_override("font_color", Trim.PALE)

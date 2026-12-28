@@ -13,6 +13,10 @@ const ALARMED := 8.0
 ## How far they would go to be safe, and how near a fire is too near.
 const FURTHEST := 90.0
 const TOO_HOT := 4.0
+## A metre further from anyone who is fighting is worth so many on foot, up to a
+## distance that is far enough.
+const CLEAR_OF_FIGHTING := 1.5
+const FAR_FROM_FIGHTING := 20.0
 ## The share of grown people and of children who are out of doors when a battle
 ## begins, how far from home, and how far from the squad at the least.
 const OUTDOORS := {Rules.Villager.MAN: 0.75, Rules.Villager.WOMAN: 0.6, Rules.Villager.CHILD: 0.5}
@@ -79,7 +83,9 @@ func settle_in() -> void:
 		if place == Vector3.INF:
 			continue
 		var unit := Unit.new()
-		unit.setup(Rules.COMMON_KINDS[person.kind], Unit.Team.COMMONS, person.called, "", person.luck)
+		unit.setup(Rules.COMMON_KINDS[person.kind], Unit.Team.COMMONS)
+		unit.title = person.called
+		unit.embody(person.luck)
 		battle.add_child(unit)
 		battle.units.append(unit)
 		unit.global_position = place
@@ -204,7 +210,7 @@ func _way_out(villager: Villager) -> PackedVector3Array:
 		if room != Vector3.INF and not _is_unsafe(room):
 			path = battle.nav.path_to(reach, room)
 	if path.is_empty():
-		path = _to_edge(reach)
+		path = await _to_edge(unit, reach)
 	return FoeAi.shorten(battle.nav, path, unit.max_mp)
 
 
@@ -213,21 +219,11 @@ func _is_fought_over(home: Building) -> bool:
 
 
 ## The edge of the map that is nearest, but not past anyone who is fighting.
-func _to_edge(reach: NavField.Reach) -> PackedVector3Array:
-	var fighters := battle.units.filter(func(unit: Unit) -> bool: return unit.alive and unit.team != Unit.Team.COMMONS)
-	var goal := -1
-	var best := INF
-	for id: int in reach.cost:
-		var p := battle.nav.position_of(id)
-		if reach.blocked.has(id) or not battle.map.at_edge(p):
-			continue
-		var clear := 20.0
-		for fighter: Unit in fighters:
-			clear = minf(clear, fighter.global_position.distance_to(p))
-		if reach.cost[id] - clear * 1.5 < best:
-			best = reach.cost[id] - clear * 1.5
-			goal = id
-	return battle.nav.path_to(reach, battle.nav.position_of(goal)) if goal >= 0 else PackedVector3Array()
+func _to_edge(unit: Unit, reach: NavField.Reach) -> PackedVector3Array:
+	var fighters := battle.units.filter(func(other: Unit) -> bool: return other.alive and other.team != Unit.Team.COMMONS)
+	var search := Search.new(battle, reach, unit.global_position)
+	var edge := search.all().filter(func(node: int) -> bool: return not reach.blocked.has(node) and battle.map.at_edge(search.place(node)))
+	return search.way(await search.best(edge, func(node: int) -> float: return CLEAR_OF_FIGHTING * search.gap(node, fighters, FAR_FROM_FIGHTING) - search.cost(node)))
 
 
 ## Runs along a path, and takes them out of `running` at the end of it.
