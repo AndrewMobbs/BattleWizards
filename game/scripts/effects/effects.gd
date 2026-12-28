@@ -623,6 +623,12 @@ func rehearse(at: Vector3) -> Array[Material]:
 	add_child(fog(at, 2.0))
 	add_child(birds(at, 2.0))
 	add_child(reeds(PackedVector3Array([at])))
+	for kind: String in ["scenery_cut", "cut_outline"]:
+		var cut := MeshInstance3D.new()
+		cut.mesh = Masonry.shape("rehearsal", func(m: Masonry) -> void: m.box(Vector3.ONE * 0.2, Vector3.ZERO, Masonry.OAK))
+		cut.material_override = Masonry.material(kind)
+		add_child(cut)
+		cut.global_position = at
 	var materials: Array[Material] = []
 	materials.append_array(bolts.rehearse(at))
 	for child in find_children("*", "GeometryInstance3D", true, false):

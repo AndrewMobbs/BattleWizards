@@ -123,6 +123,17 @@ func _wall(side: int, i: int, _level: int, kind: String) -> Piece:
 			block.call(0.35, to, 0.0, LOW)
 			block.call(-0.35, 0.35, 0.0, 1.05)
 			block.call(-0.35, 0.35, 1.70, LOW)
+	var ends: Array[float] = []
+	if side >= Side.LEFT:
+		if i == 0:
+			ends.append(to)
+		if i == bays.y - 1:
+			ends.append(from)
+	var openings := {"door": Rect2(-0.80, 0, 1.60, DOOR), "slit": Rect2(-0.35, 1.05, 0.70, 0.65)}
+	# As in Masonry.bank.
+	var up := Piece.STUMP / LOW
+	var faces := Vector2(-0.05, 0.08) if make in WOODEN else Vector2(INNER, lerpf(made["foot"], made["head"], up) + sin(up * PI) * 0.05)
+	_edge_wall(wall, Vector2(from, 0), Vector2(to, LOW), out * made["head"], out * faces, ends, openings.get(kind, Rect2()))
 	give_look(wall, "croft %s %s %d %.2f %.2f %d" % [make, kind, out, from, to, i % (4 if make == "barn" else 2)], _draw_wall.bind(kind, out, from, to))
 	return wall
 
@@ -277,6 +288,7 @@ func _roof(side: int, i: int) -> Piece:
 	roof.add_block(slope, Vector3(0, 0.1, 0))
 	var low := (left if side == 1 else right) > 0.0
 	var high := (right if side == 1 else left) > 0.0
+	_edge_roof(roof, slope, low, high)
 	give_look(roof, "croft roof %s %s %s %s %d %s %s %d" % [make, slated, carved, roped, bays.y, low, high, i % 2], _draw_heavy_roof.bind(slope, low, high))
 	return roof
 
