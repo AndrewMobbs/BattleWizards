@@ -302,9 +302,10 @@ func _describe(at: int) -> void:
 	var where: Dictionary = Atlas.COUNTIES[county]
 	var lines := PackedStringArray()
 	lines.append("%s, %s" % [Atlas.name_of(at), where["name"]])
-	lines.append("%s holds this hundred%s" % [_holder(realm.holder(at)), ", and the castle" if Atlas.is_castle(at) and realm.holder(at) != Faction.NOBODY else ""] if realm.holder(at) != Faction.NOBODY else "Independent%s" % (" castle" if Atlas.is_castle(at) else ""))
+	lines.append("Held by %s%s" % [Allegiance.NAMES[realm.holder(at)], ", with the castle" if Atlas.is_castle(at) and realm.holder(at) != Faction.NOBODY else ""] if realm.holder(at) != Faction.NOBODY else "Independent%s" % (" castle" if Atlas.is_castle(at) else ""))
 	if realm.hundreds[at].lair == "" or realm.holder(at) != Faction.NOBODY:
 		lines.append(Order.describe(realm.hundreds[at]))
+	lines.append(Allegiance.describe(realm.hundreds[at].support))
 	if realm.creature_at(at):
 		lines.append("The %s has its lair here" % Rules.CREATURES[realm.creature_at(at)]["title"].to_lower())
 	for told: String in [Waters.describe(at), Roads.describe(at)]:
@@ -324,10 +325,9 @@ func _describe(at: int) -> void:
 	lines.append("")
 	lines.append("%s: %s" % [where["name"], "ruled by %s" % _holder(state.ruler).to_lower() if state.ruler != Faction.NOBODY else "independent" if realm.held_by(Faction.NOBODY, county) == Atlas.HUNDREDS else "contested"])
 	lines.append("People %d of 5, worth %d riches a week" % [where["people"], where["people"] * Realm.TAX])
-	var drift := realm.drift(county)
-	lines.append("Consent to your rule %d%%%s" % [roundi(state.consent), ", %+.1f a week" % drift if state.ruler == Faction.PLAYER else ""])
-	if state.ruler == Faction.PLAYER and drift < 0.0:
-		lines.append("They will rebel in about %d weeks" % ceili(state.consent / -drift))
+	lines.append(Allegiance.describe(Allegiance.of_county(realm, county)))
+	if Allegiance.mood(realm, county):
+		lines.append(Allegiance.mood(realm, county))
 	for side: Faction.Side in state.hatred:
 		lines.append("They hate %s for their dead: %d%% less likely to fall to them" % [_holder(side).to_lower(), roundi(state.hatred[side] * Attacks.HATRED * 100.0)])
 	if state.corruption >= 10.0:
@@ -402,10 +402,10 @@ func _offer_orders(at: int) -> void:
 func _offer_government(county: int) -> void:
 	if realm.counties[county].ruler != Faction.PLAYER or realm.ending:
 		return
-	var gift := _button(_actions, "Send gifts: %d riches for 20%% consent" % realm.gift_cost(county), func() -> void:
+	var gift := _button(_actions, "Send gifts to win them over: %d riches" % realm.gift_cost(county), func() -> void:
 		realm.give_gift(county)
 		refresh())
-	gift.disabled = realm.riches < realm.gift_cost(county) or realm.counties[county].consent >= 100.0
+	gift.disabled = realm.riches < realm.gift_cost(county) or realm.consent(county) >= 100.0
 	if realm.counties[county].guard < 3:
 		var guard := _button(_actions, "Strengthen the garrison: %d riches" % realm.guard_cost(county), func() -> void:
 			realm.add_guard(county)

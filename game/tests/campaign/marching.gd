@@ -159,8 +159,8 @@ func test_the_lamp() -> void:
 	realm._give(5, YOU)
 	check(realm.light_at(palace) > 4, "but more with a door close by")
 	realm = Realm.create(1)
-	for county in realm.counties:
-		county.consent = 100.0
+	for county in 12:
+		set_consent(county, 100.0)
 	for i in 72:
 		realm.hundreds[i].holder = NOBODY
 	realm.squad_at = range(72).filter(func(i: int) -> bool: return realm.light_at(i) == 6)[0]
@@ -182,9 +182,9 @@ func test_hostile_country() -> void:
 	var near := Array(Atlas.borders[realm.home]).filter(func(i: int) -> bool: return realm.holder(i) == YOU)[0] as int
 	check(realm.toll(near) == 1, "friends let you through")
 	realm.hundreds[near].holder = NOBODY
-	realm.counties[Atlas.county_of(near)].consent = 60.0
+	set_consent(Atlas.county_of(near), 60.0)
 	check(realm.toll(near) == 1, "so do those who don't mind magic")
-	realm.counties[Atlas.county_of(near)].consent = 20.0
+	set_consent(Atlas.county_of(near), 5.0)
 	check(realm.toll(near) == 2 and realm.in_range()[near] == 2, "but others slow you down")
 	realm.hundreds[near].holder = FOE
 	check(realm.toll(near) == 2 and realm.march(near) and realm.steps == 1 and realm.can_attack(), "as the Foe does, though not too much to attack at once")

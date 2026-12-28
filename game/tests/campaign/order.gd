@@ -23,22 +23,22 @@ func _beat_the_bandits() -> void:
 
 
 func test_a_cleared_hundred_can_be_kept() -> void:
-	var before := realm.counties[HARROWDENE].consent
+	var before := realm.consent(HARROWDENE)
 	var next_door := realm.hundreds[THORNWICK + 2].order
 	_beat_the_bandits()
 	check(realm.holder(THORNWICK) == NOBODY and realm.questions.size() == 1 and not realm.end_week(), "the player has to say who holds it")
 	check(not Order.is_lawless(realm, THORNWICK) and realm.hundreds[THORNWICK + 2].order > next_door, "there is order again, and more of it next door")
-	check(realm.counties[HARROWDENE].consent > before, "and people are glad")
+	check(realm.consent(HARROWDENE) > before, "and people are glad")
 	Questions.answers(realm, realm.questions[0])[0].act.call()
 	check(realm.holder(THORNWICK) == YOU and realm.questions.is_empty(), "it can be kept")
 
 
 func test_a_cleared_hundred_can_be_given_back() -> void:
 	_beat_the_bandits()
-	var before := realm.counties[HARROWDENE].consent
+	var before := realm.consent(HARROWDENE)
 	Questions.answers(realm, realm.questions[0])[1].act.call()
 	check(realm.holder(THORNWICK) == NOBODY and realm.questions.is_empty(), "or given back")
-	check(realm.counties[HARROWDENE].consent == before + Realm.HANDED_BACK, "for more thanks")
+	check(is_equal_approx(realm.consent(HARROWDENE), before + Realm.HANDED_BACK), "for more thanks")
 
 
 func test_the_last_hundred_brings_the_county() -> void:
