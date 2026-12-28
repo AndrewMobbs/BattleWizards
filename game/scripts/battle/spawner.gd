@@ -120,6 +120,9 @@ func spawn(id: String, team: Unit.Team, at: Vector3, exact_height := false, look
 	battle.units.append(unit)
 	unit.global_position = _free_spot(at, exact_height)
 	unit.face(Vector3.ZERO)
+	if team == Unit.Team.FOE and not unit.is_creature:
+		unit.temper = _temper(id)
+		unit.post = unit.global_position
 	if team == Unit.Team.FOE and not Battle.scripted:
 		unit.alert = false
 		unit.spotted = false
@@ -127,11 +130,20 @@ func spawn(id: String, team: Unit.Team, at: Vector3, exact_height := false, look
 			unit.max_nerve = battle.rng.randf_range(Rules.FOE_NERVE.x, Rules.FOE_NERVE.y)
 		if unit.is_chief and unit.max_nerve < Rules.CHIEF_NERVE:
 			unit.max_nerve = Rules.CHIEF_NERVE
-		unit.max_nerve *= battle.map.enemy_nerve() * Rules.being(id).get("courage", 1.0)
+		unit.max_nerve *= battle.map.enemy_nerve() * Rules.being(id).get("courage", 1.0) * (Rules.TEMPERS[unit.temper]["courage"] if unit.temper else 1.0)
 		unit.nerve = unit.max_nerve
 		unit.face(at + Vector3.FORWARD.rotated(Vector3.UP, battle.rng.randf() * TAU))
 		unit.refresh_label()
 	return unit
+
+
+## How somebody fights goes by whom they serve.
+func _temper(id: String) -> String:
+	if id not in ["brute", "archer", "chief"]:
+		return "dark"
+	if Battle.mission:
+		return Rules.TEMPER_OF[Battle.mission.enemy]
+	return Rules.TEMPER_OF[Faction.NOBODY if Battle.hundred and Battle.hundred.land else Faction.FOE]
 
 
 ## The nearest clear place to stand.

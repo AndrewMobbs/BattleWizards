@@ -7,10 +7,18 @@ var battle: Battle
 ## Whose doing it is when nobody in particular strikes the blow, such as when a
 ## roof comes down. It is the side that last did anything.
 var culprit := Unit.Team.WIZARDS
+## Whether that was magic, and not a blow.
+var by_magic := false
 
 
 func _init(for_battle: Battle) -> void:
 	battle = for_battle
+
+
+## Remembers who is doing what, for whatever comes of it.
+func blame(cast: Cast) -> void:
+	culprit = cast.unit.team
+	by_magic = not cast.data.get("melee", false) and not cast.data.get("thrown", false)
 
 
 ## Takes health from someone, with everything that follows from it. `by` is the
@@ -23,7 +31,9 @@ func hurt(target: Unit, damage: int, by := culprit) -> void:
 	if not target.alive and target.team == Unit.Team.WIZARDS:
 		battle.fallen.go_down(target)
 	if target.alive:
-		battle.morale.frighten(target, damage * Rules.FRIGHT_PER_DAMAGE)
+		battle.morale.frighten(target, damage * Rules.FRIGHT_PER_DAMAGE, false, by_magic)
+		if target.team == Unit.Team.FOE:
+			battle.watch.cry_out(target)
 	else:
 		battle.morale.fallen(target)
 		if target.team == Unit.Team.COMMONS:

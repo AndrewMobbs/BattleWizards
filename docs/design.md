@@ -560,6 +560,31 @@ The legend of the Cueva de Salamanca is that the devil taught black magic to sev
 - He keeps near his men, out of sight and away from wizards. He joins in if one comes within 5 m, or when he has fewer than three men left.
 - Losing him shakes every bandit within 20 m, so finding and killing him early is a way to win.
 
+### How people fight together
+
+**Decided**
+
+- People make use of cover, attack as a group, and fall back within the battle to regroup when the odds are bad. That isn't running away: only those whose nerve goes do that.
+- Nobody goes on standing guard when one of their own is hurt or killed in front of them.
+- A band whose commander is alive fights better than one without. The commander is the one they already have: a Reeve, Jarl, Chieftain, Witchfinder, bandit chief or adept, or one of the Foe's chosen.
+- Each side has a character. Witchfinders are fanatics, and care less for their own safety than bandits do. Those who hold a town or a castle are defensive but determined. Magic troubles independent people more than it does the witchfinders or the Foe's wizards.
+
+**Proposed, and playable in the prototype**
+
+- At the start of their turn, those who are near each other weigh up the fight and choose one of four things: attack, come up together out of sight, hold their ground, or fall back to somewhere hidden, beside friends if there are any.
+- They attack once half of them could strike at once. They only put it off for so many turns, and then come on whatever the odds, so a squad can't wait them out.
+- A commander holds together everyone within 20 m, and picks one wizard for all of them. His archers and other marksmen step back into cover after a shot. The player hears his orders. Without him bands are those within 9 m of each other, who don't wait for the rest, pick their own targets and lose patience sooner.
+- Someone who is hurt cries out to those within 10 m. Anyone within 8 m who can see it notices whichever way they face, and up to 16 m if it is in front of them.
+
+| Who | Minds being shot at | Fright from magic | Falls back when they have less than |
+|---|---|---|---|
+| Independent people | 1.1 | 1.4 | 0.7 of the squad's strength |
+| Bandits | 1 | 1 | 0.65 |
+| The Foe's wizards | 0.9 | 0.4 | 0.6 |
+| Witchfinders | 0.6 | 0.6 | 0.25 |
+
+- Those who hold a town or a castle stand against odds nearly twice as bad, wait two turns longer, and keep within 7 m of their posts until they attack.
+
 ## Hidden enemies
 
 **Proposed, and playable in the prototype**
@@ -567,7 +592,7 @@ The legend of the Cueva de Salamanca is that the devil taught black magic to sev
 - Enemies appear only while a wizard can see them, up to 26 m away. The squad shares what it sees. A question mark shows where a lost enemy was last seen.
 - A wizard who spots a new enemy stops, and keeps the rest of their movement.
 - Bandits start unaware. They stand guard or wander, see 16 m ahead and not behind, and can be crept up on. A surprised bandit can't react until its own turn.
-- One that sees a wizard shouts to those within 10 m. A fight is heard 8 m away and an explosion 30 m, so a fireball is powerful but wakes everyone.
+- One that sees a wizard, or is hurt, shouts to those within 10 m. A fight is heard 8 m away and an explosion 30 m, so a fireball is powerful but wakes everyone.
 - Alert bandits share what they see too. They go to where a wizard was last seen or heard, and then search. This is what puts pressure on a squad that rests.
 
 ## Towns
@@ -625,7 +650,7 @@ The legend of the Cueva de Salamanca is that the devil taught black magic to sev
 - Each unit occupies a small circle, so units can't overlap and can block doorways.
 - Before the player commits, the game previews the reachable area, path, cover, line of sight and the targets a spell will hit.
 - Destinations snap to good cover spots, and range edges are forgiving, so players don't have to hunt for the perfect position.
-- Enemy AI generates and scores a limited set of candidate positions.
+- Enemy AI generates and scores a limited set of candidate positions. People weigh how much of them the squad could see there, against how much of the squad they could.
 
 ## Cover and line of sight
 
@@ -808,6 +833,8 @@ On 2026-12-26 bots played every sort of battlefield, every spell and the county 
 - **The first Stoop** no longer waits for the graphics driver to prepare its feathers.
 
 On the reference machine at 3840 x 2160, battles, spells and enemy turns then ran at 55 to 61 frames a second as they are played, on 2026-12-27. Before, ordinary vsync often held it at 30. The worst frame while casting fell from 690 to 49 ms, though part of that is fairer bots, and the next wizard's reach is drawn in 173 ms instead of 334.
+
+On 2026-12-28 the enemy's thinking was spread out. Each band's routes are worked out at once on other threads, and what can be seen from the places they might go is looked at while the one before them moves. On a slower computer without a graphics card, 14 enemies in a farm, a town and a castle took 0.8 to 1.4 seconds in all to make up their minds instead of 1.8 to 3.0, and the longest frame fell from 21 to 14 ms.
 
 The expected limits are:
 

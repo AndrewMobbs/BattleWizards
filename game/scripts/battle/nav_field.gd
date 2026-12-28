@@ -27,6 +27,8 @@ var half_size: float
 var lowest := BOTTOM
 var count: int
 var last_rebuild_ms := 0.0
+## Goes up whenever the ground has changed.
+var version := 0
 ## Searches at work on other threads, and whether they should give up.
 var _tasks: Array[int] = []
 var _closing := false
@@ -129,6 +131,7 @@ func _scan_cell(cells: Rect2i, i: int) -> PackedFloat32Array:
 
 func use_scan(cells: Rect2i, found: Array[PackedFloat32Array]) -> void:
 	finish_ways()
+	version += 1
 	for i in found.size():
 		_columns[(cells.position.y + i / cells.size.x) * count + cells.position.x + i % cells.size.x] = found[i]
 	# Steps into the square from outside it have changed too.

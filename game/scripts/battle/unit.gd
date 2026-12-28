@@ -106,6 +106,10 @@ var ghostly := false:
 			figure.show_through(value)
 ## Where a bandit means to look for trouble, or INF.
 var suspicion := Vector3.INF
+## How they fight, one of Rules.TEMPERS, or nothing for the rest.
+var temper := ""
+## Where they were posted before the battle, or INF.
+var post := Vector3.INF
 ## Where a lookout keeps their eyes until something happens, or INF.
 var watching := Vector3.INF
 var moving := false
