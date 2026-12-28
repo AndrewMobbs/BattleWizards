@@ -23,12 +23,15 @@ static func resolve(realm: Realm) -> void:
 		if realm.holder(at) == threat["by"] or realm.rng.randf() >= chance_to_fall(realm, at, threat["by"]):
 			if realm.holder(at) == Faction.PLAYER:
 				realm.tell("%s holds against %s" % [Atlas.name_of(at), Faction.NAMES[threat["by"]].to_lower()])
+			if realm.holder(at) != threat["by"]:
+				Order.stir(realm.hundreds[at], Order.STOOD_FIRM)
 			continue
 		if realm.holder(at) == Faction.PLAYER:
 			realm.tell("%s falls to %s" % [Atlas.name_of(at), Faction.NAMES[threat["by"]].to_lower()])
 		var leader := ChosenPlans.leader_against(realm, at)
 		if leader and threat["by"] == Faction.FOE and realm.rng.randf() < CHANCE_TO_RISE:
 			leader.rise()
+		Order.overrun(realm, at)
 		realm.take(at, Faction.FOE if threat["by"] == Faction.FOE else Faction.NOBODY)
 	realm.threats.clear()
 
@@ -45,6 +48,8 @@ static func chance_to_fall(realm: Realm, at: int, to: Faction.Side) -> float:
 			chance += 0.12
 		if ChosenPlans.leader_against(realm, at):
 			chance += LEADERSHIP
+		if Order.is_lawless(realm, at):
+			chance += Order.FOR_SALE
 	elif realm.holder(at) == Faction.FOE:
 		chance = 0.40 + 0.04 * realm.people(Atlas.county_of(at)) - county.corruption * 0.003
 	else:

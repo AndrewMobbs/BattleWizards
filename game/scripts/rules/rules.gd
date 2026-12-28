@@ -291,7 +291,7 @@ const STRAY_BEYOND := 4.0
 const WILD_MISS := 1.45
 ## What harm to a bystander counts for with each enemy, against as much harm to
 ## a wizard. Those who answer to the people take care, and the rest don't.
-const CARE := {Faction.NOBODY: 1.0, Faction.WITCHFINDERS: 0.5, Faction.FOE: 0.0}
+const CARE := {Faction.NOBODY: 1.0, Faction.WITCHFINDERS: 0.5, Faction.FOE: 0.0, Faction.OUTLAWS: 0.2}
 
 ## How much an enemy wizard prefers someone it has a grudge against.
 const GRUDGE := 1.3
@@ -348,15 +348,17 @@ const WITNESS := 8.0
 ## and `magic` how much more or less it frightens them than it does a bandit.
 ## `daring` is the least strength they attack with, for each unit of the
 ## wizards', `patience` how many turns they would rather wait or fall back than
-## attack, and `courage` how much more nerve they have.
+## attack, and `courage` how much more nerve they have. `together` is how near to
+## each other they must be to act as one, against the usual distances, if it isn't 1.
 const TEMPERS := {
 	"bandit": {"care": 1.0, "magic": 1.0, "daring": 0.65, "patience": 3.0, "courage": 1.0},
+	"outlaw": {"care": 1.0, "magic": 1.2, "daring": 0.65, "patience": 2.0, "courage": 0.85, "together": 0.5},
 	"folk": {"care": 1.1, "magic": 1.4, "daring": 0.7, "patience": 3.0, "courage": 1.1},
 	"zealot": {"care": 0.6, "magic": 0.6, "daring": 0.25, "patience": 1.0, "courage": 1.4},
 	"dark": {"care": 0.9, "magic": 0.4, "daring": 0.6, "patience": 3.0, "courage": 1.1},
 }
 ## Whose people have which. The Foe's own wizards are "dark".
-const TEMPER_OF := {Faction.NOBODY: "folk", Faction.FOE: "bandit", Faction.WITCHFINDERS: "zealot"}
+const TEMPER_OF := {Faction.NOBODY: "folk", Faction.FOE: "bandit", Faction.WITCHFINDERS: "zealot", Faction.OUTLAWS: "outlaw"}
 ## Those with less care than this don't step back into cover after a shot.
 const CARELESS := 0.7
 
@@ -388,7 +390,12 @@ const FOLLOWERS := {
 	Faction.NOBODY: {"brute": "Militiaman", "archer": "Archer", "chief": "Reeve"},
 	Faction.FOE: {"brute": "Bandit", "archer": "Archer", "chief": "Bandit chief"},
 	Faction.WITCHFINDERS: {"brute": "Zealot", "archer": "Gunner", "chief": "Witchfinder"},
+	Faction.OUTLAWS: {"brute": "Bandit", "archer": "Poacher", "chief": "Bandit chief"},
 }
+
+## Bandits do the Foe's work abroad, because it pays them. On its own land it has
+## the people who live there, whether they like it or not.
+const PRESSED := {"brute": "Pressed man", "archer": "Pressed archer", "chief": "Overseer"}
 
 ## The same for those who serve nobody in the north and west.
 const FREE_FOLK := {

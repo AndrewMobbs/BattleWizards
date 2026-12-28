@@ -71,7 +71,11 @@ func _spawn_followers(squad: Array[Vector3], count: int, chosen: Array, initiate
 				# With so many, someone is there to look after them.
 				id = "adept"
 		led = led or id in ["chief", "adept"]
-		_keep_watch(spawn(id, Unit.Team.FOE, post["at"], post.get("exact", false)), post)
+		var unit := spawn(id, Unit.Team.FOE, post["at"], post.get("exact", false))
+		if id in Rules.PRESSED and not Battle.mission.defending and not Battle.mission.hunting:
+			unit.title = Rules.PRESSED[id]
+			unit.refresh_label()
+		_keep_watch(unit, post)
 
 
 ## Turns a lookout towards what they were told to watch.

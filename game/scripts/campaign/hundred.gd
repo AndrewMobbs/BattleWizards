@@ -33,6 +33,10 @@ var lair := ""
 var coastal := false
 ## Which side holds it in the strategic game.
 var holder := 0
+## How well the law is kept there, out of 100, and how much that has changed
+## lately. See Order. Games from before there was any are at peace.
+var order := 65.0
+var stirred := 0.0
 ## Days since each broken piece was broken, by its number.
 var ruined := {}
 ## The health left in pieces that were only damaged.
