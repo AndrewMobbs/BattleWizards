@@ -86,12 +86,12 @@ func _extra() -> float:
 
 func _process(delta: float) -> void:
 	var pan := Vector3.ZERO
-	if Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP): pan.z -= 1
-	if Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN): pan.z += 1
-	if Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT): pan.x -= 1
-	if Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT): pan.x += 1
-	if Input.is_key_pressed(KEY_Q): yaw += 1.8 * delta
-	if Input.is_key_pressed(KEY_E): yaw -= 1.8 * delta
+	if Keys.held(Keys.BATTLE["pan_up"]): pan.z -= 1
+	if Keys.held(Keys.BATTLE["pan_down"]): pan.z += 1
+	if Keys.held(Keys.BATTLE["pan_left"]): pan.x -= 1
+	if Keys.held(Keys.BATTLE["pan_right"]): pan.x += 1
+	if Keys.held(Keys.BATTLE["turn_left"]): yaw += 1.8 * delta
+	if Keys.held(Keys.BATTLE["turn_right"]): yaw -= 1.8 * delta
 	if pan != Vector3.ZERO:
 		_follow = null
 		_back_to = Vector3.INF

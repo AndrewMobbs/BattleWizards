@@ -124,14 +124,13 @@ func _input(event: InputEvent) -> void:
 		return
 	if event is InputEventKey:
 		get_viewport().set_input_as_handled()
-		if event.pressed and not event.echo:
-			match event.keycode:
-				KEY_T, KEY_ESCAPE:
-					close()
-				KEY_UP:
-					_turn_to(Atlas.castle_of(posmod(county - 1, Atlas.COUNTIES.size())))
-				KEY_DOWN, KEY_TAB:
-					_turn_to(Atlas.castle_of(posmod(county + 1, Atlas.COUNTIES.size())))
+		match Keys.pressed(event, Keys.COUNTY_SHEET):
+			"close":
+				close()
+			"back":
+				_turn_to(Atlas.castle_of(posmod(county - 1, Atlas.COUNTIES.size())))
+			"on":
+				_turn_to(Atlas.castle_of(posmod(county + 1, Atlas.COUNTIES.size())))
 
 
 func refresh() -> void:

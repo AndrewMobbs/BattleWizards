@@ -192,14 +192,13 @@ func _input(event: InputEvent) -> void:
 		return
 	if event is InputEventKey:
 		get_viewport().set_input_as_handled()
-		if event.pressed and not event.echo:
-			match event.keycode:
-				KEY_C, KEY_ESCAPE:
-					_close()
-				KEY_UP:
-					_turn_page(-1)
-				KEY_DOWN, KEY_TAB:
-					_turn_page(1)
+		match Keys.pressed(event, Keys.CHARACTER_SHEET):
+			"close":
+				_close()
+			"back":
+				_turn_page(-1)
+			"on":
+				_turn_page(1)
 
 
 func _turn_page(by: int) -> void:

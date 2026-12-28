@@ -16,6 +16,8 @@ func test_no_table_has_a_stray_entry() -> void:
 	faults.append_array(Shape.faults("Items.KINDS", Items.KINDS, Items.SHAPE))
 	faults.append_array(Shape.faults("Talents.ALL", Talents.ALL, Talents.SHAPE))
 	faults.append_array(Shape.faults("Figure.LOOKS", Figure.LOOKS, Figure.LOOK_SHAPE))
+	for screen: String in Keys.SCREENS:
+		faults.append_array(Shape.faults("Keys, %s" % screen, Keys.SCREENS[screen], Keys.SHAPE))
 	for county: Dictionary in Atlas.COUNTIES:
 		faults.append_array(Shape.row_faults("Atlas.COUNTIES, %s" % county["name"], county, Atlas.COUNTY_SHAPE))
 	faults.append_array(_faults_of_sides())
@@ -33,6 +35,18 @@ func test_no_table_has_a_stray_entry() -> void:
 		for id: String in tables:
 			faults.append_array(Shape.row_faults("%s, boons" % id, tables[id].get("boons", {}), boons))
 	check(faults.is_empty(), "every entry in a table is one that something reads:\n    %s" % "\n    ".join(faults))
+
+
+func test_no_key_does_two_things() -> void:
+	for screen: String in Keys.SCREENS:
+		var taken := {}
+		for id: String in Keys.SCREENS[screen]:
+			var row: Dictionary = Keys.SCREENS[screen][id]
+			check("keys" in row or "shown" in row, "%s, %s, says what to press" % [screen, id])
+			for key: Key in row.get("keys", []):
+				var press := [key, row.get("shift", false)]
+				check(press not in taken, "%s, %s, has a key of its own, and not that of %s" % [screen, id, taken.get(press, "")])
+				taken[press] = id
 
 
 func _faults_of_sides() -> PackedStringArray:

@@ -8,9 +8,6 @@ signal end_turn_pressed
 signal task_pressed(index: int)
 signal sprint_toggled
 
-const HELP := "Left click: select, move or cast    1-9: abilities    Shift+1-9: reserve    Shift: sprint on or off    Tab: next wizard    Shift+Tab: most movement left    Space: end turn    Esc: cancel" \
-	+ "\nWASD: pan    Q/E or right-drag: rotate and tilt    Wheel: zoom    [ and ]: hide or show floors    P: crowd test    M: go to the next hundred    R: restart    C: character sheet    H: hide this"
-
 const SPACE := 14.0
 ## The width of the small button that reserves an ability.
 const PIN := 22.0
@@ -55,7 +52,7 @@ func _ready() -> void:
 	top.add_theme_constant_override("separation", 0)
 	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	Trim.capitals(_turn, 25)
-	_help.text = HELP
+	_help.text = Keys.help(Keys.BATTLE)
 	_help.visible = not (Realm.current.keys_hidden if Realm.current else _keys_hidden)
 	_help.add_theme_font_size_override("font_size", 15)
 	_help.add_theme_color_override("font_color", Trim.DIM)

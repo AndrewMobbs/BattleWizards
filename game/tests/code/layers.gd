@@ -63,3 +63,12 @@ func test_only_the_realm_changes_itself() -> void:
 			for found in setting.search_all(_code_of(sources[path])):
 				check(false, "%s does \"%s\", which is for the realm to do" % [path, found.get_string()])
 	check("campaign/realm.gd" in sources, "the realm can be found")
+
+
+## Keys are listed once, with what they do, so that the help is always right.
+func test_only_the_list_knows_the_keys() -> void:
+	var named := RegEx.create_from_string("\\bKEY_[A-Z0-9]+")
+	var sources := Sources.read()
+	for path: String in sources:
+		if path != "rules/keys.gd" and not path.begins_with("tools/"):
+			check(named.search(_code_of(sources[path])) == null, "%s leaves the choice of keys to Keys" % path)

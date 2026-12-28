@@ -490,7 +490,7 @@ func check_over() -> void:
 # --- Input ---
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventKey and event.keycode == KEY_SHIFT:
+	if event is InputEventKey and event.keycode in Keys.BATTLE["sprint"]["keys"]:
 		if event.pressed and not event.echo:
 			_only_shift = true
 		elif not event.pressed and _only_shift:
@@ -501,41 +501,32 @@ func _unhandled_input(event: InputEvent) -> void:
 		_only_shift = false
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 		_click(pointer.pick(event.position))
-	elif event is InputEventKey and event.pressed and not event.echo:
-		match event.keycode:
-			KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6, KEY_7, KEY_8, KEY_9:
-				var i: int = event.keycode - KEY_1
-				if selected and i < selected.abilities.size():
-					if event.shift_pressed:
-						toggle_reserve(selected.abilities[i])
-					else:
-						choose_ability(selected.abilities[i])
-				elif selected:
-					do_task(i - selected.abilities.size())
-			KEY_SPACE:
-				end_turn()
-			KEY_TAB:
-				if event.shift_pressed:
-					_select_freshest()
-				else:
-					_select_next()
-			KEY_ESCAPE:
-				ability = ""
-				refresh()
-			KEY_BRACKETLEFT:
-				cutaway.step(-1)
-			KEY_BRACKETRIGHT:
-				cutaway.step(1)
-			KEY_C:
-				show_sheet()
-			KEY_H:
-				hud.toggle_help()
-			KEY_P:
-				spawner.toggle_crowd()
-			KEY_R:
-				ending.fight_again()
-			KEY_M:
-				ending.travel()
+	else:
+		_obey(Keys.pressed(event, Keys.BATTLE), event)
+
+
+## Does what a key asks for, by its name in Keys.
+func _obey(order: String, event: InputEvent) -> void:
+	if order in ["choose", "reserve"] and selected:
+		var i: int = Keys.BATTLE[order]["keys"].find(event.keycode)
+		if i >= selected.abilities.size():
+			do_task(i - selected.abilities.size())
+		elif order == "reserve":
+			toggle_reserve(selected.abilities[i])
+		else:
+			choose_ability(selected.abilities[i])
+	var orders := {
+		"end_turn": end_turn, "next": _select_next, "freshest": _select_freshest, "cancel": _put_away,
+		"floor_down": cutaway.step.bind(-1), "floor_up": cutaway.step.bind(1), "sheet": show_sheet, "help": hud.toggle_help,
+		"crowd": spawner.toggle_crowd, "restart": ending.fight_again, "travel": ending.travel,
+	}
+	if order in orders:
+		orders[order].call()
+
+
+func _put_away() -> void:
+	ability = ""
+	refresh()
 
 
 func _select_next() -> void:

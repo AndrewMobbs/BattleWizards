@@ -13,6 +13,7 @@ const WEEK_PAUSE := 1.0
 ## The new week's number and news start in this light, and settle.
 const FRESH := Color(1.6, 1.5, 1.3)
 
+var _to_load := "Load the saved game (%s)" % Keys.written(Keys.COUNTY_MAP["load"])
 var realm: Realm
 ## Whether the last attempt to keep the campaign failed.
 var _unsaved := false
@@ -228,7 +229,7 @@ func show_treaty() -> void:
 	_treaty.open(Treaty.of(realm), {
 		"Look at the map": refresh,
 		"New game": _start_again,
-		"Load the saved game (F9)": _begin_saved.bind(SAVE) if FileAccess.file_exists(SAVE) else Callable()})
+		_to_load: _begin_saved.bind(SAVE) if FileAccess.file_exists(SAVE) else Callable()})
 
 
 func _start_again() -> void:
@@ -303,7 +304,7 @@ func refresh() -> void:
 		if not _treaty_read:
 			show_treaty()
 	elif realm.ending:
-		_ask(realm.ending, {"New game": _start_again, "Load the saved game (F9)": func() -> void: _begin_saved(SAVE)})
+		_ask(realm.ending, {"New game": _start_again, _to_load: func() -> void: _begin_saved(SAVE)})
 	elif not realm.questions.is_empty():
 		_put_question(realm.questions[0])
 
@@ -356,7 +357,7 @@ func _describe(at: int) -> void:
 	_about.text = "\n".join(lines)
 	Trim.clear(_actions)
 	_offer_orders(at)
-	_button(_actions, "About %s (T)" % where["name"], show_county)
+	_button(_actions, "About %s (%s)" % [where["name"], Keys.written(Keys.COUNTY_MAP["county"])], show_county)
 
 
 func _holder(side: Faction.Side) -> String:
@@ -520,26 +521,26 @@ func _go_to_battle(about: Mission) -> void:
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
-	if not event.pressed or event.echo or realm == null:
+	if realm == null:
 		return
-	match event.keycode:
-		KEY_C:
+	match Keys.pressed(event, Keys.COUNTY_MAP):
+		"sheet":
 			show_sheet()
-		KEY_T:
+		"county":
 			show_county()
-		KEY_E:
+		"events":
 			if _events.visible:
 				_events.close()
 			else:
 				show_events()
-		KEY_ESCAPE:
+		"close":
 			if _events.visible:
 				_events.close()
-		KEY_SPACE:
+		"end_week":
 			end_week()
-		KEY_F5:
+		"save":
 			_news.text = "Game saved" if realm.save(SAVE, SavedGame.SPARES) else UNSAVED
-		KEY_F9:
+		"load":
 			if FileAccess.file_exists(SAVE):
 				_dialog.visible = false
 				_events.visible = false
