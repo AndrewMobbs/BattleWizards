@@ -8,6 +8,8 @@ uniform vec3 eye;
 // The inside of the wall, the floor at the top, and how many lengths of wall
 // go round.
 uniform float room = 1.75;
+// It is solid below this height, and stays whole.
+uniform float foot = 0.0;
 uniform float top = 6.0;
 uniform float sides = 16.0;
 // How far round the floor at the top reaches across the room.
@@ -25,6 +27,9 @@ bool is_cut(vec3 world) {
 		return false;
 	}
 	vec3 p = (inward * vec4(world, 1.0)).xyz;
+	if (p.y < foot - 0.01) {
+		return false;
+	}
 	float out_from_middle = length(p.xz);
 	float angle = atan(p.x, p.z);
 	bool on_landing = p.y > top - 0.225 && angle > 0.0 && angle < landing;

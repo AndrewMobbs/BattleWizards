@@ -16,6 +16,10 @@ const LAND := {"coast": Color("e6dfb4"), "moor": Color("dfcfa4"), "waste": Color
 const SIDES := {Faction.NOBODY: Color(0, 0, 0, 0), Faction.PLAYER: Color(0.24, 0.46, 0.68, 0.46), Faction.FOE: Color(0.24, 0.10, 0.28, 0.62), Faction.WITCHFINDERS: Color(0.80, 0.30, 0.14, 0.44)}
 ## The colour painted along the inside of each county's border.
 const EDGES: Array[Color] = [Color("6f9a5a"), Color("dfae34"), Color("c86a62"), Color("dfae34"), Color("6f9a5a"), Color("d98242"), Color("dfae34"), Color("c86a62"), Color("6f9a5a"), Color("6f9a5a"), Color("d98242"), Color("c86a62")]
+## The shade of a place where the law has failed, and the order at which none of
+## it shows.
+const SOOT := Color("2b2622")
+const ORDERLY := 60.0
 const PALE := Color("f3e8cf")
 const NIGHT := Color("2c1a33")
 const REACHED := Color("ffd84f")
@@ -56,7 +60,7 @@ var _marks := Control.new()
 var _shader := ShaderMaterial.new()
 var _outlines: Array[PackedVector2Array] = []
 var _rivers: Array[PackedVector2Array] = []
-## Who held each hundred, and how corrupted each county was, when the washes and
+## Who held each hundred, how lawless it was, and how corrupted each county was, when the washes and
 ## names were last drawn.
 var _drawn := []
 
@@ -138,6 +142,7 @@ func _draw() -> void:
 	var state := []
 	for i in Atlas.cells.size():
 		state.append(realm.holder(i))
+		state.append(roundi(_disorder(i) * 20.0))
 	for county in realm.counties:
 		state.append(county.corruption)
 	if state != _drawn:
@@ -194,12 +199,6 @@ static func _wander(course: Array) -> PackedVector2Array:
 	return river
 
 
-## The unmapped country east of the last border.
-func _beyond() -> PackedVector2Array:
-	var land := PackedVector2Array([Vector2(1300, 62), Vector2(1380, 40), Vector2(1470, 58), Vector2(1560, 30), Vector2(ROOM.end.x, 44), Vector2(ROOM.end.x, 664), Vector2(1540, 640), Vector2(1440, 652), Vector2(1370, 622), Vector2(1310, 604)])
-	return Atlas.roughen(land)
-
-
 # --- Paper ---
 
 func _draw_paper() -> void:
@@ -215,7 +214,7 @@ func _draw_paper() -> void:
 			line.append(Vector2(x, y + sin(x * 0.045 + y * 0.31) * 1.1 + sin(x * 0.013 + y * 0.07) * 1.6))
 		_paper.draw_polyline(line, Color(SEA_LINE, 0.55), 1.1)
 		y += 5.2
-	var beyond := _beyond()
+	var beyond := Atlas.roughen(Atlas.BEYOND)
 	for i in 5:
 		var strength := Color("5f7f84", 0.30 - i * 0.05)
 		_paper.draw_polyline(Chart.closed(Atlas.coast), strength, 6.0 + i * 11.0, true)
@@ -245,9 +244,32 @@ func _draw_washes() -> void:
 			for ring in Geometry2D.offset_polygon(Atlas.cells[i], -2.5):
 				_washes.draw_polyline(Chart.closed(ring), Color(wash.darkened(0.25), 0.35), 5.0, true)
 	for county in _outlines.size():
-		for band: Vector2 in [Vector2(5.5, 11.0), Vector2(2.5, 5.0)]:
-			for ring in Geometry2D.offset_polygon(_outlines[county], -band.x):
-				_washes.draw_polyline(Chart.closed(ring), Color(EDGES[county], 0.42), band.y, true)
+		for ring in Geometry2D.offset_polygon(_outlines[county], -2.5):
+			_washes.draw_polyline(Chart.closed(ring), Color(EDGES[county], 0.7), 5.0, true)
+	for i in Atlas.cells.size():
+		_smudge(_washes, Atlas.cells[i], _disorder(i))
+
+
+## How far a hundred is from being orderly, from 0 to 1. A creature's lair has no
+## law to break.
+func _disorder(at: int) -> float:
+	if realm.hundreds[at].lair and realm.holder(at) == Faction.NOBODY:
+		return 0.0
+	# Lawless places should stand out from those that are only unruly.
+	return pow(clampf(1.0 - realm.hundreds[at].order / ORDERLY, 0.0, 1.0), 1.5)
+
+
+## Soot that is darkest at the border of a place and fades towards the middle, and
+## comes further in the less law there is.
+static func _smudge(sheet: Control, place: PackedVector2Array, disorder: float) -> void:
+	if disorder <= 0.0:
+		return
+	var deep := lerpf(5.0, 26.0, disorder)
+	var strokes := ceili(deep / 2.0)
+	for i in strokes:
+		var share := (i + 0.5) / strokes
+		for ring in Geometry2D.offset_polygon(place, -share * deep):
+			sheet.draw_polyline(Chart.closed(ring), Color(SOOT, lerpf(0.35, 0.75, disorder) * (1.0 - share)), deep / strokes + 0.6, true)
 
 
 # --- Ink ---
@@ -345,7 +367,7 @@ func _draw_ornaments(chart: Chart) -> void:
 
 
 func _draw_key(chart: Chart) -> void:
-	var panel := Rect2(82, -18, 194, 104)
+	var panel := Rect2(82, -18, 194, 127)
 	chart.strapwork(panel, Color("6f8f6a"), false)
 	var at := panel.position + Vector2(12, 9)
 	for side: Faction.Side in [Faction.PLAYER, Faction.FOE, Faction.WITCHFINDERS]:
@@ -355,6 +377,13 @@ func _draw_key(chart: Chart) -> void:
 		_ink.draw_rect(patch, INK, false, 1.1, true)
 		_ink.draw_string(Chart.roman, at + Vector2(30, 14), Faction.NAMES[side], HORIZONTAL_ALIGNMENT_LEFT, -1, 19, INK)
 		at.y += 23
+	var lawless := Rect2(at, Vector2(20, 15))
+	_ink.draw_rect(lawless, LAND["lowland"])
+	for i in 5:
+		_ink.draw_rect(lawless.grow(-0.5 - i), Color(SOOT, 0.75 - i * 0.15), false, 1.4)
+	_ink.draw_rect(lawless, INK, false, 1.1, true)
+	_ink.draw_string(Chart.roman, at + Vector2(30, 14), "Lawless", HORIZONTAL_ALIGNMENT_LEFT, -1, 19, INK)
+	at.y += 23
 	_draw_reached(_ink, at + Vector2(10, 8))
 	_ink.draw_string(Chart.roman, at + Vector2(30, 14), "In reach this week", HORIZONTAL_ALIGNMENT_LEFT, -1, 19, INK)
 
@@ -371,7 +400,7 @@ func _marks_on_land() -> Array[Dictionary]:
 		_clothe(i, marks)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 7
-	var beyond := _beyond()
+	var beyond := Atlas.roughen(Atlas.BEYOND)
 	for row in 13:
 		for column in 5:
 			var p := Vector2(1385 + column * 48 + rng.randf_range(-14, 14), 92 + row * 45 + rng.randf_range(-10, 10))

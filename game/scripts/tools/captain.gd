@@ -173,6 +173,11 @@ func _attack_from(wizard: Unit, at: Vector3, cost: float, foes: Array[Unit]) -> 
 						elif unit.get("animal"):
 							does = _fright(unit, there["fright"])
 						worth += does if unit.team == Unit.Team.FOE else -3.0 * does
+				"storm":
+					for unit in battle.living(Unit.Team.FOE) + battle.living(Unit.Team.WIZARDS):
+						var gap := (at if unit == wizard else unit.global_position).distance_to(foe.global_position)
+						if gap < data["radius"] + (0.0 if unit.team == Unit.Team.FOE else 1.0) and unit.spotted:
+							worth += _harm(unit, there["damage"] * 2) * (1.0 if unit.team == Unit.Team.FOE else -3.0)
 				"fright":
 					if not foe.fearless:
 						worth = Rules.hit_chance(data, distance, 1.0) * _fright(foe, there["fright"])

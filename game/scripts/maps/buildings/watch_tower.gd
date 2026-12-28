@@ -4,15 +4,16 @@ extends RoundTower
 ## Angles are measured from the foot of the stair, which climbs anticlockwise
 ## as seen from above, once round for each storey. Its place faces the foot of
 ## the stair. While someone is on the stair, it opens towards the camera.
+## Those of a castle are solid below the wall walk, where their door is.
 
 ## The room inside, and the post that the stair winds about.
 const ROOM := 1.75
 const NEWEL := 0.16
 ## Straight pieces that make up a circle.
 const SIDES := 16
-## Where the door is, how wide, and how high.
+## Where the door is, half the width between its jambs, and how high it is.
 const DOOR := -PI / 8
-const DOOR_HALF := 0.57
+const DOOR_HALF := 0.64
 const DOOR_HEAD := 2.3
 ## The floor at the top covers this much of the room, from the head of the
 ## stair. Any more, and there would be no headroom on the way up.
@@ -24,10 +25,14 @@ const BATTLEMENT := 0.36
 ## As many people as the shader makes room for.
 const MOST_SHOWN := 12
 
+## The storey that the door and the foot of the stair are on.
+var foot := 0
+
 var _eye := Vector3.BACK
 var _people: Array[Vector3] = []
 var _all_of_top := false
 var _torches: Array[OmniLight3D] = []
+var _look: ShaderMaterial
 
 
 func _init() -> void:
@@ -43,6 +48,14 @@ func level_at(p: Vector3) -> int:
 	return clampi(int((p.y - place.origin.y + 0.4) / STOREY), 0, storeys)
 
 
+func encloses(p: Vector3) -> bool:
+	return distance_to(p) < 0.4 and p.y > place.origin.y and p.y < place.origin.y + storeys * STOREY + 1.8
+
+
+func is_wall_walk() -> bool:
+	return foot > 0
+
+
 ## The two gaps in the battlements that look most nearly towards a point, and
 ## where people stand to keep watch from them.
 func lookouts(towards: Vector3) -> Array[Vector3]:
@@ -56,16 +69,29 @@ func lookouts(towards: Vector3) -> Array[Vector3]:
 
 
 func _material() -> ShaderMaterial:
-	return Masonry.material("tower")
+	# One each, because each opens in its own way.
+	if _look == null:
+		_look = Masonry.material("tower").duplicate()
+	return _look
 
 
 func opens() -> bool:
 	return true
 
 
+## Whether someone is near enough to its door or its stair to want to look in.
+func is_by(p: Vector3) -> bool:
+	return distance_to(p) < 2.0 and p.y > place.origin.y + foot * STOREY - 1.0
+
+
+func clear_over(feet: PackedVector3Array) -> void:
+	_material().set_shader_parameter("seen", feet)
+	_material().set_shader_parameter("seen_count", feet.size())
+
+
 ## Whether someone is on the stair, below the open floor at the top.
 func has_within(p: Vector3) -> bool:
-	return level_at(p) != Piece.OUTSIDE and p.y < place.origin.y + storeys * STOREY - 0.6
+	return level_at(p) >= foot and p.y < place.origin.y + storeys * STOREY - 0.6
 
 
 ## Leaves out the side towards `eye`, to show the stair on every storey at once,
@@ -82,6 +108,7 @@ func open(eye: Vector3, people: Array[Vector3]) -> void:
 	look.set_shader_parameter("inward", _inverse)
 	look.set_shader_parameter("eye", _eye)
 	look.set_shader_parameter("room", ROOM)
+	look.set_shader_parameter("foot", foot * STOREY)
 	look.set_shader_parameter("top", storeys * STOREY)
 	look.set_shader_parameter("sides", float(SIDES))
 	look.set_shader_parameter("landing", LANDING)
@@ -103,6 +130,8 @@ func is_cut(at: Vector3) -> bool:
 	if not opened:
 		return false
 	var p := _inverse * at
+	if p.y < foot * STOREY - 0.01:
+		return false
 	var far := Vector2(p.x, p.z).length()
 	var top_floor := storeys * STOREY
 	var angle := atan2(p.x, p.z)
@@ -133,10 +162,10 @@ func meant_by(at: Vector3) -> Vector3:
 	var top_floor := storeys * STOREY
 	if p.y > top_floor - 0.25:
 		return place * (_out(angle) * minf(far, radius - 0.45) + Vector3.UP * top_floor)
-	if far > ROOM + 0.05:
+	if far > ROOM + 0.05 or p.y < foot * STOREY - 0.25:
 		return at
-	var y := 0.0
-	for storey in storeys:
+	var y := foot * STOREY
+	for storey in range(foot, storeys):
 		var step := (storey + angle / TAU) * STOREY
 		if step < p.y + 0.35:
 			y = step
@@ -145,21 +174,18 @@ func meant_by(at: Vector3) -> Vector3:
 
 func build(map: BattleMap) -> void:
 	_map = map
-	# The material is shared with the towers of earlier battles.
-	close()
 	var below: Piece = null
 	for level in storeys + 1:
-		var part := new_piece(level)
-		part.transform = place * Transform3D(Basis(), Vector3.UP * level * STOREY)
-		part.support = below
-		part.hp = 160 if level < storeys else 60
-		if level < storeys:
+		var part := _new_part(level, below)
+		if level < foot:
+			_fill(part)
+		elif level < storeys:
 			if level == 0:
 				part.remains = "rubble"
 			_wall_blocks(part, level)
 			for i in SIDES:
 				_add_tilted(part, _tread(i))
-			give_look(part, "watchtower %d %.2f" % [level, radius], _draw_storey.bind(level))
+			give_look(part, "watchtower %d %d %d %.2f" % [level, foot, storeys, radius], _draw_storey.bind(level))
 			_light(part)
 		else:
 			_top_blocks(part)
@@ -219,11 +245,34 @@ func _wall_blocks(part: Piece, level: int) -> void:
 	var long := 2.0 * radius * tan(PI / SIDES)
 	for i in SIDES:
 		var angle := i * TAU / SIDES + PI / SIDES
-		if level == 0 and _is_door(angle):
+		if level == foot and _is_door(angle):
 			_add_tilted(part, [Vector3(long, STOREY - DOOR_HEAD, thick), _around(angle, ROOM + thick / 2, (STOREY + DOOR_HEAD) / 2)])
 			continue
+		if level == foot and absf(angle_difference(angle, DOOR)) < 2.0 * TAU / SIDES:
+			_beside_door(part, angle)
+			continue
 		_add_tilted(part, [Vector3(long, STOREY, thick), _around(angle, ROOM + thick / 2, STOREY / 2)])
+	if level == foot:
+		for x: float in [-1.0, 1.0]:
+			_add_tilted(part, _jamb(x))
 	part.add_drum(NEWEL, STOREY, Vector3.UP * STOREY / 2)
+
+
+## A length of the wall next to the door, in layers that narrow towards the
+## room. A single block would be as broad inside as out, and narrow the way in.
+func _beside_door(part: Piece, angle: float) -> void:
+	const LAYERS := 6
+	var thick := (radius - ROOM) / LAYERS
+	for i in LAYERS:
+		var far := ROOM + (i + 1) * thick
+		_add_tilted(part, [Vector3(2.0 * far * tan(PI / SIDES), STOREY, thick), _around(angle, far - thick / 2, STOREY / 2)])
+
+
+## The size and place of the stone at one side of the door, which reaches from
+## there to where the wall begins.
+func _jamb(side: float) -> Array:
+	var wide := radius * sin(TAU / SIDES) + 0.04 - DOOR_HALF
+	return [Vector3(wide, DOOR_HEAD + 0.25, 0.55), _around(DOOR, radius - 0.18, DOOR_HEAD / 2) * Transform3D(Basis(), Vector3(side * (DOOR_HALF + wide / 2), -0.12, 0))]
 
 
 func _top_blocks(part: Piece) -> void:
@@ -273,12 +322,13 @@ static func _side(m: Masonry, from: Vector3, to: Vector3, along: Vector2, high: 
 
 func _draw_storey(m: Masonry, level: int) -> void:
 	const LINING := 0.3
+	# It goes down into the ground, or stands on solid stone.
 	var low := -0.5 if level == 0 else 0.0
 	# The floor at the top lies on the wall, and not level with it.
 	var tall := STOREY if level < storeys - 1 else STOREY - TREAD + 0.01
 	for i in SIDES:
 		var angle := i * TAU / SIDES + PI / SIDES
-		var from := DOOR_HEAD if level == 0 and _is_door(angle) else low
+		var from := DOOR_HEAD if level == foot and _is_door(angle) else low
 		_wedge(m, i, SIDES, Vector2(ROOM + LINING, radius), Vector2(from, tall), Masonry.ASHLAR)
 		_wedge(m, i, SIDES, Vector2(ROOM, ROOM + LINING), Vector2(from, tall), Masonry.RUBBLE)
 		if level == 0 and not _is_door(angle):
@@ -287,9 +337,12 @@ func _draw_storey(m: Masonry, level: int) -> void:
 			_wedge(m, i, SIDES, Vector2(radius - 0.05, radius + 0.13), Vector2(0.5, 0.62), Masonry.ASHLAR)
 		if level == 1:
 			_wedge(m, i, SIDES, Vector2(radius - 0.05, radius + 0.11), Vector2(-0.03, 0.13), Masonry.ASHLAR)
-		if i % 4 == 1 + level * 2:
+		if foot > 0:
+			if i % 4 == 1:
+				_draw_window(m, _around(angle, radius, 1.5), false)
+		elif i % 4 == 1 + level * 2:
 			Rampart.draw_loop(m, _around(angle, radius, 1.5))
-	if level == 0:
+	if level == foot:
 		_draw_door(m)
 	m.drum(NEWEL, NEWEL, 0.0, tall, Masonry.ASHLAR, Color.WHITE, 10)
 	# Two steps for each length of the slope that people walk on.
@@ -299,14 +352,19 @@ func _draw_storey(m: Masonry, level: int) -> void:
 		_wedge(m, i, STEPS, Vector2(0.05, ROOM + 0.02), Vector2(y - 0.2, y), Masonry.FLAGS)
 
 
-## Jambs, a lintel and a worn step, and the door standing open.
+## Jambs, a lintel and a worn step, and the door standing open. On a wall walk
+## there is no room for the door.
 func _draw_door(m: Masonry) -> void:
 	var thick := radius - ROOM
 	for x: float in [-1.0, 1.0]:
-		m.block(Vector3(0.26, DOOR_HEAD + 0.25, 0.55), _around(DOOR, radius - 0.18, DOOR_HEAD / 2) * Transform3D(Basis(), Vector3(x * (DOOR_HALF + 0.07), -0.12, 0)), Masonry.ASHLAR)
+		var jamb := _jamb(x)
+		m.block(jamb[0], jamb[1], Masonry.ASHLAR)
 	m.block(Vector3(DOOR_HALF * 2 + 0.5, 0.34, 0.5), _around(DOOR, radius - 0.13, DOOR_HEAD + 0.12), Masonry.ASHLAR)
-	m.block(Vector3(DOOR_HALF * 2 - 0.1, 0.3, thick + 0.5), _around(DOOR, ROOM + thick / 2 + 0.2, -0.16), Masonry.FLAGS)
-	m.block(Vector3(0.08, 2.1, 1.1), _around(DOOR, radius + 0.6, 1.08) * Transform3D(Basis(Vector3.UP, 0.35), Vector3(DOOR_HALF + 0.36, 0, 0)), Masonry.BOARDS)
+	m.block(Vector3(DOOR_HALF * 2, 0.3, thick + 0.5), _around(DOOR, ROOM + thick / 2 + 0.2, -0.16), Masonry.FLAGS)
+	if foot > 0:
+		m.disc(ROOM + 0.05, Transform3D(Basis(Vector3.RIGHT, -PI / 2), Vector3.UP * 0.02), Masonry.FLAGS)
+		return
+	m.block(Vector3(0.08, 2.1, 1.1), _around(DOOR, radius + 0.6, 1.08) * Transform3D(Basis(Vector3.UP, 0.35), Vector3(DOOR_HALF + 0.30, 0, 0)), Masonry.BOARDS)
 	m.disc(ROOM + 0.05, Transform3D(Basis(Vector3.RIGHT, -PI / 2), Vector3.UP * -0.03), Masonry.FLAGS)
 
 

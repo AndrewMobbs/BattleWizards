@@ -262,7 +262,7 @@ static func _place_to_work(realm: Realm, who: Chosen) -> int:
 		if realm.holder(i) == Faction.FOE or realm.held_by(Faction.FOE, county) > 0 or realm.hundreds[i].lair or Atlas.is_castle(i) or realm.is_threatened(i) or far[i] <= ALARM \
 				or realm.chosen.any(func(other: Chosen) -> bool: return other != who and other.errand == Chosen.Errand.WORK and Atlas.county_of(other.goal()) == county):
 			continue
-		weights[i] = 1.0 + realm.people(county) * 0.3 + (100.0 - realm.counties[county].consent) * 0.02 + realm.counties[county].corruption * 0.04
+		weights[i] = 1.0 + realm.people(county) * 0.3 + (100.0 - realm.counties[county].consent) * 0.02 + realm.counties[county].corruption * 0.04 + (Order.TEMPTING if Order.is_lawless(realm, i) else 0.0)
 		weights[i] /= maxf(1.0, float(away[i]) / STEPS)
 	return Dice.weighted(weights, realm.rng, -1)
 

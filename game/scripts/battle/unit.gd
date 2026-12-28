@@ -380,6 +380,8 @@ func why_not(id: String) -> String:
 	var data := ability(id)
 	if dragging:
 		return "hands full"
+	if data.get("coastal", false) and not Battle.is_by_the_sea():
+		return "only by the sea"
 	if cooldowns.get(id, 0) > 0:
 		return "ready in %d turns" % cooldowns[id] if cooldowns[id] > 1 else "ready next turn"
 	if mp < data["mp"]:

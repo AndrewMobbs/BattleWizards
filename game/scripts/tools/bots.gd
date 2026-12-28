@@ -289,6 +289,8 @@ func _walk(goal: Vector3) -> void:
 ## Every spell in turn, at a farmhouse, and then all that last at once.
 func _spells() -> void:
 	await _begin(PLACES["field"])
+	# A storm can only be raised by the sea.
+	Battle.hundred.coastal = true
 	var house := battle.map.house
 	var wall: Vector3 = house * Vector3(5, 0.8, 8.1)
 	var foes := battle.living(Unit.Team.FOE)

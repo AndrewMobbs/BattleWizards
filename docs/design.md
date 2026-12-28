@@ -231,7 +231,7 @@ These creatures are older than the Foe and owe it nothing. Some could become all
 - **Decided:** difficulty goes up in small steps, each one played before the next.
   - Step 1: half as many enemies again when attacking hostile country, up to 16. That is land held by the Foe or the witchfinders, or where consent is under 40%, as it is after a rebellion. The simulated march on Blackwold then wins 0 in 16.
   - Step 2: enemies who fight hand to hand strike more than once in a turn. Until then, they are usually brought down after one blow or none.
-- Castles are fought over on a map of their own: a moat, a causeway and gatehouse, a footbridge to a back gate, and walls that can be walked along or breached. The stone, roofs and banners change with the county and its holder.
+- Castles are fought over on a map of their own: a moat, a causeway and gatehouse, a footbridge to a back gate, and walls that can be walked along or breached. In kinder country the corner towers are open to the sky, with a winding stair up from the wall walk, and archers may stand on them. On moors, wastes and mountains they have pointed roofs and are solid. The stone, roofs and banners change with the county and its holder.
 - Still to come: varied towns and study.
 
 ### Counties and hundreds
@@ -280,6 +280,27 @@ These creatures are older than the Foe and owe it nothing. Some could become all
 - Force works at once, but corrupts. Each use moves the county a step towards the Foe, until it goes over to them. The Foe uses force freely, because corruption is what they want.
 - So the whole map can't be held by force. What holds is wild lands ruled by consent and cities left free, which is the divided land the player is fighting for.
 
+### Order and allegiance
+
+**Decided**
+
+- Each hundred has order. Where it is low the land is lawless, and the enemies are bandits and outlaws. Where it is higher they are the Reeve or Jarl and their people. Whoever holds a county raises order, whichever side they are on.
+- Bandits number about three quarters of the forces of order, and are less co-ordinated.
+- Beating the forces of order lowers it, and beating bandits raises it.
+- Bandits are on nobody's side, though the Foe can buy some. On its own land the Foe has people pressed to fight for it.
+- When a hundred's bandits are beaten, the player chooses to keep it or hand it back to its Reeve.
+- Harrowdene starts with three lawless hundreds and the others close to it, so that there are easier battles to begin with than the witchfinders, monsters or friendly Drummoor.
+- Disorder shows on the map as a shade along a hundred's border. Order and allegiance are told in words, not percentages.
+- Consent will become an alignment to several factions. The college wins people by consent. The Foe and the witchfinders win them by oppression, which independent-minded counties resist. If either holds a place for long enough its independent faction is crushed, especially if rebellions fail.
+- A rebellion will go through a time of disorder before the county settles on the side its people prefer.
+
+**Proposed.** Order is built in the prototype. Allegiance, rebellion and a county screen come next.
+
+- Five levels: lawless, unruly, uneasy, orderly and firmly held. Only an independent hundred can be lawless, and never one with a castle. Creatures' lairs have no order.
+- A lost battle costs most in the hundred where it was fought. Neighbours held by the same side lose less, and never become lawless from that alone, so that conquest doesn't make itself easier and easier.
+- An independent county's castle has a small chance each week of driving bandits out by itself, so that lawlessness doesn't only ever spread.
+- The Foe takes a lawless hundred more easily, and its wizards would sooner work in one.
+
 ### Keeping battles different
 
 **Decided**
@@ -297,6 +318,7 @@ These creatures are older than the Foe and owe it nothing. Some could become all
 | Western coast | Low thatched cottages of bare or limewashed stone, skin boats, nets and creels by the sea | A bare shore, or a dark lake with reeds |
 | Moors | Thatched stone cottages in heather, with peat stacks | A stone circle, a ruined tower, bogs |
 
+- Only hundreds that touch the sea on the county map have a shore, with its boats, nets and jetty. Villages further inland have none, and the creatures that come out of the sea live on the coast. (Playable in the prototype.)
 - Bogs that are part of the land slow people down as a Druid's swamp does. People wade through both slowly, bent forward and up to their knees.
 - Four things vary from battle to battle:
 
@@ -719,7 +741,7 @@ The legend of the Cueva de Salamanca is that the devil taught black magic to sev
 | Earth | Druid | Entangling roots, calm animal | Break stone, grow a thicket, command a beast | Earthquake, open a chasm | Slow; less to work with indoors |
 | Fire | Magus | Firebolt, light or douse flames | Fireball, wall of flame, ward against missiles | Firestorm | Endangers allies and buildings |
 | Air | Augur (leaning) | Gust that pushes, feather fall | Fly, scry, illusory double | Storm that grounds flyers and blocks missiles, squad-wide illusion | Little direct damage |
-| Water | Sea Witch | Mend a wound, douse | Healing mist, ice patch, fog bank | Flood, bring back a fallen ally | Weak attack |
+| Water | Sea Witch | Mend a wound, douse | Healing mist, ice patch, fog bank | Raise a storm by the sea, flood, bring back a fallen ally | Weak attack |
 | Spirit | Warlock (leaning) | Summon an imp to spy, unsettle | Give or drain energy, dispel, summon a lesser demon | Summon a greater demon, possess an enemy | Demons drain energy and can break free |
 
 - Each class has its own basic ranged attack. They look nothing alike, but the numbers are the same for all but the Magus, whose attack hits harder and costs more:
@@ -736,6 +758,9 @@ The legend of the Cueva de Salamanca is that the devil taught black magic to sev
 - **Wall of flame (Magus):** a line up to 8 m long that lasts three of the bandits' turns. It burns for 40 when lit, on crossing it, and on starting a turn in it. It doesn't block sight. Bandits go up to 10 m out of their way to avoid it, or much further if they are shaken or it would kill them.
 - **Fog (Sea Witch):** a dome 5 m in radius that lasts three turns. Nobody can see through more than 2 m of it, so people close together inside can still fight. It hides nobody from an explosion. It puts out any fire it covers. It takes five turns to come back, so there are two clear turns between banks. With three it never had to lift, and a careful squad could walk into a castle unseen.
   - A bank that appears from nowhere rouses every enemy who sees it, and anyone within a shout of them, though they don't know who is in it. Those who fight hand to hand wait 1.5 to 3 m outside. Archers shoot into it at random, and about one shot in eight finds a lone wizard. A hit, or having seen someone go in, narrows their aim. Enemies who last saw a wizard in the fog still go in after them.
+- **Raise storm (Sea Witch):** a storm 4.5 m in radius that lasts three turns. It strikes everyone in it for 35 when it is raised, on entering, and at the start of each of their turns there, on any floor and whatever cover they have. It costs 6 energy and takes five turns to come back. It is stronger than anything else a Sea Witch has, because it can only be raised in a hundred that touches the sea, whatever its battlefield looks like.
+  - Enemies go up to 10 m out of their way to avoid it, or much further if they are shaken or it would kill them. Anyone caught in it gets out on their next turn, and nobody goes in to attack. So most are struck twice.
+  - In ten simulated battles at a northern village, with nine enemies against six wizards of level 4, it cut the health lost from 17% to 10%.
 - **Scry (Augur):** birds show every bandit within 9 m of a spot up to 30 m away, through roofs and walls, for this turn and the next. Bandits don't notice. It gives no line of sight for spells that need one, but the Augur's own falcon can go wherever the birds can see.
 - **Swamp (Druid):** grass or soil within 4 m of a spot turns to bog and stays that way. It takes four times the movement to cross, and people in it can be seen and shot as usual. Bandits go round if that is quicker. It can't be made on paving or floors, so the Druid is strongest in open country.
 - **Crows (Druid):** mob one person within 18 m for two of the bandits' turns. He keeps about a third of his aim, can't react or strike people who break away, and loses 5 health and 2 nerve each turn. They silence an archer rather than kill him, and there is a turn's gap before the Druid can send them again.

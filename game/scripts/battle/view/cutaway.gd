@@ -107,7 +107,7 @@ func open_towers() -> bool:
 		var person := _person()
 		if person:
 			people.append(person.global_position)
-			wanted = building.distance_to(person.global_position) < 2.0
+			wanted = building.is_by(person.global_position)
 		for unit in battle.units:
 			if unit.spotted and (unit.alive or unit.is_down()) and unit != person and building.level_at(unit.global_position) != Piece.OUTSIDE:
 				people.append(unit.global_position)
@@ -176,10 +176,12 @@ func _clear_over_people() -> void:
 	if feet == _cleared:
 		return
 	_cleared = feet
-	for kind: String in ["scenery_cut", "cut_outline", "tower"]:
+	for kind: String in ["scenery_cut", "cut_outline"]:
 		var look := Masonry.material(kind)
 		look.set_shader_parameter("seen", feet)
 		look.set_shader_parameter("seen_count", feet.size())
+	for building in battle.map.buildings:
+		building.clear_over(feet)
 
 
 ## Whether the camera is looking at the person whom the view is about.

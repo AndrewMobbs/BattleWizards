@@ -83,7 +83,7 @@ static func _make(data: Dictionary) -> Realm:
 		if what in data:
 			_put(realm, what, data[what])
 	for packed: Dictionary in data["hundreds"]:
-		realm.hundreds.append(_unpack_hundred(packed))
+		realm.hundreds.append(_unpack_hundred(packed, Atlas.is_coastal(realm.hundreds.size())))
 	for packed: Dictionary in data["counties"]:
 		realm.counties.append(unpack(County.new(), packed, "counties"))
 	for packed: Dictionary in data["wizards"]:
@@ -100,7 +100,7 @@ static func _make(data: Dictionary) -> Realm:
 	return realm
 
 
-static func _unpack_hundred(packed: Dictionary) -> Hundred:
+static func _unpack_hundred(packed: Dictionary, coastal := false) -> Hundred:
 	var hundred: Hundred = unpack(Hundred.new(), packed, "hundreds")
 	if hundred.style == "palace" and "layout" not in packed:
 		# The palace has been rebuilt to another plan since then.
@@ -110,6 +110,10 @@ static func _unpack_hundred(packed: Dictionary) -> Hundred:
 		hundred.forget_damage()
 	if hundred.kind == Hundred.Kind.TOWN and hundred.title != Hundred.OLD_TOWN and packed.get("layout", 1) < 3:
 		# And the towns, which were all copies of one.
+		hundred.forget_damage()
+	hundred.coastal = coastal
+	if hundred.kind == Hundred.Kind.FARM and hundred.land and OutlandMap.LANDS[hundred.land]["sea"] and not coastal and packed.get("layout", 1) < 4:
+		# And the villages that had a shore a long way from the sea.
 		hundred.forget_damage()
 	hundred.layout = Hundred.new().layout
 	return hundred

@@ -8,20 +8,20 @@ const SIZE := Vector2(1600, 1000)
 
 ## land: sets what its hundreds are like to fight over. people: from 1 to 5, and
 ## brings power and riches. welcome: how willingly they live under magic, out
-## of 100.
+## of 100. order: how well the law is kept when the game starts, out of 100.
 const COUNTIES := [
-	{"name": "Inishgarve", "at": Vector2(250, 400), "land": "coast", "people": 1, "welcome": 85, "hundreds": ["Dun Garve", "Teampall", "Carrick Ree", "Sealstrand", "Cloghmor", "Annagh"]},
-	{"name": "Caer Luan", "at": Vector2(330, 690), "land": "coast", "people": 2, "welcome": 80, "hundreds": ["Caer Luan", "Porthwen", "Llanfaen", "Nant Gwyllt", "Tregarrow", "Morfa Ddu"]},
-	{"name": "Drummoor", "at": Vector2(520, 460), "land": "moor", "people": 1, "welcome": 60, "hundreds": ["Drum Castle", "Cairnhead", "Blackwater Moss", "Glenshiel", "The Nine Sisters", "Withy Moss"]},
-	{"name": "Hrafnmark", "at": Vector2(470, 170), "land": "waste", "people": 1, "welcome": 55, "hundreds": ["Hrafnborg", "Kaldvik", "Ormsness", "Thingvold", "Skaldic", "Isfjord"]},
-	{"name": "Skarnholt", "at": Vector2(800, 150), "land": "waste", "people": 1, "welcome": 50, "hundreds": ["Skarnborg", "Ulfdal", "Frostheim", "Varghol", "Langeskar", "Grimsby Fell"]},
-	{"name": "Jotnafell", "at": Vector2(1130, 170), "land": "mountain", "people": 1, "welcome": 45, "hundreds": ["Jotnahall", "Stonegate", "Hvitfell", "Troll's Stair", "Bleakrigg", "Eldarn"]},
-	{"name": "Averelshire", "at": Vector2(800, 430), "land": "lowland", "people": 4, "welcome": 25, "hundreds": ["Averel Castle", "Market Averel", "Hollinshaw", "Barrowdene", "Long Ditton Moor", "Kingsford"]},
-	{"name": "Thornwold", "at": Vector2(1070, 460), "land": "forest", "people": 2, "welcome": 35, "hundreds": ["Thornkeep", "Charwood", "Hexley", "Deepholm", "Owlers", "Foresters' Oak"]},
-	{"name": "Blackwold", "at": Vector2(1360, 400), "land": "forest", "people": 1, "welcome": 30, "hundreds": ["The Black Palace", "Dolorous Edge", "Mirkhanger", "Gallowdale", "Hollow Pines", "Wychmere"]},
-	{"name": "Harrowdene", "at": Vector2(630, 710), "land": "lowland", "people": 4, "welcome": 20, "hundreds": ["Harrow Castle", "Thornwick", "Abbots Lea", "Millbridge", "Summerfold", "Cold Hatch"]},
-	{"name": "Oldminster", "at": Vector2(980, 720), "land": "lowland", "people": 5, "welcome": 10, "hundreds": ["Minster Palace", "Oldminster", "Candlegate", "Bishopsfield", "Fairhaven", "Weavers' Cross"]},
-	{"name": "Saltmarch", "at": Vector2(760, 890), "land": "lowland", "people": 3, "welcome": 20, "hundreds": ["Marshal's Tower", "Saltry", "Eelbridge", "Gunfleet", "Staithe", "Reedham St Loy"]},
+	{"name": "Inishgarve", "at": Vector2(250, 400), "land": "coast", "people": 1, "welcome": 85, "order": 75, "hundreds": ["Dun Garve", "Teampall", "Carrick Ree", "Sealstrand", "Cloghmor", "Annagh"]},
+	{"name": "Caer Luan", "at": Vector2(330, 690), "land": "coast", "people": 2, "welcome": 80, "order": 80, "hundreds": ["Caer Luan", "Porthwen", "Llanfaen", "Nant Gwyllt", "Tregarrow", "Morfa Ddu"]},
+	{"name": "Drummoor", "at": Vector2(520, 460), "land": "moor", "people": 1, "welcome": 60, "order": 60, "hundreds": ["Drum Castle", "Cairnhead", "Blackwater Moss", "Glenshiel", "The Nine Sisters", "Withy Moss"]},
+	{"name": "Hrafnmark", "at": Vector2(470, 170), "land": "waste", "people": 1, "welcome": 55, "order": 60, "hundreds": ["Hrafnborg", "Kaldvik", "Ormsness", "Thingvold", "Skaldic", "Isfjord"]},
+	{"name": "Skarnholt", "at": Vector2(800, 150), "land": "waste", "people": 1, "welcome": 50, "order": 60, "hundreds": ["Skarnborg", "Ulfdal", "Frostheim", "Varghol", "Langeskar", "Grimsby Fell"]},
+	{"name": "Jotnafell", "at": Vector2(1130, 170), "land": "mountain", "people": 1, "welcome": 45, "order": 55, "hundreds": ["Jotnahall", "Stonegate", "Hvitfell", "Troll's Stair", "Bleakrigg", "Eldarn"]},
+	{"name": "Averelshire", "at": Vector2(800, 430), "land": "lowland", "people": 4, "welcome": 25, "order": 70, "hundreds": ["Averel Castle", "Market Averel", "Hollinshaw", "Barrowdene", "Long Ditton Moor", "Kingsford"]},
+	{"name": "Thornwold", "at": Vector2(1070, 460), "land": "forest", "people": 2, "welcome": 35, "order": 50, "hundreds": ["Thornkeep", "Charwood", "Hexley", "Deepholm", "Owlers", "Foresters' Oak"]},
+	{"name": "Blackwold", "at": Vector2(1360, 400), "land": "forest", "people": 1, "welcome": 30, "order": 90, "hundreds": ["The Black Palace", "Dolorous Edge", "Mirkhanger", "Gallowdale", "Hollow Pines", "Wychmere"]},
+	{"name": "Harrowdene", "at": Vector2(630, 710), "land": "lowland", "people": 4, "welcome": 20, "order": 28, "hundreds": ["Harrow Castle", "Thornwick", "Abbots Lea", "Millbridge", "Summerfold", "Cold Hatch"]},
+	{"name": "Oldminster", "at": Vector2(980, 720), "land": "lowland", "people": 5, "welcome": 10, "order": 85, "hundreds": ["Minster Palace", "Oldminster", "Candlegate", "Bishopsfield", "Fairhaven", "Weavers' Cross"]},
+	{"name": "Saltmarch", "at": Vector2(760, 890), "land": "lowland", "people": 3, "welcome": 20, "order": 70, "hundreds": ["Marshal's Tower", "Saltry", "Eelbridge", "Gunfleet", "Staithe", "Reedham St Loy"]},
 ]
 const HUNDREDS := 6
 ## The Foe's own county.
@@ -35,6 +35,11 @@ const LAIRS := {
 	"Hvitfell": "varg", "Troll's Stair": "troll", "Bleakrigg": "draugr",
 }
 
+## Hundreds that bandits have the run of when the game starts, near enough to the
+## college to be its first battles.
+const LAWLESS := ["Thornwick", "Abbots Lea", "Cold Hatch"]
+const ORDER_OF_LAWLESS := 8.0
+
 ## Clockwise from the north west. The land ends at mountains in the east.
 const COAST: PackedVector2Array = [
 	Vector2(330, 90), Vector2(400, 40), Vector2(520, 62), Vector2(640, 30), Vector2(760, 48), Vector2(900, 22), Vector2(1040, 40), Vector2(1200, 26), Vector2(1320, 70),
@@ -42,6 +47,12 @@ const COAST: PackedVector2Array = [
 	Vector2(1110, 860), Vector2(1000, 850), Vector2(930, 910), Vector2(850, 960), Vector2(720, 975), Vector2(610, 940), Vector2(560, 850), Vector2(470, 830), Vector2(400, 870),
 	Vector2(270, 860), Vector2(180, 800), Vector2(250, 750), Vector2(160, 700), Vector2(230, 640), Vector2(270, 580), Vector2(180, 560), Vector2(110, 480), Vector2(190, 440),
 	Vector2(90, 390), Vector2(130, 310), Vector2(210, 330), Vector2(200, 250), Vector2(310, 270), Vector2(370, 220), Vector2(300, 170)]
+## The unmapped country beyond the mountains. Where the land meets this, there is
+## no sea.
+const BEYOND: PackedVector2Array = [Vector2(1300, 62), Vector2(1380, 40), Vector2(1470, 58), Vector2(1560, 30), Vector2(1610, 44), Vector2(1610, 664), Vector2(1540, 640), Vector2(1440, 652), Vector2(1370, 622), Vector2(1310, 604)]
+## Hundreds that change places once the land has been divided, so that Sealstrand
+## and Morfa Ddu, whose creature comes out of the sea, are beside it.
+const SWAPPED := {3: 5, 11: 9}
 
 ## Outline of every hundred, the middle of each, and the numbers of those it
 ## borders. Hundreds are numbered through the counties in order.
@@ -49,6 +60,7 @@ static var cells: Array[PackedVector2Array] = []
 static var middles := PackedVector2Array()
 static var borders: Array[PackedInt32Array] = []
 static var coast := PackedVector2Array()
+static var _coastal: Array[bool] = []
 
 
 static func county_of(hundred: int) -> int:
@@ -73,6 +85,11 @@ static func outland_of(hundred: int) -> String:
 	return land if land in OutlandMap.LANDS else ""
 
 
+## Whether any of its edge is on the sea.
+static func is_coastal(hundred: int) -> bool:
+	return _coastal[hundred]
+
+
 static func hundreds_of(county: int) -> Array:
 	return range(county * HUNDREDS, (county + 1) * HUNDREDS)
 
@@ -95,11 +112,23 @@ static func survey() -> void:
 			if not cell.is_empty():
 				var pull := middle_of(cell).lerp(COUNTIES[county_of(i)]["at"], 0.06)
 				sites[i] = sites[i].lerp(pull, 0.8)
+	for i: int in SWAPPED:
+		var site := sites[i]
+		sites[i] = sites[SWAPPED[i]]
+		sites[SWAPPED[i]] = site
 	coast = roughen(COAST)
+	var beyond := roughen(BEYOND)
+	# A set of places, rounded so that those worked out twice are the same.
+	var shore := {}
+	for p in coast:
+		if not Geometry2D.is_point_in_polygon(p, beyond):
+			shore[p.snappedf(0.1)] = true
 	for i in sites.size():
 		var cell := biggest(Geometry2D.intersect_polygons(roughen(_cell(sites, i)), coast))
 		cells.append(cell)
 		middles.append(middle_of(cell))
+		# Two of its corners, because one may only be where its neighbours meet.
+		_coastal.append(Array(cell).filter(func(corner: Vector2) -> bool: return shore.has(corner.snappedf(0.1))).size() >= 2)
 	for i in sites.size():
 		var near := PackedInt32Array()
 		for j in sites.size():

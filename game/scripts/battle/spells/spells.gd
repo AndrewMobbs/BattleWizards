@@ -15,6 +15,7 @@ static var _kinds: Dictionary[String, Spell] = {
 	"panic": PanicSpell.new(),
 	"break": BreakSpell.new(),
 	"flame": FlameSpell.new(),
+	"storm": StormSpell.new(),
 	"fog": FogSpell.new(),
 	"scry": ScrySpell.new(),
 	"swamp": SwampSpell.new(),

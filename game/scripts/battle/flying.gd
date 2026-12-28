@@ -73,6 +73,13 @@ static func distance_to(landing: Landing, destination: Vector3) -> float:
 	return minf(landing.limit, NavField.length_of(landing.way_out) + landing.way_out[-1].distance_to(destination))
 
 
+## Whether a way through the air passes through a storm, or low over a fire.
+func is_perilous(way: PackedVector3Array) -> bool:
+	var whole := NavField.length_of(way)
+	var strides := maxi(1, ceili(whole / STRIDE))
+	return range(1, strides + 1).any(func(i: int) -> bool: return not battle.lingering.perils_at(Flight.along(way, whole * i / strides)).is_empty())
+
+
 ## Flies somewhere, and pays for it. Enemies react as they do to somebody who
 ## walks, but nobody stops in the air to look at them.
 func along(unit: Unit, landing: Landing, destination: Vector3) -> void:
@@ -85,6 +92,7 @@ func along(unit: Unit, landing: Landing, destination: Vector3) -> void:
 	var whole := NavField.length_of(way)
 	battle.fx.bolts.slipstream(way, whole / SPEED)
 	var reacted := {}
+	var suffered := battle.lingering.perils_at(unit.global_position)
 	var found: Array[Unit] = []
 	var strides := maxi(1, ceili(whole / STRIDE))
 	for i in strides:
@@ -92,6 +100,8 @@ func along(unit: Unit, landing: Landing, destination: Vector3) -> void:
 		await battle.walking.break_away(unit, point, reacted)
 		if unit.alive:
 			await _glide(unit, point)
+			battle.lingering.suffer(unit, suffered)
+		if unit.alive:
 			if not Battle.scripted:
 				found.append_array(battle.watch.notice(unit))
 				await battle.walking.draw_fire(unit, reacted)

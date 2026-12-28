@@ -173,3 +173,20 @@ func test_somebody_is_there_already() -> void:
 	await battle.order_move(goal)
 	var gap := flat_gap(who.global_position, goal)
 	check(gap >= NavField.UNIT_SPACING - 0.01 and gap < 2.0, "so they land beside him, %.1f m away" % gap)
+
+
+func test_through_a_storm() -> void:
+	var at := await huddle(6)
+	var who := wizard("warlock")
+	alone(who)
+	battle.living(Unit.Team.FOE)[0].mp = 0.0
+	await place(who, at)
+	battle.lingering.raise_storm(at + Vector3(-6, 0, 0), Rules.ABILITIES["raise_storm"])
+	lift(who)
+	var landing := battle.walks.landing
+	check(not landing.cost.keys().any(func(id: int) -> bool: return battle.lingering.hot.has(id)), "nobody can land in a storm")
+	var beyond := battle.nav.position_of(landing.cost.keys().reduce(func(a: int, b: int) -> int: return a if battle.nav.position_of(a).distance_to(at + Vector3(-13, 0, 0)) < battle.nav.position_of(b).distance_to(at + Vector3(-13, 0, 0)) else b))
+	check("DANGER" in battle.previews.at(beyond, null), "the player is warned about flying through it")
+	await battle.order_move(beyond)
+	check(who.hp == who.max_hp - Rules.ABILITIES["raise_storm"]["damage"], "it strikes them once on the way")
+	check(who.global_position.distance_to(beyond) < 0.1, "but they get to the other side")
