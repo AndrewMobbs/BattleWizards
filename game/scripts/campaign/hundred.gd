@@ -88,9 +88,10 @@ static func examples() -> Array[Hundred]:
 	palace.holder = Faction.FOE
 	var places: Array[Hundred] = [create("Hollin Hundred", Kind.HOUSE), create("Market Averel", Kind.TOWN), create("Thornwick Hundred", Kind.FARM, 11),
 			create("The Nine Sisters", Kind.WILD, 5), create("Barrowdene Hundred", Kind.FARM, 23), create("Withy Moss", Kind.WILD, 8), create("Averel Castle", Kind.CASTLE), palace,
-			outland("Kaldvik", "waste", 3), outland("Carrick Ree", "coast", 4), outland("Stonegate", "mountain", 9), outland("Glenshiel", "moor", 6),
+			outland("Kaldvik", "waste", 3), outland("Carrick Ree", "coast", 4), outland("Stonegate", "mountain", 9), outland("Cairnhead", "moor", 6),
 			outland("Ulfdal", "waste", 12, "varg"), outland("Troll's Stair", "mountain", 5, "troll"), outland("Frostheim", "waste", 7, "draugr"), outland("Ormsness", "waste", 2, "lindworm"),
-			outland("Sealstrand", "coast", 8, "nuckelavee"), outland("Nant Gwyllt", "coast", 10, "kelpie"), outland("The Nine Sisters", "moor", 5, "cu_sith"), outland("Withy Moss", "moor", 8, "redcap")]
+			outland("Skaldic", "waste", 8, "nuckelavee"), outland("Nant Gwyllt", "coast", 10, "ceffyl_dwr"), outland("The Nine Sisters", "moor", 5, "cu_sith"), outland("Withy Moss", "moor", 8, "redcap"),
+			outland("Glenshiel", "moor", 6, "kelpie"), outland("Sealstrand", "coast", 8, "aughisky"), outland("Cloghmor", "coast", 5, "cu_sidhe")]
 	Atlas.survey()
 	for i in Atlas.cells.size():
 		for place in places:

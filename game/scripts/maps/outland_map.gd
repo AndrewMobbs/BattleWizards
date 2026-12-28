@@ -17,12 +17,17 @@ const LANDS := {
 			"sky": {"sun": Color("f8e4c6"), "energy": 1.35, "tilt": -0.56, "top": Color("66727f"), "horizon": Color("b3b4ae"), "back": Color("626a6c"), "mist": Color("8d9694"), "thick": 0.0024}},
 }
 ## What each creature's home ground has: water ("sea", "lake" or "ice"), and a
-## landmark at its heart.
+## landmark at its heart. Those with `or_river` need no lake if the hundred has a
+## river.
 const LAIRS := {
 	"nuckelavee": {"water": "sea", "mark": "wreck", "house": "empty"},
 	"lindworm": {"water": "sea", "mark": "bones", "stony": true},
-	"kelpie": {"water": "lake", "mark": "ford", "driftwood": true},
+	"kelpie": {"water": "lake", "or_river": true, "mark": "ford", "driftwood": true},
+	"ceffyl_dwr": {"water": "lake", "mark": "ford"},
+	"aughisky": {"water": "sea", "mark": "wreck", "driftwood": true},
+	"twrch_trwyth": {"water": "sea", "mark": "den", "house": "empty", "boulders": 3},
 	"cu_sith": {"water": "", "mark": "circle"},
+	"cu_sidhe": {"water": "", "mark": "circle"},
 	"redcap": {"water": "", "mark": "tower", "house": "tower"},
 	"varg": {"water": "ice", "mark": "den", "boulders": 5},
 	"draugr": {"water": "", "mark": "barrow", "ground": "mound"},
@@ -77,7 +82,7 @@ func _plan_buildings() -> void:
 	sky = look["sky"]
 	snowfall = clampf(look["snow"] * 1.15, 0.0, 0.95)
 	if lair:
-		water = home["water"]
+		water = "" if home.get("or_river", false) and "river" in lie and "lake" not in lie else home["water"]
 	elif look["sea"] and coastal:
 		water = "sea"
 	elif "lake" in lie:

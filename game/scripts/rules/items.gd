@@ -77,6 +77,8 @@ const KINDS := {
 			"about": "A black bead that sickens everyone it touches, its owner a little more slowly.", "boons": {"spells": {"drain": {"damage": 14, "gain": 1.0}, "staff_bolt": {"damage": 8}}, "health": -20}},
 	"lindworm_coat": {"name": "Lindworm coat", "kind": "body", "artefact": true,
 			"about": "Shed skin, boiled in pitch as Ragnar did it. It turns blades, and it never quite dries.", "boons": {"armour": 14, "move": -1.5}},
+	"twrch_comb": {"name": "Comb of Twrch Trwyth", "kind": "offhand", "artefact": true,
+			"about": "Gold, from between the ears of a king who was turned into a boar. Its owner is obeyed like a king, and has a boar's patience.", "boons": {"will": 3, "nerve": 4.0, "parry": -0.06}},
 	"troll_heart": {"name": "Troll's heart", "kind": "neck", "artefact": true,
 			"about": "Trolls hide their hearts far away. This one is a stone, warm, and beats twice a day.", "boons": {"vigour": 4, "might": 2, "speed": -3}},
 	"redcap_boots": {"name": "Redcap's boots", "kind": "boots", "artefact": true,
@@ -87,9 +89,10 @@ const KINDS := {
 			"about": "A ribbon made from the sound of a cat's footfall. It held the wolf once. Now nothing holds its owner.", "boons": {"light_feet": 1, "speed": 2, "armour": -4}},
 }
 
-## What each creature's lair hides, the first time one is cleared.
+## What each creature's lair hides, the first time one is cleared. Creatures of
+## a kind share one.
 const HOARDS := {
-	"varg": "wolf_fetter", "cu_sith": "hound_collar", "kelpie": "kelpie_bridle", "nuckelavee": "nuckelavee_gall",
+	"varg": "wolf_fetter", "cu_sith": "hound_collar", "kelpie": "kelpie_bridle", "ceffyl_dwr": "kelpie_bridle", "aughisky": "kelpie_bridle", "cu_sidhe": "hound_collar", "twrch_trwyth": "twrch_comb", "nuckelavee": "nuckelavee_gall",
 	"lindworm": "lindworm_coat", "troll": "troll_heart", "redcap": "redcap_boots", "draugr": "barrow_torc",
 }
 ## What the college has in its stores when the game begins.
