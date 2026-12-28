@@ -73,10 +73,10 @@ func _ready() -> void:
 	_fill(standing, _state, 6)
 	_put(Trim.choice("Close", close), Rect2(1412, 40, 92, 32))
 	_put(_heading("The hundreds"), Rect2(956, 40, 440, 34))
-	_put(_places_scroll, Rect2(956, 80, 552, 420))
+	_put(_places_scroll, Rect2(956, 80, 552, 410))
 	_fill(_places_scroll, _places, 4)
-	_put(_heading("What has happened here"), Rect2(956, 516, 548, 34))
-	_put(_past_scroll, Rect2(956, 556, 552, 278))
+	_put(_heading("What has happened here"), Rect2(956, 528, 548, 34))
+	_put(_past_scroll, Rect2(956, 566, 552, 268))
 	_fill(_past_scroll, _past, 3)
 
 
@@ -279,6 +279,8 @@ func _draw_frame() -> void:
 	var dye: Color = CountyMap.EDGES[county]
 	chart.initial(Rect2(312, 38, 74, 74), Atlas.COUNTIES[county]["name"][0], dye.darkened(0.3))
 	chart.strapwork(MAP, dye.lerp(Chart.PAPER, 0.25), false)
+	# Between the hundreds and what has happened, which scroll by themselves.
+	chart.divide(Vector2(1230, 510), 274.0)
 
 
 func _put(part: Control, at: Rect2) -> void:

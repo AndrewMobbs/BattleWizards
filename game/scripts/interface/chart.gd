@@ -451,6 +451,19 @@ func rule(middle: Vector2, half: float) -> void:
 	star(middle, 9.0, GOLD.darkened(0.2), 1.6)
 
 
+## A stronger rule, which divides a page from edge to edge: a gilt band between inked
+## lines, ending in diamonds, and the same star.
+func divide(middle: Vector2, half: float) -> void:
+	for side: float in [-1.0, 1.0]:
+		var from := middle + Vector2(20 * side, 0)
+		var to := middle + Vector2((half - 5) * side, 0)
+		on.draw_line(from, to, INK, 5.0)
+		on.draw_line(from, to, GOLD, 2.6)
+		for end: Vector2 in [from, to]:
+			shape([end + Vector2(-5, 0), end + Vector2(0, -5), end + Vector2(5, 0), end + Vector2(0, 5)], RED, 1.2)
+	star(middle, 10.0, GOLD.darkened(0.35), 2.0)
+
+
 func star(at: Vector2, radius: float, ink: Color, wide: float) -> void:
 	for k in 5:
 		on.draw_line(at + Vector2.from_angle(-PI / 2 + k * TAU * 2 / 5) * radius, at + Vector2.from_angle(-PI / 2 + (k + 1) * TAU * 2 / 5) * radius, ink, wide, true)

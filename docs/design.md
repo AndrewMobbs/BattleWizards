@@ -306,7 +306,7 @@ These creatures are older than the Foe and owe it nothing. Some could become all
 
 - Each county has a page in the college's gazetteer, a book like the register of wizards. It has the county's map, its story and a line about each hundred, how it stands, and a record of what every side has done there since the war began. Governing a county is done from its page, so that the side panel only has what is needed to give orders. The panel still warns of a rising against the player.
 - The stories never say which creature lives where, so that lairs can be moved.
-- Five levels: lawless, unruly, uneasy, orderly and firmly held. Only an independent hundred can be lawless, and never one with a castle. Creatures' lairs have no order.
+- Five levels: lawless, unruly, uneasy, orderly and at peace. The highest is called firmly held under the Foe or the witchfinders, who keep it by fear, and well kept where the college rules people who would sooner have somebody else. Only an independent hundred can be lawless, and never one with a castle. Creatures' lairs have no order.
 - A lost battle costs most in the hundred where it was fought. Neighbours held by the same side lose less, and never become lawless from that alone, so that conquest doesn't make itself easier and easier.
 - An independent county's castle has a small chance each week of driving bandits out by itself, so that lawlessness doesn't only ever spread.
 - The Foe takes a lawless hundred more easily, and its wizards would sooner work in one.
