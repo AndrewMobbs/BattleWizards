@@ -449,14 +449,14 @@ func _drop_empty() -> void:
 
 
 ## Fills the group with the first wizards who are fit, one of each kind before
-## a second. Those who are studying are left to it.
+## a second. Those who are studying or making something are left to it.
 func muster() -> void:
 	if not can_change_party():
 		return
 	party.clear()
 	for second in [false, true]:
 		for wizard in fit(at_college()):
-			if wizard.studying:
+			if wizard.has_work():
 				continue
 			if party.size() < PARTY and (second or not party.any(func(other: Wizard) -> bool: return other.class_id == wizard.class_id)):
 				party.append(wizard)
@@ -490,6 +490,12 @@ func study(wizard: Wizard, id: String) -> void:
 	if ending or id not in wizard.unknown_spells() or why_not_study(wizard) != "":
 		return
 	wizard.studying = id
+	wizard.crafting = ""
+	_stay_behind(wizard)
+
+
+## Takes a wizard with work to do at the college out of their group.
+func _stay_behind(wizard: Wizard) -> void:
 	var group := band_of(wizard)
 	if group:
 		group.wizards.erase(wizard)
@@ -503,7 +509,7 @@ func is_studying(wizard: Wizard) -> bool:
 
 ## Whether they could be learning a spell that they have room for.
 func should_study(wizard: Wizard) -> bool:
-	return wizard.studying == "" and wizard.spells.size() < wizard.room() and not wizard.unknown_spells().is_empty() and why_not_study(wizard) == ""
+	return not wizard.has_work() and wizard.spells.size() < wizard.room() and not wizard.unknown_spells().is_empty() and why_not_study(wizard) == ""
 
 
 func _go_on_studying(wizard: Wizard) -> void:
@@ -512,6 +518,61 @@ func _go_on_studying(wizard: Wizard) -> void:
 	if wizard.weeks_to_learn(id) <= 0:
 		wizard.learn_spell(id)
 		tell("%s has learned %s" % [wizard.title, Rules.ABILITIES[id]["name"]])
+
+
+# --- Crafting ---
+
+## Why a wizard can't work with the craftsmen now, or nothing. Unlike reading, it
+## can't be done in bed.
+func why_not_craft(wizard: Wizard) -> String:
+	if not is_at_college(wizard):
+		return "They are away"
+	return "" if wizard.is_fit() else "They have to be well first"
+
+
+## Why they can't make this in particular, or nothing.
+func why_not_make(wizard: Wizard, id: String) -> String:
+	var item := Items.of(id)
+	if wizard.level < item["level"]:
+		return "It takes a wizard of level %d" % item["level"]
+	if id not in wizard.crafted and riches < item["price"]:
+		return "The college can't afford the materials"
+	return why_not_craft(wizard)
+
+
+## Sets a wizard at the college to make something, taking them out of their group
+## if they are in one. The materials are paid for at the start. Weeks already
+## spent on something else aren't lost.
+func craft(wizard: Wizard, id: String) -> bool:
+	if ending or not Items.is_crafted(id) or wizard.crafting == id and is_crafting(wizard) or why_not_make(wizard, id) != "":
+		return false
+	if id not in wizard.crafted:
+		riches -= Items.of(id)["price"]
+		wizard.crafted[id] = 0
+	wizard.crafting = id
+	wizard.studying = ""
+	_stay_behind(wizard)
+	return true
+
+
+## Whether they are at work with a craftsman, and not laid up or in a group.
+func is_crafting(wizard: Wizard) -> bool:
+	return wizard.crafting != "" and wizard.is_fit() and band_of(wizard) == null
+
+
+## Whether they have nothing to do at the college, and could make something.
+func could_craft(wizard: Wizard) -> bool:
+	return not wizard.has_work() and band_of(wizard) == null and Items.crafts().any(func(id: String) -> bool: return why_not_make(wizard, id) == "")
+
+
+func _go_on_crafting(wizard: Wizard) -> void:
+	var id := wizard.crafting
+	wizard.crafted[id] += 1
+	if wizard.weeks_to_craft(id) <= 0:
+		wizard.crafted.erase(id)
+		wizard.crafting = ""
+		store.append(id)
+		tell("%s and the %s have made a %s" % [wizard.title, Items.of(id)["maker"], Items.of(id)["name"].to_lower()])
 
 
 ## How many wizards there are to know by name.
@@ -876,7 +937,7 @@ func _plunder(about: Mission) -> void:
 		store.append(treasure)
 		tell("Among the bones is an artefact: %s" % Items.of(treasure)["name"] if about.creature else "In the treasury is an artefact: %s" % Items.of(treasure)["name"])
 	elif rng.randf() < CHANCE_OF_SPOILS:
-		var goods := Items.goods()
+		var goods := Items.goods() + Items.crafts()
 		var spoil := goods[rng.randi() % goods.size()]
 		store.append(spoil)
 		tell("The squad finds a %s" % Items.of(spoil)["name"].to_lower())
@@ -911,14 +972,15 @@ func take_back(wizard: Wizard, slot: String) -> void:
 		wizard.worn.erase(slot)
 
 
-## Merchants only come to the college, so somebody has to be there.
+## Merchants only come to the college, so somebody has to be there. They have
+## nothing magical, which has to be made.
 func can_buy() -> bool:
 	return wizards.any(is_at_college)
 
 
 func buy(id: String) -> bool:
 	var price: int = Items.of(id).get("price", 0)
-	if price == 0 or riches < price or not can_buy():
+	if price == 0 or Items.is_crafted(id) or riches < price or not can_buy():
 		return false
 	riches -= price
 	store.append(id)
@@ -1039,7 +1101,7 @@ func is_week_done() -> bool:
 	if ending or not questions.is_empty() or attacked_band() or must_form_band():
 		return false
 	if bands.is_empty():
-		return fit(at_college()).all(func(wizard: Wizard) -> bool: return wizard.studying != "")
+		return fit(at_college()).all(func(wizard: Wizard) -> bool: return wizard.has_work())
 	return bands.all(_has_moved)
 
 
@@ -1072,6 +1134,8 @@ func end_week() -> bool:
 	for wizard in wizards:
 		if is_studying(wizard):
 			_go_on_studying(wizard)
+		elif is_crafting(wizard):
+			_go_on_crafting(wizard)
 		if wizard.is_in_coma() and band_of(wizard):
 			continue
 		wizard.recovery = maxf(0.0, wizard.recovery - 7.0 * (1.0 + wizard.boon("healing")))

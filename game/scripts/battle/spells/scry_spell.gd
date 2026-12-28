@@ -13,14 +13,15 @@ func height(_radius: float) -> float:
 
 func happen(cast: Cast) -> void:
 	var battle := cast.battle
-	var before := battle.watch.spotted.size()
+	var before := battle.watch.spotted.duplicate()
 	battle.lingering.scry(cast.unit, cast.point, cast.data)
 	battle.watch.look()
 	if cast.unit.team == Unit.Team.FOE:
 		battle.hud.say("Birds gather overhead, and watch the squad")
 	else:
-		var found := battle.watch.spotted.size() - before
-		battle.hud.say("The birds see nobody new" if found == 0 else "The birds find %s" % Words.count(found, "enemy", "enemies"))
+		# Others may have dropped out of sight, so the totals can't be compared.
+		var found := battle.watch.spotted.keys().filter(func(foe: Unit) -> bool: return foe not in before).size()
+		battle.hud.say("The birds find no new enemies" if found == 0 else "The birds find %s" % Words.count(found, "enemy", "enemies"))
 	await battle.get_tree().create_timer(0.6).timeout
 
 

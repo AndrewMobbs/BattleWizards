@@ -72,7 +72,7 @@ func build() -> void:
 	lay_ground()
 	# Materials outlive a map, so each sets these afresh.
 	Masonry.material("ground").set_shader_parameter("tide", tide)
-	for kind: String in ["scenery", "foliage"]:
+	for kind: String in ["scenery", "scenery_cut", "foliage"]:
 		Masonry.material(kind).set_shader_parameter("snowfall", snowfall)
 	for i in chunks * chunks:
 		var body := StaticBody3D.new()
@@ -430,7 +430,9 @@ func set_view_level(level: int, only: Building = null, blocking: Array[Building]
 		if piece.building in opened:
 			var view: Dictionary = opened[piece.building]
 			var wall: bool = piece in view["cut"]
-			piece.set_cutaway(wall or piece.level > view["level"], wall and piece.outwards != Vector3.ZERO)
+			var above: bool = piece.level > view["level"]
+			var outside := piece.outwards != Vector3.ZERO
+			piece.set_cutaway(wall or above, wall and outside, outside and not above)
 		elif piece.level > level and (only == null or piece.building == only):
 			piece.set_cutaway(true)
 		else:
