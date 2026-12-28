@@ -295,13 +295,26 @@ func floating_text(at: Vector3, text: String, colour: Color) -> void:
 
 ## A wall of flame along a straight line of points, with embers, thin smoke and
 ## flickering light. Where points are missing it doesn't burn. The caller
-## removes it.
-func flames(points: PackedVector3Array) -> Node3D:
+## removes it. If it is `blown`, it is a tongue of a larger fire that runs out
+## from its first point, and is thinner.
+func flames(points: PackedVector3Array, blown := false) -> Node3D:
 	var root := Node3D.new()
-	root.add_child(_fire(points))
-	root.add_child(rising(points, 40, 1.5, 0.04, 1.7, glow(Color(1.0, 0.22, 0.03), 2.5), false))
-	root.add_child(rising(points, 34, 3.2, 1.7, 1.2, smoke(), true))
-	for share: float in [0.2, 0.8]:
+	var fire := _fire(points)
+	root.add_child(fire)
+	var embers := rising(points, 12 if blown else 40, 1.5, 0.04, 1.7, glow(Color(1.0, 0.22, 0.03), 2.5), false)
+	var fumes := rising(points, 8 if blown else 34, 3.2, 1.7, 1.2, smoke(), true)
+	root.add_child(embers)
+	root.add_child(fumes)
+	if blown:
+		embers.preprocess = 0.0
+		fumes.preprocess = 0.0
+		var material: ShaderMaterial = fire.material_override
+		material.set_shader_parameter("reach", 0.0)
+		fire.ready.connect(func() -> void:
+			var length := LastingSpell.across(points[0], points[points.size() - 1])
+			fire.create_tween().tween_method(func(reach: float) -> void:
+				material.set_shader_parameter("reach", reach), 0.0, length + 1.0, 0.5))
+	for share: float in [0.8] if blown else [0.2, 0.8]:
 		var light := OmniLight3D.new()
 		light.light_color = Color(1.0, 0.58, 0.26)
 		light.light_energy = 2.0

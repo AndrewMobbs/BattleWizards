@@ -17,6 +17,8 @@ uniform float ground[MOST];
 uniform float strength[MOST];
 uniform int count = 2;
 uniform float spacing = 0.25;
+// How far along it the fire has got, while it spreads.
+uniform float reach = 1000.0;
 
 varying vec3 eye;
 varying vec3 at;
@@ -41,7 +43,7 @@ vec2 fire_at(vec3 p, float time) {
 	float burning = mix(strength[here], strength[next], fract(share));
 	float up = p.y - mix(ground[here], ground[next], fract(share));
 	// It tapers off past either end.
-	float past = max(-p.x, p.x - float(count - 1) * spacing);
+	float past = max(-p.x, p.x - min(float(count - 1) * spacing, reach));
 	burning *= 1.0 - smoothstep(-0.25, 0.35, past);
 	if (up < 0.0 || burning <= 0.01) {
 		return vec2(0.0);

@@ -801,11 +801,12 @@ The legend of the Cueva de Salamanca is that the devil taught black magic to sev
 - Crows need to see their target, but an Augur beside the Druid can guide them to anyone the birds are watching, even indoors.
 - Crows won't fly into fog or fire. A bandit who runs into either shakes them off, and so can the squad's own spells by mistake.
 - Someone blown into a swamp by a gust is stuck, and loses half of their next turn's movement.
+- A gust fans a wall of flame. The part in its lane, about 3 m wide, spreads up to 3 m downwind, and the whole fire burns for three turns again. It burns everyone it reaches, on either side, but the wind goes first, so anyone thrown clear escapes. It can be cast at the fire alone. Walls stop it. The Foe's augur does it too, if it would burn more of the squad than of their own side.
+- A storm puts out the part of any fire that it covers, and nothing can be lit under it.
 
 **Ideas for later**
 
 - Someone who loses their nerve while stuck in a swamp surrenders instead of running.
-- Wind spreads a wall of flame.
 - The Druid panics horses into a charge.
 
 **Open**

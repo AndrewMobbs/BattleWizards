@@ -77,6 +77,109 @@ func test_gust_into_fire() -> void:
 	check(foe.hp == 460, "someone blown into a fire is burned")
 
 
+func test_gust_fans_fire() -> void:
+	var foe := lone_foe()
+	var augur := wizard("augur")
+	alone(augur)
+	var at := await bare_ground()
+	await place(augur, at + Vector3.BACK * 5)
+	await place(foe, at + Vector3.FORWARD * 2)
+	foe.max_hp = 500
+	foe.hp = 500
+	check(Cast.new(battle, augur, "gust", at).problem() != "", "a gust needs a target when there is no fire")
+	var flame := fire_at(at)
+	flame.turns = 1
+	foe.spotted = true
+	var gust := Cast.new(battle, augur, "gust", at)
+	check("from the fire" in gust.spell.preview(gust), "the player is told who would be burned")
+	check(await battle.use_ability(augur, "gust", at, null), "a gust can be aimed at a fire")
+	check(flame.turns == 3 and battle.lingering.flames.size() == 1, "the same fire burns for three turns again")
+	check(flame.covers(battle.nav.ground_below(at + Vector3.FORWARD * 2.8)), "it spreads downwind")
+	check(not flame.covers(battle.nav.ground_below(at + Vector3.FORWARD * 4)), "for a few metres")
+	check(not flame.covers(battle.nav.ground_below(at + Vector3.BACK * 1.5)), "not upwind")
+	check(not flame.covers(battle.nav.ground_below(at + Vector3.FORWARD * 2 + Vector3.RIGHT * 3)), "and only where the wind blew")
+	check(foe.hp == 460, "it burns whoever it reaches once, leaving %d" % foe.hp)
+	check(battle.lingering.hot.has(battle.nav.node_at(battle.nav.ground_below(at + Vector3.FORWARD * 2))), "and people keep out of it")
+	battle.lingering.raise_storm(at + Vector3.FORWARD * 3, {"radius": 2.0, "damage": 35, "turns": 3})
+	check(flame.covers(at) and not flame.covers(battle.nav.ground_below(at + Vector3.FORWARD * 2)), "a small storm puts out the part under it")
+	battle.lingering.raise_storm(at, Rules.ABILITIES["raise_storm"])
+	check(battle.lingering.flames.is_empty(), "and a full one all of it")
+
+
+func test_gust_fans_fire_along() -> void:
+	var foe := lone_foe()
+	var augur := wizard("augur")
+	alone(augur)
+	var at := await bare_ground()
+	await place(augur, at + Vector3.BACK * 6)
+	await place(foe, at + Vector3.LEFT * 8)
+	var flame := fire_at(at, Vector3.FORWARD)
+	await battle.use_ability(augur, "gust", at, null)
+	check(absf(flat_gap(flame.lines[0][0], flame.lines[0][-1]) - 8.0) < 0.3, "the wall itself is as it was")
+	check(flame.lines.size() == 2, "a wall that lies along the wind grows by one tongue, not %d" % (flame.lines.size() - 1))
+	check(flame.covers(battle.nav.ground_below(at + Vector3.FORWARD * 6.5 + Vector3.UP * 5)), "from its far end")
+
+
+func test_gust_throws_clear_of_fire() -> void:
+	var foe := lone_foe()
+	var augur := wizard("augur")
+	alone(augur)
+	var at := await bare_ground()
+	await place(augur, at + Vector3.BACK * 3)
+	foe.max_hp = 500
+	var flame := fire_at(at)
+	for i in 12:
+		await place(foe, at + Vector3.FORWARD * 1.5)
+		foe.hp = 500
+		flame.turns = 1
+		battle.watch.look()
+		augur.start_turn()
+		augur.cooldowns.clear()
+		augur.energy = augur.max_energy
+		await battle.use_ability(augur, "gust", foe.global_position, foe)
+		check(flame.turns == 3, "a gust at somebody fans the fire too, hit or miss")
+		if flat_gap(foe.global_position, at) > 5.0:
+			break
+	check(flat_gap(foe.global_position, at) > 5.0 and foe.hp == 490, "who is thrown clear before the fire comes, with %d" % foe.hp)
+
+
+func test_gust_needs_way_to_fire() -> void:
+	lone_foe()
+	var augur := wizard("augur")
+	alone(augur)
+	var inside := in_house(5, 0, 6)
+	await place(augur, inside)
+	var out := battle.nav.ground_below(inside + Vector3.LEFT * 14 + Vector3.UP * 5)
+	for turn: float in [0.0, 0.25, 0.5, 0.75, 1.0, 1.25, 1.5, 1.75]:
+		var way := Vector3.RIGHT.rotated(Vector3.UP, turn * PI)
+		out = battle.nav.ground_below(inside + way * 11 + Vector3.UP * 5)
+		if battle.nav.node_at(out) >= 0 and battle.aim.exposure(augur.eye(), out, true) == 0.0 and absf(out.y - augur.global_position.y) < 1.5:
+			break
+	check(battle.aim.exposure(augur.eye(), out, true) == 0.0, "a wall is in the way")
+	battle.lingering.light_flames(PackedVector3Array([out, out + Vector3.RIGHT * 0.25]), Rules.ABILITIES["wall_of_flame"])
+	check(Cast.new(battle, augur, "gust", out).problem() != "", "a gust can't fan a fire through a wall")
+
+
+func test_enemy_fans_fire() -> void:
+	var at := await huddle(1)
+	var foe := lone_foe()
+	var target := battle.living(Unit.Team.WIZARDS)[0]
+	alone(target)
+	await place(target, at + Vector3.FORWARD * 2)
+	await place(foe, at + Vector3.BACK * 5)
+	var who: Chosen = Chosen.every().filter(func(each: Chosen) -> bool: return each.class_id == "augur")[0]
+	var enemy := battle.spawner.spawn(who.class_id, Unit.Team.FOE, at + Vector3(0, 3, 5), true, who.look, who)
+	await place(foe, at + Vector3.BACK * 9)
+	await place(enemy, at + Vector3.BACK * 5)
+	fire_at(at)
+	var wizards: Array[Unit] = [target]
+	var any := Cast.new(battle, enemy, "gust")
+	var fanning := any.spell.options(any, wizards).filter(func(cast: Cast) -> bool: return cast.target == null)
+	check(fanning.size() == 1 and fanning[0].worth >= 40.0 and fanning[0].problem() == "", "an enemy augur thinks of blowing the fire over a wizard")
+	await place(foe, at + Vector3.FORWARD * 2 + Vector3.RIGHT)
+	check(any.spell.options(any, wizards).filter(func(cast: Cast) -> bool: return cast.target == null).is_empty(), "but not over their own side too")
+
+
 func test_fog_blocks_sight() -> void:
 	var foe := lone_foe()
 	var witch := wizard("sea_witch")

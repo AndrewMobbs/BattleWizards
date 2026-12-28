@@ -159,6 +159,9 @@ const FLAME_WIDTH := 0.5
 const FLAME_LENGTH := 8.0
 ## Metres between the points that make up a wall of flame.
 const FLAME_STEP := 0.25
+## A gust carries a wall of flame this far downwind, in tongues this far apart.
+const FLAME_SPREAD := 3.0
+const TONGUE_GAP := 0.7
 ## How many metres out of their way people go rather than walk through a fire or
 ## a storm.
 const FLAME_DREAD := 10.0

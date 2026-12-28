@@ -91,12 +91,18 @@ func show_area(at: Vector3, size: Vector3, colour: Color) -> void:
 
 ## A strip along the ground, or a square around a single point.
 func show_band(points: PackedVector3Array, half_width: float, colour: Color) -> void:
+	show_bands([points], half_width, colour)
+
+
+## Several at once.
+func show_bands(lines: Array[PackedVector3Array], half_width: float, colour: Color) -> void:
 	var vertices := PackedVector3Array()
 	var lift := Vector3.UP * 0.1
-	if points.size() == 1:
-		points = PackedVector3Array([points[0] + Vector3.LEFT * half_width, points[0] + Vector3.RIGHT * half_width])
-	for i in range(1, points.size()):
-		vertices.append_array(Ribbon.strip(points[i - 1] + lift, points[i] + lift, half_width))
+	for points in lines:
+		if points.size() == 1:
+			points = PackedVector3Array([points[0] + Vector3.LEFT * half_width, points[0] + Vector3.RIGHT * half_width])
+		for i in range(1, points.size()):
+			vertices.append_array(Ribbon.strip(points[i - 1] + lift, points[i] + lift, half_width))
 	_line.mesh = Ribbon.mesh(vertices)
 	_line.material_override.albedo_color = colour
 
