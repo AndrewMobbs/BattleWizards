@@ -86,7 +86,7 @@ func test_saving() -> void:
 ## make these files again: they are here to stay as they were written.
 func test_games_from_older_versions() -> void:
 	var now := {}
-	for name: String in ["pr10", "pr12", "pr14", "pr16", "pr20_start", "pr20", "pr28_won", "pr55"]:
+	for name: String in ["pr10", "pr12", "pr14", "pr16", "pr20_start", "pr20", "pr28_won", "pr55", "pr64"]:
 		var game := Realm.load_from("res://tests/saves/%s.realm" % name)
 		check(game != null, "a game from %s can be loaded" % name)
 		now[name] = _digest(game)
@@ -194,4 +194,5 @@ func test_each_kind_of_place_has_its_own_plan() -> void:
 		map.free()
 		check(not SavedGame.unpack_hundred(packed, place.coastal, place.lie).ruined.is_empty(), "%s keeps its damage" % place.title)
 		packed[SavedGame.PLAN] -= 1
-		check(SavedGame.unpack_hundred(packed, place.coastal, place.lie).ruined.is_empty(), "unless its kind of map has a new plan")
+		packed["ruined"] = {5: 1.0, "barn: 20 0 45": 2.0}
+		check(SavedGame.unpack_hundred(packed, place.coastal, place.lie).ruined == {"barn: 20 0 45": 2.0}, "but if its kind of map has a new plan, only what is known by name")

@@ -6,4 +6,4 @@
 
 **Decision.** Each map is built by its own script from a seed. A saved game keeps only which pieces are broken, by their number in the order they were built.
 
-**What follows from it.** Saved games are small. Building anything in another order moves the ruins in old games, so each kind of map has a `layout()` number, and older damage is forgotten when it goes up. `tests/records/maps.json` notices when that was forgotten.
+**What follows from it.** Saved games are small. Building anything in another order used to move the ruins in old games, so each kind of map has a `layout()` number. Since then pieces go by their place: see 007.

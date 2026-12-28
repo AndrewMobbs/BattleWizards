@@ -437,5 +437,56 @@
 			"Doctor Vane, warlock, scholar: level 1, 0 experience, 0 and 0 to spend, knows [], ready [], studying  {  }, talents [], { \"might\": 3, \"skill\": 4, \"speed\": 3, \"vigour\": 3, \"craft\": 10, \"will\": 9 }, wearing { \"weapon\": \"poniard\", \"offhand\": \"chained_book\" }, 0.0 days , 0 battles, 0 kills",
 			"Ruy, magus, mercenary: level 1, 0 experience, 0 and 0 to spend, knows [], ready [], studying  {  }, talents [], { \"might\": 6, \"skill\": 8, \"speed\": 5, \"vigour\": 5, \"craft\": 4, \"will\": 4 }, wearing { \"weapon\": \"longsword\", \"body\": \"buff_coat\" }, 0.0 days , 0 battles, 0 kills"
 		]
+	},
+	"pr64": {
+		"chosen": [
+			"Lady Rohese, level 3, at 47, doing 1, dead false, met false, seen -1, hates , 0.0 days",
+			"Brother Fenn, level 3, at 48, doing 0, dead false, met false, seen -1, hates , 0.0 days",
+			"The Widow Carrow, level 3, at 62, doing 2, dead false, met false, seen 62, hates , 0.0 days",
+			"Piers Gaunt, level 3, at 58, doing 2, dead false, met false, seen -1, hates , 0.0 days",
+			"Master Crake, level 3, at 51, doing 0, dead false, met false, seen -1, hates , 0.0 days"
+		],
+		"counties": [
+			"1 70.85 0.00 0 0",
+			"1 95.60 0.00 0 0",
+			"0 43.00 0.00 0 0",
+			"0 34.00 0.00 0 0",
+			"0 30.00 0.00 0 0",
+			"0 18.63 0.00 0 0",
+			"0 11.94 7.00 0 0",
+			"0 12.94 0.00 0 0",
+			"2 0.20 100.00 0 0",
+			"0 13.51 4.50 0 0",
+			"3 1.21 11.50 0 0",
+			"3 5.37 0.00 0 0"
+		],
+		"damage": "[[{ \"house: 10 0 40\": 0.0, \"house: 30 0 40\": 0.0, \"house: 0 0 30\": 0.0, \"house: 8 33 32\": 0.0, \"house: 30 33 32\": 0.0, \"house: 0 21 30\": 0.0 }, { \"house: 0 0 0\": 99935 }, { \"house: 0 0 0\": [(2.310327, 2.621938, -12.83542)] }, [], [], [{ \"at\": (2.310327, 2.621938, -12.83542), \"radius\": 2.0, \"days\": 0.0 }], 0.0], [{ \"house: 10 0 40\": 0.0, \"house: 30 0 40\": 0.0, \"house: 0 0 30\": 0.0, \"house: 8 33 32\": 0.0, \"house: 30 33 32\": 0.0, \"house: 0 21 30\": 0.0 }, { \"house: 0 0 0\": 99935 }, { \"house: 0 0 0\": [(1.841464, 2.650643, -9.159828)] }, [], [], [{ \"at\": (1.841464, 2.650643, -9.159828), \"radius\": 2.0, \"days\": 0.0 }], 0.0], [{ \"house: 10 0 40\": 0.0, \"house: 30 0 40\": 0.0, \"house: 0 0 30\": 0.0, \"house: 8 33 32\": 0.0, \"house: 30 33 32\": 0.0, \"house: 0 21 30\": 0.0 }, { \"house: 0 0 0\": 99935 }, { \"house: 0 0 0\": [(-1.657181, 2.985514, -14.93717)] }, [], [], [{ \"at\": (-1.657181, 2.985514, -14.93717), \"radius\": 2.0, \"days\": 0.0 }], 0.0]]",
+		"ending": "",
+		"events": 12,
+		"found": "[]",
+		"groups": [
+			"9 3 [\"Isolde\", \"Bran\", \"Muirne\", \"Faolan\", \"Doctor Vane\", \"Ruy\"]"
+		],
+		"holders": "[1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0, 2, 2, 2, 0, 2, 2, 2, 2, 2, 2, 0, 0, 0, 0, 0, 0, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3]",
+		"keys_hidden": false,
+		"known": "[\"Isolde\", \"Bran\", \"Muirne\", \"Faolan\", \"Doctor Vane\", \"Ruy\"]",
+		"luck": "7799376181259556099",
+		"news": "[\"The Reeve\\'s men have driven the bandits out of Cold Hatch\"]",
+		"places": "161c2af56ec6457e275b552a6d1c4294760a08c398ce212ce2799ecae74dfdd9",
+		"plots": "[{ \"by\": 2, \"at\": 28 }, { \"by\": 3, \"at\": 10 }]",
+		"recruited": 0,
+		"riches": 312,
+		"store": "[\"healing_draught\", \"healing_draught\", \"cordial\", \"aqua_vitae\", \"buff_coat\", \"buckler\", \"riding_boots\"]",
+		"threats": "[{ \"by\": 2, \"at\": 47 }]",
+		"unread": 12,
+		"week": 7,
+		"wizards": [
+			"Isolde, magus, lady: level 1, 0 experience, 0 and 0 to spend, knows [], ready [], studying  {  }, talents [], { \"might\": 3, \"skill\": 3, \"speed\": 5, \"vigour\": 4, \"craft\": 9, \"will\": 8 }, wearing { \"neck\": \"ember_pomander\", \"boots\": \"riding_boots\" }, 0.0 days , 0 battles, 0 kills",
+			"Bran, druid, herdsman: level 1, 0 experience, 0 and 0 to spend, knows [], ready [], studying  {  }, talents [], { \"might\": 8, \"skill\": 4, \"speed\": 4, \"vigour\": 8, \"craft\": 4, \"will\": 4 }, wearing { \"weapon\": \"shillelagh\" }, 0.0 days , 0 battles, 0 kills",
+			"Muirne, sea_witch, fishwife: level 1, 0 experience, 0 and 0 to spend, knows [], ready [], studying  {  }, talents [], { \"might\": 4, \"skill\": 3, \"speed\": 3, \"vigour\": 5, \"craft\": 9, \"will\": 8 }, wearing { \"weapon\": \"boathook\", \"belt_1\": \"healing_draught\" }, 0.0 days , 0 battles, 0 kills",
+			"Faolan, augur, falconer: level 1, 0 experience, 0 and 0 to spend, knows [], ready [], studying  {  }, talents [], { \"might\": 4, \"skill\": 8, \"speed\": 8, \"vigour\": 4, \"craft\": 4, \"will\": 4 }, wearing { \"weapon\": \"rapier\" }, 0.0 days , 0 battles, 0 kills",
+			"Doctor Vane, warlock, scholar: level 1, 0 experience, 0 and 0 to spend, knows [], ready [], studying  {  }, talents [], { \"might\": 3, \"skill\": 4, \"speed\": 3, \"vigour\": 3, \"craft\": 10, \"will\": 9 }, wearing { \"weapon\": \"poniard\", \"offhand\": \"chained_book\" }, 0.0 days , 0 battles, 0 kills",
+			"Ruy, magus, mercenary: level 1, 0 experience, 0 and 0 to spend, knows [], ready [], studying  {  }, talents [], { \"might\": 6, \"skill\": 8, \"speed\": 5, \"vigour\": 5, \"craft\": 4, \"will\": 4 }, wearing { \"weapon\": \"longsword\", \"body\": \"buff_coat\" }, 0.0 days , 0 battles, 0 kills"
+		]
 	}
 }

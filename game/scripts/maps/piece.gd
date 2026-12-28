@@ -29,8 +29,10 @@ var tinder := Elements.Tinder.NONE
 var charred := 0.0
 ## Whether it is always back by the next visit, because there is no other way in.
 var kept_up := false
-## Its number on the map, which is the same whenever the map is built.
+## Its number on the map, in the order that they are made.
 var index := -1
+## What it is called in saved games. See PieceNames.
+var id := ""
 ## What is left where it stood: rubble, stones, a stump, or nothing.
 var remains := ""
 ## What people call it when they say where someone is, if it's worth a mention.

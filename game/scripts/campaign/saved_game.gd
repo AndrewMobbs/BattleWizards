@@ -19,7 +19,7 @@ extends RefCounted
 
 ## Raise this only when older versions of the game could no longer make sense of
 ## a new file, because they refuse it.
-const VERSION := 1
+const VERSION := 2
 ## How many of the steps in _make_modern a game that is written now has had.
 const WRITTEN := 1
 ## How many games before the last can be kept beside it.
@@ -259,8 +259,8 @@ static func _is_from_an_old_plan(hundred: Hundred, layout: int) -> bool:
 
 # --- One thing at a time ---
 
-## A hundred is saved with the plan that its map has now, because its damage only
-## makes sense on that.
+## A hundred is saved with the plan that its map has now, because the marks on its
+## ground, and damage that is still known by number, only make sense on that.
 static func pack_hundred(hundred: Hundred) -> Dictionary:
 	var packed := pack(hundred)
 	packed[PLAN] = hundred.layout()
@@ -272,7 +272,7 @@ static func unpack_hundred(packed: Dictionary, coastal := false, lie := {}) -> H
 	hundred.coastal = coastal
 	hundred.lie = lie
 	if packed[PLAN] != hundred.layout() if PLAN in packed else _is_from_an_old_plan(hundred, packed.get("layout", 0)):
-		hundred.forget_damage()
+		hundred.forget_old_plan()
 	return hundred
 
 

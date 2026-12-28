@@ -66,7 +66,7 @@ The tables in `rules`, `Figure.LOOKS` and the counties have a shape beside them,
 - **A side** is a row in `Faction.SIDES`. What each county is like when the war begins, and who rules it, is in `Atlas.COUNTIES`.
 - **A change to the realm** from outside goes through one of its methods. Nothing else sets its variables.
 - **A variable of the campaign** is saved if it is in `SavedGame.FIELDS`. Variables of wizards, counties and hundreds are saved without that. Read the top of `saved_game.gd` before renaming any, or any id in the tables.
-- **A change to a map** that moves, adds or removes pieces needs a higher number in that map's `layout()`. Damage is saved by the number of each piece, so older ruins there are then forgotten, and no others.
+- **A change to a map** that moves, adds or removes pieces needs a higher number in that map's `layout()`. Damage is saved by where each piece is, as `PieceNames` writes it, so whatever is still in its place stays broken. The marks on the ground there are forgotten, and so is damage from before pieces had names.
 - **A change to saved games** that older ones need help with raises `SavedGame.WRITTEN` and adds a step to its list of upgrades. Steps are never changed afterwards.
 
 A variable or parameter that isn't used, and one that hides another of the same name, count as errors. They stop the script from loading, in the editor as in the tests.
@@ -86,5 +86,5 @@ They also run on GitHub for every pull request. Add `--` and the name of a folde
 
 - **To add one,** write a method whose name starts with `test_` in one of the files in `tests/battle`, `tests/campaign` or `tests/code`. `tests/battle_test.gd` has helpers for setting up a fight. A test that hits a script error fails, and so does one that checks nothing or leaves a node outside the scene tree, which Godot would complain about when the game closes.
 - **`tests/saves`** has games saved by older versions, which must always load. Add one when the way games are saved changes, and never replace those that are there.
-- **`tests/records`** has what those games should hold, and how each map is built. Damage is saved by the number of each piece, so a map that is built in another order would move the ruins in people's games. After a change that is meant, run the test with `-- --record`. `campaigns.json` follows three whole campaigns, so rearranging the code of the campaign must leave it alone.
+- **`tests/records`** has what those games should hold, and how each map is built. For each map there is the order that it is built in, and then what its pieces are called. If the names change, people lose some damage in their games. After a change that is meant, run the test with `-- --record`. `campaigns.json` follows three whole campaigns, so rearranging the code of the campaign must leave it alone.
 - **On GitHub** the art is prepared once and kept until it changes. A quick job then runs the tests of the code and the tables, and the tools, while the rest run in four parts. When everything has passed on `main`, the `stable` branch moves there, which is what `play.cmd` gives to players.

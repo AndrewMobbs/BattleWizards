@@ -51,8 +51,8 @@ var deepest := BOTTOM
 var bogs: Array[Dictionary] = []
 ## The level that shows every building whole.
 var highest_level := 0
-## Pieces destroyed so far, by number, and mounds raised.
-var lost: Array[int] = []
+## Pieces destroyed so far, by Piece.id, and mounds raised.
+var lost: Array[String] = []
 var mounds: Array[Dictionary] = []
 ## Burns that this battle has left on the ground, in the same way.
 var scorches: Array[Dictionary] = []
@@ -100,8 +100,11 @@ func build() -> void:
 	if not buildings.is_empty():
 		house = buildings[main_building].place
 	_scatter_props()
+	PieceNames.give(self)
 	for piece in pieces:
 		piece.whole = piece.hp
+	# What it was built without isn't damage.
+	lost.clear()
 
 
 func add_piece(piece: Piece) -> void:
@@ -135,12 +138,14 @@ func _plan_buildings() -> void:
 	buildings.append(home)
 
 
-## Which plan this kind of place is built to. Damage is saved by the number of each
-## piece, in the order that they are made. So raise this when a change would give a
-## place of this kind other pieces, or the same ones in another order, and saved
-## games forget the damage that was done to the old plan. Each kind of map that is
-## laid out in its own way has a number of its own. test_maps_on_record fails when
-## one has to go up.
+## Which plan this kind of place is built to. Raise it when a change would give a
+## place of this kind other pieces, or the same ones in another order. Damage is
+## saved by what each piece is called, and stays wherever there is still a piece of
+## that name: see PieceNames. But until December 2026 it was saved by number, in the
+## order that they are made, so a place that nobody has been back to since then
+## forgets it, and any place forgets its mounds, swamps and burns, since the ground
+## may have moved. Each kind of map that is laid out in its own way has a number of
+## its own. test_maps_on_record fails when one has to go up.
 static func layout() -> int:
 	return 1
 
@@ -535,7 +540,7 @@ func _topple(destroyed: Array[Piece]) -> void:
 	_add_what_stands_on(destroyed)
 	for piece in destroyed:
 		pieces.erase(piece)
-		lost.append(piece.index)
+		lost.append(piece.id)
 
 
 ## The stonework and house walls that Break stone would strike if aimed here.
