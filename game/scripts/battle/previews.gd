@@ -51,7 +51,8 @@ func at(point: Vector3, target: Unit) -> String:
 	if lasting:
 		lasting = "\n" + lasting
 	if path.is_empty():
-		return "Out of reach" + lasting
+		var kept := battle.selected.reserved
+		return "Out of reach" + (" with %s reserved" % battle.selected.ability(kept)["name"] if kept else "") + lasting
 	battle.overlays.show_path(path)
 	var cost := Rules.move_cost(battle.nav.effort_of(path) * battle.pace(battle.selected), battle.is_sprinting(battle.selected))
 	var text := "%.1f movement" % Rules.tenths(cost.x)

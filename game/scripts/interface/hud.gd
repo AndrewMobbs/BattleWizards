@@ -3,11 +3,12 @@ extends CanvasLayer
 ## On-screen text and buttons, built in code while the layout is still changing.
 
 signal ability_pressed(id: String)
+signal reserve_pressed(id: String)
 signal end_turn_pressed
 signal task_pressed(index: int)
 signal sprint_toggled
 
-const HELP := "Left click: select, move or cast    1-9: abilities    Shift: sprint on or off    Tab: next wizard    Shift+Tab: most movement left    Space: end turn    Esc: cancel" \
+const HELP := "Left click: select, move or cast    1-9: abilities    Shift+1-9: reserve    Shift: sprint on or off    Tab: next wizard    Shift+Tab: most movement left    Space: end turn    Esc: cancel" \
 	+ "\nWASD: pan    Q/E or right-drag: rotate and tilt    Wheel: zoom    [ and ]: hide or show floors    P: crowd test    M: go to the next hundred    R: restart    C: character sheet    H: hide this"
 
 const SPACE := 14.0
@@ -215,9 +216,10 @@ func show_unit(unit: Unit, active_ability: String, sprinting: bool, tasks: Array
 	_unit.text = unit.title
 	if unit.wizard and Fallen.weeks_of_rest(unit) > 0:
 		_unit.text += ", needs %s of rest" % Words.count(Fallen.weeks_of_rest(unit), "week")
+	var kept := unit.reserve()
 	_gauges["Health"].show_amount(unit.hp, unit.max_hp, "%d/%d" % [unit.hp, unit.max_hp])
-	_gauges["Movement"].show_amount(unit.mp, unit.max_mp, "%.1f" % unit.mp)
-	_gauges["Energy"].show_amount(unit.energy, unit.max_energy, "%.1f" % unit.energy)
+	_gauges["Movement"].show_amount(unit.mp, unit.max_mp, _amount(unit.mp, kept.x), kept.x)
+	_gauges["Energy"].show_amount(unit.energy, unit.max_energy, _amount(unit.energy, kept.y), kept.y)
 	_gauges["Nerve"].show_amount(unit.nerve, unit.max_nerve, "%d/%d" % [roundi(unit.nerve), roundi(unit.max_nerve)])
 	_sprint = _button("", "Sprint", "on" if sprinting else "off", sprinting)
 	_on_press(_sprint, func() -> void: sprint_toggled.emit())
@@ -230,6 +232,7 @@ func show_unit(unit: Unit, active_ability: String, sprinting: bool, tasks: Array
 			cost += ", %s energy" % String.num(ability["energy"], 1).trim_suffix(".0")
 		var button := _button(str(i + 1), ability["name"], reason.trim_suffix(" points") if reason else cost, id == active_ability, reason != "")
 		_on_press(button, func() -> void: ability_pressed.emit(id))
+		_offer_reserve(button, id, id == unit.reserved, reason == "")
 	for i in tasks.size():
 		var task := tasks[i]
 		var cost := "%d move" % task["cost"] if task["cost"] > 0 else ""
@@ -239,6 +242,32 @@ func show_unit(unit: Unit, active_ability: String, sprinting: bool, tasks: Array
 		_take_out(_buttons.get_child(_used))
 	_bar.reset_size()
 	_bar.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT, Control.PRESET_MODE_MINSIZE, int(SPACE))
+
+
+## How much there is, and how much of that is being saved.
+static func _amount(of: float, kept: float) -> String:
+	return "%.1f" % of if kept == 0.0 else "%.1f, %s kept" % [of, String.num(kept, 1).trim_suffix(".0")]
+
+
+## Puts a small button inside an ability's own, which saves enough movement and
+## energy for it. The room is left empty if the ability can't be used.
+func _offer_reserve(button: Button, id: String, on: bool, possible: bool) -> void:
+	var small: Button = button.get_node_or_null("Lines/Reserve")
+	if small == null:
+		small = Button.new()
+		small.name = "Reserve"
+		small.focus_mode = Control.FOCUS_NONE
+		small.add_theme_font_size_override("font_size", 14)
+		small.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		small.custom_minimum_size.x = 84
+		button.get_node("Lines").add_child(small)
+	small.text = "Reserved" if on else "Reserve"
+	small.tooltip_text = "Walk as far as you like again" if on else "Walk only as far as leaves enough movement and energy for this"
+	small.modulate.a = 1.0 if possible else 0.0
+	small.mouse_filter = Control.MOUSE_FILTER_STOP if possible else Control.MOUSE_FILTER_IGNORE
+	Trim.light_up(small, on)
+	button.custom_minimum_size = _room_for(button.get_node("Lines"))
+	_on_press(small, func() -> void: reserve_pressed.emit(id))
 
 
 func _on_press(button: Button, act: Callable) -> void:
@@ -281,6 +310,7 @@ func _make_button(key: String, title: String, below: String, active: bool, disab
 		button.add_theme_stylebox_override("normal", Trim.button(dye, Trim.GILT))
 		button.add_theme_stylebox_override("hover", Trim.button(dye.lightened(0.15), Trim.GILT.lightened(0.2)))
 	var lines := VBoxContainer.new()
+	lines.name = "Lines"
 	lines.add_theme_constant_override("separation", -2)
 	lines.alignment = BoxContainer.ALIGNMENT_CENTER
 	lines.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -298,5 +328,9 @@ func _make_button(key: String, title: String, below: String, active: bool, disab
 	button.add_child(lines)
 	_buttons.add_child(button)
 	lines.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	button.custom_minimum_size = (lines.get_combined_minimum_size() + Vector2(24, 10)).max(Vector2(96, 54))
+	button.custom_minimum_size = _room_for(lines)
 	return button
+
+
+static func _room_for(lines: Control) -> Vector2:
+	return (lines.get_combined_minimum_size() + Vector2(24, 10)).max(Vector2(96, 54))

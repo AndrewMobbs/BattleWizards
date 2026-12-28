@@ -67,6 +67,47 @@ func test_costs_are_as_shown() -> void:
 		check(unit.why_not(id) == "", "exactly enough movement is enough for %s" % id)
 
 
+func test_reserving_for_a_spell() -> void:
+	var unit := battle.selected
+	lone_foe()
+	var at := await bare_ground()
+	await place(unit, at + Vector3(0, 0, 4))
+	var far := battle.nav.ground_below(at + Vector3(0, 0, -5.5))
+	var near := battle.nav.ground_below(at + Vector3(0, 0, -0.5))
+	battle.toggle_reserve("fireball")
+	check(unit.reserved == "fireball" and battle.walks.route(far).is_empty(), "somewhere too far to cast from afterwards is out of reach")
+	check("Fireball reserved" in battle.previews.at(far, null), "and it says why")
+	check(not await battle.order_move(far) and unit.mp == unit.max_mp, "so nobody can walk there")
+	check(await battle.order_move(near), "somewhere nearer is in reach")
+	check(unit.mp < unit.max_mp and unit.why_not("fireball") == "", "and leaves enough for the spell")
+	battle.toggle_reserve("fireball")
+	check(unit.reserved == "", "the same button lets go of it")
+	battle.sprint = true
+	unit.mp = 12.0
+	unit.energy = 6.0
+	battle.toggle_reserve("fireball")
+	check(battle.walks.route(battle.nav.ground_below(unit.global_position + Vector3(0, 0, 4.5))).is_empty(), "sprinting leaves the energy too")
+	var goal := battle.nav.ground_below(unit.global_position + Vector3(0, 0, 3.2))
+	check(await battle.order_move(goal) and unit.why_not("fireball") == "", "right to the edge, has %s energy" % unit.energy)
+	battle.sprint = false
+	unit.mp = 5.0
+	battle.refresh()
+	check(unit.reserved == "", "it ends once something else has used up the movement")
+	battle.toggle_reserve("fireball")
+	check(unit.reserved == "", "and can't begin without enough")
+	unit.mp = 12.0
+	unit.energy = 10.0
+	battle.toggle_reserve("fireball")
+	unit.pay("fireball")
+	check(unit.reserved == "", "it ends when the spell is cast")
+	unit.cooldowns.clear()
+	unit.mp = 12.0
+	unit.energy = 10.0
+	battle.toggle_reserve("fireball")
+	unit.start_turn()
+	check(unit.reserved == "", "and with the turn")
+
+
 ## Or else the program hangs as it closes.
 func test_leaving_ends_searches() -> void:
 	var nav := battle.nav

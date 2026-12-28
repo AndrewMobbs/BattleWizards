@@ -22,6 +22,7 @@ func along(unit: Unit, path: PackedVector3Array, sprinting := false) -> void:
 	# same as the whole walk was said to.
 	var walked := Vector2.ZERO
 	var paid := Vector2.ZERO
+	var least := unit.reserve()
 	for point in _strides(path):
 		for enemy in battle.enemies_of(unit):
 			if enemy not in reacted and not Battle.scripted and not unit.has_boon("light_feet") and battle.watch.holds(enemy, unit, unit.global_position) and not battle.watch.holds(enemy, unit, point):
@@ -34,8 +35,8 @@ func along(unit: Unit, path: PackedVector3Array, sprinting := false) -> void:
 			break
 		walked += Rules.move_cost(battle.nav.effort(unit.global_position, point) * battle.pace(unit), sprinting)
 		var due := Vector2(Rules.tenths(walked.x), Rules.tenths(walked.y))
-		unit.mp = maxf(0.0, unit.mp - (due.x - paid.x))
-		unit.energy = maxf(0.0, unit.energy - (due.y - paid.y))
+		unit.mp = maxf(least.x, unit.mp - (due.x - paid.x))
+		unit.energy = maxf(least.y, unit.energy - (due.y - paid.y))
 		paid = due
 		if unit.spotted:
 			if unit.dragging:
