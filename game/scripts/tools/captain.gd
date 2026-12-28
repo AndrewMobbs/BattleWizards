@@ -14,10 +14,13 @@ const CAUTION := 0.35
 const KEPT := 4.0
 ## How many turns to wait for enemies who have been seen to come closer.
 const PATIENCE := 2
+const PATIENCE_AT_HOME := 12
 ## Health missing before someone is worth mending.
 const HURT := 30
 
 var battle: Battle
+## Whether to wait for the enemy, and not go looking for them for a long time.
+var stays := false
 var _waited := 0
 
 
@@ -64,7 +67,7 @@ func play_turn() -> void:
 		for wizard in battle.living(Unit.Team.WIZARDS):
 			if not battle.over and wizard.alive:
 				await _back_away(wizard)
-	elif _waited < PATIENCE and battle.living(Unit.Team.FOE).any(func(foe: Unit) -> bool: return foe.alert):
+	elif _waited < (PATIENCE_AT_HOME if stays else PATIENCE) and battle.living(Unit.Team.FOE).any(func(foe: Unit) -> bool: return foe.alert):
 		_waited += 1
 	else:
 		await _advance()
