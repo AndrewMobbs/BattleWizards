@@ -69,7 +69,7 @@ class Reach:
 	var blocked := {}
 	## Paths lead no further than this, though costs may be known a little beyond.
 	var limit := INF
-	## Nodes that are on fire. Paths only go through them if they have to.
+	## Nodes that are on fire or in a storm. Paths only go through them if they have to.
 	var hot := {}
 
 
@@ -240,6 +240,17 @@ func node_at(p: Vector3, tolerance := 0.6) -> int:
 	if c.x < 0 or c.y < 0 or c.x >= count or c.y >= count:
 		return -1
 	return layer_near(c.y * count + c.x, p.y, tolerance)
+
+
+## Every node above or below a point, on whatever floor.
+func nodes_over(p: Vector3) -> PackedInt32Array:
+	var found := PackedInt32Array()
+	var c := _cell_of(p)
+	if c.x >= 0 and c.y >= 0 and c.x < count and c.y < count:
+		var column := c.y * count + c.x
+		for i in _columns[column].size():
+			found.append(column * LAYERS + i)
+	return found
 
 
 func layer_near(column: int, y: float, tolerance: float) -> int:

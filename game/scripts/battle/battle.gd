@@ -149,6 +149,11 @@ func _prepare_effects() -> void:
 	hud.set_loading(false)
 
 
+## Whether the battle is in a hundred on the coast, even if no water shows.
+static func is_by_the_sea() -> bool:
+	return hundred != null and hundred.coastal
+
+
 func living(team: Unit.Team) -> Array[Unit]:
 	return units.filter(func(u: Unit) -> bool: return u.alive and u.team == team)
 
@@ -324,7 +329,7 @@ func _show_range(unit: Unit) -> void:
 		overlays.mark(other, Overlays.ENEMY_COLOUR, words)
 
 
-## Everywhere someone not under orders might walk. They keep out of fire unless
+## Everywhere someone not under orders might walk. They keep out of fire and storms unless
 ## it would take them too far round.
 func routes(unit: Unit, distance: float) -> NavField.Reach:
 	return await nav.flood_in_background(get_tree(), unit.global_position, distance, positions_except(unit, unit.team == Unit.Team.WIZARDS), lingering.hot, lingering.dread(unit))
@@ -450,7 +455,7 @@ func end_turn() -> void:
 		if over:
 			break
 		wizard.start_turn()
-		lingering.burn(wizard)
+		lingering.suffer(wizard)
 		lingering.peck(wizard)
 		check_over()
 		if wizard.broken and wizard.alive:

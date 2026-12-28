@@ -16,7 +16,7 @@ func _init(for_battle: Battle) -> void:
 ## stops when a new enemy comes into view.
 func along(unit: Unit, path: PackedVector3Array, sprinting := false) -> void:
 	var reacted := {}
-	var burned := battle.lingering.flames_at(unit.global_position)
+	var suffered := battle.lingering.perils_at(unit.global_position)
 	unit.set_moving(true)
 	# Added up exactly and paid in tenths, so that many short steps cost the
 	# same as the whole walk was said to.
@@ -49,7 +49,7 @@ func along(unit: Unit, path: PackedVector3Array, sprinting := false) -> void:
 		if unit.spotted:
 			# Animals that ran from someone hidden would give them away.
 			battle.map.disturb(unit.global_position)
-		battle.lingering.burn(unit, burned)
+		battle.lingering.suffer(unit, suffered)
 		if not unit.alive:
 			return
 		if Battle.scripted:

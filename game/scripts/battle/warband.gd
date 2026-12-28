@@ -365,7 +365,7 @@ func _choose_rally(band: Company) -> Vector3:
 			await pacer.rest()
 		var node := near[battle.rng.randi() % near.size()]
 		var p := battle.nav.position_of(node)
-		var score := minf(band.distance(node), Rules.SIGHT) * 0.3 - p.distance_to(band.middle) * 0.1
+		var score := minf(band.distance(node), Rules.SIGHT) * 0.3 - p.distance_to(band.middle) * 0.1 - battle.lingering.dread_at(p)
 		for wizard: Unit in battle.watch.known:
 			score -= battle.sightlines.shown(node, wizard) * 2.0
 		for friend: Unit in friends:

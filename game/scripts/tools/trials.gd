@@ -9,6 +9,8 @@ extends SceneTree
 ##   --side=nobody   who holds it: `nobody`, `witchfinders` or `foe`
 ##   --leader=yes    whether their leader is there, `yes` or `no`
 ##   --defend=yes    whether the squad holds the place, and they attack it
+##   --sea=yes       whether it is by the sea, `yes` or `no`, if that isn't to be
+##                   left to the kind of land. Storms can only be raised there
 ##   --men=6         how many people would have held the place. See Realm.garrison
 ##   --party=6       how many wizards there are, and --level=3 what they have reached
 ##   --battles=8     how many to fight, each somewhere else, and --from=0 the first
@@ -22,7 +24,7 @@ const LANDS := {"varg": "waste", "draugr": "waste", "lindworm": "waste", "troll"
 const SIDES := {"nobody": Faction.NOBODY, "witchfinders": Faction.WITCHFINDERS, "foe": Faction.FOE}
 const KINDS := {"farm": Hundred.Kind.FARM, "town": Hundred.Kind.TOWN, "castle": Hundred.Kind.CASTLE}
 
-var _asked := {"lair": "varg", "side": "nobody", "leader": "yes", "defend": "no", "men": "6", "party": "6", "level": "3", "battles": "8", "from": "0"}
+var _asked := {"lair": "varg", "side": "nobody", "leader": "yes", "defend": "no", "sea": "", "men": "6", "party": "6", "level": "3", "battles": "8", "from": "0"}
 
 
 func _initialize() -> void:
@@ -58,6 +60,8 @@ func _fight(which: int) -> Dictionary:
 	else:
 		mission.hundred = Hundred.outland("Trial", LANDS[lair], 100 + which, "" if lair == "people" else lair)
 		mission.creature = "" if lair == "people" else lair
+	if _asked["sea"]:
+		mission.hundred.coastal = _asked["sea"] == "yes"
 	mission.count = int(_asked["men"])
 	mission.enemy = SIDES[_asked["side"]]
 	mission.initiates = 0.5

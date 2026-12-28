@@ -81,7 +81,7 @@ func push(target: Unit, from: Vector3, distance: float, dash := 0.0) -> void:
 		battle.fx.floating_text(target.eye() + Vector3.UP * 0.4, "Dashed against it", Color("ffd34d"))
 		hurt(target, roundi(stopped * dash))
 	await settle()
-	battle.lingering.burn(target)
+	battle.lingering.suffer(target)
 	if target.alive and battle.nav.is_mired(target.global_position):
 		target.stuck = true
 		battle.fx.floating_text(target.eye(), "Stuck in the mire", Color("b9c27a"))

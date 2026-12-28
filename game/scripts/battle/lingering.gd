@@ -1,22 +1,24 @@
 class_name Lingering
 extends Node3D
-## Spells that stay on the battlefield: walls of flame, banks of fog and the
-## Augur's and Druid's birds for a few turns, and swamps until something dries them.
+## Spells that stay on the battlefield: walls of flame, storms, banks of fog and
+## the Augur's and Druid's birds for a few turns, and swamps until something dries
+## them.
 
-## Paths that avoid a fire keep this far from its middle. It is wider than the
-## fire, because path points are up to a third of a metre from the real route.
-const FLAME_BERTH := Rules.FLAME_WIDTH + 0.35
+## Paths that avoid a peril keep this much further from it than it reaches,
+## because path points are up to a third of a metre from the real route.
+const BERTH := 0.35
 
 var battle: Battle
 var flames: Array[WallOfFlame] = []
+var storms: Array[StormCloud] = []
 var fogs: Array[FogBank] = []
 var swamps: Array[Swamp] = []
 var sights: Array[WatchingBirds] = []
 var mobs: Array[CrowMob] = []
 ## All of them, by class. Each kind has a list of its own, because fog is looked
 ## through hundreds of times for every step that somebody takes.
-var _lists := {WallOfFlame: flames, FogBank: fogs, Swamp: swamps, WatchingBirds: sights, CrowMob: mobs}
-## Places to stand or walk that are on fire, as nodes of the walkable area.
+var _lists := {WallOfFlame: flames, StormCloud: storms, FogBank: fogs, Swamp: swamps, WatchingBirds: sights, CrowMob: mobs}
+## Places to stand or walk that are on fire or in a storm, as nodes of the walkable area.
 var hot := {}
 
 
@@ -109,7 +111,7 @@ func flame_line(from: Vector3, to: Vector3) -> PackedVector3Array:
 		if battle.nav.node_at(p) < 0:
 			break
 		y = p.y
-		if not in_fog(p):
+		if not in_fog(p) and storms_at(p).is_empty():
 			points.append(p)
 	return points
 
@@ -126,43 +128,69 @@ func light_flames(points: PackedVector3Array, data: Dictionary, by := Unit.Team.
 	return flame
 
 
-## Burns someone who is in a fire, once for each fire that isn't in `already`.
-func burn(unit: Unit, already: Array[WallOfFlame] = []) -> void:
+# --- Storms ---
+
+func raise_storm(at: Vector3, data: Dictionary, by := Unit.Team.WIZARDS) -> StormCloud:
+	var storm := StormCloud.new(battle, at, data, by)
+	add(storm)
+	return storm
+
+
+func storms_at(p: Vector3) -> Array[StormCloud]:
+	return storms.filter(func(storm: StormCloud) -> bool: return storm.covers(p))
+
+
+# --- Whatever hurts those who are in it ---
+
+func perils() -> Array[Peril]:
+	var found: Array[Peril] = []
+	found.append_array(flames)
+	found.append_array(storms)
+	return found
+
+
+func perils_at(p: Vector3) -> Array[Peril]:
+	return perils().filter(func(peril: Peril) -> bool: return peril.covers(p))
+
+
+## Hurts someone who is in a fire or a storm, once for each that isn't in `already`.
+func suffer(unit: Unit, already: Array[Peril] = []) -> void:
 	for crows: CrowMob in mobs.duplicate():
 		crows.leave_if_they_must()
-	for flame in flames_at(unit.global_position):
-		if flame in already or not unit.alive:
+	for peril in perils_at(unit.global_position):
+		if peril in already or not unit.alive:
 			continue
-		already.append(flame)
+		already.append(peril)
 		if unit.spotted:
-			battle.hud.say("%s is burned for %d" % [unit.title, flame.damage])
-		battle.harm.hurt(unit, flame.damage, flame.by)
+			battle.hud.say("%s %s for %d" % [unit.title, peril.deed(), peril.damage])
+			peril.show_harm(unit)
+		battle.harm.hurt(unit, peril.damage, peril.by)
 		if unit.alive and unit.team == Unit.Team.FOE:
-			battle.watch.alarm(unit, flame.middle())
+			battle.watch.alarm(unit, peril.middle())
 
 
-## Called when fires or the ground under them change.
+## Called when fires, storms or the ground under them change.
 func find_hot_ground() -> void:
 	var found := {}
-	var r := ceili(FLAME_BERTH / NavField.CELL)
-	for flame in flames:
-		for point in flame.points:
-			for dz in range(-r, r + 1):
-				for dx in range(-r, r + 1):
-					var id := battle.nav.node_at(point + Vector3(dx, 0, dz) * NavField.CELL, 1.0)
-					if id >= 0:
-						var gap := battle.nav.position_of(id) - point
-						if Vector2(gap.x, gap.z).length() < FLAME_BERTH:
-							found[id] = true
+	for peril in perils():
+		peril.find_nodes(found)
 	hot = found
 
 
-## How far out of the way someone would go rather than be burned, in metres.
+## How far out of the way someone would go rather than be hurt, in metres.
 func dread(unit: Unit) -> float:
 	var worst := 0
-	for flame in flames:
-		worst = maxi(worst, flame.damage)
+	for peril in perils():
+		worst = maxi(worst, peril.damage)
 	return Rules.FLAME_DREAD * (5.0 if worst >= unit.hp or unit.is_shaken() else 1.0)
+
+
+## How much worse a place is for whatever would hurt somebody there.
+func dread_at(p: Vector3) -> float:
+	var sum := 0.0
+	for peril in perils_at(p):
+		sum += peril.dread()
+	return sum
 
 
 # --- Fog ---
@@ -291,6 +319,8 @@ func _process(_delta: float) -> void:
 func keeps_crows_off(p: Vector3) -> String:
 	if in_fog(p):
 		return "Crows won't fly into fog"
+	if not storms_at(p).is_empty():
+		return "Crows won't fly into a storm"
 	return "" if flames_at(p).is_empty() else "Crows won't fly into fire"
 
 

@@ -170,8 +170,8 @@ func play() -> void:
 	var running: Array[Unit] = []
 	for villager in people:
 		var unit := villager.unit
-		battle.lingering.burn(unit)
-		if not unit.alive or not villager.roused or villager.hidden and not _is_burning(unit.global_position):
+		battle.lingering.suffer(unit)
+		if not unit.alive or not villager.roused or villager.hidden and not _is_unsafe(unit.global_position):
 			continue
 		var path := await _way_out(villager)
 		if path.size() > 1:
@@ -181,8 +181,9 @@ func play() -> void:
 		await battle.get_tree().process_frame
 
 
-func _is_burning(p: Vector3) -> bool:
-	return battle.lingering.flames.any(func(flame: WallOfFlame) -> bool: return Array(flame.points).any(func(point: Vector3) -> bool: return point.distance_to(p) < TOO_HOT))
+## Whether there is a fire too near, or a storm overhead.
+func _is_unsafe(p: Vector3) -> bool:
+	return not battle.lingering.storms_at(p).is_empty() or battle.lingering.flames.any(func(flame: WallOfFlame) -> bool: return Array(flame.points).any(func(point: Vector3) -> bool: return point.distance_to(p) < TOO_HOT))
 
 
 ## The way home, if it is safe there, or else to the edge of the map.
@@ -192,7 +193,7 @@ func _way_out(villager: Villager) -> PackedVector3Array:
 	var path := PackedVector3Array()
 	if not _broken.has(villager.home) and not _is_fought_over(villager.home):
 		var room := _inside(villager.home)
-		if room != Vector3.INF and not _is_burning(room):
+		if room != Vector3.INF and not _is_unsafe(room):
 			path = battle.nav.path_to(reach, room)
 	if path.is_empty():
 		path = _to_edge(reach)

@@ -28,7 +28,7 @@ func test_flames_burn() -> void:
 	await battle.walking.along(foe, PackedVector3Array([foe.global_position, battle.nav.ground_below(at + Vector3.BACK * 2)]))
 	check(foe.hp == 420, "crossing it burns once, not %d" % foe.hp)
 	await place(foe, at)
-	battle.lingering.burn(foe)
+	battle.lingering.suffer(foe)
 	check(foe.hp == 380, "and so does staying in it")
 	var house := battle.lingering.flame_line(in_house(5, 0, 6), in_house(5, 0, 12))
 	check(house.size() > 2 and flat_gap(house[0], house[-1]) < 3.0, "it stops at a wall")
@@ -489,7 +489,7 @@ func test_crows_driven_off() -> void:
 	foe.hp = foe.max_hp
 	battle.lingering.mob(druid, foe, Rules.ABILITIES["crows"])
 	fire_at(at)
-	battle.lingering.burn(foe)
+	battle.lingering.suffer(foe)
 	check(not foe.mobbed, "fire drives them off")
 	battle.lingering.flames.clear()
 	battle.lingering.mob(druid, foe, Rules.ABILITIES["crows"])
