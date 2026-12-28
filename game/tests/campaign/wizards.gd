@@ -317,6 +317,8 @@ func test_the_workshop_page() -> void:
 	var who := realm.party[0]
 	var sheet := CharacterSheet.new()
 	tree.root.add_child(sheet)
+	# Before the first frame of all, nothing in the tree is ready.
+	await tree.process_frame
 	sheet.open(realm.wizards, who, realm)
 	sheet._workshop.pressed.emit()
 	var squares: Array = sheet._store.get_children()
