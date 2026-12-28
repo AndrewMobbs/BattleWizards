@@ -365,11 +365,13 @@ func _list_talents() -> void:
 		ask.text = "Choose %s:" % ("a talent" if who.picks == 1 else "%d talents" % who.picks)
 		ask.add_theme_color_override("font_color", Chart.RED)
 		_talents.add_child(ask)
-		for id in Talents.open_to(who):
+		for id in Talents.ahead_of(who):
+			var problem := Talents.why_not(who, id)
 			var button := Trim.choice("", func() -> void:
 				who.take_talent(id)
 				refresh())
-			button.text = _talent_text(id)
+			button.text = _talent_text(id) + (" (%s)" % problem if problem else "")
+			button.disabled = problem != ""
 			button.alignment = HORIZONTAL_ALIGNMENT_LEFT
 			button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			_talents.add_child(button)

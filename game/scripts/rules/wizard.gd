@@ -59,6 +59,9 @@ var talents: Array[String] = []
 ## The spells they have learned, and those they have ready for a battle.
 var spells: Array[String] = []
 var memorised: Array[String] = []
+## The level they were at when they learned each spell. Those they have always
+## known, or learned in games saved before this was, aren't in it.
+var learned_at := {}
 ## The spell they are learning, if any, and the weeks spent so far on each one
 ## that isn't finished.
 var studying := ""
@@ -248,15 +251,24 @@ func unknown_spells() -> Array:
 
 func learn_spell(id: String) -> void:
 	spells.append(id)
+	learned_at[id] = level
 	studied.erase(id)
 	if studying == id:
 		studying = ""
 	_fill_memory()
 
 
+## As if they had known every spell for years.
 func know_everything() -> void:
 	for id: String in unknown_spells():
 		learn_spell(id)
+	learned_at.clear()
+
+
+## The level at which a talent can first improve a spell they know: the one after
+## they learned it.
+func level_to_improve(id: String) -> int:
+	return learned_at.get(id, 0) + 1
 
 
 ## Makes a spell ready, if there is room, or stops keeping it ready.
