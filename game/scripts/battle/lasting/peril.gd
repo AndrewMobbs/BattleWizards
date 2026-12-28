@@ -7,6 +7,8 @@ extends LastingSpell
 var damage := 0
 ## The side that made it, which is to blame for whomever it hurts.
 var by := Unit.Team.WIZARDS
+## How many turns it goes on for after it is made or fanned.
+var lasts := 0
 
 
 func middle() -> Vector3:
@@ -33,6 +35,23 @@ func show_harm(_unit: Unit) -> void:
 ## How much worse a place is for being in it, when an enemy chooses where to go.
 func dread() -> float:
 	return FoeAi.IN_FLAMES
+
+
+## Whether a gust going along that path from `eye` would fan it. If anything
+## says so, a gust can be cast there with nobody to aim at.
+func is_fanned(_path: PackedVector3Array, _eye: Vector3) -> bool:
+	return false
+
+
+## The lines along which that gust would spread it, which may be none.
+func tongues(_path: PackedVector3Array, _eye: Vector3) -> Array[PackedVector3Array]:
+	return []
+
+
+## Spreads along these lines, and lasts as long as if it had just been made.
+## `side` is to blame for whomever it hurts from now on.
+func fan(_along: Array[PackedVector3Array], _side: Unit.Team) -> void:
+	pass
 
 
 func change_ground() -> void:

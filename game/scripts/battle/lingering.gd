@@ -128,6 +128,18 @@ func light_flames(points: PackedVector3Array, data: Dictionary, by := Unit.Team.
 	return flame
 
 
+## What a gust going that way from `eye` would do to fires: the tongues that it
+## would blow out of each one that it reaches, which may be none.
+func fanned(path: PackedVector3Array, eye: Vector3) -> Dictionary[Peril, Array]:
+	var found: Dictionary[Peril, Array] = {}
+	if path[0].is_equal_approx(path[1]):
+		return found
+	for peril in perils():
+		if peril.is_fanned(path, eye):
+			found[peril] = peril.tongues(path, eye)
+	return found
+
+
 # --- Storms ---
 
 func raise_storm(at: Vector3, data: Dictionary, by := Unit.Team.WIZARDS) -> StormCloud:

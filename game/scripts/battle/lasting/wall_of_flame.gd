@@ -4,15 +4,22 @@ extends Peril
 ## Paths that avoid it keep this far from its middle.
 const BERTH := Rules.FLAME_WIDTH + Lingering.BERTH
 
+## Everywhere that it burns.
 var points: PackedVector3Array
+## The same as lines: the wall that was lit, and tongues that the wind has
+## blown out of it.
+var lines: Array[PackedVector3Array] = []
 
 
 func _init(in_battle: Battle, along: PackedVector3Array, data: Dictionary) -> void:
 	super(in_battle)
-	points = along
+	points = along.duplicate()
+	lines = [along]
 	damage = data["damage"]
-	turns = data["turns"]
-	view = battle.fx.flames(points)
+	lasts = data["turns"]
+	turns = lasts
+	view = Node3D.new()
+	view.add_child(battle.fx.flames(points))
 	battle.fx.char_line(points)
 
 
@@ -41,9 +48,15 @@ func meet(other: LastingSpell) -> void:
 	if not other.smothers_fire():
 		return
 	var burning := PackedVector3Array()
-	for point in points:
-		if not other.covers(point):
-			burning.append(point)
+	var left_alight: Array[PackedVector3Array] = []
+	for line in lines:
+		var alight := PackedVector3Array()
+		for point in line:
+			if not other.covers(point):
+				alight.append(point)
+		if not alight.is_empty():
+			left_alight.append(alight)
+			burning.append_array(alight)
 	if burning.size() == points.size():
 		return
 	if burning.is_empty():
@@ -51,8 +64,60 @@ func meet(other: LastingSpell) -> void:
 		return
 	view.queue_free()
 	points = burning
-	view = battle.fx.flames(points)
+	lines = left_alight
+	view = Node3D.new()
+	for line in lines:
+		view.add_child(battle.fx.flames(line))
 	battle.lingering.add_child(view)
+	change_ground()
+
+
+## The parts of it that a gust going that way from `eye` would reach. Fog doesn't
+## stop the wind, but walls do.
+func _in_wind(path: PackedVector3Array, eye: Vector3) -> PackedVector3Array:
+	var reached := PackedVector3Array()
+	for point in points:
+		var nearest := Geometry3D.get_closest_point_to_segment(point, path[0], path[1])
+		# It climbs a slope, but not a wall.
+		if absf(point.y - path[0].y) < 2.0 + across(point, path[0]) * 0.25 and across(point, nearest) < Rules.GUST_WIDTH and battle.aim.exposure(eye, point, true) > 0.0:
+			reached.append(point)
+	return reached
+
+
+func is_fanned(path: PackedVector3Array, eye: Vector3) -> bool:
+	return not _in_wind(path, eye).is_empty()
+
+
+## They lie side by side, and each starts from whatever burns furthest downwind.
+func tongues(path: PackedVector3Array, eye: Vector3) -> Array[PackedVector3Array]:
+	var wind := path[0].direction_to(path[1])
+	var side := wind.cross(Vector3.UP)
+	var starts := {}
+	var furthest := {}
+	for point in _in_wind(path, eye):
+		var off := (point - path[0]).dot(side) / Rules.TONGUE_GAP
+		var row := roundi(off)
+		# Of those that are level, the one nearest the middle of its row.
+		var far := (point - path[0]).dot(wind) - absf(off - row) * 0.1
+		if far > furthest.get(row, -INF):
+			furthest[row] = far
+			starts[row] = point
+	var found: Array[PackedVector3Array] = []
+	for start: Vector3 in starts.values():
+		var line := battle.lingering.flame_line(start, start + wind * Rules.FLAME_SPREAD)
+		if line.size() > 1:
+			found.append(line)
+	return found
+
+
+func fan(along: Array[PackedVector3Array], side: Unit.Team) -> void:
+	turns = lasts
+	by = side
+	for line in along:
+		lines.append(line)
+		points.append_array(line)
+		view.add_child(battle.fx.flames(line, true))
+		battle.fx.char_line(line)
 	change_ground()
 
 
