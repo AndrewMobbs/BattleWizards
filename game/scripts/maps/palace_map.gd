@@ -159,6 +159,11 @@ func _raise_tower(at: Vector2, radius: float, storeys: int, spire: float, height
 	return tower
 
 
+## See BattleMap.layout. This one is for the Foe's palace.
+static func layout() -> int:
+	return 1
+
+
 func squad_start() -> Array[Vector3]:
 	var places: Array[Vector3] = []
 	for i in 8:

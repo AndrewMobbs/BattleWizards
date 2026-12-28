@@ -100,11 +100,11 @@ func test_damage_from_before_the_rivers() -> void:
 	var realm := Realm.create(3)
 	for hundred: Hundred in realm.hundreds:
 		hundred.ruined = {2: 0.0}
-		hundred.layout = 4
 	var places := Realm.create(3).hundreds
 	for i in realm.hundreds.size():
 		var packed: Dictionary = SavedGame.pack(realm.hundreds[i])
-		var back := SavedGame._unpack_hundred(packed, places[i].coastal, places[i].lie)
+		packed["layout"] = 4
+		var back := SavedGame.unpack_hundred(packed, places[i].coastal, places[i].lie)
 		var is_new: bool = "river" in back.lie and back.kind != Hundred.Kind.CASTLE
 		check(back.ruined.is_empty() or not is_new, "%s forgets its old ruins, which have moved" % back.title)
 		check(not back.ruined.is_empty() or not back.lie.is_empty() and back.kind != Hundred.Kind.CASTLE, "but %s keeps them, because nothing has" % back.title)

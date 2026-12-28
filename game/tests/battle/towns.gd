@@ -90,7 +90,7 @@ func test_damage_to_old_towns() -> void:
 	for town: String in ["Thornwick", Hundred.OLD_TOWN]:
 		var place := Hundred.create(town, Hundred.Kind.TOWN, 3)
 		place.ruined = {5: 1.0}
-		check(SavedGame._unpack_hundred(SavedGame.pack(place)).ruined == {5: 1.0}, "%s keeps its damage" % town)
+		check(SavedGame.unpack_hundred(SavedGame.pack_hundred(place)).ruined == {5: 1.0}, "%s keeps its damage" % town)
 		var old := SavedGame.pack(place)
 		old["layout"] = 2
-		check(SavedGame._unpack_hundred(old).ruined.is_empty() == (town != Hundred.OLD_TOWN), "unless it has been laid out anew since")
+		check(SavedGame.unpack_hundred(old).ruined.is_empty() == (town != Hundred.OLD_TOWN), "unless it has been laid out anew since")

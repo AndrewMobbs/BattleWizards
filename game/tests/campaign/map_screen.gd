@@ -2,13 +2,15 @@ extends CampaignTest
 ## The strategic screen itself.
 
 var view: RealmView
-## The player's own saved week, which ending one here would write over.
-var _kept := PackedByteArray()
+## The player's own saved weeks, which ending one here would write over.
+var _kept := {}
 
 
 func before() -> void:
 	super()
-	_kept = FileAccess.get_file_as_bytes(RealmView.AUTOSAVE) if FileAccess.file_exists(RealmView.AUTOSAVE) else PackedByteArray()
+	for path in _autosaves():
+		if FileAccess.file_exists(path):
+			_kept[path] = FileAccess.get_file_as_bytes(path)
 	Realm.current = realm
 	view = load("res://scenes/realm.tscn").instantiate()
 	tree.root.add_child(view)
@@ -19,10 +21,15 @@ func after() -> void:
 	view.queue_free()
 	await tree.process_frame
 	Realm.current = null
-	if _kept.is_empty():
-		DirAccess.remove_absolute(RealmView.AUTOSAVE)
-	else:
-		FileAccess.open(RealmView.AUTOSAVE, FileAccess.WRITE).store_buffer(_kept)
+	for path in _autosaves():
+		if path in _kept:
+			FileAccess.open(path, FileAccess.WRITE).store_buffer(_kept[path])
+		elif FileAccess.file_exists(path):
+			DirAccess.remove_absolute(path)
+
+
+func _autosaves() -> PackedStringArray:
+	return [RealmView.AUTOSAVE, SavedGame.spare(RealmView.AUTOSAVE, 1), SavedGame.spare(RealmView.AUTOSAVE, 2)]
 
 
 func _press_space() -> void:
@@ -51,3 +58,31 @@ func test_a_double_press_ends_one_week() -> void:
 	check(realm.week == 3, "and the next week can end")
 	view._begin(Realm.create(2))
 	check(not view.is_week_passing() and not view._end.disabled, "another game doesn't wait for this one")
+
+
+func _choices() -> Array:
+	return view._dialog_buttons.get_children().filter(func(button: Node) -> bool: return not button.is_queued_for_deletion()).map(func(button: Node) -> String: return button.text)
+
+
+func test_a_damaged_week_offers_the_one_before() -> void:
+	for week: int in [5, 6]:
+		realm.week = week
+		realm.save(RealmView.AUTOSAVE, SavedGame.SPARES)
+	FileAccess.open(RealmView.AUTOSAVE, FileAccess.WRITE).store_var({"version": SavedGame.VERSION})
+	view._begin_saved(RealmView.AUTOSAVE)
+	check(view._dialog.visible and "damaged" in view._dialog_text.text, "the player is told why a game can't be opened")
+	check(_choices() == ["Go back to an earlier save, in week 5", "New game"], "and can go back to the week before")
+
+
+func test_a_failed_save_is_shown() -> void:
+	# A folder where the file should go.
+	DirAccess.make_dir_absolute(RealmView.AUTOSAVE + ".new")
+	view._autosave()
+	view.refresh()
+	check(RealmView.UNSAVED in view._news.text, "the player is told that the game can't be saved")
+	view.fight()
+	check("Fight without saving" in _choices(), "and is asked before a battle that couldn't be saved")
+	DirAccess.remove_absolute(RealmView.AUTOSAVE + ".new")
+	view._autosave()
+	view.refresh()
+	check(RealmView.UNSAVED not in view._news.text, "until it can be again")

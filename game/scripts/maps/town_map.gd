@@ -138,6 +138,11 @@ func _plan_buildings() -> void:
 	stable.roof_tint = OLD_TILE
 
 
+## See BattleMap.layout. This one is for the old market town.
+static func layout() -> int:
+	return 1
+
+
 func squad_start() -> Array[Vector3]:
 	var places: Array[Vector3] = []
 	for i in 8:

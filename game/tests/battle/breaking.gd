@@ -141,7 +141,7 @@ func test_struck_stone_cracks() -> void:
 	check(strikes_shown(tower)[0].w > 0.0 and strikes_shown(tower)[1].w > 0.0, "and one on the far side leaves its own mark")
 	var shown := strikes_shown(tower)
 	battle.leave_marks()
-	hundred = SavedGame._unpack_hundred(SavedGame.pack(hundred))
+	hundred = SavedGame.unpack_hundred(SavedGame.pack_hundred(hundred))
 	await go_to(hundred)
 	check(strikes_shown(numbered.call(index)) == shown, "it's still cracked when you come back")
 	# What has fallen is put back before cracks are filled.

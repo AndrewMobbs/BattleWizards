@@ -351,7 +351,7 @@ func test_maps_on_record() -> void:
 		map.build()
 		now[place] = "%d pieces, %s" % [map.pieces.size(), str(map.pieces.map(_signature)).sha256_text().left(16)]
 		map.free()
-	check_record("maps", now, "Ruins in saved games would move.")
+	check_record("maps", now, "Ruins in saved games would move. Raise the layout() of this kind of map.")
 
 
 func _signature(piece: Piece) -> Array:

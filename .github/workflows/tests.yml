@@ -92,3 +92,25 @@ jobs:
         run: ~/godot/Godot_v${GODOT}_linux.x86_64 --headless --path game --import
       - name: Run the tests
         run: ~/godot/Godot_v${GODOT}_linux.x86_64 --headless --path game --script res://tests/run.gd -- --part=${{ matrix.part }}/4
+
+  # Moves the branch that players update from, once everything has passed. It only
+  # ever goes forward, so a slow run of an older version changes nothing.
+  release:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [guards, tests]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    concurrency: release
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Move the stable branch here
+        run: |
+          if git fetch --quiet origin stable && git merge-base --is-ancestor HEAD FETCH_HEAD; then
+            echo "Players already have this version, or a newer one"
+          else
+            git push origin HEAD:refs/heads/stable
+          fi

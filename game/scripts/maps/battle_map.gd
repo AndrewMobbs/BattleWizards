@@ -177,6 +177,16 @@ func _plan_buildings() -> void:
 	buildings.append(home)
 
 
+## Which plan this kind of place is built to. Damage is saved by the number of each
+## piece, in the order that they are made. So raise this when a change would give a
+## place of this kind other pieces, or the same ones in another order, and saved
+## games forget the damage that was done to the old plan. Each kind of map that is
+## laid out in its own way has a number of its own. test_maps_on_record fails when
+## one has to go up.
+static func layout() -> int:
+	return 1
+
+
 ## Where the squad gathers, and the class and place of each enemy. Those
 ## upstairs have their exact height too.
 func squad_start() -> Array[Vector3]:

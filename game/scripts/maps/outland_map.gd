@@ -64,6 +64,11 @@ func heart() -> Vector3:
 	return _heart
 
 
+## See BattleMap.layout. This one is for the villages and lairs of the north and west.
+static func layout() -> int:
+	return 1
+
+
 func squad_start() -> Array[Vector3]:
 	var places: Array[Vector3] = []
 	for i in 8:

@@ -5,6 +5,7 @@ extends Control
 
 const AUTOSAVE := "user://autosave.realm"
 const SAVE := "user://saved.realm"
+const UNSAVED := "The game can't be saved. Is the disk full?"
 const PANEL_WIDTH := 400.0
 ## How long after one week ends before the next can, in seconds, so that a
 ## double press doesn't skip one.
@@ -13,6 +14,8 @@ const WEEK_PAUSE := 1.0
 const FRESH := Color(1.6, 1.5, 1.3)
 
 var realm: Realm
+## Whether the last attempt to keep the campaign failed.
+var _unsaved := false
 var map := CountyMap.new()
 var _heading := Label.new()
 var _about := Label.new()
@@ -141,15 +144,26 @@ func _show_menu() -> void:
 	choices["New game"] = func() -> void: _begin(Realm.create(randi() % 1000000))
 	choices["Test game, with all %d wizards" % Realm.everyone()] = func() -> void: _begin(Realm.create(randi() % 1000000, true))
 	choices["A single battle"] = func() -> void: get_tree().change_scene_to_file("res://scenes/main.tscn")
-	_ask("Battle Wizards", choices)
+	var edition := SavedGame.edition()
+	_ask("Battle Wizards" + ("\nVersion of %s" % edition if edition else ""), choices)
 
 
 func _begin_saved(path: String) -> void:
 	var saved := Realm.load_from(path)
 	if saved:
 		_begin(saved)
-	else:
-		_ask(SavedGame.trouble, {"New game": func() -> void: _begin(Realm.create(randi() % 1000000))})
+		return
+	var choices := {}
+	var spare := SavedGame.read_spare(path)
+	if spare:
+		choices["Go back to an earlier save, in week %d" % spare.week] = _begin.bind(spare)
+	choices["New game"] = _start_again
+	_ask(SavedGame.trouble, choices)
+
+
+## Keeps the campaign as it is now. Everything that changes it for good ends here.
+func _autosave() -> void:
+	_unsaved = not realm.save(AUTOSAVE, SavedGame.SPARES)
 
 
 func _begin(with: Realm) -> void:
@@ -235,7 +249,7 @@ func end_week() -> void:
 		elif realm.must_form_band():
 			_form_group()
 		return
-	realm.save(AUTOSAVE)
+	_autosave()
 	_pass_week()
 	refresh()
 
@@ -281,7 +295,7 @@ func _form_group() -> void:
 func refresh() -> void:
 	map.queue_redraw()
 	_heading.text = "Week %d    Riches %d (%+d a week)" % [realm.week, realm.riches, realm.income()]
-	_news.text = "\n".join(realm.news.slice(maxi(0, realm.news.size() - 8)))
+	_news.text = "\n".join(realm.news.slice(maxi(0, realm.news.size() - 8)) + PackedStringArray([UNSAVED] if _unsaved else []))
 	_describe(map.selected)
 	_list_squad()
 	_show_end()
@@ -387,7 +401,7 @@ func _offer_orders(at: int) -> void:
 		_button(_actions, "Settle the hunt without a battle (%d%% to win)" % roundi(chance * 100), func() -> void:
 			realm.hunting = true
 			realm.settle_battle()
-			realm.save(AUTOSAVE)
+			_autosave()
 			refresh())
 	if defending or realm.can_attack():
 		if realm.is_willing(at) and not defending:
@@ -398,7 +412,7 @@ func _offer_orders(at: int) -> void:
 		_button(_actions, "%s: %d of your wizards against %d" % ["Defend" if defending else "Attack", mini(about.party.size(), Realm.MOST_IN_PARTY), about.count], fight)
 		_button(_actions, "Settle it without a battle (%d%% to win)" % roundi(realm.odds() * 100), func() -> void:
 			realm.settle_battle()
-			realm.save(AUTOSAVE)
+			_autosave()
 			refresh())
 		if defending:
 			_offer_retreat(at)
@@ -493,12 +507,20 @@ func _put_question(question: Dictionary) -> void:
 
 func _answer(act: Callable) -> void:
 	act.call()
-	realm.save(AUTOSAVE)
+	_autosave()
 	refresh()
 
 
+## Goes to the battle. How it ends can't be kept either if this can't, so it asks.
 func fight() -> void:
-	realm.save(AUTOSAVE)
+	_autosave()
+	if _unsaved:
+		_ask(UNSAVED, {"Try again": fight, "Fight without saving": _go_to_battle})
+	else:
+		_go_to_battle()
+
+
+func _go_to_battle() -> void:
 	Battle.prepare(realm.mission())
 	get_tree().change_scene_to_file("res://scenes/main.tscn")
 
@@ -522,8 +544,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		KEY_SPACE:
 			end_week()
 		KEY_F5:
-			if realm.save(SAVE):
-				_news.text = "Game saved"
+			_news.text = "Game saved" if realm.save(SAVE, SavedGame.SPARES) else UNSAVED
 		KEY_F9:
 			if FileAccess.file_exists(SAVE):
 				_dialog.visible = false

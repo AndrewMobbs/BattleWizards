@@ -1290,8 +1290,8 @@ func chronicle_deed(what: String, at: int, who := "") -> void:
 
 # --- Saving ---
 
-func save(path: String) -> bool:
-	return SavedGame.write(self, path)
+func save(path: String, spares := 0) -> bool:
+	return SavedGame.write(self, path, spares)
 
 
 ## Null if there is no such game, or it can't be read. See SavedGame.trouble.

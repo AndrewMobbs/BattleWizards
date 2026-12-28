@@ -54,6 +54,11 @@ func _init(from_seed: int, is_wild: bool, of_country := "lowland", of_lie := {})
 		country = of_country
 
 
+## See BattleMap.layout. This one is for the farms and wild land of the tamer counties.
+static func layout() -> int:
+	return 1
+
+
 func squad_start() -> Array[Vector3]:
 	return _ashore(super())
 

@@ -12,11 +12,21 @@ extends RefCounted
 ##   talents and items, and the numbers of Faction.Side, Hundred.Kind and
 ##   Chosen.Errand, must keep their meaning. So must the order of Atlas.COUNTIES
 ##   and their hundreds.
-## - When the way of saving changes, put a game from before it in tests/saves.
+## - When the way of saving changes, add a step to _make_modern, and put a game
+##   from before it in tests/saves.
+## - When a kind of map changes, raise its `layout`, and nothing here.
 
 ## Raise this only when older versions of the game could no longer make sense of
 ## a new file, because they refuse it.
 const VERSION := 1
+## How many of the steps in _make_modern a game that is written now has had.
+const WRITTEN := 1
+## How many games before the last can be kept beside it.
+const SPARES := 2
+## What has been in every game since the first, and its type.
+const ALWAYS := {"rng": TYPE_ARRAY, "week": TYPE_INT, "riches": TYPE_INT, "hundreds": TYPE_ARRAY, "counties": TYPE_ARRAY, "wizards": TYPE_ARRAY, "bands": TYPE_ARRAY}
+## Where a hundred has the plan that its damage was done to.
+const PLAN := "plan"
 
 ## The variables of a Realm that are saved as they are. Bands and the rest below
 ## need more care.
@@ -26,7 +36,7 @@ const LISTS := ["hundreds", "counties", "wizards", "chosen"]
 ## What variables of each class were called in older games: {"old": "new"}, or
 ## {"old": ""} for one that has gone.
 const RENAMED := {
-	"hundreds": {},
+	"hundreds": {"layout": "", PLAN: ""},
 	"counties": {"consent": ""},
 	"wizards": {},
 	"chosen": {},
@@ -41,23 +51,41 @@ static var trouble := ""
 
 
 ## Writes beside the old file and then replaces it, so that a crash halfway
-## leaves the last good one.
-static func write(realm: Realm, path: String) -> bool:
-	var data := {"version": VERSION, "rng": [realm.rng.seed, realm.rng.state], "band": realm.bands.find(realm.band),
+## leaves the last good one. The games that were there before are kept beside it,
+## as many as `spares`.
+static func write(realm: Realm, path: String, spares := 0) -> bool:
+	var data := {"version": VERSION, "written": WRITTEN, "edition": edition(), "rng": [realm.rng.seed, realm.rng.state], "band": realm.bands.find(realm.band),
 			"bands": realm.bands.map(func(band: Band) -> Dictionary: return {"at": band.at, "steps": band.steps, "wizards": band.wizards.map(func(wizard: Wizard) -> int: return realm.wizards.find(wizard))})}
 	for what: String in FIELDS:
 		data[what] = realm.get(what)
 	for list: String in LISTS:
-		data[list] = realm.get(list).map(pack)
+		data[list] = realm.get(list).map(pack_hundred if list == "hundreds" else pack)
 	var unfinished := path + ".new"
 	var file := FileAccess.open(unfinished, FileAccess.WRITE)
 	if file == null:
 		return false
 	var whole := file.store_var(data)
 	file.close()
-	return whole and DirAccess.rename_absolute(unfinished, path) == OK
+	if not whole:
+		return false
+	for i in range(spares, 0, -1):
+		var older := path if i == 1 else spare(path, i - 1)
+		if FileAccess.file_exists(older):
+			DirAccess.copy_absolute(older, spare(path, i))
+	return DirAccess.rename_absolute(unfinished, path) == OK
 
 
+## Where the game before the one at `path` is kept, the one before that, and so on.
+static func spare(path: String, back: int) -> String:
+	return "%s.%d" % [path, back]
+
+
+## Which version of Battle Wizards this is, as play.cmd noted it, or nothing.
+static func edition() -> String:
+	return FileAccess.get_file_as_string("res://version.txt").strip_edges() if FileAccess.file_exists("res://version.txt") else ""
+
+
+## Reads a game, or returns null and puts the reason in `trouble`.
 static func read(path: String) -> Realm:
 	trouble = "That game can't be read."
 	var file := FileAccess.open(path, FileAccess.READ)
@@ -69,8 +97,69 @@ static func read(path: String) -> Realm:
 	if data["version"] > VERSION:
 		trouble = "That game was saved by a newer version. Update Battle Wizards to play it."
 		return null
+	_make_modern(data)
+	var missing := _missing(data)
+	if missing:
+		trouble = "That game is damaged: its %s can't be read." % missing
+		return null
+	var realm := _make(data)
 	trouble = ""
-	return _make(data)
+	return realm
+
+
+## The newest of the spare games beside `path` that can be read, or null.
+static func read_spare(path: String) -> Realm:
+	var why := trouble
+	var found: Realm
+	for i in range(1, SPARES + 1):
+		if found == null and FileAccess.file_exists(spare(path, i)):
+			found = read(spare(path, i))
+	trouble = why
+	return found
+
+
+# --- Older games ---
+
+## Every change to the way of saving, oldest first. Each brings the data of a game
+## from before it up to date, and does nothing to one that has it already. Add new
+## ones at the end and raise WRITTEN. From there on `written` says which a game has
+## had. Before that, only what is missing from it does.
+static func _make_modern(data: Dictionary) -> void:
+	var steps: Array[Callable] = [_since_several_bands]
+	for i in range(clampi(data.get("written", 0), 0, steps.size()), steps.size()):
+		steps[i].call(data)
+
+
+## There used to be only one group.
+static func _since_several_bands(data: Dictionary) -> void:
+	if "bands" not in data and "party" in data:
+		data["bands"] = [{"at": data.get("squad_at"), "steps": data.get("steps"), "wizards": data["party"]}]
+
+
+## The first thing that every game has, and this one doesn't, or nothing.
+static func _missing(data: Dictionary) -> String:
+	for what: String in ALWAYS:
+		if typeof(data.get(what)) != ALWAYS[what]:
+			return what
+	var fresh := Realm.new()
+	for what: String in FIELDS:
+		if what in data and typeof(data[what]) != typeof(fresh.get(what)):
+			return what
+	if data["rng"].size() != 2:
+		return "rng"
+	if data["hundreds"].size() != Atlas.COUNTIES.size() * Atlas.HUNDREDS:
+		return "hundreds"
+	if data["counties"].size() != Atlas.COUNTIES.size():
+		return "counties"
+	for list: String in LISTS:
+		if not data.get(list, []).all(func(packed: Variant) -> bool: return packed is Dictionary):
+			return list
+	for band: Variant in data["bands"]:
+		if not band is Dictionary or not band.get("at") is int or not band.get("steps") is int or not band.get("wizards") is Array:
+			return "bands"
+		if not band["wizards"].all(func(i: Variant) -> bool: return i is int and i >= 0 and i < data["wizards"].size()):
+			return "bands"
+	return ""
 
 
 static func _make(data: Dictionary) -> Realm:
@@ -83,65 +172,97 @@ static func _make(data: Dictionary) -> Realm:
 		if what in data:
 			_put(realm, what, data[what])
 	for packed: Dictionary in data["hundreds"]:
-		realm.hundreds.append(_unpack_hundred(packed, Atlas.is_coastal(realm.hundreds.size()), Lie.of(realm.hundreds.size())))
+		realm.hundreds.append(unpack_hundred(packed, Atlas.is_coastal(realm.hundreds.size()), Lie.of(realm.hundreds.size())))
 	for packed: Dictionary in data["counties"]:
 		realm.counties.append(unpack(County.new(), packed, "counties"))
-	_unpack_allegiance(realm, data["counties"])
 	for packed: Dictionary in data["wizards"]:
 		realm.wizards.append(_unpack_wizard(packed))
 	for packed: Dictionary in data.get("chosen", []):
 		realm.chosen.append(unpack(Chosen.new(), packed, "chosen"))
-	if "chosen" not in data:
-		# From before the Foe had any.
-		realm.chosen = Chosen.every()
-		ChosenPlans.plan(realm)
-	if "known" not in data:
-		realm.known.assign(realm.wizards.map(func(wizard: Wizard) -> String: return wizard.title))
-	_unpack_bands(realm, data)
-	if "annals" not in data:
-		# All that is known from before there were any is what the college did.
-		for deed in realm.chronicle:
-			realm.annals.append({"what": deed["what"], "week": deed["week"], "at": deed["at"], "who": deed["who"], "by": Faction.FOE})
-		for i in realm.hundreds.size():
-			realm.hundreds[i].lawless = Order.is_lawless(realm, i)
+	_catch_up(realm, data)
+	for saved: Dictionary in data["bands"]:
+		var band := Band.new()
+		band.at = saved["at"]
+		band.steps = saved["steps"]
+		for i: int in saved["wizards"]:
+			band.wizards.append(realm.wizards[i])
+		realm.bands.append(band)
+	var turned_to: int = data.get("band", 0)
+	realm.band = realm.bands[turned_to] if turned_to >= 0 and turned_to < realm.bands.size() else null
 	return realm
+
+
+## Gives a game from before the campaign had something what it would have had. The
+## oldest comes first, as later things build on it.
+static func _catch_up(realm: Realm, data: Dictionary) -> void:
+	_since_allegiance(realm, data)
+	_since_the_chosen(realm, data)
+	_since_everyone_is_known(realm, data)
+	_since_annals(realm, data)
 
 
 ## Counties used to have only their consent to the college, which started at their
 ## welcome. How far it had come since is all that is kept of it.
-static func _unpack_allegiance(realm: Realm, counties: Array) -> void:
+static func _since_allegiance(realm: Realm, data: Dictionary) -> void:
 	for i in realm.hundreds.size():
 		if realm.hundreds[i].support.is_empty():
 			var county := Atlas.county_of(i)
 			realm.hundreds[i].support = Allegiance.at_first(i)
-			Allegiance.sway(realm.hundreds[i].support, Faction.PLAYER, counties[county].get("consent", 50.0) - Atlas.COUNTIES[county]["welcome"])
+			Allegiance.sway(realm.hundreds[i].support, Faction.PLAYER, data["counties"][county].get("consent", 50.0) - Atlas.COUNTIES[county]["welcome"])
 			if realm.counties[county].ruler in [Faction.FOE, Faction.WITCHFINDERS]:
 				realm.counties[county].grip = maxf(realm.counties[county].corruption, Atlas.GRIPS.get(county, 0.0))
 
 
-static func _unpack_hundred(packed: Dictionary, coastal := false, lie := {}) -> Hundred:
+static func _since_the_chosen(realm: Realm, data: Dictionary) -> void:
+	if "chosen" not in data:
+		realm.chosen = Chosen.every()
+		ChosenPlans.plan(realm)
+
+
+static func _since_everyone_is_known(realm: Realm, data: Dictionary) -> void:
+	if "known" not in data:
+		realm.known.assign(realm.wizards.map(func(wizard: Wizard) -> String: return wizard.title))
+
+
+## All that is known from before there were any is what the college did.
+static func _since_annals(realm: Realm, data: Dictionary) -> void:
+	if "annals" not in data:
+		for deed in realm.chronicle:
+			realm.annals.append({"what": deed["what"], "week": deed["week"], "at": deed["at"], "who": deed["who"], "by": Faction.FOE})
+		for i in realm.hundreds.size():
+			realm.hundreds[i].lawless = Order.is_lawless(realm, i)
+
+
+## Whether a place has been laid out anew since a game from when all maps shared
+## one number for their plans. That is over, so this never needs another line: see
+## BattleMap.layout.
+static func _is_from_an_old_plan(hundred: Hundred, layout: int) -> bool:
+	var is_farm := hundred.kind == Hundred.Kind.FARM
+	var is_old_town := hundred.title == Hundred.OLD_TOWN
+	return layout < 1 and hundred.style == "palace" \
+			or layout < 2 and is_farm and hundred.land == "" \
+			or layout < 3 and hundred.kind == Hundred.Kind.TOWN and not is_old_town \
+			or layout < 4 and is_farm and hundred.land != "" and OutlandMap.LANDS[hundred.land]["sea"] and not hundred.coastal \
+			or layout < 5 and not hundred.lie.is_empty() and hundred.kind != Hundred.Kind.CASTLE and not is_old_town \
+			or layout < 6 and hundred.lair == "kelpie"
+
+
+# --- One thing at a time ---
+
+## A hundred is saved with the plan that its map has now, because its damage only
+## makes sense on that.
+static func pack_hundred(hundred: Hundred) -> Dictionary:
+	var packed := pack(hundred)
+	packed[PLAN] = hundred.layout()
+	return packed
+
+
+static func unpack_hundred(packed: Dictionary, coastal := false, lie := {}) -> Hundred:
 	var hundred: Hundred = unpack(Hundred.new(), packed, "hundreds")
-	if hundred.style == "palace" and "layout" not in packed:
-		# The palace has been rebuilt to another plan since then.
-		hundred.forget_damage()
-	if hundred.kind == Hundred.Kind.FARM and hundred.land == "" and packed.get("layout", 1) < 2:
-		# So have the farms, which used to be larger.
-		hundred.forget_damage()
-	if hundred.kind == Hundred.Kind.TOWN and hundred.title != Hundred.OLD_TOWN and packed.get("layout", 1) < 3:
-		# And the towns, which were all copies of one.
-		hundred.forget_damage()
 	hundred.coastal = coastal
-	if hundred.kind == Hundred.Kind.FARM and hundred.land and OutlandMap.LANDS[hundred.land]["sea"] and not coastal and packed.get("layout", 1) < 4:
-		# And the villages that had a shore a long way from the sea.
-		hundred.forget_damage()
 	hundred.lie = lie
-	if lie and hundred.kind != Hundred.Kind.CASTLE and hundred.title != Hundred.OLD_TOWN and packed.get("layout", 1) < 5:
-		# And everywhere that a river or a road has come to since.
+	if packed[PLAN] != hundred.layout() if PLAN in packed else _is_from_an_old_plan(hundred, packed.get("layout", 0)):
 		hundred.forget_damage()
-	if hundred.lair == "kelpie" and packed.get("layout", 1) < 6:
-		# And the kelpies' lairs, which all had a lake.
-		hundred.forget_damage()
-	hundred.layout = Hundred.new().layout
 	return hundred
 
 
@@ -157,19 +278,6 @@ static func _unpack_wizard(packed: Dictionary) -> Wizard:
 			wizard.spells.erase(id)
 			wizard.memorised.erase(id)
 	return wizard
-
-
-static func _unpack_bands(realm: Realm, data: Dictionary) -> void:
-	# There used to be only one group.
-	for saved: Dictionary in data.get("bands", [{"at": data.get("squad_at"), "steps": data.get("steps"), "wizards": data.get("party")}]):
-		var band := Band.new()
-		band.at = saved["at"]
-		band.steps = saved["steps"]
-		for i: int in saved["wizards"]:
-			band.wizards.append(realm.wizards[i])
-		realm.bands.append(band)
-	var turned_to: int = data.get("band", 0)
-	realm.band = realm.bands[turned_to] if turned_to >= 0 and turned_to < realm.bands.size() else null
 
 
 ## The variables of one of the simple objects above, which hold only plain data.

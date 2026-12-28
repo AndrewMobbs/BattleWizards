@@ -317,6 +317,11 @@ func _fill_behind(most: int) -> void:
 		_raise(shed, plot, false)
 
 
+## See BattleMap.layout. This one is for every other town.
+static func layout() -> int:
+	return 1
+
+
 func squad_start() -> Array[Vector3]:
 	var places: Array[Vector3] = []
 	var across := plan.inwards.orthogonal()
