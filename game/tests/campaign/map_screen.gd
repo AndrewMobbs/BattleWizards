@@ -86,3 +86,14 @@ func test_a_failed_save_is_shown() -> void:
 	view._autosave()
 	view.refresh()
 	check(RealmView.UNSAVED not in view._news.text, "until it can be again")
+
+
+## Their drawings are found by name, so nothing else notices when one is gone.
+func test_everything_on_the_land_can_be_drawn() -> void:
+	var chart := Chart.new(view.map)
+	var drawn := {}
+	for mark in view.map.marks_on_land():
+		drawn[mark["draw"]] = true
+	for what: String in drawn:
+		check(chart.has_method(what), "the map can draw a %s" % what)
+	check(drawn.has("castle") and drawn.has("college") and drawn.has("peak"), "with castles, the college and mountains")

@@ -280,7 +280,7 @@ func _draw_ink() -> void:
 	for island in Waters.islands:
 		_ink.draw_polyline(Chart.closed(island), INK, 1.6, true)
 	_draw_roads(chart)
-	var marks := _marks_on_land()
+	var marks := marks_on_land()
 	marks.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["at"].y < b["at"].y)
 	for mark in marks:
 		chart.callv(mark["draw"], [mark["at"]] + mark.get("with", []))
@@ -403,12 +403,15 @@ func _draw_key(chart: Chart) -> void:
 	_ink.draw_string(Fonts.roman, at + Vector2(30, 14), "In reach this week", HORIZONTAL_ALIGNMENT_LEFT, -1, 19, INK)
 
 
-## Every hill, tree and town, before they are sorted from north to south.
-func _marks_on_land() -> Array[Dictionary]:
+## Every hill, tree and town, before they are sorted from north to south: which
+## function of Chart draws it, where, and what else that needs to know.
+func marks_on_land() -> Array[Dictionary]:
 	var marks: Array[Dictionary] = []
 	for i in Atlas.cells.size():
 		var at := Atlas.middles[i]
-		if Atlas.is_castle(i):
+		if realm.hundreds[i].style == "college":
+			marks.append({"draw": "college", "at": at})
+		elif Atlas.is_castle(i):
 			marks.append({"draw": "castle", "at": at, "with": [Atlas.COUNTIES[Atlas.county_of(i)]["name"] == "Blackwold"]})
 		else:
 			marks.append({"draw": {Hundred.Kind.TOWN: "town", Hundred.Kind.FARM: "village"}.get(realm.hundreds[i].kind, "spot"), "at": at})
@@ -494,7 +497,7 @@ func _draw_marks() -> void:
 		if i >= 0:
 			_marks.draw_polyline(Chart.closed(Atlas.cells[i]), Color(INK, 0.8), 7.0 if i == selected else 4.0, true)
 			_marks.draw_polyline(Chart.closed(Atlas.cells[i]), Color("fffaf0") if i == selected else Color(1, 1, 1, 0.75), 3.6 if i == selected else 2.2, true)
-	_draw_home(Atlas.middles[realm.home] + Vector2(0, -20))
+	_draw_home(Atlas.middles[realm.home] + Vector2(0, -44 if Atlas.is_castle(realm.home) else -20))
 	for i in realm.groups.in_range():
 		if i != realm.groups.squad_at:
 			_draw_reached(_marks, Atlas.middles[i] + (Vector2(27, 4) if Atlas.is_castle(i) else Vector2(21, 0)))

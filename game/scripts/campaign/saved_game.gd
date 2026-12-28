@@ -21,7 +21,7 @@ extends RefCounted
 ## a new file, because they refuse it.
 const VERSION := 2
 ## How many of the steps in _make_modern a game that is written now has had.
-const WRITTEN := 1
+const WRITTEN := 2
 ## How many games before the last can be kept beside it.
 const SPARES := 2
 ## What has been in every game since the first, and its type.
@@ -31,7 +31,7 @@ const PLAN := "plan"
 
 ## The variables of a Realm that are saved as they are. Bands and the rest below
 ## need more care.
-const FIELDS := ["week", "riches", "threats", "plots", "questions", "news", "ending", "won", "events", "unread", "keys_hidden", "chronicle", "annals"]
+const FIELDS := ["week", "riches", "threats", "plots", "questions", "news", "ending", "won", "events", "unread", "keys_hidden", "chronicle", "annals", "home"]
 ## And of its College.
 const COLLEGE_FIELDS := ["recruited", "store", "found", "known"]
 const LISTS := ["hundreds", "counties", "wizards", "chosen"]
@@ -130,7 +130,7 @@ static func read_spare(path: String) -> Realm:
 ## ones at the end and raise WRITTEN. From there on `written` says which a game has
 ## had. Before that, only what is missing from it does.
 static func _make_modern(data: Dictionary) -> void:
-	var steps: Array[Callable] = [_since_several_bands]
+	var steps: Array[Callable] = [_since_several_bands, _since_the_college_is_a_castle]
 	for i in range(clampi(data.get("written", 0), 0, steps.size()), steps.size()):
 		steps[i].call(data)
 
@@ -139,6 +139,37 @@ static func _make_modern(data: Dictionary) -> void:
 static func _since_several_bands(data: Dictionary) -> void:
 	if "bands" not in data and "party" in data:
 		data["bands"] = [{"at": data.get("squad_at"), "steps": data.get("steps"), "wizards": data["party"]}]
+
+
+## The college used to hide in Nant Gwyllt, and the castle of Caer Luan was an
+## ordinary one. The college moves there if it still holds that castle, with
+## whoever is at home and any attack on it. If not, it stays where it was.
+static func _since_the_college_is_a_castle(data: Dictionary) -> void:
+	const NANT_GWYLLT := 9
+	const CAER_LUAN := 6
+	if "home" in data:
+		return
+	data["home"] = NANT_GWYLLT
+	# What is missing or damaged is for _missing to find.
+	var hundreds: Variant = data.get("hundreds")
+	if not hundreds is Array or hundreds.size() <= NANT_GWYLLT or not hundreds[CAER_LUAN] is Dictionary or hundreds[CAER_LUAN].get("holder") != Faction.PLAYER or data.get("ending", ""):
+		return
+	data["home"] = CAER_LUAN
+	hundreds[CAER_LUAN]["style"] = "college"
+	for marks: String in ["ruined", "worn", "blows", "burnt", "mounds", "swamps", "scorches"]:
+		hundreds[CAER_LUAN].erase(marks)
+	for band: Variant in data["bands"] if data.get("bands") is Array else []:
+		if band is Dictionary and band.get("at") == NANT_GWYLLT:
+			band["at"] = CAER_LUAN
+	for list: String in ["threats", "plots"]:
+		if not data.get(list) is Array:
+			continue
+		var attacks: Array = data[list]
+		var is_attacked := attacks.any(func(attack: Dictionary) -> bool: return attack["at"] == CAER_LUAN)
+		data[list] = attacks.filter(func(attack: Dictionary) -> bool: return not is_attacked or attack["at"] != NANT_GWYLLT)
+		for attack: Dictionary in data[list]:
+			if attack["at"] == NANT_GWYLLT:
+				attack["at"] = CAER_LUAN
 
 
 ## The first thing that every game has, and this one doesn't, or nothing.

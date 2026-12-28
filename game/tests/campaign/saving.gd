@@ -86,7 +86,7 @@ func test_saving() -> void:
 ## make these files again: they are here to stay as they were written.
 func test_games_from_older_versions() -> void:
 	var now := {}
-	for name: String in ["pr10", "pr12", "pr14", "pr16", "pr20_start", "pr20", "pr28_won", "pr55", "pr64"]:
+	for name: String in ["pr10", "pr12", "pr14", "pr16", "pr20_start", "pr20", "pr28_won", "pr55", "pr64", "pr66"]:
 		var game := Realm.load_from("res://tests/saves/%s.realm" % name)
 		check(game != null, "a game from %s can be loaded" % name)
 		now[name] = _digest(game)
@@ -97,6 +97,35 @@ func test_games_from_older_versions() -> void:
 		check(game.end_week() or game.ending != "", "and it can be played on")
 	Realm.current = null
 	check_record("old_saves", now, "People would lose this from their saved games.")
+
+
+## Before the college was the castle of Caer Luan, it hid in Nant Gwyllt.
+func test_college_moves_to_its_castle() -> void:
+	const NANT_GWYLLT := 9
+	const PATH := "user://test_move.realm"
+	const OLD := "res://tests/saves/pr66.realm"
+	var game := Realm.load_from(OLD)
+	var castle := game.hundreds[Atlas.COLLEGE]
+	check(game.home == Atlas.COLLEGE and castle.style == "college" and castle.kind == Hundred.Kind.CASTLE, "it moves when an older game is loaded")
+	check(castle.ruined.is_empty() and castle.scorches.is_empty() and not game.hundreds[NANT_GWYLLT].ruined.is_empty(), "and the damage to the old castle is forgotten, but no other")
+	check(game.groups.all.size() == 1 and game.groups.all[0].at == Atlas.COLLEGE, "a group that was at home still is")
+	check(game.threats.map(func(threat: Dictionary) -> int: return threat["at"]) == [Atlas.COLLEGE, 2], "and an attack on the college comes after it")
+	check(game.plots.map(func(plot: Dictionary) -> int: return plot["at"]) == [Atlas.COLLEGE], "but not twice")
+	game.home = NANT_GWYLLT
+	check(game.save(PATH) and Realm.load_from(PATH).home == NANT_GWYLLT, "from then on a game remembers where its college is")
+	# The same game, had it lost that castle.
+	var data: Dictionary = FileAccess.open(OLD, FileAccess.READ).get_var()
+	data["hundreds"][Atlas.COLLEGE]["holder"] = Faction.FOE
+	var file := FileAccess.open(PATH, FileAccess.WRITE)
+	file.store_var(data)
+	file.close()
+	game = Realm.load_from(PATH)
+	check(game.home == NANT_GWYLLT and game.hundreds[Atlas.COLLEGE].style == "coast", "without that castle the college stays where it was")
+	check(game.groups.all[0].at == NANT_GWYLLT and game.threats[0]["at"] == NANT_GWYLLT, "with whoever is there")
+	game.threats.clear()
+	game.check_ending()
+	check(game.ending == "", "and the game isn't lost")
+	DirAccess.remove_absolute(PATH)
 
 
 ## What someone would miss if it didn't come back.
@@ -129,7 +158,7 @@ func test_saving_safely() -> void:
 	for what: String in SavedGame.FIELDS + SavedGame.LISTS:
 		check(realm.get(what) != null, "a realm has the %s that is saved" % what)
 	# Nothing about the realm may be forgotten without a reason.
-	const LEFT_OUT := {"groups": "saved by hand", "college": "saved by hand", "rng": "saved by hand", "home": "never changes", "prowess": "never changes", "_realm": "whose they are", "realm": "whose they are"}
+	const LEFT_OUT := {"groups": "saved by hand", "college": "saved by hand", "rng": "saved by hand", "prowess": "never changes", "_realm": "whose they are", "realm": "whose they are"}
 	for name in SavedGame.variables_of(realm):
 		check(name in SavedGame.FIELDS or name in SavedGame.LISTS or name in LEFT_OUT, "%s is saved" % name)
 	for name in SavedGame.variables_of(realm.college):

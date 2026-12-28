@@ -16,7 +16,7 @@ const SIZE := Vector2(1600, 1000)
 ## like the rest of its land.
 const COUNTIES := [
 	{"name": "Inishgarve", "at": Vector2(250, 400), "land": "coast", "people": 1, "welcome": 85, "order": 75, "support": [35, 60, 3, 2], "ruler": Faction.PLAYER, "hundreds": ["Dun Garve", "Teampall", "Carrick Ree", "Sealstrand", "Cloghmor", "Annagh"]},
-	{"name": "Caer Luan", "at": Vector2(330, 690), "land": "coast", "people": 2, "welcome": 80, "order": 80, "support": [12, 83, 3, 2], "ruler": Faction.PLAYER, "hundreds": ["Caer Luan", "Porthwen", "Llanfaen", "Nant Gwyllt", "Tregarrow", "Morfa Ddu"]},
+	{"name": "Caer Luan", "at": Vector2(330, 690), "land": "coast", "people": 2, "welcome": 80, "order": 80, "support": [12, 83, 3, 2], "ruler": Faction.PLAYER, "castle": "college", "hundreds": ["Caer Luan", "Porthwen", "Llanfaen", "Nant Gwyllt", "Tregarrow", "Morfa Ddu"]},
 	{"name": "Drummoor", "at": Vector2(520, 460), "land": "moor", "people": 1, "welcome": 60, "order": 60, "support": [53, 41, 3, 3], "hundreds": ["Drum Castle", "Cairnhead", "Blackwater Moss", "Glenshiel", "The Nine Sisters", "Withy Moss"]},
 	{"name": "Hrafnmark", "at": Vector2(470, 170), "land": "waste", "people": 1, "welcome": 55, "order": 60, "support": [59, 34, 4, 3], "hundreds": ["Hrafnborg", "Kaldvik", "Ormsness", "Thingvold", "Skaldic", "Isfjord"]},
 	{"name": "Skarnholt", "at": Vector2(800, 150), "land": "waste", "people": 1, "welcome": 50, "order": 60, "support": [59, 30, 3, 8], "hundreds": ["Skarnborg", "Ulfdal", "Frostheim", "Varghol", "Langeskar", "Grimsby Fell"]},
@@ -32,8 +32,8 @@ const COUNTY_SHAPE := {"name": TYPE_STRING, "at": TYPE_VECTOR2, "land": TYPE_STR
 const HUNDREDS := 6
 ## The Foe's own county.
 const BLACKWOLD := 8
-## The hundred that hides the college.
-const COLLEGE := 9
+## The hundred of the college, which is the castle of its county.
+const COLLEGE := 6
 ## Hundreds in the north and west that belong to a creature. People live in the
 ## rest of those counties. Each is in the country and beside the kind of water
 ## that its stories come from. See art/beasts/README.md.

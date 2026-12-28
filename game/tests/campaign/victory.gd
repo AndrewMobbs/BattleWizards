@@ -42,7 +42,7 @@ func test_other_kinds_of_peace() -> void:
 	for county in realm.counties:
 		county.ruler = NOBODY
 	treaty = Treaty.of(realm)
-	check(treaty.peace == Treaty.Peace.FADED and "Nant Gwyllt" in treaty.terms[0], "a college without a county keeps its hundred")
+	check(treaty.peace == Treaty.Peace.FADED and "Caer Luan" in treaty.terms[0], "a college without a county keeps its hundred")
 	for peace: Treaty.Peace in Treaty.Peace.values():
 		check(Treaty.VERSES[peace].all(func(verse: String) -> bool: return verse.count("\n") == 3), "every peace has two verses of four lines")
 	for name: String in Chosen.FIVE:

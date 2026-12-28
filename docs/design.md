@@ -206,7 +206,7 @@ These creatures are older than the Foe and owe it nothing. Some could become all
 - Two groups never fight in the same battle.
 - Hostile country slows a group down, and fighting in Blackwold is hard. Marching straight there, taking the Black Palace and tidying up afterwards shouldn't be an easy win.
 - The game starts with six trained battle wizards, and the college builds up from there. A test game has a larger roster.
-- If the college falls, the game is lost.
+- If the college falls, the game is lost. It also falls when the college holds fewer than three hundreds of Caer Luan, because the county then breaks away.
 - The game is won by taking or freeing every county, including the Foe's base. That lies in a dark forest beside tall mountains, at the edge of civilization.
 - Learning new spells means staying at the college and missing missions. So does making magic items, which gives those who stay behind something to do.
 - The strategy side (world map, college, recovery and learning) is built after the tactical game. The battles have now proved the basic idea, so work on them is paused and the strategy side is next.
@@ -390,9 +390,17 @@ These creatures are older than the Foe and owe it nothing. Some could become all
 
 The legend of the Cueva de Salamanca is that the devil taught black magic to seven students in a crypt for seven years, and kept one of them as payment. The Marquis of Villena escaped, but lost his shadow.
 
+**Decided**
+
+- The college is the castle of Caer Luan, so whoever takes that castle has beaten it. It used to be hidden in Nant Gwyllt.
+- It is modelled on Egeskov Castle in Denmark, and looks like nothing else in the game: two long brick houses side by side in a lake, joined by a double wall as thick as a room, with a round tower at each end of the front and a slender bell tower at the back. Its gables are plain, because stepped ones look too Dutch for this land.
+  - As at Egeskov, one house can be held when the other is lost. There are only four ways through the double wall, at different ends on each floor, and each house has its own stairs.
+  - There is no courtyard or wall walk. The causeway to the front door is solid and always there, and the footbridge to the bell tower can be broken.
+  - The lamp stands in the hall behind the front door. There are a lecture room, a kitchen, a library along the whole first floor, and beds under the roof.
+
 **Proposed**
 
-- The college is hidden, old and underground. It is a place of bargains and secrets, not a cheerful school.
+- It is a place of bargains and secrets, not a cheerful school.
 - Power has a price. Wizards can take a dangerous shortcut to a spell and be marked by it, for example by losing their shadow.
 - **The lamp.** The college has a lamp whose light keeps the Foe out of people's minds. Each group carries one candle lit from it, and the candle weakens with distance. This is why groups are small, and why they are smaller near Blackwold.
   - It shelters eight wizards up to three hundreds from the college, then one fewer for every two hundreds beyond that, down to four.

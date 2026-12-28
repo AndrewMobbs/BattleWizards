@@ -80,7 +80,7 @@ var wizards: Array[Wizard] = []
 ## The college's groups of wizards, and what goes on at the college itself.
 var groups := Groups.new(self)
 var college := College.new(self)
-## The hundred that hides the college. If it falls, so does everything.
+## The hundred of the college. If it falls, so does everything. Older games may have another.
 var home := Atlas.COLLEGE
 ## Attacks that will come at the end of the week: by whom, and where.
 var threats: Array[Dictionary] = []
