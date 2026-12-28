@@ -75,6 +75,7 @@ static func judge(realm: Realm, who_came: Array[Chosen], victory: bool, servants
 		if after.dead:
 			who.dead = true
 			realm.chronicle_deed("slain", realm.squad_at, who.title)
+			Annals.record(realm, "slain", realm.squad_at, {"who": who.title})
 			who.at = -1
 			realm.tell("%s is dead" % who.title)
 			var treasure := realm.unfound() if victory else ""
@@ -106,6 +107,7 @@ static func work(realm: Realm) -> void:
 		who.recovery = maxf(0.0, who.recovery - 7.0)
 		if who.errand == Chosen.Errand.WORK and not who.is_travelling():
 			realm.counties[Atlas.county_of(who.at)].darken(CORRUPTING)
+			Allegiance.sway(realm.hundreds[who.at].support, Faction.FOE, Allegiance.WHISPERS)
 
 
 ## Decides what each of them does in the coming week, and moves those who have
@@ -143,6 +145,7 @@ static func plan(realm: Realm) -> void:
 			elif realm.counties[Atlas.county_of(who.at)].corruption >= RIPE and realm.held_by(Faction.FOE, Atlas.county_of(who.at)) == 0:
 				realm.threats.append({"by": Faction.FOE, "at": who.at})
 				realm.tell("%s has turned part of %s, and will raise it for the Foe" % [who.title if who.met else "One of the Foe's wizards", Atlas.COUNTIES[Atlas.county_of(who.at)]["name"]])
+				Annals.record(realm, "turned", who.at)
 				who.go(Chosen.Errand.LEAD, who.at)
 			continue
 		# They only lead what they can reach in time.
@@ -262,7 +265,7 @@ static func _place_to_work(realm: Realm, who: Chosen) -> int:
 		if realm.holder(i) == Faction.FOE or realm.held_by(Faction.FOE, county) > 0 or realm.hundreds[i].lair or Atlas.is_castle(i) or realm.is_threatened(i) or far[i] <= ALARM \
 				or realm.chosen.any(func(other: Chosen) -> bool: return other != who and other.errand == Chosen.Errand.WORK and Atlas.county_of(other.goal()) == county):
 			continue
-		weights[i] = 1.0 + realm.people(county) * 0.3 + (100.0 - realm.counties[county].consent) * 0.02 + realm.counties[county].corruption * 0.04 + (Order.TEMPTING if Order.is_lawless(realm, i) else 0.0)
+		weights[i] = 1.0 + realm.people(county) * 0.3 + (100.0 - realm.consent(county)) * 0.02 + realm.counties[county].corruption * 0.04 + (Order.TEMPTING if Order.is_lawless(realm, i) else 0.0)
 		weights[i] /= maxf(1.0, float(away[i]) / STEPS)
 	return Dice.weighted(weights, realm.rng, -1)
 
@@ -318,7 +321,7 @@ static func _place_to_rise(realm: Realm, who_comes: Array) -> int:
 		if not _can_rise(realm, i):
 			continue
 		var county := realm.counties[Atlas.county_of(i)]
-		var worth: float = county.corruption - county.consent * 0.5 + realm.rng.randf() * 20.0 - far.get(i, 0) * 3.0
+		var worth: float = county.corruption - realm.consent(Atlas.county_of(i)) * 0.5 + realm.rng.randf() * 20.0 - far.get(i, 0) * 3.0
 		if realm.holder(i) != Faction.NOBODY:
 			# Only if there is nowhere else.
 			worth -= 1000.0

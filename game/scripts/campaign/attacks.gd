@@ -25,6 +25,7 @@ static func resolve(realm: Realm) -> void:
 				realm.tell("%s holds against %s" % [Atlas.name_of(at), Faction.NAMES[threat["by"]].to_lower()])
 			if realm.holder(at) != threat["by"]:
 				Order.stir(realm.hundreds[at], Order.STOOD_FIRM)
+				Annals.record(realm, "held", at, {"by": threat["by"], "from": realm.holder(at)})
 			continue
 		if realm.holder(at) == Faction.PLAYER:
 			realm.tell("%s falls to %s" % [Atlas.name_of(at), Faction.NAMES[threat["by"]].to_lower()])
@@ -32,8 +33,19 @@ static func resolve(realm: Realm) -> void:
 		if leader and threat["by"] == Faction.FOE and realm.rng.randf() < CHANCE_TO_RISE:
 			leader.rise()
 		Order.overrun(realm, at)
-		realm.take(at, Faction.FOE if threat["by"] == Faction.FOE else Faction.NOBODY)
+		var heir := falls_to(realm, at, threat["by"])
+		Annals.record_fall(realm, at, threat["by"], realm.holder(at), heir == threat["by"])
+		realm.take(at, heir)
 	realm.threats.clear()
+
+
+## Who holds a hundred once this side has beaten whoever held it. The witchfinders
+## came to free it from magic, and only stay if its people want them.
+static func falls_to(realm: Realm, at: int, by: Faction.Side) -> Faction.Side:
+	if by == Faction.FOE:
+		Allegiance.sway_county(realm, Atlas.county_of(at), Faction.WITCHFINDERS, Allegiance.ALARM)
+		return Faction.FOE
+	return Faction.WITCHFINDERS if Allegiance.strongest(realm.hundreds[at].support) == Faction.WITCHFINDERS else Faction.NOBODY
 
 
 ## Chance that a hundred falls to an attack that the squad doesn't meet.
@@ -42,7 +54,7 @@ static func chance_to_fall(realm: Realm, at: int, to: Faction.Side) -> float:
 	var chance := 0.0
 	if to == Faction.FOE:
 		# People who trust the college know the Foe for what it is.
-		chance = 0.62 - 0.08 * realm.people(Atlas.county_of(at)) + county.corruption * 0.003 - county.consent * 0.002
+		chance = 0.62 - 0.08 * realm.people(Atlas.county_of(at)) + county.corruption * 0.003 - realm.consent(Atlas.county_of(at)) * 0.002
 		if realm.holder(at) == Faction.PLAYER:
 			# Magical rule is a door that the Foe knows how to open.
 			chance += 0.12
@@ -53,7 +65,7 @@ static func chance_to_fall(realm: Realm, at: int, to: Faction.Side) -> float:
 	elif realm.holder(at) == Faction.FOE:
 		chance = 0.40 + 0.04 * realm.people(Atlas.county_of(at)) - county.corruption * 0.003
 	else:
-		chance = 0.45 - county.consent * 0.003
+		chance = 0.45 - realm.consent(Atlas.county_of(at)) * 0.003
 	# Nobody opens a gate to those who killed their neighbours.
 	chance -= county.hatred.get(to, 0.0) * HATRED
 	if Atlas.is_castle(at) or at == realm.home:

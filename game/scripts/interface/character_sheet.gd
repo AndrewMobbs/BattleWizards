@@ -49,9 +49,6 @@ var _studio := SubViewport.new()
 var _stand := Node3D.new()
 var _shown := ""
 
-static var _cover := Trim.panel()
-static var _leaves := Trim.page()
-
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
@@ -727,20 +724,7 @@ func _show_portrait() -> void:
 ## The cover, with two leaves open on it.
 func _draw_book() -> void:
 	var from := 0.0 if _roster.visible else NAMES_WIDE
-	_book.draw_style_box(_cover, Rect2(from, 0, COVER.x - from, COVER.y))
-	# The edges of the leaves underneath.
-	for i in range(3, 0, -1):
-		var under := LEAVES.grow_individual(i * 1.5, -8, i * 1.5, i * 1.5)
-		_book.draw_rect(under, Color("cbb585") if i % 2 else Color("a48c5c"))
-	_book.draw_style_box(_leaves, LEAVES)
-	# They sink towards the fold in the middle.
-	for side: float in [-1.0, 1.0]:
-		for shade: Array in [[70.0, 0.20], [16.0, 0.26]]:
-			var far: float = FOLD + side * shade[0]
-			var dark := Color(0.22, 0.13, 0.05, shade[1])
-			var clear := Color(dark, 0.0)
-			_book.draw_polygon([Vector2(FOLD, LEAVES.position.y + 4), Vector2(far, LEAVES.position.y + 4), Vector2(far, LEAVES.end.y - 4), Vector2(FOLD, LEAVES.end.y - 4)], [dark, clear, clear, dark])
-	_book.draw_line(Vector2(FOLD, LEAVES.position.y + 3), Vector2(FOLD, LEAVES.end.y - 3), Color(0.2, 0.12, 0.05, 0.6), 1.2, true)
+	Trim.book(_book, Rect2(from, 0, COVER.x - from, COVER.y), LEAVES, FOLD)
 
 
 func _draw_person() -> void:

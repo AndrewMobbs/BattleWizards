@@ -70,19 +70,19 @@ func test_attacks() -> void:
 func test_hostile_numbers() -> void:
 	var at: int = range(72).filter(func(i: int) -> bool: return realm.holder(i) == NOBODY and not realm.hundreds[i].lair and not Atlas.is_castle(i))[0]
 	var county := realm.counties[Atlas.county_of(at)]
-	county.consent = 60.0
+	set_consent(Atlas.county_of(at), 60.0)
 	county.corruption = 0.0
 	var few := realm.garrison(at)
-	county.consent = 20.0
+	set_consent(Atlas.county_of(at), 5.0)
 	check(realm.garrison(at) == roundi(few * Realm.HOSTILE_NUMBERS), "more take up arms where you are hated, as after a rebellion")
 	realm.hundreds[at].holder = Faction.WITCHFINDERS
 	check(realm.garrison(at) == roundi(few * Realm.HOSTILE_NUMBERS), "or where the witchfinders rule")
 	check(range(72).all(func(i: int) -> bool: return realm.garrison(i) <= Realm.LARGEST_FORCE), "but never too many for the ground")
 	check(realm.garrison(Atlas.castle_of(8)) >= 13, "and the palace is full of them")
 	var lair: int = range(72).filter(func(i: int) -> bool: return realm.creature_at(i) != "")[0]
-	realm.counties[Atlas.county_of(lair)].consent = 60.0
+	set_consent(Atlas.county_of(lair), 60.0)
 	var pack := realm.garrison(lair)
-	realm.counties[Atlas.county_of(lair)].consent = 10.0
+	set_consent(Atlas.county_of(lair), 5.0)
 	check(realm.garrison(lair) == pack, "creatures don't care who is welcome")
 	var lairs := range(72).filter(func(i: int) -> bool: return realm.creature_at(i) != "")
 	check(lairs.all(func(i: int) -> bool: return realm.garrison(i) >= Realm.LEAST_IN_LAIR), "or how few people live nearby")

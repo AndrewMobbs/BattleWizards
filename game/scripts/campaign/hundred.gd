@@ -39,6 +39,10 @@ var holder := 0
 ## lately. See Order. Games from before there was any are at peace.
 var order := 65.0
 var stirred := 0.0
+## Whether it was lawless when the last week ended, so that a change is noticed.
+var lawless := false
+## How much support each cause has among its people, by faction. See Allegiance.
+var support := {}
 ## Days since each broken piece was broken, by its number.
 var ruined := {}
 ## The health left in pieces that were only damaged.

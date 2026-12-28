@@ -68,6 +68,7 @@ static func stir(hundred: Hundred, amount: float, least := 0.0) -> void:
 static func overrun(realm: Realm, at: int) -> void:
 	var beaten := realm.holder(at)
 	stir(realm.hundreds[at], -OVERRUN)
+	Allegiance.take_heart(realm, Atlas.county_of(at), beaten)
 	for i: int in Atlas.hundreds_of(Atlas.county_of(at)):
 		if i != at and realm.holder(i) == beaten:
 			stir(realm.hundreds[i], -SHAKEN, LAWLESS)
@@ -102,10 +103,21 @@ static func pass_week(realm: Realm) -> void:
 			elif is_lawless(realm, i):
 				if has_lord and realm.rng.randf() < CHANCE_TO_RESTORE:
 					relieve(realm, i)
+					Annals.record(realm, "restored", i)
 					realm.tell("The Reeve's men have driven the bandits out of %s" % Atlas.name_of(i))
 			elif has_lord and not troubled:
 				# With bandits next door, it's all they can do to keep things as they are.
 				_mend(realm.hundreds[i], CASTLE, MOST_BY_CASTLE)
+
+
+## Writes down where bandits have taken over since last week. After a rising there is
+## no law anywhere in the county, which goes without saying.
+static func notice(realm: Realm) -> void:
+	for at in realm.hundreds.size():
+		var lawless := is_lawless(realm, at)
+		if lawless and not realm.hundreds[at].lawless and realm.counties[Atlas.county_of(at)].settling == 0:
+			Annals.record(realm, "lawless", at)
+		realm.hundreds[at].lawless = lawless
 
 
 static func _mend(hundred: Hundred, amount: float, most: float) -> void:

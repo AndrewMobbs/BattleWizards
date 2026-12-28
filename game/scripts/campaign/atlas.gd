@@ -9,19 +9,21 @@ const SIZE := Vector2(1600, 1000)
 ## land: sets what its hundreds are like to fight over. people: from 1 to 5, and
 ## brings power and riches. welcome: how willingly they live under magic, out
 ## of 100. order: how well the law is kept when the game starts, out of 100.
+## support: how much independence, the college, the witchfinders and the Foe each
+## have at the start, which adds up to 100. See Allegiance.
 const COUNTIES := [
-	{"name": "Inishgarve", "at": Vector2(250, 400), "land": "coast", "people": 1, "welcome": 85, "order": 75, "hundreds": ["Dun Garve", "Teampall", "Carrick Ree", "Sealstrand", "Cloghmor", "Annagh"]},
-	{"name": "Caer Luan", "at": Vector2(330, 690), "land": "coast", "people": 2, "welcome": 80, "order": 80, "hundreds": ["Caer Luan", "Porthwen", "Llanfaen", "Nant Gwyllt", "Tregarrow", "Morfa Ddu"]},
-	{"name": "Drummoor", "at": Vector2(520, 460), "land": "moor", "people": 1, "welcome": 60, "order": 60, "hundreds": ["Drum Castle", "Cairnhead", "Blackwater Moss", "Glenshiel", "The Nine Sisters", "Withy Moss"]},
-	{"name": "Hrafnmark", "at": Vector2(470, 170), "land": "waste", "people": 1, "welcome": 55, "order": 60, "hundreds": ["Hrafnborg", "Kaldvik", "Ormsness", "Thingvold", "Skaldic", "Isfjord"]},
-	{"name": "Skarnholt", "at": Vector2(800, 150), "land": "waste", "people": 1, "welcome": 50, "order": 60, "hundreds": ["Skarnborg", "Ulfdal", "Frostheim", "Varghol", "Langeskar", "Grimsby Fell"]},
-	{"name": "Jotnafell", "at": Vector2(1130, 170), "land": "mountain", "people": 1, "welcome": 45, "order": 55, "hundreds": ["Jotnahall", "Stonegate", "Hvitfell", "Troll's Stair", "Bleakrigg", "Eldarn"]},
-	{"name": "Averelshire", "at": Vector2(800, 430), "land": "lowland", "people": 4, "welcome": 25, "order": 70, "hundreds": ["Averel Castle", "Market Averel", "Hollinshaw", "Barrowdene", "Long Ditton Moor", "Kingsford"]},
-	{"name": "Thornwold", "at": Vector2(1070, 460), "land": "forest", "people": 2, "welcome": 35, "order": 50, "hundreds": ["Thornkeep", "Charwood", "Hexley", "Deepholm", "Owlers", "Foresters' Oak"]},
-	{"name": "Blackwold", "at": Vector2(1360, 400), "land": "forest", "people": 1, "welcome": 30, "order": 90, "hundreds": ["The Black Palace", "Dolorous Edge", "Mirkhanger", "Gallowdale", "Hollow Pines", "Wychmere"]},
-	{"name": "Harrowdene", "at": Vector2(630, 710), "land": "lowland", "people": 4, "welcome": 20, "order": 28, "hundreds": ["Harrow Castle", "Thornwick", "Abbots Lea", "Millbridge", "Summerfold", "Cold Hatch"]},
-	{"name": "Oldminster", "at": Vector2(980, 720), "land": "lowland", "people": 5, "welcome": 10, "order": 85, "hundreds": ["Minster Palace", "Oldminster", "Candlegate", "Bishopsfield", "Fairhaven", "Weavers' Cross"]},
-	{"name": "Saltmarch", "at": Vector2(760, 890), "land": "lowland", "people": 3, "welcome": 20, "order": 70, "hundreds": ["Marshal's Tower", "Saltry", "Eelbridge", "Gunfleet", "Staithe", "Reedham St Loy"]},
+	{"name": "Inishgarve", "at": Vector2(250, 400), "land": "coast", "people": 1, "welcome": 85, "order": 75, "support": [35, 60, 3, 2], "hundreds": ["Dun Garve", "Teampall", "Carrick Ree", "Sealstrand", "Cloghmor", "Annagh"]},
+	{"name": "Caer Luan", "at": Vector2(330, 690), "land": "coast", "people": 2, "welcome": 80, "order": 80, "support": [12, 83, 3, 2], "hundreds": ["Caer Luan", "Porthwen", "Llanfaen", "Nant Gwyllt", "Tregarrow", "Morfa Ddu"]},
+	{"name": "Drummoor", "at": Vector2(520, 460), "land": "moor", "people": 1, "welcome": 60, "order": 60, "support": [53, 41, 3, 3], "hundreds": ["Drum Castle", "Cairnhead", "Blackwater Moss", "Glenshiel", "The Nine Sisters", "Withy Moss"]},
+	{"name": "Hrafnmark", "at": Vector2(470, 170), "land": "waste", "people": 1, "welcome": 55, "order": 60, "support": [59, 34, 4, 3], "hundreds": ["Hrafnborg", "Kaldvik", "Ormsness", "Thingvold", "Skaldic", "Isfjord"]},
+	{"name": "Skarnholt", "at": Vector2(800, 150), "land": "waste", "people": 1, "welcome": 50, "order": 60, "support": [59, 30, 3, 8], "hundreds": ["Skarnborg", "Ulfdal", "Frostheim", "Varghol", "Langeskar", "Grimsby Fell"]},
+	{"name": "Jotnafell", "at": Vector2(1130, 170), "land": "mountain", "people": 1, "welcome": 45, "order": 55, "support": [62, 19, 5, 14], "hundreds": ["Jotnahall", "Stonegate", "Hvitfell", "Troll's Stair", "Bleakrigg", "Eldarn"]},
+	{"name": "Averelshire", "at": Vector2(800, 430), "land": "lowland", "people": 4, "welcome": 25, "order": 70, "support": [64, 13, 20, 3], "hundreds": ["Averel Castle", "Market Averel", "Hollinshaw", "Barrowdene", "Long Ditton Moor", "Kingsford"]},
+	{"name": "Thornwold", "at": Vector2(1070, 460), "land": "forest", "people": 2, "welcome": 35, "order": 50, "support": [59, 15, 10, 16], "hundreds": ["Thornkeep", "Charwood", "Hexley", "Deepholm", "Owlers", "Foresters' Oak"]},
+	{"name": "Blackwold", "at": Vector2(1360, 400), "land": "forest", "people": 1, "welcome": 30, "order": 90, "support": [6, 2, 2, 90], "hundreds": ["The Black Palace", "Dolorous Edge", "Mirkhanger", "Gallowdale", "Hollow Pines", "Wychmere"]},
+	{"name": "Harrowdene", "at": Vector2(630, 710), "land": "lowland", "people": 4, "welcome": 20, "order": 28, "support": [58, 14, 23, 5], "hundreds": ["Harrow Castle", "Thornwick", "Abbots Lea", "Millbridge", "Summerfold", "Cold Hatch"]},
+	{"name": "Oldminster", "at": Vector2(980, 720), "land": "lowland", "people": 5, "welcome": 10, "order": 85, "support": [10, 3, 85, 2], "hundreds": ["Minster Palace", "Oldminster", "Candlegate", "Bishopsfield", "Fairhaven", "Weavers' Cross"]},
+	{"name": "Saltmarch", "at": Vector2(760, 890), "land": "lowland", "people": 3, "welcome": 20, "order": 70, "support": [34, 6, 57, 3], "hundreds": ["Marshal's Tower", "Saltry", "Eelbridge", "Gunfleet", "Staithe", "Reedham St Loy"]},
 ]
 const HUNDREDS := 6
 ## The Foe's own county.
@@ -39,6 +41,16 @@ const LAIRS := {
 ## college to be its first battles.
 const LAWLESS := ["Thornwick", "Abbots Lea", "Cold Hatch"]
 const ORDER_OF_LAWLESS := 8.0
+
+## Hundreds that lead a movement in their county: which, and how much more of the
+## support it has there.
+const MOVEMENTS := {
+	"Carrick Ree": [Faction.NOBODY, 25.0], "Gunfleet": [Faction.NOBODY, 20.0], "Reedham St Loy": [Faction.NOBODY, 15.0], "Cairnhead": [Faction.PLAYER, 12.0],
+	"Market Averel": [Faction.WITCHFINDERS, 15.0], "Summerfold": [Faction.WITCHFINDERS, 15.0], "Owlers": [Faction.FOE, 12.0], "Bleakrigg": [Faction.FOE, 10.0],
+}
+## How tight a grip the rulers of these counties have on them at the start. See
+## County.grip. Saltmarch was only taken lately.
+const GRIPS := {8: 100.0, 10: 100.0}
 
 ## Roughly how far the land reaches. The hundreds spread out in this before the
 ## sea cuts into it, so the shape of the coast doesn't move those inland.
@@ -93,6 +105,12 @@ static func is_castle(hundred: int) -> bool:
 
 static func name_of(hundred: int) -> String:
 	return COUNTIES[county_of(hundred)]["hundreds"][hundred % HUNDREDS]
+
+
+## Its name as it's written in the middle of a sentence.
+static func in_a_sentence(hundred: int) -> String:
+	var name := name_of(hundred)
+	return "the " + name.trim_prefix("The ") if name.begins_with("The ") else name
 
 
 ## The wild kind of land that a hundred is in, or nothing in tamer counties.
