@@ -200,7 +200,7 @@ These creatures are older than the Foe and owe it nothing. Some could become all
 - The game starts with six trained battle wizards, and the college builds up from there. A test game has a larger roster.
 - If the college falls, the game is lost.
 - The game is won by taking or freeing every county, including the Foe's base. That lies in a dark forest beside tall mountains, at the edge of civilization.
-- Learning new spells means staying at the college and missing missions.
+- Learning new spells means staying at the college and missing missions. So does making magic items, which gives those who stay behind something to do.
 - The strategy side (world map, college, recovery and learning) is built after the tactical game. The battles have now proved the basic idea, so work on them is paused and the strategy side is next.
 
 **Proposed**
@@ -501,8 +501,11 @@ The legend of the Cueva de Salamanca is that the devil taught black magic to sev
 - The five kinds of spell include the standard attack, and a wizard below level 5 has one for each level. So a beginner has no room for a spell, and studies from level 2.
 - Studying takes a wizard out of their group. Being called away interrupts it without losing the weeks already spent. The wounded can study while they heal. Those recovering from a coma can't until they are well.
 - The Foe's chosen know all the spells of their school.
-- Eight places for belongings, which can only be changed or bought at the college: weapon, off hand, body, boots, neck, ring and two on the belt for draughts, which are drunk in battle. A weapon replaces the basic strike, and shows in the wizard's hand.
+- Eight places for belongings, which can only be changed at the college: weapon, off hand, body, boots, neck, ring and two on the belt for draughts, which are drunk in battle. A weapon replaces the basic strike, and shows in the wizard's hand.
 - Ordinary goods are bought at the college or found after battles.
+- Magic items can't be bought. A wizard makes them at the college with one of its craftsmen, such as the apothecary, the silversmith or the swordsmith. Some also turn up after battles.
+  - A simple potion takes one week and any wizard can make it. Stronger things take up to five weeks and a wizard of up to level 5, who can make a runed sword. The materials cost riches, paid at the start.
+  - It works like study. It takes the wizard out of their group, and being called away or changing to something else loses nothing. They can't study at the same time, and the wounded have to be well first.
 - There are twelve artefacts, each the only one of its kind, and each with a price. The first lair of each kind of creature hides one of eight. The rest are in later lairs and the Foe's castles. An artefact lost with its owner turns up again.
 
 **Open**

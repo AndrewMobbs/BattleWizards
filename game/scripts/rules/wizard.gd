@@ -63,6 +63,10 @@ var memorised: Array[String] = []
 ## that isn't finished.
 var studying := ""
 var studied := {}
+## The item they are making, if any, and the weeks spent so far on each one that
+## isn't finished. Its materials have been paid for if it is here at all.
+var crafting := ""
+var crafted := {}
 ## The item in each slot of Items.SLOTS that isn't empty.
 var worn := {}
 var battles := 0
@@ -271,6 +275,18 @@ func _fill_memory() -> void:
 
 func weeks_to_learn(id: String) -> int:
 	return Rules.STUDY_WEEKS - int(studied.get(id, 0))
+
+
+# --- Crafting ---
+
+func weeks_to_craft(id: String) -> int:
+	return Items.of(id)["weeks"] - int(crafted.get(id, 0))
+
+
+## Whether they have been set to work at the college, on a spell or an item. They
+## may have been called away from it.
+func has_work() -> bool:
+	return studying != "" or crafting != ""
 
 
 # --- Getting better ---

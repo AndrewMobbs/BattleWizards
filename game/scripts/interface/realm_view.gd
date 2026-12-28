@@ -419,13 +419,16 @@ func _troubles(hurt: int, carried: int) -> String:
 	return " (%s)" % ", ".join(parts) if parts else ""
 
 
-## What there is to add about a wizard: a long way home, or a spell to learn.
+## What there is to add about a wizard: a long way home, or work at the
+## college.
 func _doing(wizard: Wizard, here: bool) -> String:
 	if here and wizard.is_in_coma():
 		return " once home"
 	if realm.is_studying(wizard):
 		return ", learning %s, %s left" % [Rules.ABILITIES[wizard.studying]["name"], Words.count(wizard.weeks_to_learn(wizard.studying), "week")]
-	return ", could learn a spell" if realm.should_study(wizard) else ""
+	if realm.is_crafting(wizard):
+		return ", making a %s, %s left" % [Items.of(wizard.crafting)["name"].to_lower(), Words.count(wizard.weeks_to_craft(wizard.crafting), "week")]
+	return ", could learn a spell" if realm.should_study(wizard) else ", free to make something" if realm.could_craft(wizard) else ""
 
 
 func _wizard_button(wizard: Wizard, here: bool, enabled: bool) -> void:

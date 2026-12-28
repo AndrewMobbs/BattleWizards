@@ -15,8 +15,11 @@ var id := ""
 var caption := ""
 ## Where on the wizard it is, or "" in the store.
 var slot := ""
-## A price to show in the corner, for something that isn't owned yet.
-var price := 0
+## What to say across the bottom of something that isn't owned yet, such as its
+## price.
+var tag := ""
+## Whether it is the one being made.
+var in_hand := false
 var locked := false
 var _lit := false
 
@@ -43,7 +46,7 @@ func _gui_input(event: InputEvent) -> void:
 
 
 func _get_drag_data(_at: Vector2) -> Variant:
-	if id == "" or locked or price > 0:
+	if id == "" or locked or tag:
 		return null
 	var ghost := ItemSlot.new(id)
 	ghost.modulate.a = 0.8
@@ -53,7 +56,7 @@ func _get_drag_data(_at: Vector2) -> Variant:
 
 
 func _can_drop_data(_at: Vector2, data: Variant) -> bool:
-	return data is ItemSlot and data != self and not locked and price == 0 and (Items.fits(data.id, slot) if slot else data.slot != "")
+	return data is ItemSlot and data != self and not locked and tag == "" and (Items.fits(data.id, slot) if slot else data.slot != "")
 
 
 func _drop_data(_at: Vector2, data: Variant) -> void:
@@ -69,9 +72,11 @@ func _draw() -> void:
 		draw_icon(self, Items.of(id)["icon"], box.grow(-9), rare, Items.of(id).get("tint", Chart.RED))
 	elif caption:
 		draw_string(Chart.italic, Vector2(3, SIDE / 2 + 5), caption, HORIZONTAL_ALIGNMENT_CENTER, SIDE - 6, 15, Color(Chart.INK, 0.55))
-	if price > 0:
+	if in_hand:
+		draw_rect(box.grow(-1.5), Chart.RED, false, 3.0)
+	if tag:
 		draw_rect(Rect2(1, SIDE - 17, SIDE - 2, 16), Color(Chart.PAPER, 0.92))
-		draw_string(Chart.roman, Vector2(0, SIDE - 4), str(price), HORIZONTAL_ALIGNMENT_CENTER, SIDE, 15, Chart.INK)
+		draw_string(Chart.roman, Vector2(0, SIDE - 4), tag, HORIZONTAL_ALIGNMENT_CENTER, SIDE, 15, Chart.INK)
 
 
 ## Points are given from 0 to 1 across the square.

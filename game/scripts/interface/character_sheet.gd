@@ -8,6 +8,10 @@ signal closed
 
 const PAGE := Vector2(1500, 850)
 
+## What is laid out below the portrait: what the college owns, what merchants
+## sell, or what its craftsmen can help to make.
+enum Counter { STORES, SHOP, WORKSHOP }
+
 var realm: Realm
 var wizards: Array[Wizard] = []
 var who: Wizard
@@ -25,8 +29,9 @@ var _talents := VBoxContainer.new()
 var _store := HFlowContainer.new()
 var _store_title := Label.new()
 var _shop := Button.new()
+var _workshop := Button.new()
 var _item := Label.new()
-var _buying := false
+var _counter := Counter.STORES
 var _studio := SubViewport.new()
 var _stand := Node3D.new()
 var _shown := ""
@@ -75,10 +80,10 @@ func _ready() -> void:
 	_put(page, _store_title, Rect2(310, 600, 400, 30))
 	_store_title.add_theme_font_override("font", Chart.capitals)
 	_store_title.add_theme_font_size_override("font_size", 24)
-	_put(page, _shop, Rect2(700, 598, 230, 32))
-	_shop.pressed.connect(func() -> void:
-		_buying = not _buying
-		refresh())
+	_put(page, _workshop, Rect2(664, 598, 128, 32))
+	_put(page, _shop, Rect2(802, 598, 128, 32))
+	_workshop.pressed.connect(_turn_to.bind(Counter.WORKSHOP))
+	_shop.pressed.connect(_turn_to.bind(Counter.SHOP))
 	var scroll := ScrollContainer.new()
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_put(page, scroll, Rect2(310, 636, 620, 172))
@@ -112,8 +117,14 @@ func open(list: Array[Wizard], about: Wizard, in_realm: Realm = null) -> void:
 	wizards = list
 	who = about
 	realm = in_realm
-	_buying = false
+	_counter = Counter.STORES
 	visible = true
+	refresh()
+
+
+## Lays out one of the counters, or the stores again if it was there already.
+func _turn_to(counter: Counter) -> void:
+	_counter = Counter.STORES if _counter == counter else counter
 	refresh()
 
 
@@ -293,6 +304,9 @@ func _list_lessons() -> void:
 		state.text = "%s %s, %s left" % ["Learning" if busy else "Interrupted while learning", Rules.ABILITIES[who.studying]["name"], Words.count(who.weeks_to_learn(who.studying), "week")]
 	elif problem:
 		state.text += ". " + problem
+	elif realm.is_crafting(who):
+		state.text += ". It means putting down the %s" % Items.of(who.crafting)["name"].to_lower()
+	state.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	state.add_theme_font_override("font", Chart.italic)
 	_spells.add_child(state)
 	for id: String in lessons:
@@ -306,7 +320,7 @@ func _list_lessons() -> void:
 		button.custom_minimum_size.x = 76
 		if problem:
 			row.modulate.a = 0.75
-		elif not busy:
+		elif not busy and not realm.is_crafting(who):
 			_invite(button)
 		row.add_child(button)
 		row.move_child(button, 0)
@@ -380,26 +394,26 @@ func _talent_text(id: String) -> String:
 
 func _list_store() -> void:
 	Trim.clear(_store)
-	_store_title.visible = _can_change()
-	_shop.visible = _can_change()
+	for part: Control in [_store_title, _shop, _workshop]:
+		part.visible = _can_change()
 	if not _can_change():
 		return
-	_buying = _buying and _can_dress()
-	_store_title.text = "For sale, with %d riches" % realm.riches if _buying else "In the college's stores"
-	_shop.text = "Back to the stores" if _buying else "Buy something"
+	if not _can_dress():
+		_counter = Counter.STORES
+	_store_title.text = {Counter.STORES: "In the stores", Counter.SHOP: "For sale", Counter.WORKSHOP: "To be made"}[_counter]
+	if _counter != Counter.STORES:
+		_store_title.text += ", with %d riches" % realm.riches
+	_shop.text = "To the stores" if _counter == Counter.SHOP else "Buy goods"
+	_workshop.text = "To the stores" if _counter == Counter.WORKSHOP else "Make magic"
 	_shop.disabled = not _can_dress()
-	if _shop.disabled:
-		_shop.text = "Buy at the college"
-	if _buying:
-		for id in Items.goods():
-			var square := _square(id)
-			square.price = Items.of(id)["price"]
-			if realm.riches < square.price:
-				square.modulate.a = 0.45
-			square.pressed.connect(func() -> void:
-				realm.buy(id)
-				refresh())
-		return
+	_workshop.disabled = not _can_dress()
+	match _counter:
+		Counter.STORES: _list_belongings()
+		Counter.SHOP: _list_goods()
+		Counter.WORKSHOP: _list_crafts()
+
+
+func _list_belongings() -> void:
 	for id in realm.store:
 		var square := _square(id)
 		square.locked = not _can_dress()
@@ -409,16 +423,74 @@ func _list_store() -> void:
 		square.received.connect(func(from: ItemSlot) -> void: _take_off(from.slot))
 
 
-func _square(id: String) -> ItemSlot:
+func _list_goods() -> void:
+	for id in Items.goods():
+		var square := _square(id)
+		square.tag = str(Items.of(id)["price"])
+		if realm.riches < Items.of(id)["price"]:
+			square.modulate.a = 0.45
+		square.pressed.connect(func() -> void:
+			realm.buy(id)
+			refresh())
+
+
+## What a wizard could make with the college's craftsmen, and what each would
+## take.
+func _list_crafts() -> void:
+	for id in Items.crafts():
+		var square := _square(id, _describe_craft)
+		square.in_hand = realm.is_crafting(who) and who.crafting == id
+		if who.level < Items.of(id)["level"]:
+			square.tag = "level %d" % Items.of(id)["level"]
+		else:
+			square.tag = "%d wk left" % who.weeks_to_craft(id) if id in who.crafted else "%d, %d wk" % [Items.of(id)["price"], Items.of(id)["weeks"]]
+		if realm.why_not_make(who, id):
+			square.modulate.a = 0.45
+		square.pressed.connect(func() -> void:
+			realm.craft(who, id)
+			refresh())
+
+
+func _square(id: String, describe := _describe_item) -> ItemSlot:
 	var square := ItemSlot.new(id)
-	square.hovered.connect(_describe_item)
+	square.hovered.connect(describe)
 	_store.add_child(square)
 	return square
 
 
+## What it does, and who and what it takes to make it.
+func _describe_craft(id: String) -> void:
+	_describe_item(id)
+	if id == "":
+		return
+	var lines := _item.text.split("\n")
+	var item := Items.of(id)
+	var needs := "%s with the %s, and %d riches for materials." % [Words.count(item["weeks"], "week"), item["maker"], item["price"]]
+	if id in who.crafted:
+		needs = "%s left with the %s. The materials are paid for." % [Words.count(who.weeks_to_craft(id), "week"), item["maker"]]
+	var problem := realm.why_not_make(who, id)
+	# Straight after the name, where a long description can't push it off the page.
+	lines.insert(1, needs + (" %s." % problem if problem else ""))
+	_item.text = "\n".join(lines)
+
+
+## How things stand between this wizard and the craftsmen.
+func _describe_workshop() -> String:
+	var problem := realm.why_not_craft(who)
+	if realm.is_crafting(who):
+		return "%s is making a %s with the %s, with %s left. They can change to something else and lose nothing." % [who.title, Items.of(who.crafting)["name"].to_lower(), Items.of(who.crafting)["maker"], Words.count(who.weeks_to_craft(who.crafting), "week")]
+	if problem:
+		return "%s can't make anything now. %s." % [who.title, problem]
+	if realm.is_studying(who):
+		return "%s is learning %s. Making something would put that aside, but nothing learned is lost." % [who.title, Rules.ABILITIES[who.studying]["name"]]
+	return "Click something to have %s make it with the college's craftsmen. They stay at the college until it's done%s." % [who.title, ", and leave their group" if realm.band_of(who) else ""]
+
+
 func _describe_item(id: String) -> void:
 	if id == "":
-		if _can_dress():
+		if _counter == Counter.WORKSHOP:
+			_item.text = _describe_workshop()
+		elif _can_dress():
 			_item.text = "Point at something to read about it. Click it, or drag it, to put it on or take it off."
 		elif realm:
 			_item.text = "%s is away. Belongings can only be changed at the college." % who.title
