@@ -31,6 +31,7 @@ var _reach: NavField.Reach
 var _view_level: int
 var _viewed: Building
 var _blocking: Array[Building]
+var _opened: Dictionary
 var _smoothed := {}
 var _lifts := {}
 
@@ -43,6 +44,7 @@ func _init(map: BattleMap, nav: NavField, reach: NavField.Reach, view_level: int
 	_view_level = view_level
 	_viewed = viewed
 	_blocking = blocking
+	_opened = map.opened
 
 
 ## Safe to run on another thread, as long as the map isn't changing.
@@ -54,7 +56,7 @@ func build() -> void:
 			continue
 		var at := _nav.position_of(id) + Vector3.UP * LIFT
 		_note_climb(at)
-		if _map.in_view(at, _view_level, _viewed, _blocking):
+		if _map.in_view(at, _view_level, _viewed, _blocking, _opened):
 			_add(id)
 
 

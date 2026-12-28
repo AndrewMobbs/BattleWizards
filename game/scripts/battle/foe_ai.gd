@@ -26,6 +26,8 @@ static func plan(battle: Battle, unit: Unit) -> Plan:
 	if unit.is_chief and unit.chosen == null and not battle.scripted and not battle.morale.must_fight(unit):
 		best.path = await _command(battle, unit)
 		return best
+	if Warband.has_place_for(unit):
+		return await Tactics.plan(battle, unit)
 	var hunts := unit.is_creature and not battle.scripted
 	var wizards := battle.pack.quarry() if hunts else battle.watch.targets()
 	if wizards.is_empty():
@@ -148,6 +150,8 @@ static func _command(battle: Battle, unit: Unit) -> PackedVector3Array:
 	var reach: NavField.Reach = await battle.routes(unit, unit.mp)
 	var men := battle.living(Unit.Team.FOE).filter(func(foe: Unit) -> bool: return foe != unit and foe.alert)
 	var wizards := battle.watch.targets()
+	var band: Warband.Company = await battle.warband.band_of(unit)
+	var rally := band.rally
 	var ids := reach.cost.keys()
 	var goal := -1
 	var best := -INF
@@ -162,6 +166,8 @@ static func _command(battle: Battle, unit: Unit) -> PackedVector3Array:
 		var score: float = 0.0 if here else -0.03 * reach.cost[id]
 		for man: Unit in men:
 			score += clampf(2.0 - p.distance_to(man.global_position) / Rules.CHIEF_REACH, 0.0, 1.0)
+		if rally != Vector3.INF:
+			score -= p.distance_to(rally) * 0.15
 		if not battle.lingering.flames_at(p).is_empty():
 			score -= IN_FLAMES
 		for wizard in wizards:
@@ -279,12 +285,45 @@ static func shorten(nav: NavField, path: PackedVector3Array, budget: float) -> P
 	return path if path.size() > 1 else PackedVector3Array()
 
 
-static func _score(battle: Battle, unit: Unit, at: Vector3, cost: float, wizards: Array[Unit], out: Plan) -> float:
-	var melee: bool = unit.ability(unit.usual_attack()).get("melee", false)
-	var ready := unit.abilities.filter(func(id: String) -> bool:
+## The attacks that somebody could make after walking so far.
+static func ready(unit: Unit, cost: float) -> Array:
+	return unit.abilities.filter(func(id: String) -> bool:
 		var data := unit.ability(id)
 		var kind := Spells.of(data["kind"]) as StrikeSpell
 		return kind and kind.goes_with_moving() and unit.cooldowns.get(id, 0) == 0 and unit.mp - cost >= data["mp"] and unit.energy >= data["energy"])
+
+
+## What the best of these attacks on a wizard is worth, in health, if it's more
+## than `most`, or else `most`. The best is put in `out`.
+static func weigh(battle: Battle, unit: Unit, wizard: Unit, distance: float, exposure: float, usable: Array, most: float, out: Plan) -> float:
+	for id: String in usable:
+		var ability: Dictionary = unit.ability(id)
+		var data := Rules.faded(ability, distance)
+		var kind := Spells.of(ability["kind"]) as StrikeSpell
+		var value := Rules.hit_chance(ability, distance, exposure, wizard.parry) * kind.harm(data, wizard)
+		if value < Rules.WORTH_A_SHOT * kind.most_harm(ability):
+			continue
+		if unit.mobbed:
+			value *= Rules.CROW_AIM
+		value += kind.gain(ability, unit)
+		if unit.chosen and wizard.title == unit.chosen.grudge:
+			value *= Rules.GRUDGE
+		if wizard == battle.morale.pointed_out:
+			value *= Rules.POINTED_OUT
+		if unit.is_creature and wizard == battle.pack.prey:
+			value *= Rules.PACK_PREY
+		if wizard.hp <= data["damage"]:
+			value *= 1.6
+		if value > most:
+			most = value
+			out.target = wizard
+			out.ability = id
+	return most
+
+
+static func _score(battle: Battle, unit: Unit, at: Vector3, cost: float, wizards: Array[Unit], out: Plan) -> float:
+	var melee: bool = unit.ability(unit.usual_attack()).get("melee", false)
+	var usable := ready(unit, cost)
 	var nearest := INF
 	var danger := 0.0
 	var best_attack := 0.0
@@ -297,28 +336,7 @@ static func _score(battle: Battle, unit: Unit, at: Vector3, cost: float, wizards
 		nearest = minf(nearest, distance)
 		var exposure := battle.aim.exposure(at + Vector3.UP * unit.eye_height(), wizard.global_position)
 		danger += exposure
-		for id: String in ready:
-			var ability: Dictionary = unit.ability(id)
-			var data := Rules.faded(ability, distance)
-			var kind := Spells.of(ability["kind"]) as StrikeSpell
-			var value := Rules.hit_chance(ability, distance, exposure, wizard.parry) * kind.harm(data, wizard)
-			if value < Rules.WORTH_A_SHOT * kind.most_harm(ability):
-				continue
-			if unit.mobbed:
-				value *= Rules.CROW_AIM
-			value += kind.gain(ability, unit)
-			if unit.chosen and wizard.title == unit.chosen.grudge:
-				value *= Rules.GRUDGE
-			if wizard == battle.morale.pointed_out:
-				value *= Rules.POINTED_OUT
-			if unit.is_creature and wizard == battle.pack.prey:
-				value *= Rules.PACK_PREY
-			if wizard.hp <= data["damage"]:
-				value *= 1.6
-			if value > best_attack:
-				best_attack = value
-				out.target = wizard
-				out.ability = id
+		best_attack = weigh(battle, unit, wizard, distance, exposure, usable, best_attack, out)
 	if unit.chosen:
 		# Near enough to cast, and no nearer.
 		nearest = maxf(0.0, nearest - CHOSEN_GAP.y) + 2.5 * maxf(0.0, CHOSEN_GAP.x - nearest)

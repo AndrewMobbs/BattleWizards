@@ -14,12 +14,13 @@ func _init(for_battle: Battle) -> void:
 	battle = for_battle
 
 
-## `as_animal` is for what reaches animals that fear nothing else.
-func frighten(unit: Unit, amount: float, as_animal := false) -> void:
+## `as_animal` is for what reaches animals that fear nothing else, and `by_magic`
+## for what troubles some people more than others.
+func frighten(unit: Unit, amount: float, as_animal := false, by_magic := false) -> void:
 	if battle.scripted or not unit.alive or (unit.fearless and not (as_animal and unit.animal)):
 		return
 	var was_shaken := unit.is_shaken()
-	unit.nerve = maxf(0.0, unit.nerve - felt(unit, amount))
+	unit.nerve = maxf(0.0, unit.nerve - felt(unit, amount, by_magic))
 	if not unit.broken and unit.nerve <= Rules.BREAKING_POINT:
 		unit.broken = true
 		_announce(unit, "Breaks!")
@@ -30,8 +31,10 @@ func frighten(unit: Unit, amount: float, as_animal := false) -> void:
 
 ## What is left of a fright once their own calm, or the chief's
 ## presence, has taken the edge off it.
-func felt(unit: Unit, amount: float) -> float:
+func felt(unit: Unit, amount: float, by_magic := false) -> float:
 	amount *= 1.0 - unit.calm
+	if by_magic and unit.temper:
+		amount *= Rules.TEMPERS[unit.temper]["magic"]
 	if unit.team == Unit.Team.FOE and not unit.is_chief:
 		for foe in battle.living(Unit.Team.FOE):
 			if foe.is_chief and not foe.broken and not foe.leaving and foe.global_position.distance_to(unit.global_position) < Rules.CHIEF_REACH:
@@ -40,7 +43,8 @@ func felt(unit: Unit, amount: float) -> float:
 
 
 ## The chief calms everyone near him, then shouts one thing: at a man who is
-## running, at those who haven't noticed the fight, or about whom to attack.
+## running, at those who haven't noticed the fight, what his band is to do if
+## that has changed, or about whom to attack.
 func lead(chief: Unit) -> void:
 	pointed_out = null
 	var runner: Unit
@@ -63,11 +67,15 @@ func lead(chief: Unit) -> void:
 		battle.watch.noise(chief.global_position, Rules.CHIEF_REACH, battle.watch.leads(chief)[0])
 		words = "To arms!"
 	else:
-		for wizard in battle.watch.targets():
+		pointed_out = battle.warband.mark_of(chief)
+		for wizard in battle.watch.targets() if pointed_out == null else []:
 			if pointed_out == null or wizard.hp < pointed_out.hp:
 				pointed_out = wizard
 		if pointed_out:
 			words = "Bring down the %s!" % _by_sight(pointed_out)
+		var orders := battle.warband.orders(chief)
+		if orders:
+			words = orders
 	if words:
 		chief.mp = maxf(0.0, chief.mp - Rules.SHOUT_COST)
 		await _shout(chief, words)
@@ -131,10 +139,10 @@ func fallen(unit: Unit) -> void:
 			continue
 		if other.team == unit.team:
 			frighten(other, Rules.FRIGHT_FALLEN)
-			if other.team == Unit.Team.FOE:
-				battle.watch.alarm(other, unit.global_position)
 		else:
 			steady(other, Rules.HEART_FALLEN)
+	if unit.team == Unit.Team.FOE:
+		battle.watch.witness(unit)
 	lost(unit.team)
 	if unit.is_chief:
 		_chief_lost(unit)
@@ -160,7 +168,7 @@ func lost(team: Unit.Team) -> void:
 func blast(at: Vector3, radius: float, by: Unit.Team) -> void:
 	for unit in battle.units:
 		if unit.team != by and unit.global_position.distance_to(at) < radius * 2.0:
-			frighten(unit, Rules.FRIGHT_BLAST)
+			frighten(unit, Rules.FRIGHT_BLAST, false, true)
 
 
 ## Recovers a little at the start of a turn, faster out of the enemy's sight.

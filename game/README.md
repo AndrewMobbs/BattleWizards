@@ -41,6 +41,7 @@ Controls are shown at the top of the screen. Shift+Tab goes to the wizard with t
 - **Destruction:** a fireball breaks walls and trees. "Walkable area rebuilt" shows how long the game took to work out the new routes.
 
 - **Morale:** wounded and outnumbered bandits get shaken, then run for the edge of the map. Those who hold a castle have far more nerve, and more still at the Foe's palace. If it goes, they fall back out of sight and return a few turns later. Wizards can panic too. The Warlock can frighten enemies or steady allies.
+- **Bands:** people fight together. They use cover, come up out of sight, attack at once, and fall back to regroup when the odds are bad. Listen for their leader's orders. Without him they are fewer to a band, each picks their own target, and archers no longer step back into cover after a shot. Witchfinders hardly ever fall back. Those who hold a town or a castle stay near their posts at first.
 - **The chief:** the one in red, with a helmet and a great blade. He calms and directs the others from behind. Bring him down and they lose heart.
 - **Range:** choose a spell or attack. The gold line is where it starts to weaken, and the glow shows it dying away. Each target shows the chance to hit and the damage.
 - **Parrying:** when only the target's skill, talents or buckler saved them from a blow, "Parried" floats up instead of "Miss". They raise what they hold, and steel on steel strikes sparks. Animals and the unarmed dodge instead.
@@ -103,7 +104,7 @@ This fights battles by itself, with a careful but unimaginative captain for the 
 godot --headless --fixed-fps 60 --path game --script res://scripts/tools/trials.gd -- --lair=varg --men=8 --level=3 --battles=8
 ```
 
-`--lair` is a creature, `people` for a northern village or `castle`. The captain isn't as good as a person, so compare one kind of battle with another. The top of the script lists the rest.
+`--lair` is a creature, `people` for a northern village, or `farm`, `town` or `castle` with `--side=witchfinders` or `foe`. `--leader=no` takes away their commander. The captain isn't as good as a person, so compare one kind of battle with another. The top of the script lists the rest.
 
 ## Not in it yet
 
@@ -133,7 +134,7 @@ The scripts are in folders. `rules` uses none of the others. Nothing above `batt
 | `figures`, `effects` | Animated people and creatures, and everything that flies, burns or bursts |
 | `maps`, `maps/buildings` | The places fought over. `masonry.gd` turns boxes, beams and leaves into the visible shape of scenery, and `piece.gd` is anything that can be broken |
 | `battle` | The battle (below) |
-| `interface` | The county map, the character sheets and the rest of the screens. `trim.gd` has the leather and parchment themes, and `art/interface/paint_grain.py` paints those. `chart.gd` draws everything in the manner of the map, `vignette.gd` the country behind each wizard's portrait, and `emblem.gd` the badges of the schools |
+| `interface` | The county map, the character sheets and the rest of the screens. `trim.gd` has the leather and parchment themes, and `art/interface/paint_grain.py` paints those. `chart.gd` draws everything in the manner of the map, `vignette.gd` the country behind each wizard's portrait, and `emblem.gd` the badges of the schools. The pictures of items are made by [art/items](../art/items/README.md) |
 | `tools` | The scripted performance demo, the bots, the listener, and the trials with their captain |
 
 The campaign hands a battle a `Mission` and gets an `Outcome` back. Neither side reads the other's insides.
@@ -146,7 +147,9 @@ The campaign hands a battle a `Mission` and gets an `Outcome` back. Neither side
 | `lasting/`, `lingering.gd` | Fire, fog, swamps, birds and crows that stay for a while, and how they answer each other |
 | `aim.gd`, `harm.gd` | Who can be seen and hit, and what happens to those who are struck, thrown or dropped |
 | `watch.gd`, `morale.gd`, `fallen.gd` | Who has seen whom, nerve and panic, and the dying |
-| `foe_ai.gd`, `foe_turn.gd`, `pack.gd` | What enemies choose, how they carry it out, and how creatures hunt together |
+| `foe_ai.gd`, `foe_turn.gd` | What enemies choose, and how they carry it out |
+| `pack.gd`, `warband.gd` | What creatures, and people, decide to do together |
+| `tactics.gd`, `sightlines.gd` | Where one of a band goes, and what can be seen from there |
 | `muster.gd`, `spawner.gd` | Where enemies are posted, and putting everyone on the map |
 | `nav_field.gd`, `walk_plan.gd`, `walking.gd` | The hidden fine grid for finding paths, where the selected wizard can walk, and walking there |
 | `previews.gd`, `pointer.gd` | What the player is told before they commit, and what they are pointing at |
@@ -158,6 +161,7 @@ The campaign hands a battle a `Mission` and gets an `Outcome` back. Neither side
 - **A new kind of ability** is a class in `battle/spells`, a line in `Rules.KINDS` and one in `Spells`. Extend `StrikeSpell` if it is aimed at an enemy and may miss, `PersonSpell` if it is aimed at anyone, and `GroundSpell` if it is aimed at a place. It says when it is allowed, what happens, what the player is told, and when an enemy would cast it.
 - **Something that stays** is a class in `battle/lasting` and a list in `Lingering`. It says for itself what fire, wind and other spells do to it.
 - **A class of wizard** is a line in `Rules.CLASSES`, with names in `Wizard.NAMES`, a colour and a badge in `Emblem`, and a landscape in `Vignette`.
+- **A way of fighting** is a line in `Rules.TEMPERS`, given to a side in `Rules.TEMPER_OF`.
 - **An enemy** is a line in `Rules.FOLK`, or in `Rules.CREATURES` with its model in `Beast.KINDS` or `Figure.LOOKS`.
 - **A building** extends `Building`. It says whether people can stand on it, whether it opens to view, where lookouts go and how it is dressed for whoever holds it, so that maps don't have to know what it is.
 - **An item or a talent** is a line in `items.gd` or `talents.gd`. An item with a `maker` is made at the college, and one with only a `price` is sold there.

@@ -178,12 +178,14 @@ func test_chief_keeps_back() -> void:
 	await place(battle.units[0], centre + Vector3(0, 0, 7))
 	band[0].start_turn()
 	battle.watch.exposed[battle.units[0]] = true
+	battle.watch.known[battle.units[0]] = battle.units[0].global_position
 	check(not battle.morale.must_fight(band[0]), "with men about him he doesn't need to fight")
 	var plan := await FoeAi.plan(battle, band[0])
 	check(plan.target == null and not plan.path.is_empty(), "so he moves instead of attacking")
 	if not plan.path.is_empty():
 		check(plan.path[-1].distance_to(battle.units[0].global_position) > 7.0, "and moves away")
 	await place(battle.units[0], centre + Vector3(0, 0, 3))
+	battle.watch.known[battle.units[0]] = battle.units[0].global_position
 	check(battle.morale.must_fight(band[0]), "a wizard at close quarters is another matter")
 	plan = await FoeAi.plan(battle, band[0])
 	check(plan.target == battle.units[0], "and he attacks")
