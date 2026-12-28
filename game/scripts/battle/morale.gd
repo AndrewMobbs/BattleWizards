@@ -226,7 +226,7 @@ func fall_back(foe: Unit) -> void:
 	var wizards := battle.living(Unit.Team.WIZARDS)
 	var hidden := func(p: Vector3) -> bool:
 		return wizards.all(func(wizard: Unit) -> bool: return battle.aim.exposure(wizard.eye(), p) <= 0.0)
-	if not (battle.map.is_post(foe.global_position) and hidden.call(foe.global_position) and battle.lingering.perils_at(foe.global_position).is_empty()):
+	if not (battle.map.is_post(foe.global_position) and hidden.call(foe.global_position) and battle.lingering.is_safe(foe.global_position)):
 		var within := reach.cost.keys().filter(func(id: int) -> bool: return battle.map.is_post(battle.nav.position_of(id)))
 		var goal := -1
 		var best := INF

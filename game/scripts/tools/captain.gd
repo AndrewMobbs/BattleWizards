@@ -160,7 +160,7 @@ func _attack_from(wizard: Unit, at: Vector3, cost: float, foes: Array[Unit]) -> 
 			var worth := 0.0
 			var there := Rules.faded(data, distance)
 			match data["kind"]:
-				"attack", "drain":
+				"attack", "lash", "drain":
 					worth = Rules.hit_chance(data, distance, showing, foe.parry) * _harm(foe, Rules.through_armour(there, there["damage"], foe.armour))
 				"blast", "panic":
 					for unit in battle.living(Unit.Team.FOE) + battle.living(Unit.Team.WIZARDS):

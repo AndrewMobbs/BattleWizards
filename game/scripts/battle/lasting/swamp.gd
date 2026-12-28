@@ -29,6 +29,11 @@ func smothers_fire() -> bool:
 	return true
 
 
+## A wet floor doesn't save the walls.
+func soaks(_p: Vector3) -> bool:
+	return false
+
+
 ## Dries out, and goes up in steam, which hides people for a turn as fog does.
 func heat(points: PackedVector3Array, reach: float) -> bool:
 	if not Array(points).any(func(p: Vector3) -> bool: return across(p, at) < radius + reach):

@@ -683,6 +683,12 @@ func would_fall(centre: Vector3, radius: float, damage: int, only_cracking := fa
 	return struck
 
 
+## Takes these off the map, with all that stands on them, and returns the lot.
+func fell(burned: Array[Piece]) -> Array[Piece]:
+	_topple(burned)
+	return burned
+
+
 func _within(centre: Vector3, radius: float, only_cracking: bool) -> Array[Piece]:
 	return pieces.filter(func(piece: Piece) -> bool:
 		return piece.global_position.distance_to(centre) <= piece.reach + radius and (not only_cracking or piece.can_crack()) and gap_to(piece, centre) < radius * 0.75)

@@ -164,6 +164,18 @@ func wreck(destroyed: Array[Piece]) -> void:
 			villager.hidden = false
 
 
+## Nor in one that is on fire. Everyone inside gets out, and so do those too near.
+func flee_fire(blaze: Blaze) -> void:
+	if blaze.thing is Building:
+		_broken[blaze.thing] = true
+	for villager in people:
+		var here := villager.unit.global_position
+		if villager.unit.alive and (blaze.menaces(here) or here.distance_to(blaze.middle()) < Rules.FIGHT_NOISE * NERVOUS):
+			_rouse(villager)
+			if blaze.menaces(here):
+				villager.hidden = false
+
+
 ## Their turn, after the enemy's. Everyone who isn't safe runs at once, so that
 ## the player doesn't have to wait for them one by one.
 func play() -> void:
@@ -183,7 +195,7 @@ func play() -> void:
 
 ## Whether there is a fire too near, or a storm overhead.
 func _is_unsafe(p: Vector3) -> bool:
-	return not battle.lingering.storms_at(p).is_empty() or battle.lingering.flames.any(func(flame: WallOfFlame) -> bool: return Array(flame.points).any(func(point: Vector3) -> bool: return point.distance_to(p) < TOO_HOT))
+	return not battle.lingering.is_safe(p) or battle.lingering.flames.any(func(flame: WallOfFlame) -> bool: return Array(flame.points).any(func(point: Vector3) -> bool: return point.distance_to(p) < TOO_HOT))
 
 
 ## The way home, if it is safe there, or else to the edge of the map.
@@ -285,9 +297,16 @@ func warn(cast: Cast) -> String:
 		return "\nMIGHT HIT BYSTANDERS: " + names(known)
 	for piece in cast.spell.falling(cast):
 		# This gives nothing away: anyone can tell that people live there.
-		if piece.building and piece.building.called in Households.HOMES and _is_lived_in():
+		if _may_be_home(piece.building):
+			return "\nPEOPLE LIVE HERE, and may be inside"
+	for index in cast.spell.kindling(cast):
+		if _may_be_home(battle.fires.kindling.parts[index].piece.building):
 			return "\nPEOPLE LIVE HERE, and may be inside"
 	return ""
+
+
+func _may_be_home(building: Building) -> bool:
+	return building != null and building.called in Households.HOMES and _is_lived_in()
 
 
 func _is_lived_in() -> bool:

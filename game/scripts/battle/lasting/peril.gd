@@ -32,7 +32,17 @@ func show_harm(_unit: Unit) -> void:
 	pass
 
 
-## How much worse a place is for being in it, when an enemy chooses where to go.
+## Whether nobody should stay there, even if it doesn't hurt them yet.
+func menaces(p: Vector3) -> bool:
+	return covers(p)
+
+
+## How much worse a place is for it, when an enemy chooses where to go.
+func dread_at(p: Vector3) -> float:
+	return dread() if covers(p) else 0.0
+
+
+## How much worse it is to be in it.
 func dread() -> float:
 	return FoeAi.IN_FLAMES
 
@@ -49,9 +59,15 @@ func tongues(_path: PackedVector3Array, _eye: Vector3) -> Array[PackedVector3Arr
 
 
 ## Spreads along these lines, and lasts as long as if it had just been made.
-## `side` is to blame for whomever it hurts from now on.
-func fan(_along: Array[PackedVector3Array], _side: Unit.Team) -> void:
+## `side` is to blame for whomever it hurts from now on, and the gust goes along
+## `path` from `eye`.
+func fan(_along: Array[PackedVector3Array], _side: Unit.Team, _path: PackedVector3Array, _eye: Vector3) -> void:
 	pass
+
+
+## What the player is told that a gust would do to it.
+func when_fanned() -> String:
+	return "Fans the flames up to %d m further, to burn for %d turns more" % [roundi(Rules.FLAME_SPREAD), lasts]
 
 
 func change_ground() -> void:

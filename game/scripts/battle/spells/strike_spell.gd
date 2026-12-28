@@ -170,4 +170,4 @@ static func chest(target: Unit) -> Vector3:
 
 
 func _attempt(cast: Cast) -> String:
-	return "%s attacks %s%s: " % [cast.unit.title, cast.target.title, " with %s" % cast.data["name"].to_lower() if cast.data["kind"] == "attack" and "bolt" in cast.data and not cast.data.get("thrown", false) else ""]
+	return "%s attacks %s%s: " % [cast.unit.title, cast.target.title, " with %s" % cast.data["name"].to_lower() if cast.data["kind"] in ["attack", "lash"] and "bolt" in cast.data and not cast.data.get("thrown", false) else ""]

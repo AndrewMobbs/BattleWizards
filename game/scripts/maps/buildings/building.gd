@@ -75,6 +75,12 @@ func is_stone(level: int) -> bool:
 	return level < storeys and (ground if level == 0 else upper) != Walls.FRAMED
 
 
+## How well its roof, floors and any timber walls burn. A house that is all of
+## stone or brick doesn't, whatever is inside it.
+func tinder() -> Rules.Tinder:
+	return Rules.Tinder.NONE if range(storeys).all(is_stone) else Rules.Tinder.SLOW
+
+
 ## The level that shows the whole building.
 func top() -> int:
 	return storeys
@@ -338,6 +344,8 @@ func _wall(side: int, i: int, level: int, kind: String) -> Piece:
 	var made := ground if level == 0 else upper
 	if made != Walls.FRAMED:
 		wall.hp = 45
+	else:
+		wall.tinder = tinder()
 	match kind:
 		"solid", "church":
 			wall.add_block(Vector3(2, WALL, 0.2), Vector3(0, WALL / 2, 0))
@@ -576,6 +584,7 @@ func _slab(x: int, z: int, level: int) -> void:
 	var slab := new_piece(level)
 	slab.indoors = true
 	slab.hp = 45
+	slab.tinder = tinder()
 	slab.transform = place * Transform3D(Basis(), Vector3(x * 2 + 1, level * STOREY, z * 2 + 1))
 	slab.add_block(Vector3(2, SLAB, 2), Vector3(0, -SLAB / 2, 0))
 	give_look(slab, "floor", _draw_floor)
@@ -591,6 +600,7 @@ func _draw_floor(m: Masonry) -> void:
 func _roof(side: int, i: int) -> Piece:
 	var roof := new_piece(storeys)
 	roof.hp = 45
+	roof.tinder = tinder()
 	var half := size().y / 2.0
 	var last := bays.x - 1
 	# The roof runs on past the end walls.
@@ -643,6 +653,8 @@ func _gable(side: int, i: int) -> Piece:
 		return minf(z, depth - z) * PITCH
 	gable.add_block(Vector3(2, height.call(0.0), 0.2), Vector3(0, height.call(0.0) / 2, 0))
 	var framed := upper == Walls.FRAMED
+	if framed:
+		gable.tinder = tinder()
 	var fill: int = Masonry.PLASTER if framed else _layer(upper)
 	var draw := func(m: Masonry) -> void:
 		var left: float = height.call(-1.0)
@@ -773,6 +785,7 @@ func _stairs(level: int) -> void:
 	var flight := new_piece(level)
 	flight.indoors = true
 	flight.hp = 60
+	flight.tinder = tinder()
 	flight.transform = place * Transform3D(Basis(), Vector3(0, level * STOREY, 0))
 	var angle := atan2(STOREY, stairs.y)
 	var length := Vector2(stairs.y, STOREY).length()

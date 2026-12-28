@@ -45,14 +45,23 @@ func describe(p: Vector3) -> String:
 
 ## Goes out wherever the other covers it.
 func meet(other: LastingSpell) -> void:
-	if not other.smothers_fire():
-		return
+	if other.smothers_fire():
+		put_out(other.covers)
+
+
+## Whether any of it is this near.
+func is_near(at: Vector3, reach: float) -> bool:
+	return Array(points).any(func(point: Vector3) -> bool: return point.distance_to(at) <= reach)
+
+
+## Puts out every point of it that `is_wet` is true of.
+func put_out(is_wet: Callable) -> void:
 	var burning := PackedVector3Array()
 	var left_alight: Array[PackedVector3Array] = []
 	for line in lines:
 		var alight := PackedVector3Array()
 		for point in line:
-			if not other.covers(point):
+			if not is_wet.call(point):
 				alight.append(point)
 		if not alight.is_empty():
 			left_alight.append(alight)
@@ -110,7 +119,7 @@ func tongues(path: PackedVector3Array, eye: Vector3) -> Array[PackedVector3Array
 	return found
 
 
-func fan(along: Array[PackedVector3Array], side: Unit.Team) -> void:
+func fan(along: Array[PackedVector3Array], side: Unit.Team, _path: PackedVector3Array, _eye: Vector3) -> void:
 	turns = lasts
 	by = side
 	for line in along:

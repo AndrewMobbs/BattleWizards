@@ -8,6 +8,8 @@ const IN_FLAMES := 12.0
 ## And for being in a storm. It is more than any blow is worth, so nobody goes
 ## into one to attack.
 const IN_STORM := 40.0
+## And for being in a house that is on fire.
+const IN_BURNING_HOUSE := 40.0
 ## And for a creature that is creeping up, for each wizard who can see it there.
 const IN_THE_OPEN := 5.0
 
@@ -24,12 +26,15 @@ class Plan:
 
 static func plan(battle: Battle, unit: Unit) -> Plan:
 	var best := await _choose(battle, unit)
-	if best.target == null:
-		var end := unit.global_position if best.path.is_empty() else best.path[best.path.size() - 1]
-		if not battle.lingering.perils_at(end).is_empty():
-			var out := await _go_to(battle, unit, func(p: Vector3) -> bool: return battle.lingering.perils_at(p).is_empty(), unit.mp)
-			if not out.is_empty() or battle.lingering.perils_at(unit.global_position).is_empty():
-				best.path = out
+	var end := unit.global_position if best.path.is_empty() else best.path[best.path.size() - 1]
+	# Nobody stays in a burning house, even to shoot.
+	var trapped := battle.lingering.dread_at(end) >= IN_BURNING_HOUSE and battle.lingering.storms_at(end).is_empty()
+	if trapped or best.target == null and not battle.lingering.is_safe(end):
+		var out := await _go_to(battle, unit, battle.lingering.is_safe, unit.mp)
+		if not out.is_empty() or battle.lingering.is_safe(unit.global_position):
+			best.path = out
+			if trapped:
+				best.target = null
 	return best
 
 
@@ -280,9 +285,12 @@ static func _go_to(battle: Battle, unit: Unit, will_do: Callable, budget: float)
 		return PackedVector3Array()
 	var path := battle.nav.path_to(reach, battle.nav.position_of(goal))
 	path = shorten(battle.nav, path, budget)
-	# Don't stop in the middle of a fire or a storm.
+	# Don't stop in the middle of a fire or a storm, unless it is that or stay in one.
+	var whole := path
 	while path.size() > 1 and not battle.lingering.perils_at(path[path.size() - 1]).is_empty():
 		path = path.slice(0, path.size() - 1)
+	if path.size() <= 1 and not battle.lingering.is_safe(unit.global_position):
+		path = whole
 	return path if path.size() > 1 else PackedVector3Array()
 
 

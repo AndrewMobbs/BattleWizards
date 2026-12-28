@@ -45,6 +45,8 @@ var ruined := {}
 var worn := {}
 ## Where those pieces were struck.
 var blows := {}
+## How black fire has left them, from 0 to 1.
+var burnt := {}
 ## Each has a place and a number of days, and what else it takes to draw it.
 var mounds: Array[Dictionary] = []
 var swamps: Array[Dictionary] = []
@@ -113,7 +115,7 @@ func make_map() -> BattleMap:
 
 ## Makes the place as good as new.
 func forget_damage() -> void:
-	for each: Variant in [ruined, worn, blows, mounds, swamps, scorches]:
+	for each: Variant in [ruined, worn, blows, burnt, mounds, swamps, scorches]:
 		each.clear()
 
 
@@ -142,6 +144,8 @@ func restore_land(map: BattleMap) -> void:
 			piece.hp = worn[piece.index]
 			piece.blows.assign(blows.get(piece.index, []))
 			piece.show_damage()
+			if piece.index in burnt:
+				piece.burn(burnt[piece.index], false)
 	_find_ruins(map, gone)
 	map.remove(gone)
 	broken = gone.size()
@@ -165,7 +169,7 @@ func _mend(map: BattleMap) -> void:
 	var before := ruined.size()
 	for piece in map.pieces:
 		if piece.kept_up:
-			for marks: Dictionary in [ruined, worn, blows]:
+			for marks: Dictionary in [ruined, worn, blows, burnt]:
 				marks.erase(piece.index)
 		if piece.index not in ruined:
 			continue
@@ -179,6 +183,7 @@ func _mend(map: BattleMap) -> void:
 	if labour >= 1.0:
 		worn.clear()
 		blows.clear()
+		burnt.clear()
 		labour = 0.0
 
 
@@ -205,10 +210,13 @@ func remember(map: BattleMap, new_scorches: Array[Dictionary], all_swamps: Array
 		if piece.hp < piece.whole:
 			worn[piece.index] = piece.hp
 			blows[piece.index] = Array(piece.blows)
+			if piece.charred > 0.0:
+				burnt[piece.index] = piece.charred
 	for index in map.lost:
 		ruined[index] = 0.0
 		worn.erase(index)
 		blows.erase(index)
+		burnt.erase(index)
 	mounds.append_array(map.mounds)
 	scorches.append_array(new_scorches)
 	# Swamps can be boiled away, so the list is made again each time.

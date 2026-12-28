@@ -32,6 +32,7 @@ var warband := Warband.new(self)
 var sightlines := Sightlines.new(self)
 var fallen := Fallen.new(self)
 var lingering := Lingering.new(self)
+var fires := Fires.new(self)
 var walking := Walking.new(self)
 var flying := Flying.new(self)
 var spawner := Spawner.new(self)
@@ -81,6 +82,7 @@ func _ready() -> void:
 	add_child(Daylight.new(map))
 	if hundred:
 		hundred.restore_land(map)
+	fires.survey()
 	cutaway = Cutaway.new(self)
 	rig.limit = map.half_size + 2.0
 	await physics_settled()
@@ -312,9 +314,11 @@ func refresh() -> void:
 
 
 ## Shows how far the chosen ability reaches, with a mark on everyone it could be
-## used on from here.
+## used on from here, and on fires if it could put them out.
 func _show_range(unit: Unit) -> void:
 	var data: Dictionary = unit.ability(ability)
+	if "douses" in data or data["kind"] in ["storm", "fog"]:
+		overlays.show_fires(lingering.blazes)
 	overlays.spell_range.mesh = RangeView.draw(map, unit, data)
 	for other in units:
 		var cast := Cast.new(self, unit, ability, other.global_position, other)
@@ -468,6 +472,9 @@ func end_turn() -> void:
 			check_over()
 		elif wizard.alive:
 			morale.rest(wizard)
+	if not over:
+		await fires.burn()
+		check_over()
 	busy = false
 	player_turn = true
 	turn += 1

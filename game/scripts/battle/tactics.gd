@@ -169,7 +169,7 @@ static func step_back(battle: Battle, unit: Unit) -> void:
 			await pacer.rest()
 		var id: int = ids[battle.rng.randi() % ids.size()]
 		var danger: float = _in_view(battle, id) + reach.cost[id] * 0.05
-		if danger < least and battle.lingering.perils_at(battle.nav.position_of(id)).is_empty():
+		if danger < least and battle.lingering.is_safe(battle.nav.position_of(id)):
 			least = danger
 			goal = id
 	if goal >= 0:

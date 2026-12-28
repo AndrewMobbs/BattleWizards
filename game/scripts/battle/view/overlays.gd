@@ -22,6 +22,10 @@ var marks: Array[Node3D] = []
 ## The marks on villagers who might be hit from the spot under the mouse.
 var warnings: Array[Node3D] = []
 
+## What is lit up because the chosen spell could put it out.
+var _on_fire: Array[MeshInstance3D] = []
+## Where water would land, seen on the ground.
+var _splash := Decal.new()
 var _path := MeshInstance3D.new()
 var _area := MeshInstance3D.new()
 var _line := MeshInstance3D.new()
@@ -46,6 +50,9 @@ func _ready() -> void:
 	torus.inner_radius = 0.45
 	torus.outer_radius = 0.55
 	ring.mesh = torus
+	_splash.texture_albedo = Effects.soft_spot(Color(0.30, 0.68, 1.0, 0.85))
+	_splash.visible = false
+	add_child(_splash)
 
 
 ## Takes away everything but the ring.
@@ -60,6 +67,8 @@ func clear_preview() -> void:
 	_path.mesh = null
 	_line.mesh = null
 	_area.visible = false
+	_splash.visible = false
+	Masonry.material("dousing").set_shader_parameter("reach", 0.0)
 	for each in warnings:
 		each.queue_free()
 	warnings.clear()
@@ -67,6 +76,10 @@ func clear_preview() -> void:
 
 func clear_range() -> void:
 	spell_range.mesh = null
+	for look in _on_fire:
+		if is_instance_valid(look):
+			look.material_overlay = null
+	_on_fire.clear()
 	for each in marks:
 		each.queue_free()
 	marks.clear()
@@ -87,6 +100,32 @@ func show_area(at: Vector3, size: Vector3, colour: Color) -> void:
 	_area.scale = size
 	_area.material_override.albedo_color = colour
 	_area.visible = true
+
+
+## Lights up everything that burns, as one glowing shape, with a line over each
+## fire that says how long it has.
+func show_fires(blazes: Array[Blaze]) -> void:
+	for blaze in blazes:
+		var top := blaze.middle()
+		for piece in blaze.burning():
+			top.y = maxf(top.y, piece.global_position.y + 1.0)
+			for look in piece.get_children():
+				if look is MeshInstance3D and look not in piece.rubble and not piece.hidden_by_cutaway:
+					look.material_overlay = Masonry.material("dousing")
+					_on_fire.append(look)
+		marks.append(_label_at(top + Vector3.UP * 0.6, blaze.when_it_falls(blaze.turns_left())))
+
+
+## Turns the part of any fire within `radius` of a place to the colour of water. If it
+## `falls` from the sky, height makes no difference.
+func show_dousing(at: Vector3, radius: float, falls := false) -> void:
+	var look := Masonry.material("dousing")
+	look.set_shader_parameter("landing", at)
+	look.set_shader_parameter("reach", radius)
+	look.set_shader_parameter("falls", float(falls))
+	_splash.global_position = at
+	_splash.size = Vector3(radius * 2.0, radius * 2.0, radius * 2.0)
+	_splash.visible = not falls
 
 
 ## A strip along the ground, or a square around a single point.
@@ -139,6 +178,18 @@ func _mark_on(target: Unit, colour: Color, words: String) -> MeshInstance3D:
 	made.global_position = target.global_position + Vector3.UP * 0.05
 	if words == "":
 		return made
+	made.add_child(_label(words))
+	return made
+
+
+func _label_at(place: Vector3, words: String) -> Label3D:
+	var label := _label(words)
+	add_child(label)
+	label.global_position = place
+	return label
+
+
+func _label(words: String) -> Label3D:
 	var label := Label3D.new()
 	label.text = words
 	label.modulate = Color("ffd9a0")
@@ -150,8 +201,7 @@ func _mark_on(target: Unit, colour: Color, words: String) -> MeshInstance3D:
 	label.no_depth_test = true
 	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	label.position.y = 0.35
-	made.add_child(label)
-	return made
+	return label
 
 
 func _overlay(node: MeshInstance3D, colour: Color, on_top := false) -> void:

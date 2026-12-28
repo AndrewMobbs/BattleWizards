@@ -1,0 +1,234 @@
+class_name Blaze
+extends Peril
+## A building or a piece of scenery that is on fire. It burns whoever is beside
+## it, and nobody stays inside. What it does from turn to turn is up to Fires.
+
+## A Building, or a Piece of scenery.
+var thing: Object
+## What people call that.
+var called := ""
+## The parts that are on fire, by number.
+var alight: Dictionary[int, bool] = {}
+## Whether what is falling now is the last of it.
+var is_collapsing := false
+var smoke: SmokeBank
+## How far nodes of the walkable area that are near enough to matter are from the
+## fire, in metres.
+var _heat: Dictionary[int, float] = {}
+var _fires: Fires
+## Turns until it comes down, once worked out, or -1.
+var _left := -1
+
+
+func _init(in_battle: Battle, what: Object, first: PackedInt32Array, side: Unit.Team) -> void:
+	super(in_battle)
+	_fires = battle.fires
+	thing = what
+	called = what.called
+	damage = Rules.FIRE_DAMAGE
+	by = side
+	view = BurningView.new()
+	for index in first:
+		alight[index] = true
+	redraw()
+
+
+func take(caught: PackedInt32Array) -> void:
+	for index in caught:
+		alight[index] = true
+	redraw()
+
+
+func _parts() -> Array[Kindling.Part]:
+	var found: Array[Kindling.Part] = []
+	for index in alight:
+		found.append(_fires.kindling.parts[index])
+	return found
+
+
+## The pieces of the map that are on fire.
+func burning() -> Array[Piece]:
+	var found: Array[Piece] = []
+	for part in _parts():
+		found.append(part.piece)
+	return found
+
+
+func middle() -> Vector3:
+	var sum := Vector3.ZERO
+	for part in _parts():
+		sum += part.middle / alight.size()
+	return sum
+
+
+# --- Burning ---
+
+## Takes a turn's worth out of whatever is alight. Returns what that brings down,
+## which is everything if there isn't enough left to stand.
+func burn_through() -> PackedInt32Array:
+	var gone := PackedInt32Array()
+	for index in alight:
+		var part := _fires.kindling.parts[index]
+		part.piece.hp -= part.loss
+		if part.piece.hp <= 0:
+			gone.append(index)
+	var numbers := _fires.kindling.things[thing]
+	var standing := {}
+	for index in numbers:
+		if index in _fires.kindling.parts:
+			standing[index] = true
+	var falling := Array(gone)
+	while not falling.is_empty():
+		var index: int = falling.pop_back()
+		if standing.erase(index):
+			for other: int in standing:
+				if _fires.kindling.parts[other].support == index:
+					falling.append(other)
+	is_collapsing = not gone.is_empty() and 1.0 - float(standing.size()) / numbers.size() >= Rules.FIRE_COLLAPSE
+	if is_collapsing:
+		gone.append_array(PackedInt32Array(standing.keys()))
+	return gone
+
+
+## Goes out if there is nothing left to burn, and otherwise shows how it stands.
+func settle() -> void:
+	if alight.is_empty():
+		battle.lingering.remove(self)
+	else:
+		redraw()
+
+
+## Shows what is on fire now, with smoke to match.
+func redraw() -> void:
+	_left = -1
+	for index in _fires.kindling.things[thing]:
+		var part: Kindling.Part = _fires.kindling.parts.get(index)
+		if part and (index in alight or part.piece.charred > 0.0):
+			part.piece.burn((1.0 - clampf(float(part.piece.hp) / part.piece.whole, 0.0, 1.0)) * 0.75 + 0.25 if index in alight else 0.0, index in alight)
+	(view as BurningView).show_parts(_parts().filter(func(part: Kindling.Part) -> bool: return not part.piece.hidden_by_cutaway))
+	if smoke:
+		smoke.follow(self)
+	battle.previews.forget()
+
+
+## Turns until it comes down, or 0 if it won't.
+func turns_left() -> int:
+	if _left < 0:
+		_left = _fires.turns_left(self)
+	return _left
+
+
+# --- Who is in it ---
+
+func covers(p: Vector3) -> bool:
+	if alight.is_empty():
+		return false
+	var id := battle.nav.node_at(p, 1.0)
+	if id >= 0:
+		return _heat.get(id, INF) <= Rules.FIRE_HEAT
+	return _parts().any(func(part: Kindling.Part) -> bool: return part.gap_to(p + Vector3.UP * 0.9) <= Rules.FIRE_HEAT)
+
+
+## Whether nobody should stay there: beside the fire, or in a burning building.
+func menaces(p: Vector3) -> bool:
+	return not alight.is_empty() and (is_inside(p) or covers(p))
+
+
+func is_inside(p: Vector3) -> bool:
+	return thing is Building and (thing as Building).level_at(p) != Piece.OUTSIDE
+
+
+func dread_at(p: Vector3) -> float:
+	return FoeAi.IN_BURNING_HOUSE if not alight.is_empty() and is_inside(p) else super(p)
+
+
+func find_nodes(found: Dictionary) -> void:
+	_heat.clear()
+	const WIDE := Rules.FIRE_HEAT + Lingering.BERTH
+	for part in _parts():
+		var around := part.piece.global_transform * part.box
+		var from := around.position - Vector3(WIDE, 0, WIDE)
+		var to := around.end + Vector3(WIDE, 0, WIDE)
+		for z in range(floori(from.z / NavField.CELL), ceili(to.z / NavField.CELL) + 1):
+			for x in range(floori(from.x / NavField.CELL), ceili(to.x / NavField.CELL) + 1):
+				for id in battle.nav.nodes_over(Vector3(x, 0, z) * NavField.CELL):
+					var chest := battle.nav.position_of(id) + Vector3.UP * 0.9
+					if chest.y < from.y - WIDE or chest.y > to.y + WIDE:
+						continue
+					var gap := part.gap_to(chest)
+					if gap < WIDE and gap < _heat.get(id, INF):
+						_heat[id] = gap
+	for id in _heat:
+		found[id] = true
+
+
+# --- What others do to it ---
+
+func meet(other: LastingSpell) -> void:
+	var soaked := PackedInt32Array()
+	for index in alight:
+		if other.soaks(_fires.kindling.parts[index].middle):
+			soaked.append(index)
+	_fires.put_out(soaked)
+
+
+## The parts of it that a gust going that way from `eye` would reach.
+func in_wind(path: PackedVector3Array, eye: Vector3) -> PackedInt32Array:
+	var reached := PackedInt32Array()
+	for index in alight:
+		var part := _fires.kindling.parts[index]
+		var nearest := Geometry3D.get_closest_point_to_segment(part.middle, path[0], path[1])
+		if across(part.middle, nearest) > Rules.GUST_WIDTH or absf(part.middle.y - eye.y) > 4.0 or across(part.middle, path[0]) > across(path[0], path[1]):
+			continue
+		# The wind gets to it if nothing but itself, or its own walls, is in the way.
+		var hit := battle.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(eye, part.middle, 1))
+		if hit.is_empty() or hit.collider is Piece and (hit.collider == part.piece or thing is Building and hit.collider.building == thing):
+			reached.append(index)
+	return reached
+
+
+func is_fanned(path: PackedVector3Array, eye: Vector3) -> bool:
+	return not _fires.would_drive(self, path, eye).is_empty()
+
+
+func fan(_along: Array[PackedVector3Array], side: Unit.Team, path: PackedVector3Array, eye: Vector3) -> void:
+	by = side
+	_fires.drive(_fires.would_drive(self, path, eye), side)
+
+
+func when_fanned() -> String:
+	return "Drives the fire through the %s" % called if thing is Building else "Fans the burning %s" % called
+
+
+# --- What the player sees ---
+
+func describe(p: Vector3) -> String:
+	if alight.is_empty() or not (menaces(p) or _is_part_of_it(p)):
+		return ""
+	var left := turns_left()
+	return "The %s is on fire: burns anyone beside it for %d\n%s" % [called, damage, when_it_falls(left)]
+
+
+func when_it_falls(turns_to_go: int) -> String:
+	if turns_to_go <= 0:
+		return "It will burn out before it falls"
+	var what := "Comes down" if thing is Building else "Burns away"
+	return what + (" at the end of this turn" if turns_to_go == 1 else " in %d turns" % turns_to_go)
+
+
+func _is_part_of_it(p: Vector3) -> bool:
+	return thing is Building and (thing as Building).encloses(p) or _parts().any(func(part: Kindling.Part) -> bool: return part.gap_to(p) < 0.5)
+
+
+func deed() -> String:
+	return "is burned by the %s" % called
+
+
+func show_on_floor() -> void:
+	(view as BurningView).show_parts(_parts().filter(func(part: Kindling.Part) -> bool: return not part.piece.hidden_by_cutaway))
+
+
+func vanish() -> void:
+	if smoke:
+		smoke.burned_out()
+	(view as BurningView).die_down()
