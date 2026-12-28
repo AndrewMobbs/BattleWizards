@@ -13,6 +13,7 @@ var lying := Rect2(-0.7, -0.6, 1.3, 1.8)
 var _model: Node3D
 var _player: AnimationPlayer
 var _resting := "idle"
+var _aside: Tween
 
 static var _painted := {}
 static var _ghost: StandardMaterial3D
@@ -89,9 +90,20 @@ func act(action: String) -> void:
 ## Leans it to match the ground that it has fallen on, in the time that the fall
 ## takes.
 func settle_on(lean: Transform3D) -> void:
+	if _aside:
+		_aside.kill()
 	var to := lean * Transform3D(Basis(Vector3.UP, PI).scaled(_model.scale), Vector3.ZERO)
 	if not _model.transform.is_equal_approx(to):
 		create_tween().tween_property(_model, "transform", to, 0.5).set_ease(Tween.EASE_IN)
+
+
+## Jerks aside from a blow, and comes back.
+func dodge() -> void:
+	if _aside:
+		_aside.kill()
+	_aside = create_tween().set_trans(Tween.TRANS_QUAD)
+	_aside.tween_property(_model, "position", Vector3(0.28, 0, 0.12), 0.09).set_ease(Tween.EASE_OUT)
+	_aside.tween_property(_model, "position", Vector3.ZERO, 0.3).set_ease(Tween.EASE_IN_OUT)
 
 
 func can(action: String) -> bool:
@@ -127,6 +139,29 @@ func travel(wading: bool) -> void:
 func attack(action: String) -> float:
 	act(action)
 	return 0.45
+
+
+## Whether it has anything to turn a blow aside with. If not, it can only dodge.
+func can_parry() -> bool:
+	return false
+
+
+## Turns a blow aside.
+func parry() -> void:
+	pass
+
+
+## Where blows meet what it guards itself with, once it is raised.
+func guard_at() -> Vector3:
+	return global_position + Vector3.UP * 1.2
+
+
+func strikes_with_steel() -> bool:
+	return false
+
+
+func guards_with_steel() -> bool:
+	return false
 
 
 ## Where a spell leaves it from when it is aimed at a point.

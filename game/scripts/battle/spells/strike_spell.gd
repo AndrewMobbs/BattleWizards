@@ -45,12 +45,17 @@ func strike(cast: Cast, aim_factor := 1.0) -> void:
 	var target := cast.target
 	let_go(cast)
 	var distance := unit.global_position.distance_to(target.global_position)
-	var likely := Rules.hit_chance(cast.data, distance, battle.aim.clear_shot(unit, cast.data, target), target.parry) * aim_factor * battle.aim.steadiness(unit)
+	var showing := battle.aim.clear_shot(unit, cast.data, target)
+	var steady := aim_factor * battle.aim.steadiness(unit)
+	var likely := Rules.hit_chance(cast.data, distance, showing, target.parry) * steady
 	# Struck through a wall, nobody can tell where it came from.
 	var unseen := battle.aim.is_guided(unit, cast.data, target) and battle.aim.exposure_of(unit.eye(), target) <= 0.0
 	if target.team == Unit.Team.FOE:
 		battle.watch.alarm(target, target.global_position if unseen else unit.global_position)
-	var hit := battle.rng.randf() < likely
+	var luck := battle.rng.randf()
+	var hit := luck < likely
+	# It would have hit someone who parries no better than most.
+	var parried := not hit and luck < Rules.hit_chance(cast.data, distance, showing) * steady
 	var struck: Unit = null
 	if not cast.data.get("melee", false):
 		var to := battle.aim.mark(unit.eye(), target)
@@ -76,9 +81,29 @@ func strike(cast: Cast, aim_factor := 1.0) -> void:
 		battle.hud.say(_attempt(cast) + "missed, and hit %s for %d" % [struck.title if struck.class_id != "child" else "a child", damage])
 		battle.fx.bolts.blood(chest(struck))
 		battle.harm.strike(unit, struck, damage)
+	elif parried:
+		await _turn_aside(cast)
 	else:
 		battle.hud.say(_attempt(cast) + "missed")
 		battle.fx.floating_text(target.eye(), "Miss", Color("dddddd"))
+
+
+## Shows that the target's own skill saved them.
+func _turn_aside(cast: Cast) -> void:
+	var battle := cast.battle
+	var target := cast.target
+	var armed := target.figure.can_parry()
+	battle.hud.say(_attempt(cast) + ("parried" if armed else "dodged"))
+	battle.fx.floating_text(target.eye(), "Parried" if armed else "Dodged", Color("ffe08a"))
+	if not armed:
+		target.figure.dodge()
+		return
+	target.face(cast.unit.global_position)
+	target.figure.parry()
+	await battle.get_tree().create_timer(Parrying.RAISING).timeout
+	var steel := target.figure.guards_with_steel()
+	if cast.unit.figure.strikes_with_steel() or not steel:
+		battle.fx.bolts.clash(target.figure.guard_at(), steel)
 
 
 ## Whether a miss can still hurt whoever it meets. Spirits and crows know whom
