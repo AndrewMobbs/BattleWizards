@@ -11,14 +11,14 @@ func test_harrowdene_starts_in_disorder() -> void:
 	for i: int in Atlas.hundreds_of(HARROWDENE):
 		check(realm.hundreds[i].order < 40.0, "the rest are close to it")
 	check(realm.garrison(THORNWICK) == 8 and realm.garrison(THORNWICK + 2) == 11, "bandits are fewer than the Reeve's men")
-	realm.squad_at = THORNWICK
+	realm.groups.squad_at = THORNWICK
 	check(realm.mission().enemy == Faction.OUTLAWS, "and they are who the squad meets")
-	realm.squad_at = THORNWICK + 2
+	realm.groups.squad_at = THORNWICK + 2
 	check(realm.mission().enemy == NOBODY, "but not where there is a Reeve")
 
 
 func _beat_the_bandits() -> void:
-	realm.squad_at = THORNWICK
+	realm.groups.squad_at = THORNWICK
 	realm.finish_battle(realm.mission(), Outcome.of(true))
 
 
@@ -52,7 +52,7 @@ func test_the_last_hundred_brings_the_county() -> void:
 func test_fighting_for_order_costs_order() -> void:
 	var here := 13
 	var before := realm.hundreds.map(func(hundred: Hundred) -> float: return hundred.order)
-	realm.squad_at = here
+	realm.groups.squad_at = here
 	realm.finish_battle(realm.mission(), Outcome.of(true))
 	check(realm.hundreds[here].order == before[here] - Order.OVERRUN and realm.hundreds[here + 2].order == before[here + 2] - Order.SHAKEN, "most where the fight was, and some in the rest of the county")
 	check(realm.hundreds[0].order == before[0], "and none elsewhere")

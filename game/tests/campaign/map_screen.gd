@@ -80,7 +80,7 @@ func test_a_failed_save_is_shown() -> void:
 	view._autosave()
 	view.refresh()
 	check(RealmView.UNSAVED in view._news.text, "the player is told that the game can't be saved")
-	view.fight()
+	view.fight(realm.mission())
 	check("Fight without saving" in _choices(), "and is asked before a battle that couldn't be saved")
 	DirAccess.remove_absolute(RealmView.AUTOSAVE + ".new")
 	view._autosave()

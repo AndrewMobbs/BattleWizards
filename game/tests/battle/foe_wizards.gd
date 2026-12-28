@@ -135,7 +135,7 @@ func test_school_of_the_foe() -> void:
 	Realm.current = Realm.create(5)
 	var realm := Realm.current
 	var palace := Atlas.castle_of(8)
-	realm.squad_at = palace
+	realm.groups.squad_at = palace
 	for i in 5:
 		realm.chosen[i].go(Chosen.Errand.GUARD if i < 2 else Chosen.Errand.HIDE, palace)
 	var about := realm.mission()

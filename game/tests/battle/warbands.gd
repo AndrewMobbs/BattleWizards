@@ -136,10 +136,10 @@ func test_tempers_go_with_sides() -> void:
 	for each: Array in [[Faction.WITCHFINDERS, "zealot"], [Faction.NOBODY, "folk"], [Faction.FOE, "bandit"], [Faction.OUTLAWS, "outlaw"]]:
 		mission.enemy = each[0]
 		await go_to_mission(mission)
-		check(battle.living(Unit.Team.FOE).all(func(foe: Unit) -> bool: return foe.temper == each[1]), "%s fight as %s" % [Faction.NAMES[each[0]], each[1]])
+		check(battle.living(Unit.Team.FOE).all(func(foe: Unit) -> bool: return foe.temper == each[1]), "%s fight as %s" % [Faction.name_of(each[0]), each[1]])
 		check(not battle.warband.is_guarding(), "a farm is no stronghold")
 		if each[0] in [Faction.FOE, Faction.OUTLAWS]:
-			var names: Dictionary = Rules.PRESSED if each[0] == Faction.FOE else Rules.FOLLOWERS[each[0]]
+			var names: Dictionary = Rules.PRESSED if each[0] == Faction.FOE else Faction.SIDES[each[0]]["followers"]
 			check(battle.living(Unit.Team.FOE).all(func(foe: Unit) -> bool: return foe.title == names[foe.class_id]), "and are called what they are")
 	Battle.mission = null
 	await go_to(Hundred.create("Castle", Hundred.Kind.CASTLE))

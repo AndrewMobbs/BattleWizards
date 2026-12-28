@@ -6,8 +6,8 @@ func test_a_truce_tells_how_it_was_won() -> void:
 	realm.week = 6
 	realm.settle_county(11, true)
 	realm.week = 19
-	realm.squad_at = Atlas.hundreds_of(4)[1]
-	realm.steps = 1
+	realm.groups.squad_at = Atlas.hundreds_of(4)[1]
+	realm.groups.steps = 1
 	set_consent(4, 100.0)
 	check(realm.ask_allegiance(), "a hundred joins willingly")
 	realm.settle_county(4, true)
@@ -15,12 +15,12 @@ func test_a_truce_tells_how_it_was_won() -> void:
 	realm.wizards.erase(lost)
 	realm.wizards[2].battles = 9
 	realm.week = 31
-	realm.squad_at = Atlas.castle_of(Atlas.BLACKWOLD)
+	realm.groups.squad_at = Atlas.castle_of(Atlas.BLACKWOLD)
 	var servants := {}
 	for who in realm.chosen:
 		servants[who] = Outcome.Parting.of(true, 0.0)
-	ChosenPlans.judge(realm, realm.chosen, true, servants)
-	realm.take(realm.squad_at, YOU)
+	ChosenPlans.judge(realm, realm.groups.squad_at, realm.chosen, true, servants)
+	realm.take(realm.groups.squad_at, YOU)
 	check(realm.won, "the war is won")
 	var treaty := Treaty.of(realm)
 	var deeds := "\n".join(treaty.deeds)

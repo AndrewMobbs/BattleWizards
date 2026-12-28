@@ -69,6 +69,12 @@ static func peace_of(realm: Realm) -> Peace:
 	return Peace.RULED if magical >= TOO_MANY else Peace.FADED if magical <= TOO_FEW else Peace.SHARED
 
 
+## Whether something that has happened belongs in the chronicle that the treaty is
+## written from.
+static func is_worth_telling(what: String, details: Dictionary) -> bool:
+	return what in ["joined", "won", "slain"] or what == "broken" and details["by"] == Faction.FOE
+
+
 ## The county where the last thing worth writing down took place.
 static func _last_place(realm: Realm) -> String:
 	if realm.chronicle.is_empty():
@@ -111,7 +117,7 @@ func _recount(realm: Realm) -> void:
 	if ends:
 		deeds.append(" ".join(ends))
 	var here := realm.wizards.map(func(wizard: Wizard) -> String: return wizard.title)
-	var lost := Array(realm.known).filter(func(name: String) -> bool: return name not in here)
+	var lost := Array(realm.college.known).filter(func(name: String) -> bool: return name not in here)
 	deeds.append("Remember %s, who did not see it." % Words.list(lost) if lost else "Everyone who set out came home.")
 
 

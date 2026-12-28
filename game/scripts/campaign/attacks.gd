@@ -22,13 +22,13 @@ static func resolve(realm: Realm) -> void:
 		var at: int = threat["at"]
 		if realm.holder(at) == threat["by"] or realm.rng.randf() >= chance_to_fall(realm, at, threat["by"]):
 			if realm.holder(at) == Faction.PLAYER:
-				realm.tell("%s holds against %s" % [Atlas.name_of(at), Faction.NAMES[threat["by"]].to_lower()])
+				realm.tell("%s holds against %s" % [Atlas.name_of(at), Faction.name_of(threat["by"]).to_lower()])
 			if realm.holder(at) != threat["by"]:
 				Order.stir(realm.hundreds[at], Order.STOOD_FIRM)
-				Annals.record(realm, "held", at, {"by": threat["by"], "from": realm.holder(at)})
+				realm.record("held", at, {"by": threat["by"], "from": realm.holder(at)})
 			continue
 		if realm.holder(at) == Faction.PLAYER:
-			realm.tell("%s falls to %s" % [Atlas.name_of(at), Faction.NAMES[threat["by"]].to_lower()])
+			realm.tell("%s falls to %s" % [Atlas.name_of(at), Faction.name_of(threat["by"]).to_lower()])
 		var leader := ChosenPlans.leader_against(realm, at)
 		if leader and threat["by"] == Faction.FOE and realm.rng.randf() < CHANCE_TO_RISE:
 			leader.rise()
@@ -89,12 +89,12 @@ static func plan(realm: Realm) -> void:
 static func _choose(realm: Realm, side: Faction.Side, count: int) -> void:
 	for plot in realm.plots:
 		if plot["by"] == side and count > 0 and not realm.is_threatened(plot["at"]) and wants(realm, side, plot["at"]) and realm.rng.randf() < RESOLVE:
-			realm.threats.append({"by": side, "at": plot["at"]})
+			realm.threaten(plot["at"], side)
 			count -= 1
 	for attack in count:
 		var at := _pick_target(realm, side)
 		if at >= 0:
-			realm.threats.append({"by": side, "at": at})
+			realm.threaten(at, side)
 
 
 ## Somewhere that a side would like to have and isn't attacking yet, or -1.

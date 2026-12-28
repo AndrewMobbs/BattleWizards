@@ -145,7 +145,7 @@ static func soundness(unit: Unit) -> float:
 
 ## The weeks of rest that someone needs for their wounds so far.
 static func weeks_of_rest(unit: Unit) -> int:
-	return ceili(Realm.WOUND_DAYS * (1.0 - soundness(unit)) / 7.0)
+	return ceili(Aftermath.WOUND_DAYS * (1.0 - soundness(unit)) / 7.0)
 
 
 func report() -> String:

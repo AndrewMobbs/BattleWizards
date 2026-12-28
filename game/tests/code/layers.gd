@@ -53,3 +53,15 @@ func test_folders_use_only_what_they_may() -> void:
 func _code_of(text: String) -> String:
 	text = RegEx.create_from_string("\"(?:\\\\.|[^\"\\\\])*\"").sub(text, "", true)
 	return RegEx.create_from_string("#.*").sub(text, "", true)
+
+
+## Only a realm changes its own variables, so that whatever has to follow from a
+## change is in one place. Others call its methods.
+func test_only_the_realm_changes_itself() -> void:
+	var setting := RegEx.create_from_string("\\b(realm|Realm\\.current)\\.(groups\\.|college\\.)?\\w+ *[-+*/]?=[^=]|\\b(realm|Realm\\.current)\\.(groups\\.|college\\.)?_\\w+")
+	var sources := Sources.read()
+	for path: String in sources:
+		if path != "campaign/realm.gd":
+			for found in setting.search_all(_code_of(sources[path])):
+				check(false, "%s does \"%s\", which is for the realm to do" % [path, found.get_string()])
+	check("campaign/realm.gd" in sources, "the realm can be found")

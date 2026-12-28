@@ -346,10 +346,6 @@ const STRAY := 0.45
 const STRAY_BEYOND := 4.0
 ## How far to the side a miss can go, at the distance of the target.
 const WILD_MISS := 1.45
-## What harm to a bystander counts for with each enemy, against as much harm to
-## a wizard. Those who answer to the people take care, and the rest don't.
-const CARE := {Faction.NOBODY: 1.0, Faction.WITCHFINDERS: 0.5, Faction.FOE: 0.0, Faction.OUTLAWS: 0.2}
-
 ## How much an enemy wizard prefers someone it has a grudge against.
 const GRUDGE := 1.3
 ## The least a spell must be worth, in health, for an enemy to cast it rather
@@ -415,8 +411,6 @@ const TEMPERS := {
 	"dark": {"care": 0.9, "magic": 0.4, "daring": 0.6, "patience": 3.0, "courage": 1.1},
 }
 const TEMPER_SHAPE := {"care": TYPE_FLOAT, "magic": TYPE_FLOAT, "daring": TYPE_FLOAT, "patience": TYPE_FLOAT, "courage": TYPE_FLOAT, "together?": TYPE_FLOAT}
-## Whose people have which. The Foe's own wizards are "dark".
-const TEMPER_OF := {Faction.NOBODY: "folk", Faction.FOE: "bandit", Faction.WITCHFINDERS: "zealot", Faction.OUTLAWS: "outlaw"}
 ## Those with less care than this don't step back into cover after a shot.
 const CARELESS := 0.7
 
@@ -447,29 +441,16 @@ const CREATURES := {
 ## compared with a point of their health.
 const WORTH_OF_FRIGHT := 5.0
 
-## What bandits of each class are called when they serve someone, by faction.
-const FOLLOWERS := {
-	Faction.NOBODY: {"brute": "Militiaman", "archer": "Archer", "chief": "Reeve"},
-	Faction.FOE: {"brute": "Bandit", "archer": "Archer", "chief": "Bandit chief"},
-	Faction.WITCHFINDERS: {"brute": "Zealot", "archer": "Gunner", "chief": "Witchfinder"},
-	Faction.OUTLAWS: {"brute": "Bandit", "archer": "Poacher", "chief": "Bandit chief"},
-}
-
 ## Bandits do the Foe's work abroad, because it pays them. On its own land it has
 ## the people who live there, whether they like it or not.
 const PRESSED := {"brute": "Pressed man", "archer": "Pressed archer", "chief": "Overseer"}
 
-## The same for those who serve nobody in the north and west.
+## And in the north and west, those who serve nobody.
 const FREE_FOLK := {
 	"waste": {"brute": "Housecarl", "archer": "Bowman", "chief": "Jarl"},
 	"mountain": {"brute": "Housecarl", "archer": "Bowman", "chief": "Jarl"},
 	"coast": {"brute": "Clansman", "archer": "Bowman", "chief": "Chieftain"},
 	"moor": {"brute": "Clansman", "archer": "Bowman", "chief": "Chieftain"},
-}
-
-## The models of those who dress for the part. For now they fight as bandits do.
-const LIVERY := {
-	Faction.WITCHFINDERS: {"brute": "zealot", "archer": "gunner", "chief": "witchfinder"},
 }
 
 ## The starting squad. Two wizards of one class still look nothing alike.
@@ -641,7 +622,7 @@ static func being(id: String) -> Dictionary:
 
 
 static func followers(side: Faction.Side, land: String) -> Dictionary:
-	return FREE_FOLK[land] if side == Faction.NOBODY and land else FOLLOWERS[side]
+	return FREE_FOLK[land] if side == Faction.NOBODY and land else Faction.SIDES[side]["followers"]
 
 
 static func pack_size(creature: String, men: int) -> int:

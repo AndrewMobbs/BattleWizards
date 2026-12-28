@@ -215,7 +215,7 @@ func refresh() -> void:
 	_about.text = "%s, level %d.  %s, %s" % [Rules.CLASSES[who.class_id]["title"], who.level, Words.count(who.battles, "battle"), Words.count(who.kills, "kill")]
 	_story.text = who.story
 	if not who.is_fit():
-		_story.text = "%s for %s%s. %s" % [(who.note if who.note else "wounded").capitalize(), Words.count(ceili(who.recovery / 7.0), "week"), " once they reach the college" if who.is_in_coma() and realm and realm.band_of(who) else "", who.story]
+		_story.text = "%s for %s%s. %s" % [(who.note if who.note else "wounded").capitalize(), Words.count(ceili(who.recovery / 7.0), "week"), " once they reach the college" if who.is_in_coma() and realm and realm.groups.band_of(who) else "", who.story]
 	_story.add_theme_color_override("font_color", Chart.INK if who.is_fit() else Chart.RED)
 	for slot: String in _slots:
 		_slots[slot].id = who.worn.get(slot, "")
@@ -239,10 +239,10 @@ func _groups_among(list: Array[Wizard]) -> Array[Dictionary]:
 	var left := list.duplicate()
 	var bands: Array[Band] = []
 	if realm:
-		bands = realm.bands.duplicate()
-		if realm.band in bands:
-			bands.erase(realm.band)
-			bands.push_front(realm.band)
+		bands = realm.groups.all.duplicate()
+		if realm.groups.band in bands:
+			bands.erase(realm.groups.band)
+			bands.push_front(realm.groups.band)
 	for band in bands:
 		var there := band.wizards.filter(func(wizard: Wizard) -> bool: return wizard in left)
 		if not there.is_empty():
@@ -276,7 +276,7 @@ func _name_button(wizard: Wizard) -> Button:
 		var plate: Plate = button.get_theme_stylebox(state) if wizard == who else Trim.button(Color({"normal": "6b4a30", "hover": "976b43", "pressed": "62432b"}[state]), Color("9a7a45") if state == "normal" else Color("d8b465"), state == "pressed")
 		plate.content_margin_left = 42
 		button.add_theme_stylebox_override(state, plate)
-	var waiting := wizard.has_choices() or realm and realm.should_study(wizard)
+	var waiting := wizard.has_choices() or realm and realm.college.should_study(wizard)
 	button.draw.connect(func() -> void:
 		var chart := Chart.new(button)
 		var middle := button.size.y / 2.0
@@ -301,7 +301,7 @@ func _can_change() -> bool:
 
 ## Belongings are kept at the college, so they can only be changed there.
 func _can_dress() -> bool:
-	return realm != null and realm.is_at_college(who)
+	return realm != null and realm.college.is_at_college(who)
 
 
 func _list_attributes() -> void:
@@ -424,15 +424,15 @@ func _list_lessons() -> void:
 	var lessons := who.unknown_spells()
 	if lessons.is_empty():
 		return
-	var problem := realm.why_not_study(who)
-	var busy := realm.is_studying(who)
+	var problem := realm.college.why_not_study(who)
+	var busy := realm.college.is_studying(who)
 	var state := Label.new()
 	state.text = "To learn, in %s at the college" % Words.count(Rules.STUDY_WEEKS, "week")
 	if who.studying:
 		state.text = "%s %s, %s left" % ["Learning" if busy else "Interrupted while learning", Rules.ABILITIES[who.studying]["name"], Words.count(who.weeks_to_learn(who.studying), "week")]
 	elif problem:
 		state.text += ". " + problem
-	elif realm.is_crafting(who):
+	elif realm.college.is_crafting(who):
 		state.text += ". It means putting down the %s" % Items.of(who.crafting)["name"].to_lower()
 	state.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	state.add_theme_font_override("font", Chart.italic)
@@ -440,11 +440,11 @@ func _list_lessons() -> void:
 	for id: String in lessons:
 		var row := _spell_row(id, true)
 		var button := Trim.choice("Learning" if busy and who.studying == id else "Learn", func() -> void:
-			realm.study(who, id)
+			realm.college.study(who, id)
 			refresh())
 		button.disabled = problem != "" or busy and who.studying == id
 		button.tooltip_text = "%s to go" % Words.count(who.weeks_to_learn(id), "week")
-		Trim.shrink(button, problem == "" and not busy and not realm.is_crafting(who))
+		Trim.shrink(button, problem == "" and not busy and not realm.college.is_crafting(who))
 		button.add_theme_font_size_override("font_size", 17)
 		button.custom_minimum_size = Vector2(82, 25)
 		if problem:
@@ -554,7 +554,7 @@ func _list_store() -> void:
 
 
 func _list_belongings() -> void:
-	for id in realm.store:
+	for id in realm.college.store:
 		var square := _square(id)
 		square.locked = not _can_dress()
 		if square.locked:
@@ -570,7 +570,7 @@ func _list_goods() -> void:
 		if realm.riches < Items.of(id)["price"]:
 			square.modulate.a = 0.45
 		square.pressed.connect(func() -> void:
-			realm.buy(id)
+			realm.college.buy(id)
 			refresh())
 
 
@@ -579,15 +579,15 @@ func _list_goods() -> void:
 func _list_crafts() -> void:
 	for id in Items.crafts():
 		var square := _square(id, _describe_craft)
-		square.in_hand = realm.is_crafting(who) and who.crafting == id
+		square.in_hand = realm.college.is_crafting(who) and who.crafting == id
 		if who.level < Items.of(id)["level"]:
 			square.tag = "level %d" % Items.of(id)["level"]
 		else:
 			square.tag = "%d wk left" % who.weeks_to_craft(id) if id in who.crafted else "%d, %d wk" % [Items.of(id)["price"], Items.of(id)["weeks"]]
-		if realm.why_not_make(who, id):
+		if realm.college.why_not_make(who, id):
 			square.modulate.a = 0.45
 		square.pressed.connect(func() -> void:
-			realm.craft(who, id)
+			realm.college.craft(who, id)
 			refresh())
 
 
@@ -607,21 +607,21 @@ func _describe_craft(id: String) -> void:
 	var needs := "%s with the %s, and %d riches for materials." % [Words.count(item["weeks"], "week"), item["maker"], item["price"]]
 	if id in who.crafted:
 		needs = "%s left with the %s. The materials are paid for." % [Words.count(who.weeks_to_craft(id), "week"), item["maker"]]
-	var problem := realm.why_not_make(who, id)
+	var problem := realm.college.why_not_make(who, id)
 	# It comes first, so that a long description can't push it off the page.
 	_item.text = "%s%s\n%s" % [needs, " %s." % problem if problem else "", _item.text]
 
 
 ## How things stand between this wizard and the craftsmen.
 func _describe_workshop() -> String:
-	var problem := realm.why_not_craft(who)
-	if realm.is_crafting(who):
+	var problem := realm.college.why_not_craft(who)
+	if realm.college.is_crafting(who):
 		return "%s is making a %s with the %s, with %s left. They can change to something else and lose nothing." % [who.title, Items.of(who.crafting)["name"].to_lower(), Items.of(who.crafting)["maker"], Words.count(who.weeks_to_craft(who.crafting), "week")]
 	if problem:
 		return "%s can't make anything now. %s." % [who.title, problem]
-	if realm.is_studying(who):
+	if realm.college.is_studying(who):
 		return "%s is learning %s. Making something would put that aside, but nothing learned is lost." % [who.title, Rules.ABILITIES[who.studying]["name"]]
-	return "Click something to have %s make it with the college's craftsmen. They stay at the college until it's done%s." % [who.title, ", and leave their group" if realm.band_of(who) else ""]
+	return "Click something to have %s make it with the college's craftsmen. They stay at the college until it's done%s." % [who.title, ", and leave their group" if realm.groups.band_of(who) else ""]
 
 
 func _describe_item(id: String) -> void:
@@ -655,14 +655,14 @@ func _put_on(from: ItemSlot, slot: String) -> void:
 			if Items.fits(id, each) and (slot == "" or slot in who.worn and each not in who.worn):
 				slot = each
 	if from.slot:
-		realm.take_back(who, from.slot)
-	realm.give(who, id, slot)
+		realm.college.take_back(who, from.slot)
+	realm.college.give(who, id, slot)
 	refresh()
 
 
 func _take_off(slot: String) -> void:
 	if _can_dress() and slot:
-		realm.take_back(who, slot)
+		realm.college.take_back(who, slot)
 		refresh()
 
 

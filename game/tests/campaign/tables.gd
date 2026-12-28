@@ -17,6 +17,7 @@ func test_no_table_has_a_stray_entry() -> void:
 	faults.append_array(Shape.faults("Figure.LOOKS", Figure.LOOKS, Figure.LOOK_SHAPE))
 	for county: Dictionary in Atlas.COUNTIES:
 		faults.append_array(Shape.row_faults("Atlas.COUNTIES, %s" % county["name"], county, Atlas.COUNTY_SHAPE))
+	faults.append_array(_faults_of_sides())
 	var changes := {}
 	for ability: String in Rules.ABILITY_SHAPE:
 		changes[ability.trim_suffix("?") + "?"] = Rules.ABILITY_SHAPE[ability]
@@ -31,6 +32,29 @@ func test_no_table_has_a_stray_entry() -> void:
 		for id: String in tables:
 			faults.append_array(Shape.row_faults("%s, boons" % id, tables[id].get("boons", {}), boons))
 	check(faults.is_empty(), "every entry in a table is one that something reads:\n    %s" % "\n    ".join(faults))
+
+
+func _faults_of_sides() -> PackedStringArray:
+	var faults := PackedStringArray()
+	for side: Faction.Side in Faction.Side.values():
+		var shape := Faction.SHAPE.duplicate()
+		if side != Faction.PLAYER:
+			shape.merge(Faction.ENEMY_SHAPE)
+		faults.append_array(Shape.row_faults("Faction.SIDES, %d" % side, Faction.SIDES.get(side, {}), shape))
+	return faults
+
+
+func test_sides_are_whole() -> void:
+	for side: Faction.Side in Faction.SIDES:
+		var row: Dictionary = Faction.SIDES[side]
+		check(row["banners"].size() == 2, "%s has a banner and what is on it" % row["name"])
+		check(row.get("temper", "folk") in Rules.TEMPERS, "%s fights in some way" % row["name"])
+		for look: String in row.get("livery", {}).values():
+			check(look in Figure.LOOKS, "%s can wear %s" % [row["name"], look])
+	for side: Faction.Side in [Faction.FOE, Faction.WITCHFINDERS]:
+		check(Faction.SIDES[side].get("plots", []).size() > 0, "%s has plots that people hear of" % Faction.name_of(side))
+	for cause in Allegiance.CAUSES:
+		check(realm.hundreds.all(func(hundred: Hundred) -> bool: return cause in hundred.support), "everywhere has some feeling about %s" % Faction.cause_of(cause))
 
 
 func test_a_misspelling_is_a_fault() -> void:
@@ -79,7 +103,7 @@ func test_folk_are_whole() -> void:
 		check(Rules.worth(id) > 0.0, "%s is worth something to beat" % id)
 	for role: String in ["brute", "archer", "chief"]:
 		check(Rules.FOLK[role]["initiate"] in Rules.FOLK, "a wizard can take the place of a %s" % role)
-		for names: Dictionary in Rules.FOLLOWERS.values() + Rules.FREE_FOLK.values():
+		for names: Dictionary in Rules.FREE_FOLK.values():
 			check(role in names, "everyone has a name for a %s" % role)
 
 

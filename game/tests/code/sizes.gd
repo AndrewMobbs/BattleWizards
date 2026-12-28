@@ -11,7 +11,7 @@ const WIDTH := 200
 const WIDE_LINES := 93
 const LARGE_SCRIPTS := {
 	"battle/battle.gd": 704,
-	"campaign/realm.gd": 1300,
+	"campaign/realm.gd": 703,
 	"effects/bolts.gd": 936,
 	"effects/effects.gd": 844,
 	"figures/figure.gd": 732,
@@ -31,7 +31,6 @@ const LONG_FUNCTIONS := {
 	"battle/view/daylight.gd, _init": 55,
 	"campaign/annals.gd, _words": 60,
 	"campaign/chosen_plans.gd, plan": 54,
-	"campaign/realm.gd, finish_battle": 92,
 	"effects/bolts.gd, _falcon": 51,
 	"figures/figure.gd, setup": 51,
 	"interface/hud.gd, _ready": 80,

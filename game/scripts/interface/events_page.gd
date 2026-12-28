@@ -56,7 +56,7 @@ func open(realm: Realm) -> void:
 		_list.add_child(HSeparator.new())
 	if realm.events.is_empty():
 		_line("Nobody has heard anything worth repeating.", Chart.italic, 19)
-	realm.unread = 0
+	realm.has_read_events()
 	visible = true
 
 

@@ -19,12 +19,12 @@ func test_everywhere_has_a_story() -> void:
 
 
 func test_deeds_are_written_down() -> void:
-	realm.squad_at = THORNWICK
+	realm.groups.squad_at = THORNWICK
 	realm.finish_battle(realm.mission(), Outcome.of(true, {}, {}, 0.0, {}, {}))
 	check(_told(HARROWDENE) == ["The college's wizards rid Thornwick of its bandits"], "bandits are beaten: %s" % [_told(HARROWDENE)])
 	realm.settle_hundred(THORNWICK, false)
 	realm.week += 1
-	realm._give(AVERELSHIRE, Faction.FOE)
+	realm.hand_over(AVERELSHIRE, Faction.FOE)
 	Allegiance.put_down(realm, AVERELSHIRE)
 	Annals.record_fall(realm, THORNWICK, Faction.FOE, Faction.NOBODY)
 	var weeks := Annals.of_county(realm, HARROWDENE)
@@ -33,7 +33,7 @@ func test_deeds_are_written_down() -> void:
 
 
 func test_risings_are_written_down() -> void:
-	realm._give(AVERELSHIRE, Faction.PLAYER)
+	realm.hand_over(AVERELSHIRE, Faction.PLAYER)
 	Allegiance._rise(realm, AVERELSHIRE)
 	realm.answer_rebels(AVERELSHIRE, "free")
 	check(_told(AVERELSHIRE) == ["Averelshire rose against the college", "The college withdrew, and there was no law"], "a rising and what came of it: %s" % [_told(AVERELSHIRE)])

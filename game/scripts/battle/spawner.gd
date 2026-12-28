@@ -48,7 +48,7 @@ func _spawn_for_mission(places: Array[Vector3]) -> void:
 		return
 	# Their leader always comes, and then as many as there are.
 	for foe in _enemies(places, Battle.mission.count):
-		var unit := spawn(foe["class"], Unit.Team.FOE, foe["at"], foe.get("exact", false), Rules.LIVERY.get(Battle.mission.enemy, {}).get(foe["class"], ""))
+		var unit := spawn(foe["class"], Unit.Team.FOE, foe["at"], foe.get("exact", false), Faction.SIDES[Battle.mission.enemy].get("livery", {}).get(foe["class"], ""))
 		_keep_watch(unit, foe)
 		unit.title = Rules.followers(Battle.mission.enemy, Battle.hundred.land)[foe["class"]]
 		unit.refresh_label()
@@ -146,8 +146,8 @@ func _temper(id: String) -> String:
 	if id not in ["brute", "archer", "chief"]:
 		return "dark"
 	if Battle.mission:
-		return Rules.TEMPER_OF[Battle.mission.enemy]
-	return Rules.TEMPER_OF[Faction.NOBODY if Battle.hundred and Battle.hundred.land else Faction.FOE]
+		return Faction.SIDES[Battle.mission.enemy]["temper"]
+	return Faction.SIDES[Faction.NOBODY if Battle.hundred and Battle.hundred.land else Faction.FOE]["temper"]
 
 
 ## The nearest clear place to stand.

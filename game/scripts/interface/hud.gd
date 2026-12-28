@@ -203,7 +203,7 @@ func show_sheet(wizard: Wizard) -> void:
 func toggle_help() -> void:
 	_help.visible = not _help.visible
 	if Realm.current:
-		Realm.current.keys_hidden = not _help.visible
+		Realm.current.remember_keys(not _help.visible)
 	else:
 		_keys_hidden = not _help.visible
 	_top.reset_size()

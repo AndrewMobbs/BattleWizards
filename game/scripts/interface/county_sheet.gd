@@ -153,7 +153,7 @@ func refresh() -> void:
 ## Who rules a county, in a few words.
 static func rule_of(in_realm: Realm, which: int) -> String:
 	var ruler := in_realm.counties[which].ruler
-	return "%s: %s" % [Atlas.COUNTIES[which]["name"], "ruled by %s" % Allegiance.NAMES[ruler] if ruler != Faction.NOBODY else "independent" if in_realm.held_by(Faction.NOBODY, which) == Atlas.HUNDREDS else "contested"]
+	return "%s: %s" % [Atlas.COUNTIES[which]["name"], "ruled by %s" % Faction.cause_of(ruler) if ruler != Faction.NOBODY else "independent" if in_realm.held_by(Faction.NOBODY, which) == Atlas.HUNDREDS else "contested"]
 
 
 ## Who holds a hundred, in a few words.
@@ -161,7 +161,7 @@ static func hold_of(in_realm: Realm, at: int) -> String:
 	var holder := in_realm.holder(at)
 	if holder == Faction.NOBODY:
 		return "Independent%s" % (" castle" if Atlas.is_castle(at) else "")
-	return "Held by %s%s" % [Allegiance.NAMES[holder], ", with the castle" if Atlas.is_castle(at) else ""]
+	return "Held by %s%s" % [Faction.cause_of(holder), ", with the castle" if Atlas.is_castle(at) else ""]
 
 
 func _tell_state() -> void:
@@ -174,7 +174,7 @@ func _tell_state() -> void:
 	if Allegiance.mood(realm, county):
 		_line(_state, Allegiance.mood(realm, county))
 	for side: Faction.Side in state.hatred:
-		_line(_state, "They hate %s for their dead: %d%% less likely to fall to them" % [Allegiance.NAMES[side], roundi(state.hatred[side] * Attacks.HATRED * 100.0)])
+		_line(_state, "They hate %s for their dead: %d%% less likely to fall to them" % [Faction.cause_of(side), roundi(state.hatred[side] * Attacks.HATRED * 100.0)])
 	if state.corruption >= 10.0:
 		_line(_state, "%s: corruption %d%%" % [Realm.stage(state.corruption), roundi(state.corruption)])
 	if state.guard:
@@ -252,7 +252,7 @@ func _list_names() -> void:
 		button.draw.connect(func() -> void:
 			var ruler := realm.counties[i].ruler
 			var at := Vector2(button.size.x - 20, button.size.y / 2.0)
-			button.draw_circle(at, 8.0, Chart.PAPER if ruler == Faction.NOBODY else Color(CountyMap.SIDES[ruler], 1.0), true, -1.0, true)
+			button.draw_circle(at, 8.0, Chart.PAPER if ruler == Faction.NOBODY else Color(Faction.SIDES[ruler]["wash"], 1.0), true, -1.0, true)
 			button.draw_arc(at, 8.0, 0, TAU, 24, Chart.INK, 1.4, true))
 		button.tooltip_text = rule_of(realm, i)
 		_names.add_child(button)

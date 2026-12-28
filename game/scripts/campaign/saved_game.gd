@@ -7,7 +7,8 @@ extends RefCounted
 ## anything here, and games from before it keep its default. But:
 ##
 ## - After renaming one, add the old name to RENAMED.
-## - A new variable of the Realm itself has to be added to FIELDS.
+## - A new variable of the Realm itself has to be added to FIELDS, and one of its
+##   College to COLLEGE_FIELDS.
 ## - What a variable holds is saved too. The ids of classes, looks, abilities,
 ##   talents and items, and the numbers of Faction.Side, Hundred.Kind and
 ##   Chosen.Errand, must keep their meaning. So must the order of Atlas.COUNTIES
@@ -30,7 +31,9 @@ const PLAN := "plan"
 
 ## The variables of a Realm that are saved as they are. Bands and the rest below
 ## need more care.
-const FIELDS := ["week", "riches", "threats", "plots", "questions", "news", "ending", "won", "recruited", "store", "found", "known", "events", "unread", "keys_hidden", "chronicle", "annals"]
+const FIELDS := ["week", "riches", "threats", "plots", "questions", "news", "ending", "won", "events", "unread", "keys_hidden", "chronicle", "annals"]
+## And of its College.
+const COLLEGE_FIELDS := ["recruited", "store", "found", "known"]
 const LISTS := ["hundreds", "counties", "wizards", "chosen"]
 
 ## What variables of each class were called in older games: {"old": "new"}, or
@@ -54,10 +57,12 @@ static var trouble := ""
 ## leaves the last good one. The games that were there before are kept beside it,
 ## as many as `spares`.
 static func write(realm: Realm, path: String, spares := 0) -> bool:
-	var data := {"version": VERSION, "written": WRITTEN, "edition": edition(), "rng": [realm.rng.seed, realm.rng.state], "band": realm.bands.find(realm.band),
-			"bands": realm.bands.map(func(band: Band) -> Dictionary: return {"at": band.at, "steps": band.steps, "wizards": band.wizards.map(func(wizard: Wizard) -> int: return realm.wizards.find(wizard))})}
+	var data := {"version": VERSION, "written": WRITTEN, "edition": edition(), "rng": [realm.rng.seed, realm.rng.state], "band": realm.groups.all.find(realm.groups.band),
+			"bands": realm.groups.all.map(func(band: Band) -> Dictionary: return {"at": band.at, "steps": band.steps, "wizards": band.wizards.map(func(wizard: Wizard) -> int: return realm.wizards.find(wizard))})}
 	for what: String in FIELDS:
 		data[what] = realm.get(what)
+	for what: String in COLLEGE_FIELDS:
+		data[what] = realm.college.get(what)
 	for list: String in LISTS:
 		data[list] = realm.get(list).map(pack_hundred if list == "hundreds" else pack)
 	var unfinished := path + ".new"
@@ -142,8 +147,8 @@ static func _missing(data: Dictionary) -> String:
 		if typeof(data.get(what)) != ALWAYS[what]:
 			return what
 	var fresh := Realm.new()
-	for what: String in FIELDS:
-		if what in data and typeof(data[what]) != typeof(fresh.get(what)):
+	for what: String in FIELDS + COLLEGE_FIELDS:
+		if what in data and typeof(data[what]) != typeof((fresh.college if what in COLLEGE_FIELDS else fresh).get(what)):
 			return what
 	if data["rng"].size() != 2:
 		return "rng"
@@ -157,7 +162,7 @@ static func _missing(data: Dictionary) -> String:
 	for band: Variant in data["bands"]:
 		if not band is Dictionary or not band.get("at") is int or not band.get("steps") is int or not band.get("wizards") is Array:
 			return "bands"
-		if not band["wizards"].all(func(i: Variant) -> bool: return i is int and i >= 0 and i < data["wizards"].size()):
+		if not band["wizards"].all(func(i: Variant) -> bool: return i is int):
 			return "bands"
 	return ""
 
@@ -167,10 +172,13 @@ static func _make(data: Dictionary) -> Realm:
 	var realm := Realm.new()
 	realm.rng.seed = data["rng"][0]
 	realm.rng.state = data["rng"][1]
-	realm.store.assign(Items.STORES)
+	realm.college.store.assign(Items.STORES)
 	for what: String in FIELDS:
 		if what in data:
 			_put(realm, what, data[what])
+	for what: String in COLLEGE_FIELDS:
+		if what in data:
+			_put(realm.college, what, data[what])
 	for packed: Dictionary in data["hundreds"]:
 		realm.hundreds.append(unpack_hundred(packed, Atlas.is_coastal(realm.hundreds.size()), Lie.of(realm.hundreds.size())))
 	for packed: Dictionary in data["counties"]:
@@ -185,10 +193,12 @@ static func _make(data: Dictionary) -> Realm:
 		band.at = saved["at"]
 		band.steps = saved["steps"]
 		for i: int in saved["wizards"]:
-			band.wizards.append(realm.wizards[i])
-		realm.bands.append(band)
+			# Someone who isn't at the college any more can't be in a group either.
+			if i >= 0 and i < realm.wizards.size():
+				band.wizards.append(realm.wizards[i])
+		realm.groups.all.append(band)
 	var turned_to: int = data.get("band", 0)
-	realm.band = realm.bands[turned_to] if turned_to >= 0 and turned_to < realm.bands.size() else null
+	realm.groups.turn_to(realm.groups.all[turned_to] if turned_to >= 0 and turned_to < realm.groups.all.size() else null)
 	return realm
 
 
@@ -210,18 +220,18 @@ static func _since_allegiance(realm: Realm, data: Dictionary) -> void:
 			realm.hundreds[i].support = Allegiance.at_first(i)
 			Allegiance.sway(realm.hundreds[i].support, Faction.PLAYER, data["counties"][county].get("consent", 50.0) - Atlas.COUNTIES[county]["welcome"])
 			if realm.counties[county].ruler in [Faction.FOE, Faction.WITCHFINDERS]:
-				realm.counties[county].grip = maxf(realm.counties[county].corruption, Atlas.GRIPS.get(county, 0.0))
+				realm.counties[county].grip = maxf(realm.counties[county].corruption, Atlas.COUNTIES[county].get("grip", 0.0))
 
 
 static func _since_the_chosen(realm: Realm, data: Dictionary) -> void:
 	if "chosen" not in data:
-		realm.chosen = Chosen.every()
+		realm.chosen.assign(Chosen.every())
 		ChosenPlans.plan(realm)
 
 
 static func _since_everyone_is_known(realm: Realm, data: Dictionary) -> void:
 	if "known" not in data:
-		realm.known.assign(realm.wizards.map(func(wizard: Wizard) -> String: return wizard.title))
+		realm.college.known.assign(realm.wizards.map(func(wizard: Wizard) -> String: return wizard.title))
 
 
 ## All that is known from before there were any is what the college did.

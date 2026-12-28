@@ -13,25 +13,25 @@ func test_the_chosen() -> void:
 	leader.errand = Chosen.Errand.HIDE
 	check(chance > Attacks.chance_to_fall(realm, led["at"], FOE), "and is worth something")
 	# A group near Blackwold brings them home.
-	realm.squad_at = Atlas.castle_of(8) + 2
+	realm.groups.squad_at = Atlas.castle_of(8) + 2
 	for i in 72:
-		realm.hundreds[i].holder = FOE if Atlas.county_of(i) == 8 and i != realm.squad_at else NOBODY
+		realm.hundreds[i].holder = FOE if Atlas.county_of(i) == 8 and i != realm.groups.squad_at else NOBODY
 	realm.hundreds[realm.home].holder = YOU
 	ChosenPlans.plan(realm)
 	check(ChosenPlans.guarding(realm, Atlas.castle_of(8)).size() == ChosenPlans.TOGETHER, "three hurry home to guard the palace")
-	realm.squad_at = Atlas.castle_of(8)
+	realm.groups.squad_at = Atlas.castle_of(8)
 	var about := realm.mission()
-	check(about.chosen.size() == 3 and about.count == realm.garrison(realm.squad_at) + 3 and about.initiates == 1.0, "and are there to meet you")
-	var with := realm.odds()
+	check(about.chosen.size() == 3 and about.count == realm.garrison(realm.groups.squad_at) + 3 and about.initiates == 1.0, "and are there to meet you")
+	var with := realm.odds(realm.mission())
 	for who in realm.chosen:
 		who.hide()
-	check(realm.odds() > with, "which makes it harder")
+	check(realm.odds(realm.mission()) > with, "which makes it harder")
 	# Left alone, some of them go to work elsewhere.
 	realm = Realm.create(3)
 	var worked := false
 	var raised := false
 	for week in 30:
-		realm.threats = realm.threats.filter(func(threat: Dictionary) -> bool: return threat["at"] != realm.squad_at)
+		realm.threats = realm.threats.filter(func(threat: Dictionary) -> bool: return threat["at"] != realm.groups.squad_at)
 		realm.questions.clear()
 		var working := realm.chosen.filter(func(who: Chosen) -> bool: return who.errand == Chosen.Errand.WORK)
 		worked = worked or not working.is_empty()
@@ -53,22 +53,20 @@ func test_the_chosen() -> void:
 
 func test_hunting() -> void:
 	var who := realm.chosen[1]
-	realm.squad_at = 13
+	realm.groups.squad_at = 13
 	realm.counties[2].corruption = 30.0
 	who.go(Chosen.Errand.WORK, 13)
-	check(realm.can_hunt() and ChosenPlans.quarry(realm) == who, "one who is found can be hunted")
-	realm.hunting = true
-	var about := realm.mission()
+	check(realm.groups.can_hunt() and ChosenPlans.quarry(realm, realm.groups.squad_at) == who, "one who is found can be hunted")
+	var about := realm.mission(true)
 	check(about.chosen == [who] and about.count == ChosenPlans.ESCORT + 1 and about.enemy == FOE and about.creature == "", "with a few of the Foe's people round them")
 	var before := realm.holder(13)
-	realm.finish_battle(realm.mission(), Outcome.of(true, {}, {}, 0.0, {}, {who: Outcome.Parting.of(false, 0.2)}))
-	check(realm.holder(13) == before and not realm.hunting, "the hundred doesn't change hands")
+	realm.finish_battle(about, Outcome.of(true, {}, {}, 0.0, {}, {who: Outcome.Parting.of(false, 0.2)}))
+	check(realm.holder(13) == before, "the hundred doesn't change hands")
 	check(realm.counties[2].corruption < 30.0 and who.at == -1 and not who.is_fit(), "but it is cleaner, and they are gone to lick their wounds")
 	who.go(Chosen.Errand.WORK, 13)
-	realm.squad_at = 13
-	realm.hunting = true
+	realm.groups.squad_at = 13
 	var level := who.level
-	realm.finish_battle(realm.mission(), Outcome.of(false, {}, {}, 0.0, {}, {who: Outcome.Parting.of(false, 1.0)}))
+	realm.finish_battle(realm.mission(true), Outcome.of(false, {}, {}, 0.0, {}, {who: Outcome.Parting.of(false, 1.0)}))
 	check(who.level == level + 1 and who.errand == Chosen.Errand.WORK, "if they win they learn from it, and go on")
 
 
@@ -78,7 +76,7 @@ func test_the_road() -> void:
 		realm = Realm.create(40 + game)
 		var walked := 0
 		for week in 40:
-			realm.threats = realm.threats.filter(func(threat: Dictionary) -> bool: return threat["at"] not in [realm.squad_at, realm.home])
+			realm.threats = realm.threats.filter(func(threat: Dictionary) -> bool: return threat["at"] not in [realm.groups.squad_at, realm.home])
 			realm.questions.clear()
 			var were := realm.chosen.map(func(who: Chosen) -> int: return who.at)
 			realm.end_week()
@@ -100,15 +98,14 @@ func test_the_road() -> void:
 	var before := realm.counties[2].corruption
 	ChosenPlans.work(realm)
 	check(who.is_travelling() and realm.counties[2].corruption == before, "nobody corrupts a county by passing through")
-	realm.squad_at = 13
-	check(realm.can_hunt() and ChosenPlans.quarry(realm) == who, "a group that meets them can stop them")
-	realm.hunting = true
+	realm.groups.squad_at = 13
+	check(realm.groups.can_hunt() and ChosenPlans.quarry(realm, realm.groups.squad_at) == who, "a group that meets them can stop them")
 	realm.counties[2].corruption = 30.0
-	realm.finish_battle(realm.mission(), Outcome.of(true, {}, {}, 0.0, {}, {who: Outcome.Parting.of(false, 0.2)}))
+	realm.finish_battle(realm.mission(true), Outcome.of(true, {}, {}, 0.0, {}, {who: Outcome.Parting.of(false, 0.2)}))
 	check(realm.counties[2].corruption == 30.0 and who.at == -1 and who.refuge == 13, "who beaten, go to ground there")
 	# When they are well they set out again from there, round any group.
 	who.recovery = 0.0
-	realm.squad_at = 13
+	realm.groups.squad_at = 13
 	ChosenPlans.plan(realm)
 	check(who.at >= 0 and who.at != 13 and realm.far_from([13])[who.at] <= ChosenPlans.STEPS + 1, "and come out near it once they are well")
 
@@ -138,7 +135,7 @@ func test_reports() -> void:
 	for game in 3:
 		realm = Realm.create(20 + game)
 		for i in 25:
-			realm.threats = realm.threats.filter(func(threat: Dictionary) -> bool: return threat["at"] != realm.squad_at and threat["at"] != realm.home)
+			realm.threats = realm.threats.filter(func(threat: Dictionary) -> bool: return threat["at"] != realm.groups.squad_at and threat["at"] != realm.home)
 			realm.questions.clear()
 			var plots := realm.plots.duplicate()
 			var holders := range(72).map(realm.holder)
@@ -166,5 +163,5 @@ func test_reports() -> void:
 	var who := realm.chosen[0]
 	who.met = false
 	check(who.title not in who.known_as(), "nobody knows the names of the Foe's wizards")
-	ChosenPlans.judge(realm, [who], false, {})
+	ChosenPlans.judge(realm, realm.groups.squad_at, [who], false, {})
 	check(who.title == who.known_as() and who.story in realm.events[-1]["text"], "until they have met one")

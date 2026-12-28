@@ -24,12 +24,6 @@ const STYLES := {
 	"forest": {"stone": Color(1.05, 0.72, 0.56), "roof": OLD_TILE, "capped": false},
 	"palace": {"stone": Color(0.185, 0.17, 0.185), "roof": Color(0.27, 0.075, 0.085), "capped": true},
 }
-const BANNERS := {
-	Faction.NOBODY: [Color("8a2f2a"), Color("d8b55a")],
-	Faction.PLAYER: [Color("2a5cb8"), Color("f0e6c8")],
-	Faction.FOE: [Color("4a1458"), Color("0c0a10")],
-	Faction.WITCHFINDERS: [Color("e8e2d4"), Color("b8431f")],
-}
 
 ## From the middle to the near and far bank of the moat, the depth of its bed and
 ## of its water, and whether an earth causeway crosses it.
@@ -122,7 +116,7 @@ func _stair_tower() -> WatchTower:
 ## colours, and lights of one colour in the windows, or none if it's black.
 func _dress(glow: Color) -> void:
 	for building in buildings:
-		building.dress(STYLES[style]["stone"], STYLES[style]["roof"], BANNERS[holder], glow)
+		building.dress(STYLES[style]["stone"], STYLES[style]["roof"], Faction.SIDES[holder]["banners"], glow)
 
 
 ## `from` is the start of its inner edge, seen from the courtyard's middle.
@@ -294,7 +288,7 @@ func _footbridge() -> void:
 
 ## A long cloth down the front of a wall, in the holder's colours.
 func _banner(wall: Piece) -> void:
-	var dyes: Array = BANNERS[holder]
+	var dyes: Array = Faction.SIDES[holder]["banners"]
 	var cloth := Masonry.shape("banner %s" % holder, func(m: Masonry) -> void:
 		const TALL := 3.6
 		const HALF := 0.62

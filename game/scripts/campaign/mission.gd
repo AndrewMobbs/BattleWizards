@@ -5,6 +5,8 @@ extends RefCounted
 ## everyone would be told to the battle here.
 
 var hundred: Hundred
+## The group that is there. Nobody's in a battle outside a campaign.
+var band: Band
 ## The wizards who are fit to fight.
 var party: Array[Wizard] = []
 ## How many enemies there are, with their leaders.

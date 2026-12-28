@@ -80,7 +80,7 @@ static func gain_from(cast: Cast, unit: Unit, harm: float) -> float:
 	if unit.team == cast.unit.team:
 		return -harm * Rules.OWN_SIDE
 	if unit.team == Unit.Team.COMMONS:
-		return -harm * Rules.CARE.get(Battle.mission.enemy if Battle.mission else Faction.FOE, 0.0)
+		return -harm * Faction.SIDES[Battle.mission.enemy if Battle.mission else Faction.FOE]["care"]
 	return harm
 
 

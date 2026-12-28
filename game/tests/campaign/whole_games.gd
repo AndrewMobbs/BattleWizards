@@ -22,7 +22,7 @@ func test_weeks_go_by() -> void:
 				break
 			for i in 12:
 				var ruler := realm.counties[i].ruler
-				if ruler != NOBODY and not realm._is_enough(ruler, i):
+				if ruler != NOBODY and not realm.is_enough(ruler, i):
 					check(false, "%d rules %d without holding it" % [ruler, i])
 		check(realm.riches >= 0, "nobody runs into debt")
 
@@ -51,30 +51,30 @@ func _state() -> String:
 			realm.counties.map(func(county: County) -> Array: return [county.ruler, snappedf(county.corruption, 0.01), snappedf(county.grip, 0.01), county.guard, county.gifts]),
 			realm.wizards.map(func(wizard: Wizard) -> Array: return [wizard.title, wizard.level, wizard.experience, wizard.spells, wizard.worn, snappedf(wizard.recovery, 0.01)]),
 			realm.chosen.map(func(who: Chosen) -> Array: return [who.at, who.errand, who.dead, who.level]),
-			realm.bands.map(func(band: Band) -> Array: return [band.at, band.steps]), realm.threats, realm.plots, realm.news, realm.events, realm.chronicle, realm.annals, realm.store]
+			realm.groups.all.map(func(band: Band) -> Array: return [band.at, band.steps]), realm.threats, realm.plots, realm.news, realm.events, realm.chronicle, realm.annals, realm.college.store]
 	return "week %d, riches %d, %d wizards, holders %s, %d events, %d deeds, %d in the annals, %s%s" % [realm.week, realm.riches, realm.wizards.size(), holders, realm.events.size(), realm.chronicle.size(), realm.annals.size(), str(more).sha256_text().left(12), ", ended" if realm.ending else ""]
 
 
 func _play_a_week(dice: RandomNumberGenerator) -> void:
-	realm.recruit()
-	realm.form_band()
-	for band in realm.bands.duplicate():
-		realm.band = band
-		if realm.can_change_party():
-			realm.muster()
-		var near := realm.in_range().keys()
-		realm.march(near[dice.randi() % near.size()])
-		if realm.can_attack() and dice.randf() < 0.6:
-			realm.settle_battle()
+	realm.college.recruit()
+	realm.groups.form_band()
+	for band in realm.groups.all.duplicate():
+		realm.groups.band = band
+		if realm.groups.can_change_party():
+			realm.groups.muster()
+		var near := realm.groups.in_range().keys()
+		realm.groups.march(near[dice.randi() % near.size()])
+		if realm.groups.can_attack() and dice.randf() < 0.6:
+			realm.settle_battle(realm.mission())
 	# A group that is driven back may land in another attack.
-	while (realm.attacked_band() or realm.must_form_band()) and realm.ending == "":
-		if realm.attacked_band():
-			realm.band = realm.attacked_band()
-			realm.settle_battle()
+	while (realm.groups.attacked_band() or realm.groups.must_form_band()) and realm.ending == "":
+		if realm.groups.attacked_band():
+			realm.groups.band = realm.groups.attacked_band()
+			realm.settle_battle(realm.mission())
 		else:
-			realm.form_band()
-	for one in realm.bands:
-		check(one.wizards.size() <= Realm.MOST_IN_PARTY and (one.at == realm.home or realm.bands.all(func(two: Band) -> bool: return one == two or one.at != two.at)), "groups keep their distance")
+			realm.groups.form_band()
+	for one in realm.groups.all:
+		check(one.wizards.size() <= Groups.MOST_IN_PARTY and (one.at == realm.home or realm.groups.all.all(func(two: Band) -> bool: return one == two or one.at != two.at)), "groups keep their distance")
 	while not realm.questions.is_empty():
 		check(Questions.text(realm, realm.questions[0]) != "", "the question can be put")
 		var answers := Questions.answers(realm, realm.questions[0]).filter(func(answer: Questions.Answer) -> bool: return answer.allowed)

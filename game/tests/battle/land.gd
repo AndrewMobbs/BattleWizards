@@ -100,13 +100,13 @@ func test_land_recovers() -> void:
 func test_mission() -> void:
 	Realm.current = Realm.create(5)
 	var realm := Realm.current
-	realm.squad_at = 12
-	realm.party[0].recovery = 9.0
+	realm.groups.squad_at = 12
+	realm.groups.party[0].recovery = 9.0
 	var about := realm.mission()
 	await go_to_mission(about)
 	var squad := battle.living(Unit.Team.WIZARDS)
 	check(squad.size() == 5, "only the fit go into battle")
-	check(squad[0].wizard == realm.party[1] and squad[0].title == realm.party[1].title, "each as themselves")
+	check(squad[0].wizard == realm.groups.party[1] and squad[0].title == realm.groups.party[1].title, "each as themselves")
 	var foes := battle.living(Unit.Team.FOE)
 	check(foes.size() == realm.garrison(12) and foes[0].is_chief, "against the garrison and its leader")
 	battle.harm.hurt(squad[0], Rules.SCRATCHES)
@@ -125,8 +125,8 @@ func test_mission() -> void:
 	battle._go_home()
 	check(realm.holder(12) == Faction.PLAYER, "and the hundred is taken")
 	check(scratched.is_fit(), "scratches need no rest")
-	check(not hurt.is_fit() and hurt in realm.party, "the wounded need rest")
-	check(fallen.recovery == Realm.COMA_DAYS and fallen in realm.party, "and those in a coma have to be carried")
+	check(not hurt.is_fit() and hurt in realm.groups.party, "the wounded need rest")
+	check(fallen.recovery == Aftermath.COMA_DAYS and fallen in realm.groups.party, "and those in a coma have to be carried")
 	check(Battle.mission == null, "the battle leaves nothing behind")
 	await tree.process_frame
 	await tree.process_frame
@@ -138,7 +138,7 @@ func test_mission() -> void:
 func test_wizards_differ() -> void:
 	Realm.current = Realm.create(5)
 	var realm := Realm.current
-	realm.squad_at = 12
+	realm.groups.squad_at = 12
 	var ruy := Wizard.create("magus", 1)
 	var isolde := Wizard.create("magus", 0)
 	isolde.worn["belt_1"] = "healing_draught"
@@ -146,7 +146,7 @@ func test_wizards_differ() -> void:
 	ruy.worn["offhand"] = "buckler"
 	ruy.worn["body"] = "mail_shirt"
 	ruy.talents.assign(["light_feet"])
-	realm.party.assign([ruy, isolde])
+	realm.groups.party.assign([ruy, isolde])
 	await go_to_mission(realm.mission())
 	var squad := battle.living(Unit.Team.WIZARDS)
 	check(squad[0].hp == ruy.max_hp() and squad[0].max_mp == ruy.movement() and squad[1].energy == isolde.max_energy(), "they start the battle as they are")

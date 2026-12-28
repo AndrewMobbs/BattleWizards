@@ -54,19 +54,19 @@ static func is_seen(realm: Realm, who: Chosen) -> bool:
 	return who.errand == Chosen.Errand.LEAD or who.sighted == who.at or realm.is_near(who.at)
 
 
-## One of them at work in the hundred where the group is, or passing through it,
+## One of them at work in a hundred, or passing through it,
 ## or null. On the Foe's own land they are met by attacking it.
-static func quarry(realm: Realm) -> Chosen:
-	if realm.band == null or realm.holder(realm.squad_at) == Faction.FOE:
+static func quarry(realm: Realm, at: int) -> Chosen:
+	if realm.holder(at) == Faction.FOE:
 		return null
 	for who in living(realm):
-		if who.at == realm.squad_at and who.errand != Chosen.Errand.LEAD:
+		if who.at == at and who.errand != Chosen.Errand.LEAD:
 			return who
 	return null
 
 
 ## What becomes of those who were in a battle.
-static func judge(realm: Realm, who_came: Array[Chosen], victory: bool, servants: Dictionary) -> void:
+static func judge(realm: Realm, at: int, who_came: Array[Chosen], victory: bool, servants: Dictionary) -> void:
 	for who in who_came:
 		var after: Outcome.Parting = servants.get(who, Outcome.Parting.new())
 		if not who.met:
@@ -74,14 +74,11 @@ static func judge(realm: Realm, who_came: Array[Chosen], victory: bool, servants
 			Reports.record(realm, "The college library", "%s. %s" % [who.title, who.story], -1, "story", who.title)
 		if after.dead:
 			who.dead = true
-			realm.chronicle_deed("slain", realm.squad_at, who.title)
-			Annals.record(realm, "slain", realm.squad_at, {"who": who.title})
+			realm.record("slain", at, {"who": who.title}, "%s is dead" % who.title)
 			who.at = -1
-			realm.tell("%s is dead" % who.title)
-			var treasure := realm.unfound() if victory else ""
+			var treasure := realm.college.unfound() if victory else ""
 			if treasure:
-				realm.found.append(treasure)
-				realm.store.append(treasure)
+				realm.college.gain(treasure)
 				realm.tell("They were carrying an artefact: %s" % Items.of(treasure)["name"])
 		elif victory:
 			who.recovery = REST * (1.0 - after.health)
@@ -143,9 +140,8 @@ static func plan(realm: Realm) -> void:
 			if who.is_travelling():
 				_send(realm, who, Chosen.Errand.WORK, who.bound)
 			elif realm.counties[Atlas.county_of(who.at)].corruption >= RIPE and realm.held_by(Faction.FOE, Atlas.county_of(who.at)) == 0:
-				realm.threats.append({"by": Faction.FOE, "at": who.at})
-				realm.tell("%s has turned part of %s, and will raise it for the Foe" % [who.title if who.met else "One of the Foe's wizards", Atlas.COUNTIES[Atlas.county_of(who.at)]["name"]])
-				Annals.record(realm, "turned", who.at)
+				realm.threaten(who.at, Faction.FOE)
+				realm.record("turned", who.at, {}, "%s has turned part of %s, and will raise it for the Foe" % [who.title if who.met else "One of the Foe's wizards", Atlas.COUNTIES[Atlas.county_of(who.at)]["name"]])
 				who.go(Chosen.Errand.LEAD, who.at)
 			continue
 		# They only lead what they can reach in time.
@@ -177,7 +173,7 @@ static func _toll(realm: Realm, hundred: int) -> int:
 
 ## Whether they go round a hundred: the college's own, and any where a group is.
 static func _is_shut(realm: Realm, hundred: int) -> bool:
-	return hundred == realm.home or realm.band_at(hundred) != null
+	return hundred == realm.home or realm.groups.band_at(hundred) != null
 
 
 ## Steps to a hundred from everywhere that they can reach it from.
@@ -243,8 +239,8 @@ static func _can_go_on(realm: Realm, who: Chosen) -> bool:
 ## Which of the Foe's hundreds most needs guarding, and whether a group is near.
 static func _post_to_guard(realm: Realm, land: Array) -> Array:
 	var castles := land.filter(func(i: int) -> bool: return Atlas.is_castle(i))
-	if not realm.bands.is_empty():
-		var far := realm.far_from(realm.bands.map(func(each: Band) -> int: return each.at))
+	if not realm.groups.all.is_empty():
+		var far := realm.far_from(realm.groups.all.map(func(each: Band) -> int: return each.at))
 		var near := land.filter(func(i: int) -> bool: return far[i] <= ALARM)
 		near.sort_custom(func(a: int, b: int) -> bool: return far[a] < far[b])
 		if not near.is_empty():
@@ -257,7 +253,7 @@ static func _post_to_guard(realm: Realm, land: Array) -> Array:
 ## Somewhere for one of them to corrupt that nobody is watching, in a county that
 ## none of the others is working on, or -1. They would sooner not go far.
 static func _place_to_work(realm: Realm, who: Chosen) -> int:
-	var far := realm.far_from(realm.bands.map(func(each: Band) -> int: return each.at) + [realm.home])
+	var far := realm.far_from(realm.groups.all.map(func(each: Band) -> int: return each.at) + [realm.home])
 	var away := realm.far_from([who.at])
 	var weights := {}
 	for i in realm.hundreds.size():
@@ -300,10 +296,7 @@ static func _come_back(realm: Realm) -> void:
 		_send(realm, who, Chosen.Errand.HIDE, place)
 	if coming.any(func(who: Chosen) -> bool: return who.is_travelling()):
 		return
-	var county := realm.counties[Atlas.county_of(place)]
-	county.corruption = maxf(county.corruption, 60.0)
-	realm.hundreds[place].holder = Faction.FOE
-	realm.threats = realm.threats.filter(func(threat: Dictionary) -> bool: return threat["at"] != place)
+	realm.rise_up(place)
 	realm.tell("The last of the Foe's wizards have come out into the open, and hold %s" % Atlas.name_of(place))
 	for who: Chosen in coming:
 		who.go(Chosen.Errand.GUARD, place)

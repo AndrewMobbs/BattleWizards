@@ -17,10 +17,6 @@ const FROM_SPY := 0.5
 ## How corrupt a county is when its neighbours begin to talk.
 const UNEASY := 20.0
 
-const PLOTS := {
-	Faction.FOE: ["The Foe's people are gathering carts and torches %s. They mean to move within a fortnight.", "Armed men have been asking about the garrison %s, and paying for the answers.", "Black candles in the windows %s. The Foe expects to have the place soon."],
-	Faction.WITCHFINDERS: ["A witchfinder has been preaching %s. He has asked how many stakes there are in the timber yard.", "The witchfinders are drawing up a list of names %s.", "Pikes and printed sermons have been delivered by night %s. The witchfinders are coming."],
-}
 const SIGNS := {
 	"magus": "A lady in mourning, whose gloves smell of smoke, is staying %s. There have been three fires since she came.",
 	"druid": "A gardener nobody hired is at work %s. Things are growing there that shouldn't, and the cattle won't go near.",
@@ -76,7 +72,7 @@ static func gather(realm: Realm) -> void:
 static func _all(realm: Realm) -> Array:
 	var tales := []
 	for plot in realm.plots:
-		tales.append({"about": "plot %d" % plot["by"], "texts": PLOTS[plot["by"]], "at": plot["at"], "weight": 3.0})
+		tales.append({"about": "plot %d" % plot["by"], "texts": Faction.SIDES[plot["by"]]["plots"], "at": plot["at"], "weight": 3.0})
 	for who in ChosenPlans.living(realm):
 		if who.is_travelling() and realm.holder(who.at) != Faction.FOE and not ChosenPlans.is_seen(realm, who):
 			tales.append({"about": "chosen", "texts": [who.title + " has been seen on the road %s."] if who.met else PASSING, "at": who.at, "subject": who.title, "who": who, "weight": 3.0})
@@ -94,7 +90,7 @@ static func _all(realm: Realm) -> Array:
 		if realm.creature_at(at):
 			tales.append({"about": "monster", "texts": SIGHTINGS[realm.creature_at(at)], "at": at, "subject": realm.creature_at(at), "weight": 0.35})
 		elif realm.is_hostile(at) and realm.is_near(at):
-			tales.append({"about": "forces", "texts": ["%s have about %d under arms" % [Faction.NAMES[realm.holder(at)], count] + " %s."], "at": at, "weight": 0.4})
+			tales.append({"about": "forces", "texts": ["%s have about %d under arms" % [Faction.name_of(realm.holder(at)), count] + " %s."], "at": at, "weight": 0.4})
 	for i in realm.counties.size():
 		var county := realm.counties[i]
 		var at := Atlas.castle_of(i)
@@ -119,7 +115,7 @@ static func _weights(tales: Array) -> Dictionary:
 
 
 static func _tell(realm: Realm, tale: Dictionary, dice: RandomNumberGenerator) -> void:
-	var augurs := realm.fit(realm.at_college()).filter(func(wizard: Wizard) -> bool: return wizard.class_id == "augur")
+	var augurs := realm.fit(realm.groups.at_college()).filter(func(wizard: Wizard) -> bool: return wizard.class_id == "augur")
 	var source := "Gossip"
 	if tale.get("vague", false):
 		pass
@@ -160,5 +156,4 @@ static func praise(realm: Realm, wizard: Wizard) -> void:
 ## Writes down a report. `at` is the hundred it names, or -1. `subject` is what
 ## it's about, of all the things of that sort.
 static func record(realm: Realm, source: String, text: String, at: int, about: String, subject: Variant) -> void:
-	realm.events.append({"week": realm.week, "source": source, "text": text, "at": at, "about": about, "subject": subject})
-	realm.unread += 1
+	realm.hear({"week": realm.week, "source": source, "text": text, "at": at, "about": about, "subject": subject})

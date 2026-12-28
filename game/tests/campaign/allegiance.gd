@@ -39,7 +39,7 @@ func test_support_is_shared_out() -> void:
 
 func test_oppression_takes_time() -> void:
 	realm.rng.seed = 3
-	realm._give(AVERELSHIRE, FOE)
+	realm.hand_over(AVERELSHIRE, FOE)
 	var free: float = _support(AVERELSHIRE)[NOBODY]
 	var weeks := func(count: int) -> void:
 		for week in count:
@@ -70,7 +70,7 @@ func test_raids_give_people_heart() -> void:
 
 func test_only_the_unhappy_rise() -> void:
 	check(Allegiance.unrest(realm, 0) == 0.0 and Allegiance.unrest(realm, OLDMINSTER) == 0.0 and Allegiance.unrest(realm, BLACKWOLD) == 0.0, "nobody rises against whom they want")
-	realm._give(AVERELSHIRE, YOU)
+	realm.hand_over(AVERELSHIRE, YOU)
 	var calm := Allegiance.unrest(realm, AVERELSHIRE)
 	check(calm > 0.0, "an unwilling county may")
 	for i in 3:
@@ -87,13 +87,13 @@ func _pass(weeks: int, county: int) -> void:
 
 func test_disorder_and_then_a_choice() -> void:
 	for each: Array in [[AVERELSHIRE, NOBODY], [OLDMINSTER, HUNTERS]]:
-		realm._give(each[0], YOU)
+		realm.hand_over(each[0], YOU)
 		realm.answer_rebels(each[0], "free")
 		check(range(each[0] * 6 + 1, each[0] * 6 + 6).all(func(i: int) -> bool: return Order.is_lawless(realm, i)), "a rising leaves no law behind it")
 		_pass(10, each[0])
 		check(realm.counties[each[0]].ruler == each[1], "%s goes to whoever it wants" % Atlas.COUNTIES[each[0]]["name"])
 		check(not Order.is_lawless(realm, each[0] * 6 + 1), "and there is order again")
-	realm._give(2, FOE)
+	realm.hand_over(2, FOE)
 	set_consent(2, 70.0)
 	Allegiance.overthrow(realm, 2)
 	_pass(10, 2)
@@ -103,7 +103,7 @@ func test_disorder_and_then_a_choice() -> void:
 
 
 func test_blackwold_needs_somebody_to_rise_for() -> void:
-	realm._give(BLACKWOLD, YOU)
+	realm.hand_over(BLACKWOLD, YOU)
 	for who in realm.chosen:
 		who.hide()
 		who.at = -1
@@ -116,10 +116,10 @@ func test_blackwold_needs_somebody_to_rise_for() -> void:
 
 
 func test_no_thanks_for_mending_what_you_broke() -> void:
-	realm._give(AVERELSHIRE, YOU)
+	realm.hand_over(AVERELSHIRE, YOU)
 	realm.answer_rebels(AVERELSHIRE, "free")
 	var before := realm.consent(AVERELSHIRE)
-	realm.squad_at = AVERELSHIRE * 6 + 2
+	realm.groups.squad_at = AVERELSHIRE * 6 + 2
 	realm.finish_battle(realm.mission(), Outcome.of(true))
 	Questions.answers(realm, realm.questions[0])[1].act.call()
 	check(is_equal_approx(realm.consent(AVERELSHIRE), before), "nobody thanks the college for ending what it began")
@@ -127,7 +127,7 @@ func test_no_thanks_for_mending_what_you_broke() -> void:
 
 func test_magic_frightens_people() -> void:
 	var before: float = _support(AVERELSHIRE)[HUNTERS]
-	realm.squad_at = AVERELSHIRE * 6 + 2
+	realm.groups.squad_at = AVERELSHIRE * 6 + 2
 	realm.finish_battle(realm.mission(), Outcome.of(true))
 	check(_support(AVERELSHIRE)[HUNTERS] > before, "an invasion by the college drives them to the witchfinders")
 	before = _support(7)[HUNTERS]
@@ -149,5 +149,5 @@ func test_words_not_numbers() -> void:
 			check(words != "" and "%" not in words, "there are words for %s" % support)
 	for county in 12:
 		for side: Faction.Side in [NOBODY, YOU, FOE, HUNTERS]:
-			realm._give(county, side)
+			realm.hand_over(county, side)
 			check((Allegiance.mood(realm, county) != "") == (side != NOBODY) and "%" not in Allegiance.mood(realm, county), "and for how they take to a ruler")

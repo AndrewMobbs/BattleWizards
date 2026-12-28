@@ -13,7 +13,6 @@ const SEA_LINE := Color("76897f")
 const RIVER := Color("6f93a0")
 ## A light wash over each kind of land.
 const LAND := {"coast": Color("e6dfb4"), "moor": Color("dfcfa4"), "waste": Color("ece9dc"), "mountain": Color("e4dcc6"), "lowland": Color("ede2b6"), "forest": Color("d5d9ab")}
-const SIDES := {Faction.NOBODY: Color(0, 0, 0, 0), Faction.PLAYER: Color(0.24, 0.46, 0.68, 0.46), Faction.FOE: Color(0.24, 0.10, 0.28, 0.62), Faction.WITCHFINDERS: Color(0.80, 0.30, 0.14, 0.44)}
 ## The colour painted along the inside of each county's border.
 const EDGES: Array[Color] = [Color("6f9a5a"), Color("dfae34"), Color("c86a62"), Color("dfae34"), Color("6f9a5a"), Color("d98242"), Color("dfae34"), Color("c86a62"), Color("6f9a5a"), Color("6f9a5a"), Color("d98242"), Color("c86a62")]
 ## The shade of a place where the law has failed, and the order at which none of
@@ -230,7 +229,7 @@ func _draw_washes() -> void:
 		if rot > 0.01:
 			_washes.draw_colored_polygon(Atlas.cells[i], Color(0.13, 0.07, 0.15, rot))
 	for i in Atlas.cells.size():
-		var wash: Color = SIDES[realm.holder(i)]
+		var wash: Color = Faction.SIDES[realm.holder(i)]["wash"]
 		if wash.a > 0.0:
 			_washes.draw_colored_polygon(Atlas.cells[i], wash)
 			# Watercolour gathers and dries darker at its edge.
@@ -389,9 +388,9 @@ func _draw_key(chart: Chart) -> void:
 	for side: Faction.Side in [Faction.PLAYER, Faction.FOE, Faction.WITCHFINDERS]:
 		var patch := Rect2(at, Vector2(20, 15))
 		_ink.draw_rect(patch, LAND["lowland"])
-		_ink.draw_rect(patch, SIDES[side])
+		_ink.draw_rect(patch, Faction.SIDES[side]["wash"])
 		_ink.draw_rect(patch, INK, false, 1.1, true)
-		_ink.draw_string(Chart.roman, at + Vector2(30, 14), Faction.NAMES[side], HORIZONTAL_ALIGNMENT_LEFT, -1, 19, INK)
+		_ink.draw_string(Chart.roman, at + Vector2(30, 14), Faction.name_of(side), HORIZONTAL_ALIGNMENT_LEFT, -1, 19, INK)
 		at.y += 23
 	var lawless := Rect2(at, Vector2(20, 15))
 	_ink.draw_rect(lawless, LAND["lowland"])
@@ -496,22 +495,22 @@ func _draw_marks() -> void:
 			_marks.draw_polyline(Chart.closed(Atlas.cells[i]), Color(INK, 0.8), 7.0 if i == selected else 4.0, true)
 			_marks.draw_polyline(Chart.closed(Atlas.cells[i]), Color("fffaf0") if i == selected else Color(1, 1, 1, 0.75), 3.6 if i == selected else 2.2, true)
 	_draw_home(Atlas.middles[realm.home] + Vector2(0, -20))
-	for i in realm.in_range():
-		if i != realm.squad_at:
+	for i in realm.groups.in_range():
+		if i != realm.groups.squad_at:
 			_draw_reached(_marks, Atlas.middles[i] + (Vector2(27, 4) if Atlas.is_castle(i) else Vector2(21, 0)))
 	for threat in realm.threats:
-		_draw_threat(Atlas.middles[threat["at"]] + Vector2(26, -20), SIDES[threat["by"]])
+		_draw_threat(Atlas.middles[threat["at"]] + Vector2(26, -20), Faction.SIDES[threat["by"]]["wash"])
 	var seen := {}
 	for who in ChosenPlans.living(realm):
 		if ChosenPlans.is_seen(realm, who):
 			_draw_chosen(Atlas.middles[who.at] + Vector2(2 + 13 * seen.get(who.at, 0), -36))
 			seen[who.at] = seen.get(who.at, 0) + 1
 	# The group with the player's attention is drawn last, over any others at the college.
-	for band in realm.bands:
-		if band != realm.band and (realm.band == null or band.at != realm.band.at):
+	for band in realm.groups.all:
+		if band != realm.groups.band and (realm.groups.band == null or band.at != realm.groups.band.at):
 			_draw_squad(Atlas.middles[band.at] + Vector2(-28, -4), SQUAD.lerp(PAPER, 0.55))
-	if realm.band:
-		_draw_squad(Atlas.middles[realm.squad_at] + Vector2(-28, -4), SQUAD)
+	if realm.groups.band:
+		_draw_squad(Atlas.middles[realm.groups.squad_at] + Vector2(-28, -4), SQUAD)
 
 
 ## A gold seal.
