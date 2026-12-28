@@ -276,6 +276,60 @@ func test_wall_walks_stay() -> void:
 	check(battle.map.opened.keys().all(func(building: Building) -> bool: return building.has_rooms()), "walls and towers aren't taken apart for people standing on them")
 
 
+## The wizard stands on the steps up to a castle wall, and the camera looks over
+## it at the ground outside.
+func test_reach_up_the_wall_steps() -> void:
+	await go_to(Hundred.create("Castle", Hundred.Kind.CASTLE))
+	var druid := wizard("druid")
+	alone(druid)
+	var wall: Rampart = battle.map.buildings.filter(func(building: Building) -> bool: return building is Rampart and building.steps >= 0.0)[0]
+	var look_over := func() -> void:
+		battle.rig.look_at_point(wall.place * Vector3(wall.steps + 5.0, 0, 5.0))
+		battle.rig.yaw = atan2(-wall.place.basis.z.x, -wall.place.basis.z.z)
+		battle.rig.tilt = 0.85
+		battle.rig.distance = 22.0
+		await drawn()
+	# Not its very edge, which the drawing of the steps overlaps.
+	var is_walk := func(p: Vector3) -> bool: return wall.distance_to(p) == 0.0 and wall.depth_inside(p) > 0.6 and p.y > 6.0
+	druid.global_position = battle.nav.ground_below(wall.place * Vector3(wall.steps + 5.0, 6.5, -0.9))
+	await battle.physics_settled()
+	battle.select(druid)
+	await look_over.call()
+	check(wall not in battle.cutaway.blocking, "a wall whose top is in reach is shown whole")
+	check(Array(battle.walks.shape.inside).any(is_walk), "with the movement area along it")
+	var cut := 0
+	var seen := 0
+	var points := battle.walks.shape.inside
+	for i in range(0, points.size(), 3):
+		for share: Vector3 in [Vector3(1, 0, 0), Vector3(0.6, 0.2, 0.2), Vector3(0.2, 0.6, 0.2), Vector3(0.2, 0.2, 0.6)]:
+			var p := wall.place.affine_inverse() * (points[i] * share.x + points[i + 1] * share.y + points[i + 2] * share.z)
+			var along := p.x - wall.steps
+			if p.z < -0.1 and p.z > -1.7 and along > 0.2 and along < Rampart.FLIGHT - 0.1 and p.y > along * 0.75 - 0.3:
+				seen += 1
+				# The top of the step there. See Rampart._steps.
+				if p.y < (int(along * 3.0) + 0.6) * 0.25 + 0.04:
+					cut += 1
+	check(seen > 50 and cut == 0, "no step cuts through it: %d of %d places" % [cut, seen])
+
+	battle.cutaway.step(-10)
+	await drawn()
+	check(not Array(battle.walks.shape.inside).any(is_walk), "it isn't drawn in mid air when the wall is hidden by hand")
+	battle.cutaway.step(10)
+	druid.mp = 1.0
+	druid.global_position = battle.nav.ground_below(wall.place * Vector3(wall.steps - 3.0, 0.5, -3.0))
+	await battle.physics_settled()
+	battle.refresh()
+	await look_over.call()
+	check(wall in battle.cutaway.blocking, "a wall that is out of reach is still cut down to look past it")
+
+
+## Waits for the view to settle and the movement area to be drawn.
+func drawn() -> void:
+	var until := Time.get_ticks_msec() + 500
+	while Time.get_ticks_msec() < until or battle.walks.at_work > 0:
+		await tree.process_frame
+
+
 func test_range_on_a_wall() -> void:
 	await go_to(Hundred.create("Castle", Hundred.Kind.CASTLE))
 	var magus := wizard("magus")

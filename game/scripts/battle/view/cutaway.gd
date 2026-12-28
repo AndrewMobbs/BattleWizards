@@ -37,6 +37,7 @@ func step(change: int) -> void:
 	auto = next > battle.map.highest_level
 	level = clampi(next, 0, battle.map.highest_level)
 	update()
+	battle.walks.redraw()
 
 
 ## With no manual choice, hides the floors above the selected unit, in its building.
@@ -139,16 +140,22 @@ func look_past(delta: float) -> void:
 		return
 	_next_look = 0.15
 	var eye := battle.rig.camera.global_position
-	var points: Array[Vector3] = [battle.rig.focus + Vector3.UP]
+	var middle := battle.rig.focus + Vector3.UP
+	var points: Array[Vector3] = [middle]
 	for feet in battle.rig.framed:
 		points.append(feet + Vector3.UP)
 	battle.map.clear_leaves(eye, points)
 	var opening := _open_houses()
 	var between: Array[Building] = []
 	if auto:
+		# A wall that the wizard could walk along isn't cut down only to look at
+		# the ground behind it, or its top would vanish from under the movement area.
+		var kept: Array[Building] = []
+		if not _is_on_someone(battle.rig.focus):
+			kept = battle.walks.climbed
 		for point in points:
 			for building in battle.map.buildings_between(eye, point):
-				if building not in between:
+				if building not in between and not (point == middle and building in kept):
 					between.append(building)
 		for point in points:
 			between.erase(battle.map.building_at(point + Vector3.DOWN * 0.7))
@@ -157,6 +164,7 @@ func look_past(delta: float) -> void:
 		blocking = between
 		battle.map.set_view_level(level, viewed, blocking)
 		show_units()
+		battle.walks.redraw()
 
 
 ## Keeps the hatching and outlines of what is cut away off the people inside.
@@ -172,3 +180,9 @@ func _clear_over_people() -> void:
 		var look := Masonry.material(kind)
 		look.set_shader_parameter("seen", feet)
 		look.set_shader_parameter("seen_count", feet.size())
+
+
+## Whether the camera is looking at the person whom the view is about.
+func _is_on_someone(focus: Vector3) -> bool:
+	var person := _person()
+	return person != null and person.global_position.distance_to(focus) < 1.5
