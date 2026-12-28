@@ -401,7 +401,7 @@ The legend of the Cueva de Salamanca is that the devil taught black magic to sev
 - About half of the wild places have a few deer, a pair of wolves, a fox or a bear. They take no side. They run off the map from any noise and from anyone near them that the player can see. They ignore enemies that nobody has spotted, so they give nothing away.
 - Low, warm sunlight against a cool, clouded sky, so shapes stand out and metal and silk catch the light.
 - Colour and light follow the setting: warm and solid in the towns, colder, mistier and stranger towards the edges.
-- Menus, maps and spell pages look like woodcuts and early printed books.
+- Menus, maps and spell pages look like woodcuts and early printed books. Items are the exception: their pictures are sculpted and painted like the people who carry them.
 - A budget of about 20,000 triangles for each character, including clothes and equipment, thinned automatically with distance.
 - One humanoid skeleton and animation set shared by all humanoid characters, with swappable gear. Squad members have their own bodies and clothes, and differ in height and build.
 - Robes animated with a few extra bones instead of cloth simulation.
