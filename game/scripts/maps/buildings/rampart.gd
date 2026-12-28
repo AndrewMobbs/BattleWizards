@@ -17,6 +17,10 @@ var postern := -1
 ## Where steps up from the courtyard begin, in metres along x, or -1. They
 ## climb towards the far end.
 var steps := -1.0
+## The sections that end inside a corner tower which people can enter, and the
+## end of each that is outside it: -1 or 1. The battlements stop short there,
+## to leave its doorway clear.
+var into_towers := {}
 
 
 func _init() -> void:
@@ -35,6 +39,11 @@ func size() -> Vector2:
 
 func top() -> int:
 	return WALK
+
+
+## Its ends run into the corner towers, whose roofs are higher than the walk.
+func level_at(p: Vector3) -> int:
+	return super(p) if p.y < place.origin.y + WALK * STOREY + 2.0 else Piece.OUTSIDE
 
 
 func encloses(p: Vector3) -> bool:
@@ -129,6 +138,12 @@ func _battlement(i: int) -> Piece:
 	wall.transform = _place_for(i, WALK)
 	wall.hp = 45
 	var z := THICK / 2 - PARAPET / 2
+	if i in into_towers:
+		const SHOWS := 0.6
+		var stub := [Vector3(SHOWS, 0.95, PARAPET), Vector3(into_towers[i] * (1.0 - SHOWS / 2), 0.475, z)]
+		wall.add_block(stub[0], stub[1])
+		give_look(wall, "battlement stub %d" % into_towers[i], func(m: Masonry) -> void: m.box(stub[0], stub[1], Masonry.ASHLAR))
+		return wall
 	wall.add_block(Vector3(2, 0.95, PARAPET), Vector3(0, 0.475, z))
 	wall.add_block(Vector3(1.1, 0.9, PARAPET), Vector3(0, 1.4, z))
 	give_look(wall, "battlement", func(m: Masonry) -> void:

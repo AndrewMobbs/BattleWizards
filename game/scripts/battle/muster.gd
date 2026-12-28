@@ -52,10 +52,13 @@ func _init(map: BattleMap, nav: NavField, squad: Array[Vector3], rng: RandomNumb
 			_outside.append(p)
 		elif building.level_at(p) == 0:
 			_inside.append(p)
+		elif building.is_wall_walk():
+			# Not on the stair of a tower, where they would be in the way.
+			if building.level_at(p) == building.top():
+				_upstairs.append(p)
+				_walls.append(p)
 		elif building.level_at(p) < building.storeys and building.depth_inside(p) < 1.6:
 			_upstairs.append(p)
-			if building.is_wall_walk():
-				_walls.append(p)
 
 
 ## Returns the class and place of each enemy, the chief first. `last` is the
