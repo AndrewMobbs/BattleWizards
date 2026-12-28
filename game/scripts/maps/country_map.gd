@@ -3,6 +3,15 @@ extends BattleMap
 ## Open country laid out from a seed: a farm in its fields, or wild land with a
 ## ruin or standing stones. The same seed always gives the same land.
 
+## How much higher the land lies where there is water to look down on.
+const RISE := 1.7
+## Where the rivers are frozen when anybody fights there.
+const FROZEN := ["mountain"]
+## A road that leaves this much to the south is the track that the squad came by.
+const SOUTHWARD := 0.75
+## How far out from the middle of the yard, and how far south of it, a road
+## clears the houses.
+const ROUND := Vector2(13.0, 8.0)
 ## Metres between stretches of field wall.
 const WALL_STEP := 2.4
 ## Buildings nearer than this stand on the same level, because there is no room
@@ -22,23 +31,65 @@ var _heart := Vector3.ZERO
 var _slope := Vector2.ZERO
 var _waves: Array[Vector4] = []
 var _bend := 0.0
+## See Lie. It is empty for places that aren't on the county map.
+var lie := {}
+var river: Watercourse
+## The roads to other places, from where they leave the track to the map's edge.
+var _roads: Array[PackedVector2Array] = []
+## A lake or pond.
+var _pool := Vector3.ZERO
+var _pool_size := 0.0
+var _cut := 0.0
+## Decides about rivers and roads, so that places without any stay as they were.
+var _luck := RandomNumberGenerator.new()
 
 
-func _init(from_seed: int, is_wild: bool, of_country := "lowland") -> void:
+func _init(from_seed: int, is_wild: bool, of_country := "lowland", of_lie := {}) -> void:
 	_seed = from_seed
+	lie = of_lie
+	_luck.seed = hash([from_seed, "water"])
 	_rng.seed = from_seed
 	wild = is_wild
 	if of_country in Livestock.FARMS:
 		country = of_country
 
 
+func squad_start() -> Array[Vector3]:
+	return _ashore(super())
+
+
+## The squad's places, moved over together until they are all clear of the river.
+func _ashore(places: Array[Vector3]) -> Array[Vector3]:
+	if river == null or river.across.x == 0.0:
+		return places
+	for i in 24:
+		if places.all(func(p: Vector3) -> bool: return river.out(Vector2(p.x, p.z)) > 2.5):
+			break
+		for k in places.size():
+			places[k].x -= signf(river.across.x) * 0.5
+	return places
+
+
 func is_post(p: Vector3) -> bool:
-	return not folds.any(func(fold: Dictionary) -> bool: return Vector2(fold["at"].x - p.x, fold["at"].z - p.z).length() < fold["radius"])
+	return not folds.any(func(fold: Dictionary) -> bool: return Vector2(fold["at"].x - p.x, fold["at"].z - p.z).length() < fold["radius"]) \
+			and _shore(p) > 0.5 and _from_bogs(p) > 0.5
 
 
 ## Metres from the water's edge, where there is any.
-func _inland(_p: Vector3) -> float:
-	return INF
+func _inland(p: Vector3) -> float:
+	if _pool_size == 0.0:
+		return INF
+	var off := Vector2(p.x - _pool.x, p.z - _pool.z)
+	return off.length() - _pool_size * (1.0 + 0.16 * sin(off.angle() * 2.0 + _cut) + 0.08 * sin(off.angle() * 5.0))
+
+
+## The same with any river.
+func _shore(p: Vector3) -> float:
+	return minf(_inland(p), river.out(Vector2(p.x, p.z))) if river else _inland(p)
+
+
+func _from_bogs(p: Vector3) -> float:
+	return bogs.reduce(func(least: float, bog: Dictionary) -> float: return minf(least, Vector2(bog["at"].x - p.x, bog["at"].z - p.z).length() - bog["radius"]), INF)
 
 
 # --- Layout ---
@@ -49,6 +100,15 @@ func _plan_buildings() -> void:
 		_waves.append(Vector4(_rng.randf_range(0.10, 0.22), _rng.randf_range(0.10, 0.22), _rng.randf() * TAU, _rng.randf_range(0.4, 1.1 if wild else 0.7)))
 	_bend = _rng.randf_range(-1.0, 1.0)
 	_heart = Vector3(_rng.randf_range(-4, 4), 0, _rng.randf_range(-5, -1))
+	if "lake" in lie:
+		var way: Vector2 = lie["lake"]
+		if "river" in lie:
+			# At the end of the river, or it would take up two sides of the map.
+			way = Watercourse.side_of(lie["river"])
+		_cut = _luck.randf() * TAU
+		_pool_size = _luck.randf_range(10.0, 12.0)
+		_pool = _heart + Vector3(way.x, 0, minf(way.y, 0.3)).normalized() * (_pool_size + 11.0)
+	_lay_water(5.5, 14.5, 10.5)
 	if wild:
 		if _rng.randf() < 0.6:
 			_cottage(_heart, _rng.randf() * TAU).ground = Building.Walls.RUBBLE
@@ -160,15 +220,124 @@ func _natural_height(p: Vector3) -> float:
 	var height := p.x * _slope.x + p.z * _slope.y
 	for wave in _waves:
 		height += sin(p.x * wave.x + p.z * wave.y * 0.6 + wave.z) * cos(p.z * wave.y - wave.z) * wave.w
-	return height
+	return _watered(p, height)
+
+
+## Lays a river along one side of the place and roads out of it. The heart moves
+## up to `shift` metres away from the river, whose bank is `gap` from it, or
+## `south` if it runs between the heart and the squad.
+func _lay_water(shift: float, gap: float, south: float) -> void:
+	var is_open := func(p: Vector2) -> bool: return _inland(Vector3(p.x, 0, p.y)) > 5.0
+	if "river" in lie:
+		var here := _river_here()
+		var side := Watercourse.side_of(here)
+		if side.x:
+			_heart.x = -shift * side.x if shift else _heart.x
+		elif side.y > 0.0:
+			_heart.z = minf(_heart.z, -6.0)
+		else:
+			_heart.z = maxf(_heart.z, gap + Watercourse.half_of(here) * 2.0 + Watercourse.BEYOND - half_size)
+		river = Watercourse.new(here, Vector2(_heart.x, _heart.z), south if side.y > 0.0 else gap, half_size, _luck)
+		river.frozen = country in FROZEN
+	if river or _pool_size:
+		tide = 0.0
+		deepest = -Watercourse.WADING
+	var ways: Array = lie.get("roads", [])
+	var in_from_south := PackedVector2Array()
+	for i in 25:
+		in_from_south.append(_track_at(lerpf(_heart.z, half_size, i / 24.0)))
+	for way: Vector2 in ways:
+		if way.y < SOUTHWARD:
+			_roads.append(_dry_road(way, in_from_south))
+	if river == null:
+		return
+	var is_road := ways.any(func(way: Vector2) -> bool: return way.y >= SOUTHWARD)
+	var stone := country not in OutlandMap.LANDS
+	for road in _roads:
+		river.bridge_for(road, 3.6, stone, is_open)
+	# People on foot go round by any other bridge that isn't far.
+	river.bridge_for(in_from_south, 3.6 if is_road else 2.2, is_road and stone, is_open, 7.0 if is_road else 14.0)
+	# South of the houses, which may stand close to the bank.
+	river.finish_crossings(Vector2(_heart.x, _heart.z + 9.0), is_open, _luck)
+
+
+## The river as Lie has it.
+func _river_here() -> Dictionary:
+	return lie["river"]
+
+
+## A road as near to its true direction as the sea and the lakes allow.
+func _dry_road(way: Vector2, track: PackedVector2Array) -> PackedVector2Array:
+	var road := PackedVector2Array()
+	for turned: float in [0.0, 0.3, -0.3, 0.6, -0.6, 0.9, -0.9, 1.3, -1.3]:
+		road = _road_out(way.rotated(turned), track)
+		if Array(road).all(func(p: Vector2) -> bool: return _inland(Vector3(p.x, 0, p.y)) > 3.0):
+			break
+	return road
+
+
+## A road that leaves the track just south of the houses, and goes round them.
+func _road_out(way: Vector2, track: PackedVector2Array) -> PackedVector2Array:
+	var heart := Vector2(_heart.x, _heart.z)
+	var road := PackedVector2Array()
+	for p in track:
+		road = [p]
+		if p.y > _heart.z + ROUND.y:
+			break
+	if way.y < 0.1:
+		var side := signf(way.x)
+		if absf(way.x) < 0.45 and river and river.across.x:
+			side = -signf(river.across.x)
+		road.append(heart + Vector2(side * ROUND.x, ROUND.y))
+		if way.y < -0.35:
+			road.append(heart + Vector2(side * (ROUND.x + 1.5), -3.0))
+	var at := road[-1]
+	while maxf(absf(at.x), absf(at.y)) < half_size:
+		at += way * 2.0
+		road.append(at + way.orthogonal() * sin(road.size() * 0.55 + _bend * 3.0) * 0.5)
+	return road
+
+
+## Metres from the nearest road, not counting the track from the south.
+func _from_roads(p: Vector3) -> float:
+	var nearest := INF
+	var at := Vector2(p.x, p.z)
+	for road in _roads:
+		for i in range(1, road.size()):
+			nearest = minf(nearest, Geometry2D.get_closest_point_to_segment(at, road[i - 1], road[i]).distance_to(at))
+	return nearest
+
+
+## The land above whatever water there is, and the bed below it.
+func _watered(p: Vector3, height: float) -> float:
+	if river == null and _pool_size == 0.0:
+		return height
+	height = maxf(height + RISE, 0.55)
+	if _pool_size > 0.0:
+		var inland := _inland(p)
+		height = maxf(lerpf(inland * (0.10 if inland > 0.0 else 0.20), height, smoothstep(2.5, 9.0, inland)), -2.6)
+	return _with_river(p, height)
+
+
+## The river cut into the land. Its channel runs on into a lake or the sea, but
+## its banks don't.
+func _with_river(p: Vector3, height: float) -> float:
+	if river == null:
+		return height
+	var cut := river.carve(Vector2(p.x, p.z), height)
+	return lerpf(minf(cut, height), cut, smoothstep(0.0, 5.0, _inland(p)))
 
 
 ## The way in from the south, to the heart of the place.
 func _track(p: Vector3) -> float:
-	if p.z < _heart.z:
-		return INF
-	var way := (p.z - _heart.z) / (half_size - _heart.z)
-	return absf(p.x - lerpf(_heart.x, 0.0, way) - sin(way * PI * 2.0) * 2.5 * _bend)
+	var road := _from_roads(p) if _roads else INF
+	return road if p.z < _heart.z else minf(road, absf(p.x - _track_at(p.z).x))
+
+
+## Where the track is, that far south.
+func _track_at(z: float) -> Vector2:
+	var way := (z - _heart.z) / (half_size - _heart.z)
+	return Vector2(lerpf(_heart.x, 0.0, way) + sin(way * PI * 2.0) * 2.5 * _bend, z)
 
 
 func _ground_cover(p: Vector3, normal: Vector3) -> Color:
@@ -178,13 +347,41 @@ func _ground_cover(p: Vector3, normal: Vector3) -> Color:
 		var middle := Vector2(p.x - _heart.x, p.z - _heart.z).length() + sin(p.x * 1.1) * 0.5 + cos(p.z * 0.9) * 0.5
 		yard = maxf(yard, 1.0 - smoothstep(4.0, 6.5, middle))
 	var path := (1.0 - smoothstep(0.4, 1.6, _track(p))) * (0.5 if wild else 1.0)
+	if _roads:
+		path = maxf(path, 1.0 - smoothstep(1.0, 2.1, _from_roads(p)))
+	if river or _pool_size:
+		bank = maxf(bank, 1.0 - smoothstep(0.0, 1.0, _shore(p)))
 	return Color(maxf(bank, maxf(yard, path)), smoothstep(-0.4 if wild else -0.1, 1.2, _patches(p, Vector2(_waves[0].z, _waves[1].z))), 0.0)
+
+
+## Gravel along the water, and in the fords.
+func _wild_cover(p: Vector3, normal: Vector3) -> Color:
+	return Color(0, 0, _gravel(p), 0) if river or _pool_size else super(p, normal)
+
+
+func _gravel(p: Vector3) -> float:
+	return 1.0 - smoothstep(0.2, 1.5, _shore(p) + _patches(p) * 0.3)
 
 
 # --- Scenery ---
 
+## The water itself, and everything that crosses it or grows in it. These are
+## the first pieces of a map, if it has any.
+func _flood(placed: Array[Vector3]) -> void:
+	if _pool_size:
+		Watercourse.pour(self, _inland, 0.0, false, true)
+	if river:
+		Watercourse.pour(self, func(p: Vector3) -> float: return river.out(Vector2(p.x, p.z)) if _inland(p) > -0.5 else INF, river.level, river.frozen, true, river.flow * 0.55)
+		river.build_bridges(self)
+		if not river.frozen:
+			river.grow_reeds(self, _luck)
+	if "fen" in lie or "bog" in lie:
+		_bogs(placed, _luck.randi_range(5, 6), _luck, 80)
+
+
 func _scatter_props() -> void:
 	var placed: Array[Vector3] = []
+	_flood(placed)
 	if wild:
 		if buildings.is_empty():
 			_stone_circle(placed)
@@ -230,7 +427,7 @@ func _against(placed: Array[Vector3], building: Building, named: String, known_a
 		var end := _rng.randf() < 0.4
 		var local := Vector3(extent.x + off, 0, _rng.randf() * extent.y) if end else Vector3(_rng.randf() * extent.x, 0, -off)
 		var at := building.place * local
-		if _distance_to_house(at) < off - 0.4 or maxf(absf(at.x), absf(at.z)) > half_size - 3.0 or building.doors.any(func(door: Vector2i) -> bool: return Vector2(building._section(door.x, door.y, 0.0).origin.x - at.x, building._section(door.x, door.y, 0.0).origin.z - at.z).length() < 3.2) \
+		if _distance_to_house(at) < off - 0.4 or not _is_dry(at) or maxf(absf(at.x), absf(at.z)) > half_size - 3.0 or building.doors.any(func(door: Vector2i) -> bool: return Vector2(building._section(door.x, door.y, 0.0).origin.x - at.x, building._section(door.x, door.y, 0.0).origin.z - at.z).length() < 3.2) \
 				or placed.any(func(other: Vector3) -> bool: return Vector2(other.x - at.x, other.z - at.z).length() < size.x / 2 + 1.6):
 			continue
 		_thing(_on_ground(placed, at), building.place.basis.get_euler().y + (PI / 2 if end else 0.0), named, known_as, hp, size, draw, remains)
@@ -266,9 +463,27 @@ func _thing(at: Vector3, turn: float, named: String, known_as: String, hp: int, 
 
 ## Whether something could stand here without blocking a way or a building.
 func _is_free(placed: Array[Vector3], p: Vector3, gap: float) -> bool:
-	return maxf(absf(p.x), absf(p.z)) < half_size - 2.5 and p.z < 16.5 and _distance_to_house(p) > 2.5 and _track(p) > 2.0 \
+	return maxf(absf(p.x), absf(p.z)) < half_size - 2.5 and p.z < 16.5 and _distance_to_house(p) > 2.5 and _track(p) > 2.0 and _is_dry(p) \
 			and (wild or Vector2(p.x - _heart.x, p.z - _heart.z).length() > 6.0) \
 			and not placed.any(func(other: Vector3) -> bool: return Vector2(other.x - p.x, other.z - p.z).length() < gap)
+
+
+## Whether there is no water here, or a way over it.
+func _is_dry(p: Vector3) -> bool:
+	return _inland(p) > 1.5 and (river == null or not river.is_in_the_way(Vector2(p.x, p.z))) and _from_bogs(p) > 0.8
+
+
+## Pools of mire, which slow people down.
+func _bogs(placed: Array[Vector3], count: int, luck: RandomNumberGenerator, most_tries := 20) -> void:
+	var reach := half_size - 6.0
+	for i in count:
+		for tries in most_tries:
+			var radius := luck.randf_range(2.2, 4.0)
+			var p := Vector3(luck.randf_range(-reach, reach), 0, luck.randf_range(2.0 - reach, half_size - 14.0))
+			if _is_free(placed, p, radius + 1.5) and _distance_to_house(p) > radius + 3.5 and _track(p) > radius + 1.0 and _shore(p) > radius + 1.0 and p.distance_to(_heart) > radius + 7.0 \
+					and (river == null or not river.is_in_the_way(Vector2(p.x, p.z), radius + 1.0)):
+				bogs.append({"at": _on_ground([] as Array[Vector3], p), "radius": radius})
+				break
 
 
 func _on_ground(placed: Array[Vector3], p: Vector3) -> Vector3:

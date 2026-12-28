@@ -20,6 +20,10 @@ const LOTS := [["cow", 2], ["sheep", 4], ["pig", 2]]
 const HURDLE := 2.04
 ## Room to walk between any two things in the way.
 const WAY_BY := 1.3
+## From the middle of a town to the nearer bank of its river, and how far below
+## the streets the water is.
+const TO_RIVER := 22.0
+const BELOW := 0.9
 const TRIES := 60
 const WASHES := [CREAM, OCHRE, PINK, WHITE, GREY_BLUE]
 const OAKS := [BLACK_OAK, BROWN_OAK, SILVER_OAK]
@@ -27,6 +31,9 @@ const DYES := ["a5483a", "4f6b52", "a98434", "50627c", "8a4a3a", "6b4a63"]
 const GOODS := ["fruit", "bread", "cloth", "pots"]
 
 var plan: TownPlan
+## See Lie.
+var lie := {}
+var river: Watercourse
 var wealth := 1
 ## The pens of the beast market, which nobody waits in.
 var pens: Array[PackedVector2Array] = []
@@ -42,8 +49,9 @@ var _church: Building
 var _inn: Building
 
 
-func _init(called: String, from_seed: int) -> void:
+func _init(called: String, from_seed: int, of_lie := {}) -> void:
 	super()
+	lie = of_lie
 	_seed = from_seed
 	_rng.seed = hash([called, from_seed, "town"])
 	var known: Dictionary = TOWNS.get(called, {})
@@ -56,13 +64,26 @@ func _init(called: String, from_seed: int) -> void:
 
 func _natural_height(p: Vector3) -> float:
 	var out := smoothstep(23.0, 32.0, maxf(absf(p.x), absf(p.z)))
-	return p.x * _slope.x + p.z * _slope.y + out * (sin(p.x * 0.13 + _roll.x) * 0.8 + cos(p.z * 0.16 + p.x * 0.05 + _roll.y) * 0.7)
+	var height := p.x * _slope.x + p.z * _slope.y + out * (sin(p.x * 0.13 + _roll.x) * 0.8 + cos(p.z * 0.16 + p.x * 0.05 + _roll.y) * 0.7)
+	return river.carve(Vector2(p.x, p.z), maxf(height, river.level + Watercourse.WADING)) if river else height
 
 
 func _plan_buildings() -> void:
 	_slope = Vector2.from_angle(_rng.randf() * TAU) * _rng.randf_range(0.0, 0.03)
 	_roll = Vector2(_rng.randf(), _rng.randf()) * TAU
-	plan = TownPlan.new(_shape, _with_beasts, half_size, _rng)
+	var luck := RandomNumberGenerator.new()
+	luck.seed = hash([_seed, "water"])
+	if "river" in lie:
+		river = Watercourse.new(lie["river"], Vector2.ZERO, TO_RIVER, half_size, luck)
+		river.level = -BELOW
+		tide = river.level
+		deepest = river.level - Watercourse.WADING
+	plan = TownPlan.new(_shape, _with_beasts, half_size, _rng, river)
+	if river:
+		var is_open := func(_p: Vector2) -> bool: return true
+		for street in plan.streets:
+			river.bridge_for(street.path, street.half * 2.0 - 0.6, true, is_open)
+		river.finish_crossings(Vector2.ZERO, is_open, luck)
 	var fronts := plan.frontages()
 	_place_church(fronts)
 	if _shape != "street":
@@ -317,7 +338,7 @@ func gathering_places() -> Array[Vector3]:
 
 
 func is_post(p: Vector3) -> bool:
-	return not pens.any(func(pen: PackedVector2Array) -> bool: return Geometry2D.is_point_in_polygon(Vector2(p.x, p.z), pen))
+	return plan.from_river(Vector2(p.x, p.z)) > 0.5 and not pens.any(func(pen: PackedVector2Array) -> bool: return Geometry2D.is_point_in_polygon(Vector2(p.x, p.z), pen))
 
 
 func _ground_at(p: Vector2) -> Vector3:
@@ -338,12 +359,21 @@ func _ground_cover(p: Vector3, _normal: Vector3) -> Color:
 	var paved := 1.0 - smoothstep(-0.4, 0.9, cobbled + wobble)
 	var bare := minf(minf(cobbled, street) - 0.6, minf(plan.from_beasts(at) - 0.4, _distance_to_house(p) - 1.3))
 	var trodden := 1.0 - smoothstep(-0.3, 1.6, bare + wobble)
+	if river:
+		trodden = maxf(trodden, 1.0 - smoothstep(0.0, 1.0, river.out(at)))
+		paved *= smoothstep(-0.2, 0.4, river.out(at))
 	return Color(trodden, smoothstep(0.1, 1.4, _patches(p, _roll)), paved)
 
 
 # --- Scenery ---
 
 func _scatter_props() -> void:
+	if river:
+		Watercourse.pour(self, func(p: Vector3) -> float: return river.out(Vector2(p.x, p.z)), river.level, false, true, river.flow * 0.55)
+		river.build_bridges(self)
+		var luck := RandomNumberGenerator.new()
+		luck.seed = _seed
+		river.grow_reeds(self, luck)
 	if _church:
 		_enclose_church()
 	if plan.beasts:
@@ -585,7 +615,7 @@ func _shuffle(spots: Array[Vector2]) -> void:
 ## may touch the building that it is `against`.
 func _is_clear(at: Vector2, radius: float, against: Building = null) -> bool:
 	var p := Vector3(at.x, 0, at.y)
-	if maxf(absf(at.x), absf(at.y)) > half_size - 2.0 or at.distance_to(plan.arrival) < 4.5:
+	if maxf(absf(at.x), absf(at.y)) > half_size - 2.0 or at.distance_to(plan.arrival) < 4.5 or river and river.is_in_the_way(at, radius + 0.6):
 		return false
 	for thing in _things:
 		if Vector2(thing.x, thing.y).distance_to(at) < radius + thing.z + WAY_BY:

@@ -1,0 +1,110 @@
+extends BattleTest
+## The rivers, lakes and roads of the county map, on the battlefields of the
+## hundreds that they run through.
+
+
+func is_scripted() -> bool:
+	return true
+
+
+## Every hundred that has them, except for castles.
+func watered() -> Array:
+	return Realm.create(3).hundreds.filter(func(hundred: Hundred) -> bool: return "river" in hundred.lie and hundred.kind != Hundred.Kind.CASTLE)
+
+
+func the_one(called: String) -> Hundred:
+	return Realm.create(3).hundreds.filter(func(hundred: Hundred) -> bool: return hundred.title == called)[0]
+
+
+func is_wet(river: Watercourse, p: Vector3, room := 0.0) -> bool:
+	return river.out(Vector2(p.x, p.z)) < room
+
+
+func test_every_river_is_on_its_battlefield() -> void:
+	for hundred: Hundred in watered():
+		var map := hundred.make_map()
+		map._plan_buildings()
+		var river: Watercourse = map.get("river")
+		check(river != null, "%s has its river" % hundred.title)
+		var way: Vector2 = hundred.lie["river"]["flow"]
+		check(river.flow.dot(way) > 0.6 or hundred.coastal, "it runs the right way in %s" % hundred.title)
+		check(river.frozen or not river.bridges.is_empty(), "%s has a bridge" % hundred.title)
+		check(river.frozen or not river.deep or not river.fords.is_empty(), "%s has a ford in case the bridge is broken" % hundred.title)
+		check(not map.squad_start().any(func(p: Vector3) -> bool: return is_wet(river, p, 1.0)), "the squad starts on dry land in %s" % hundred.title)
+		for building in map.buildings:
+			var size := building.size()
+			for corner: Vector3 in [Vector3.ZERO, Vector3(size.x, 0, 0), Vector3(0, 0, size.y), Vector3(size.x, 0, size.y)]:
+				check(not is_wet(river, building.place * corner, 0.5), "the %s of %s stands clear of the river" % [building.called, hundred.title])
+		map.free()
+
+
+## Whether everyone out of doors can walk to each other and to the far bank.
+func check_crossing(where: String) -> void:
+	var river: Watercourse = battle.map.get("river")
+	var start := battle.units[0]
+	var reach := battle.nav.flood(start.global_position, 400.0, [] as Array[Vector3])
+	var cut_off := battle.units.filter(func(unit: Unit) -> bool: return unit != start and battle.map.building_at(unit.global_position) == null and battle.nav.path_to(reach, unit.global_position).is_empty())
+	check(cut_off.is_empty(), "nobody is cut off %s: %s" % [where, cut_off.map(func(unit: Unit) -> String: return "%s at %s" % [unit.title, unit.global_position])])
+	var over := 0
+	for along in range(-20, 21, 5):
+		var p := river.middle(along) + river.across * (river.half + 1.8)
+		var ground := battle.nav.ground_below(Vector3(p.x, 8, p.y))
+		over += int(ground != Vector3.INF and not battle.nav.path_to(reach, ground).is_empty())
+	check(over >= 3, "the far bank can be reached %s: %d" % [where, over])
+
+
+func test_rivers_can_be_crossed() -> void:
+	for called: String in ["Millbridge", "Reedham St Loy", "Porthwen", "Saltry", "Hvitfell"]:
+		await go_to(the_one(called))
+		check_crossing("in %s" % called)
+		var river: Watercourse = battle.map.get("river")
+		var spans := battle.map.pieces.filter(func(piece: Piece) -> bool: return piece.called == "bridge")
+		check(spans.size() >= river.bridges.size() * 2, "the bridges of %s are built" % called)
+		if spans.is_empty():
+			continue
+		var at: Vector2 = river.bridges[0]["at"]
+		check(battle.nav.ground_below(Vector3(at.x, 8, at.y)).y > river.level + 0.5, "the bridge in %s stands above the water" % called)
+		check(river.frozen or not river.deep or battle.map.is_deep(Vector3(at.x, 0, at.y)), "which is deep there")
+		# Out of the way, or they would fall in.
+		for unit in battle.units:
+			if is_wet(river, unit.global_position, 2.0):
+				await place(unit, battle.units[0].global_position + Vector3(0, 0, 2))
+		battle.map.remove(spans)
+		await battle.harm.ground_changed(Vector3(at.x, 0, at.y), 40.0)
+		check_crossing("in %s without a bridge" % called)
+
+
+func test_roads_lead_out() -> void:
+	for called: String in ["Millbridge", "Barrowdene", "Kaldvik", "Nant Gwyllt"]:
+		var map := the_one(called).make_map()
+		map._plan_buildings()
+		check(not map._roads.is_empty(), "%s has a road" % called)
+		for road: PackedVector2Array in map._roads:
+			check(maxf(absf(road[-1].x), absf(road[-1].y)) >= map.half_size - 0.6, "it reaches the edge of %s" % called)
+			check(Array(road).all(func(p: Vector2) -> bool: return map._distance_to_house(Vector3(p.x, 0, p.y)) > 0.5), "and goes round the houses")
+			var crossed := Array(road).filter(func(p: Vector2) -> bool: return map.river.out(p) < -0.5 and maxf(absf(p.x), absf(p.y)) < map.half_size - 3.0)
+			check(crossed.all(func(p: Vector2) -> bool: return map.river._from_bridge(p) < 1.0), "with a bridge where it meets the river")
+		map.free()
+
+
+func test_marshes_are_boggy() -> void:
+	for called: String in ["Blackwater Moss", "Withy Moss", "Reedham St Loy", "Eelbridge"]:
+		var map := the_one(called).make_map()
+		tree.root.add_child(map)
+		map.build()
+		check(map.bogs.size() >= 3, "%s has %d bogs" % [called, map.bogs.size()])
+		map.free()
+
+
+func test_damage_from_before_the_rivers() -> void:
+	var realm := Realm.create(3)
+	for hundred: Hundred in realm.hundreds:
+		hundred.ruined = {2: 0.0}
+		hundred.layout = 4
+	var places := Realm.create(3).hundreds
+	for i in realm.hundreds.size():
+		var packed: Dictionary = SavedGame.pack(realm.hundreds[i])
+		var back := SavedGame._unpack_hundred(packed, places[i].coastal, places[i].lie)
+		var is_new: bool = "river" in back.lie and back.kind != Hundred.Kind.CASTLE
+		check(back.ruined.is_empty() or not is_new, "%s forgets its old ruins, which have moved" % back.title)
+		check(not back.ruined.is_empty() or not back.lie.is_empty() and back.kind != Hundred.Kind.CASTLE, "but %s keeps them, because nothing has" % back.title)

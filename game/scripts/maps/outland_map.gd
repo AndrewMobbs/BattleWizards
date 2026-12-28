@@ -32,7 +32,6 @@ const LAIRS := {
 const BEACH := 7.0
 ## How far the sea reaches in from the edge of the map.
 const SEA := 12.0
-const RISE := 1.7
 
 var land := "waste"
 ## Which creature lives here, or nothing if people do.
@@ -44,13 +43,10 @@ var water := ""
 var coastal := true
 ## Which side the sea is on, -1 for the west.
 var coast := -1.0
-var _pool := Vector3.ZERO
-var _pool_size := 0.0
-var _cut := 0.0
 
 
-func _init(from_seed: int, of_land: String, of_lair := "", by_the_sea := true) -> void:
-	super(from_seed, of_lair != "", of_land)
+func _init(from_seed: int, of_land: String, of_lair := "", by_the_sea := true, of_lie := {}) -> void:
+	super(from_seed, of_lair != "", of_land, of_lie)
 	chunks = 4
 	craggy = true
 	land = of_land
@@ -67,11 +63,11 @@ func squad_start() -> Array[Vector3]:
 	var places: Array[Vector3] = []
 	for i in 8:
 		places.append(Vector3(-6.4 + i * 1.8 - coast * 3.0, 0, 27.6 + (i % 2) * 1.2))
-	return places
+	return _ashore(places)
 
 
 func is_post(p: Vector3) -> bool:
-	return super(p) and _inland(p) > 1.0 and not bogs.any(func(bog: Dictionary) -> bool: return bog["at"].distance_to(p) < bog["radius"] + 0.5)
+	return super(p) and _shore(p) > 1.0
 
 
 # --- Layout ---
@@ -84,7 +80,11 @@ func _plan_buildings() -> void:
 		water = home["water"]
 	elif look["sea"] and coastal:
 		water = "sea"
+	elif "lake" in lie:
+		water = "lake"
 	coast = -1.0 if _rng.randf() < 0.5 else 1.0
+	if water:
+		coast = _side_of_water()
 	_slope = Vector2(-coast * 0.02, _rng.randf_range(-0.015, 0.015))
 	for i in 3:
 		_waves.append(Vector4(_rng.randf_range(0.08, 0.17), _rng.randf_range(0.08, 0.17), _rng.randf() * TAU, _rng.randf_range(0.25, 0.55) * (1.5 if wild else 1.0)))
@@ -93,11 +93,12 @@ func _plan_buildings() -> void:
 	_heart = Vector3(_rng.randf_range(-3, 3) - coast * (4.0 if water == "sea" else 0.0), 0, _rng.randf_range(-9, -4))
 	if water in ["lake", "ice"]:
 		_pool_size = _rng.randf_range(8.0, 10.0) if water == "lake" else _rng.randf_range(5.5, 7.5)
-		_pool = _heart + Vector3(coast * (_pool_size + 7.0), 0, _rng.randf_range(-3, 3))
+		_pool = _heart + Vector3(coast * (_pool_size + (7.0 if lair else 12.0)), 0, _rng.randf_range(-3, 3))
 	if water:
 		tide = 0.0
 	if water in ["sea", "lake"]:
 		deepest = -0.55
+	_lay_water(0.0 if water == "sea" else 3.0, 15.5, 12.5)
 	if lair == "":
 		_village()
 	elif home.get("house") == "tower":
@@ -117,6 +118,29 @@ func _plan_buildings() -> void:
 		house.called = "empty house"
 		house.doors = [Vector2i(Building.Side.FRONT, 1)]
 		_put(house, _heart + Vector3(-coast * 10.0, 0, -6.0), coast * -PI / 2)
+
+
+## Which side the sea or the lake is really on, if that is known.
+func _side_of_water() -> float:
+	var way := Vector2.ZERO
+	if water == "sea":
+		way = lie.get("sea", way)
+	elif "river" in lie and Watercourse.side_of(lie["river"]).x:
+		# A lake that the river runs into.
+		way = Watercourse.side_of(lie["river"])
+	else:
+		way = lie.get("lake", way)
+	return signf(way.x) if way.x else coast
+
+
+## In a village by the sea its river runs down to the shore. In lands where even
+## the lakes freeze, so do the rivers.
+func _river_here() -> Dictionary:
+	var here := super()
+	if water == "sea":
+		here = here.duplicate()
+		here["flow"] = Vector2(coast, clampf(here["flow"].y, -0.5, 0.5))
+	return here
 
 
 func _village() -> void:
@@ -165,7 +189,7 @@ func _place(building: Building, choose: Callable, facing: float) -> void:
 			for z: float in [-1.0, 0.0, 1.0]:
 				var p := middle + basis * Vector3(x * (building.bays.x + 0.9), 0, z * (building.bays.y + 0.9))
 				clear = clear and maxf(absf(p.x), absf(p.z)) < half_size - 3.0 and _distance_to_house(p) > 3.2 and _track(p) > 2.4 \
-						and _inland(p) > (3.0 if building.called == "boathouse" else BEACH + 1.0)
+						and _inland(p) > (3.0 if building.called == "boathouse" else BEACH + 1.0) and (river == null or not river.is_in_the_way(Vector2(p.x, p.z), 3.0))
 		if clear:
 			_put(building, middle, facing)
 			return
@@ -194,6 +218,11 @@ func _inland(p: Vector3) -> float:
 	return INF
 
 
+## The land above the water is shaped below, with more of a beach.
+func _watered(_p: Vector3, height: float) -> float:
+	return height
+
+
 func _natural_height(p: Vector3) -> float:
 	var height := super(p)
 	match home.get("ground", ""):
@@ -205,13 +234,13 @@ func _natural_height(p: Vector3) -> float:
 			height += _stairs(p)
 	var inland := _inland(p)
 	if inland == INF:
-		return height
+		return _with_river(p, maxf(height + RISE, 0.55)) if river else height
 	# Rolling land behind, a beach that slopes to the water, and a bed below it.
 	height = maxf(height + RISE, 0.55)
 	if water == "ice":
-		return lerpf(-0.04, height, smoothstep(0.0, 6.5, inland))
+		return _with_river(p, lerpf(-0.04, height, smoothstep(0.0, 6.5, inland)))
 	var beach := inland * (0.10 if inland > 0.0 else 0.20)
-	return maxf(lerpf(beach, height, smoothstep(BEACH * 0.45, BEACH * 1.6, inland)), -2.6)
+	return _with_river(p, maxf(lerpf(beach, height, smoothstep(BEACH * 0.45, BEACH * 1.6, inland)), -2.6))
 
 
 ## Four great steps up to the north. Each is a cliff for most of its length,
@@ -227,13 +256,13 @@ func _stairs(p: Vector3) -> float:
 
 
 func is_soft(p: Vector3) -> bool:
-	return _inland(p) > BEACH * 0.5 and super(p)
+	return _inland(p) > BEACH * 0.5 and (river == null or river.out(Vector2(p.x, p.z)) > 1.0) and super(p)
 
 
-## The land here is too wild for a real road: only a village has a path.
+## Heather and snow hide most of the bare earth.
 func _ground_cover(p: Vector3, normal: Vector3) -> Color:
 	var cover := super(p, normal)
-	if _pool_size > 0.0 or water == "sea":
+	if water == "sea":
 		cover.r = maxf(cover.r, 1.0 - smoothstep(0.0, 1.0, _inland(p)))
 	if land == "moor" or snowfall > 0.0:
 		cover.g = clampf(cover.g + 0.35, 0.0, 1.0)
@@ -250,20 +279,25 @@ func _wild_cover(p: Vector3, normal: Vector3) -> Color:
 	if not wild:
 		worn = maxf(worn, 1.0 - smoothstep(4.0, 7.0, Vector2(p.x - _heart.x, p.z - _heart.z).length()))
 		worn = maxf(worn, 1.0 - smoothstep(0.8, 2.2, _track(p)))
+	if _roads:
+		worn = maxf(worn, 1.0 - smoothstep(1.0, 2.4, _from_roads(p)))
 	var steep := smoothstep(0.10, 0.30, 1.0 - normal.y)
 	var snow := 0.0
 	if look["snow"] > 0.0:
 		snow = clampf(look["snow"] + patches * 0.45 - worn * 0.75 - steep * 0.8, 0.0, 1.0)
 		snow *= smoothstep(1.2, 3.5, inland)
-	var heath := clampf(look["heath"] * 1.25 + patches * 0.6 - 0.18, 0.0, 1.0) * ashore * (1.0 - worn)
+	if river and not river.frozen:
+		snow *= smoothstep(0.6, 2.4, river.out(Vector2(p.x, p.z)))
+	var gravel := _gravel(p) if river and not river.frozen else 0.0
+	var heath := clampf(look["heath"] * 1.25 + patches * 0.6 - 0.18, 0.0, 1.0) * ashore * (1.0 - worn) * (1.0 - gravel)
 	if water != "sea":
 		var shore := 1.0 - smoothstep(1.0, 2.6, inland)
-		return Color(snow, 0.0, shore if water == "lake" else 0.0, heath)
+		return Color(snow, 0.0, maxf(shore if water == "lake" else 0.0, gravel), heath)
 	# Sand in the west. In the north, and along the top of any beach, stones.
 	var ridge := smoothstep(BEACH - 4.0, BEACH - 2.6, inland) * (1.0 - smoothstep(BEACH - 1.0, BEACH + 0.8, inland + patches))
 	if snowfall > 0.0 or home.get("stony", false):
-		return Color(snow, 0.0, (1.0 - ashore) * 0.95, heath)
-	return Color(snow, 1.0 - smoothstep(BEACH - 1.0, BEACH + 2.0, inland + patches * 1.5), ridge * 0.72, heath)
+		return Color(snow, 0.0, maxf((1.0 - ashore) * 0.95, gravel), heath)
+	return Color(snow, 1.0 - smoothstep(BEACH - 1.0, BEACH + 2.0, inland + patches * 1.5), maxf(ridge * 0.72, gravel), heath)
 
 
 # --- Scenery ---
@@ -271,7 +305,8 @@ func _wild_cover(p: Vector3, normal: Vector3) -> Color:
 func _scatter_props() -> void:
 	var placed: Array[Vector3] = []
 	if water:
-		_pour()
+		Watercourse.pour(self, _inland, 0.0, water == "ice", water == "lake")
+	_flood(placed)
 	if lair:
 		_landmark(placed)
 	else:
@@ -279,7 +314,7 @@ func _scatter_props() -> void:
 	for i in LANDS[land]["pines"]:
 		_pine_stand(placed, 7 if land == "mountain" else 5)
 	if land == "moor":
-		_bogs(placed)
+		_bogs(placed, _rng.randi_range(3, 5), _rng)
 	if not wild:
 		_field_walls(placed)
 	_strew(placed, 20 if wild else 9, true)
@@ -304,9 +339,8 @@ func _scatter_props() -> void:
 
 
 func _is_free(placed: Array[Vector3], p: Vector3, gap: float) -> bool:
-	return maxf(absf(p.x), absf(p.z)) < half_size - 2.5 and p.z < 24.0 and _distance_to_house(p) > 2.8 and _track(p) > 2.0 and _inland(p) > 1.5 \
+	return maxf(absf(p.x), absf(p.z)) < half_size - 2.5 and p.z < 24.0 and _distance_to_house(p) > 2.8 and _track(p) > 2.0 and _is_dry(p) \
 			and (wild or Vector2(p.x - _heart.x, p.z - _heart.z).length() > 6.0) \
-			and not bogs.any(func(bog: Dictionary) -> bool: return bog["at"].distance_to(Vector3(p.x, bog["at"].y, p.z)) < bog["radius"] + 0.8) \
 			and not placed.any(func(other: Vector3) -> bool: return Vector2(other.x - p.x, other.z - p.z).length() < gap)
 
 
@@ -430,6 +464,11 @@ func _nets(at: Vector3, turn: float) -> void:
 func _jetty(placed: Array[Vector3]) -> void:
 	const LENGTH := 2.6
 	var z := _rng.randf_range(4.0, 12.0)
+	if river:
+		# Clear of the river's mouth, on the side with more room.
+		var mouth := river.middle(river.flow.dot(Vector2(coast * (half_size - SEA), 0))).y
+		if absf(z - mouth) < river.half + 6.0:
+			z = mouth + (river.half + 6.0) * (1.0 if mouth < 4.0 else -1.0)
 	var edge := Vector3(coast * (half_size - SEA), 0, z)
 	edge.x += coast * _inland(edge)
 	for i in 5:
@@ -539,7 +578,7 @@ func _barrow(placed: Array[Vector3]) -> void:
 		var t := i / 14.0 * TAU
 		var p := _heart + Vector3(sin(t) * 2.7 * (1.0 - 0.25 * absf(cos(t))), 0, 15.4 + cos(t) * 5.6)
 		var high := 0.7 + 0.8 * pow(absf(cos(t)), 3.0)
-		if _distance_to_house(p) < 2.0 or absf(p.x) > half_size - 2.0:
+		if _distance_to_house(p) < 2.0 or absf(p.x) > half_size - 2.0 or river and not _is_dry(p):
 			continue
 		var stone := _prop(_on_ground(placed, p), t, 60)
 		stone.remains = "stones"
@@ -570,25 +609,15 @@ func _pine(at: Vector3, size: float) -> void:
 	_crowns.append(crown)
 
 
-func _bogs(placed: Array[Vector3]) -> void:
-	for i in _rng.randi_range(3, 5):
-		for tries in 20:
-			var radius := _rng.randf_range(2.2, 4.0)
-			var p := Vector3(_rng.randf_range(-26, 26), 0, _rng.randf_range(-24, 18))
-			if _is_free(placed, p, radius + 1.5) and _distance_to_house(p) > radius + 3.5 and _track(p) > radius + 1.0 and p.distance_to(_heart) > radius + 7.0:
-				bogs.append({"at": _on_ground([] as Array[Vector3], p), "radius": radius})
-				break
-
-
 ## Heather and sedge standing out of the ground, thickest where it is wildest.
 func _undergrowth() -> void:
-	var places: Array = [[], []]
+	var places: Array[Array] = [[], []]
 	for i in 3200:
 		var p := Vector3(_rng.randf_range(-half_size, half_size), 0, _rng.randf_range(-half_size, half_size))
 		var tint := _rng.randf()
 		var size := _rng.randf_range(0.7, 1.3)
 		var turn := _rng.randf() * TAU
-		if _distance_to_house(p) < 1.6:
+		if _distance_to_house(p) < 1.6 or river and river.out(Vector2(p.x, p.z)) < 0.6:
 			continue
 		if water == "lake" and _inland(p) > -1.6 and _inland(p) < 1.8:
 			# Reeds stand in the shallows.
@@ -604,66 +633,7 @@ func _undergrowth() -> void:
 	for sedge in 2:
 		if places[sedge].is_empty():
 			continue
-		var many := MultiMesh.new()
-		many.transform_format = MultiMesh.TRANSFORM_3D
-		many.mesh = Masonry.shape("heath %d" % sedge, Tackle.heath.bind(sedge == 1))
-		many.instance_count = places[sedge].size()
-		for i in places[sedge].size():
-			many.set_instance_transform(i, places[sedge][i])
-		var node := MultiMeshInstance3D.new()
-		node.multimesh = many
-		node.material_override = Masonry.material("scenery")
-		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		add_child(node)
-
-
-## A sheet of water or ice that ends where the ground comes up through it.
-func _pour() -> void:
-	const STEP := 1.0
-	var vertices := PackedVector3Array()
-	var colours := PackedColorArray()
-	var normals := PackedVector3Array()
-	var level := 0.03 if water == "ice" else 0.0
-	var count := int(2.0 * half_size / STEP)
-	for z in count:
-		for x in count:
-			var corner := Vector3(x * STEP - half_size, 0, z * STEP - half_size)
-			var corners: Array[Vector3] = [corner, corner + Vector3(STEP, 0, 0), corner + Vector3(STEP, 0, STEP), corner + Vector3(0, 0, STEP)]
-			if corners.all(func(p: Vector3) -> bool: return _inland(p) > 1.5):
-				continue
-			for k: int in [0, 1, 2, 0, 2, 3]:
-				var p := corners[k]
-				var deep := -_inland(p) * 0.2 if water == "ice" else -ground_height(p)
-				vertices.append(p + Vector3.UP * level)
-				normals.append(Vector3.UP)
-				colours.append(Color((deep + 0.2) / 3.0, 0, 0))
-	# At the edges of the map it goes on down to the bed, like the side of a tank.
-	for side: Vector3 in [Vector3.RIGHT, Vector3.LEFT, Vector3.BACK, Vector3.FORWARD]:
-		var along := Vector3.UP.cross(side)
-		for i in count:
-			var ends: Array[Vector3] = [side * half_size + along * (i * STEP - half_size), side * half_size + along * ((i + 1) * STEP - half_size)]
-			if water != "ice" and ends.any(func(p: Vector3) -> bool: return ground_height(p) < 0.0):
-				for k: Vector2 in [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 0), Vector2(1, 1), Vector2(0, 1)]:
-					var p := ends[int(k.x)]
-					var bed := minf(ground_height(p), 0.0)
-					vertices.append(p + Vector3.UP * bed * k.y)
-					normals.append(side)
-					colours.append(Color((2.4 if bed < -0.3 else -bed * 8.0) / 3.0 + 0.067, 0, 0))
-	var arrays := []
-	arrays.resize(Mesh.ARRAY_MAX)
-	arrays[Mesh.ARRAY_VERTEX] = vertices
-	arrays[Mesh.ARRAY_NORMAL] = normals
-	arrays[Mesh.ARRAY_COLOR] = colours
-	var mesh := ArrayMesh.new()
-	# Colours only hold 0 to 1, so the shaders scale the depths back up.
-	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-	var surface := MeshInstance3D.new()
-	surface.mesh = mesh
-	surface.material_override = Masonry.material("ice" if water == "ice" else "sea")
-	surface.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	if water == "lake":
-		surface.set_instance_shader_parameter("calm", 1.0)
-	add_child(surface)
+		add_child(Watercourse.tufts(places[sedge], sedge == 1))
 
 
 func _falling_snow() -> GPUParticles3D:
