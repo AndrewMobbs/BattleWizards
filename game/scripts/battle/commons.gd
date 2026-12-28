@@ -77,7 +77,7 @@ func settle_in() -> void:
 				var places := battle.map.gathering_places()
 				place = _outside(places[_rng.randi() % places.size()], FROM_HOME)
 			if place == Vector3.INF:
-				place = _outside(person.home._section(person.home.doors[0].x, person.home.doors[0].y, 0.0).origin, FROM_HOME)
+				place = _outside(person.home.section_at(person.home.doors[0].x, person.home.doors[0].y, 0.0).origin, FROM_HOME)
 		if place == Vector3.INF:
 			place = _inside(person.home, true)
 		if place == Vector3.INF:
@@ -249,7 +249,7 @@ func _run(villager: Villager, path: PackedVector3Array, running: Array[Unit]) ->
 # --- What the squad can see ---
 
 func _in_sight(p: Vector3) -> bool:
-	return battle.lingering.scried(p) or battle.living(Unit.Team.WIZARDS).any(func(wizard: Unit) -> bool: return battle.watch._sees_point(wizard, p))
+	return battle.lingering.scried(p) or battle.living(Unit.Team.WIZARDS).any(func(wizard: Unit) -> bool: return battle.watch.sees_point(wizard, p))
 
 
 ## Works out afresh whom the squad can see. While somebody is walking, `mover`,

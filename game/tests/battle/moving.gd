@@ -112,9 +112,9 @@ func test_reserving_for_a_spell() -> void:
 func test_leaving_ends_searches() -> void:
 	var nav := battle.nav
 	battle.refresh()
-	check(not nav._tasks.is_empty(), "a search is at work")
+	check(nav.is_searching(), "a search is at work")
 	tree.root.remove_child(battle)
-	check(nav._tasks.is_empty(), "and is over once the battle is left")
+	check(not nav.is_searching(), "and is over once the battle is left")
 	tree.root.add_child(battle)
 
 

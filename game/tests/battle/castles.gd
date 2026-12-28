@@ -55,7 +55,7 @@ func check_ways(where: String) -> void:
 	var all := nav.flood(battle.living(Unit.Team.WIZARDS)[0].global_position, 500.0, [] as Array[Vector3])
 	for building in map.buildings:
 		for door in building.doors:
-			var way := building._section(door.x, door.y, 0.0)
+			var way := building.section_at(door.x, door.y, 0.0)
 			var out := 1.0 if door.x % 2 == 1 else -1.0
 			check(reaches(way * Vector3(0, 0, out * 1.2), way * Vector3(0, 0, -out * 1.2), 3.2), "%s: a way through door %s of the %s" % [where, door, building.called])
 		var wall := building as Rampart
@@ -95,7 +95,7 @@ func test_ways_are_clear() -> void:
 			var p := Vector3(x, 0, z)
 			p.y = palace.surface_height(p)
 			var id := battle.nav.node_at(p, 0.3)
-			if PalaceMap._outside(PalaceMap.OUTLINE, Vector2(x, z)) < -0.5 and id >= 0 and not all.cost.has(id):
+			if PalaceMap.metres_outside(PalaceMap.OUTLINE, Vector2(x, z)) < -0.5 and id >= 0 and not all.cost.has(id):
 				cut_off.append("%d,%d" % [x, z])
 	check(cut_off.is_empty(), "palace: the ground is cut off at %s" % " ".join(cut_off))
 	for hundred in Hundred.examples():
@@ -428,7 +428,7 @@ func test_tower_clicks() -> void:
 	var wrong := 0
 	for side in 8:
 		battle.rig.yaw = side * TAU / 8
-		battle.rig._apply()
+		battle.rig.settle()
 		battle.cutaway.open_towers()
 		await tree.physics_frame
 		for person: Unit in [druid, foe]:
@@ -528,7 +528,7 @@ func test_pick_in_gateway() -> void:
 	battle.rig.yaw = 0.0
 	var ground: Vector3 = gate.place * Vector3(Gatehouse.WIDE / 2, 0, Gatehouse.DEEP - 1.0)
 	battle.rig.look_at_point(ground)
-	battle.rig._apply()
+	battle.rig.settle()
 	var found := battle.pointer.pick(battle.rig.camera.unproject_position(ground))
 	check(found["point"].distance_to(ground) < 0.4, "the ground under the arch can be pointed at, not %s" % found["point"])
 	for along: float in [-2.0, 0.0, 2.0]:
@@ -539,7 +539,7 @@ func test_pick_in_gateway() -> void:
 		for i in 12:
 			battle.rig.yaw = i * TAU / 12
 			battle.rig.look_at_point(foe.global_position)
-			battle.rig._apply()
+			battle.rig.settle()
 			battle.cutaway.update()
 			if not foe.visible:
 				continue

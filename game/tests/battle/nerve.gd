@@ -163,10 +163,10 @@ func test_chief_describes() -> void:
 	check("near the tree" in places, "a tree is worth a mention, got %s" % [places.keys()])
 	check(battle.map.whereabouts(battle.map.house * Vector3(5, 0.2, 3)) == "in the house", "and so is the house")
 	druid.global_position = places["near the tree"].position + Vector3(1, 0, 0)
-	check(battle.morale._by_sight(druid) == "druid near the tree", "craft and place, not name: %s" % battle.morale._by_sight(druid))
+	check(battle.morale.by_sight(druid) == "druid near the tree", "craft and place, not name: %s" % battle.morale.by_sight(druid))
 	for magus: Unit in magi:
 		battle.watch.exposed[magus] = true
-	var said := magi.map(func(u: Unit) -> String: return battle.morale._by_sight(u))
+	var said := magi.map(func(u: Unit) -> String: return battle.morale.by_sight(u))
 	check("male magus" in said and "female magus" in said, "two of a kind are told apart: %s" % [said])
 
 

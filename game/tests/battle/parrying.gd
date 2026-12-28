@@ -14,7 +14,7 @@ func _struck(target: Unit, by: Unit, above: float, below: float, id := by.melee(
 	var before := target.hp
 	var cast := Cast.new(battle, by, id, target.global_position, target)
 	await (cast.spell as StrikeSpell).strike(cast)
-	return "hit" if target.hp < before else battle.hud._message.text.get_slice(": ", 1)
+	return "hit" if target.hp < before else battle.hud.said().get_slice(": ", 1)
 
 
 func test_a_parry_is_told_from_a_miss() -> void:

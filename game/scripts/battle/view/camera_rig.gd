@@ -25,7 +25,7 @@ func _ready() -> void:
 	camera.fov = 45.0
 	camera.far = 200.0
 	add_child(camera)
-	_apply()
+	settle()
 
 
 func look_at_point(p: Vector3) -> void:
@@ -109,7 +109,7 @@ func _process(delta: float) -> void:
 		if focus.distance_to(_back_to) < 0.05:
 			_back_to = Vector3.INF
 	_further = lerpf(_further, _extra(), 1.0 - exp(-7.0 * delta))
-	_apply()
+	settle()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -123,6 +123,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		tilt = clampf(tilt + event.relative.y * 0.005, MIN_TILT, MAX_TILT)
 
 
-func _apply() -> void:
+## Puts the camera where it should be now.
+func settle() -> void:
 	position = focus
 	camera.transform = Transform3D(Basis.from_euler(Vector3(-tilt, yaw, 0)), Vector3.ZERO).translated_local(Vector3(0, 0, distance + _further))

@@ -33,9 +33,9 @@ var _passing: Tween
 var _dialog := PanelContainer.new()
 var _dialog_text := Label.new()
 var _dialog_buttons := VBoxContainer.new()
-var _sheet := CharacterSheet.new()
-var _county := CountySheet.new()
-var _events := EventsPage.new()
+var sheet := CharacterSheet.new()
+var county_sheet := CountySheet.new()
+var events_page := EventsPage.new()
 var _treaty := TreatyPage.new()
 ## Whether the player has put the treaty away to look at the map.
 var _treaty_read := false
@@ -52,18 +52,18 @@ func _ready() -> void:
 	_night.offset_right = -PANEL_WIDTH
 	_build_panel()
 	_build_dialog()
-	_sheet.visible = false
-	_sheet.closed.connect(refresh)
-	add_child(_sheet)
-	_county.closed.connect(refresh)
-	_county.pointed_at.connect(select)
-	_county.given_up.connect(_ask_to_leave)
-	add_child(_county)
-	add_child(_events)
-	_events.set_anchors_and_offsets_preset(PRESET_CENTER)
-	_events.position.x -= PANEL_WIDTH / 2.0
-	_events.pointed_at.connect(select)
-	_events.asked_about.connect(show_sheet)
+	sheet.visible = false
+	sheet.closed.connect(refresh)
+	add_child(sheet)
+	county_sheet.closed.connect(refresh)
+	county_sheet.pointed_at.connect(select)
+	county_sheet.given_up.connect(_ask_to_leave)
+	add_child(county_sheet)
+	add_child(events_page)
+	events_page.set_anchors_and_offsets_preset(PRESET_CENTER)
+	events_page.position.x -= PANEL_WIDTH / 2.0
+	events_page.pointed_at.connect(select)
+	events_page.asked_about.connect(show_sheet)
 	add_child(_treaty)
 	if Realm.current:
 		_begin(Realm.current)
@@ -200,27 +200,27 @@ func show_sheet(about: Wizard = null) -> void:
 		if wizard.has_choices() or realm.college.should_study(wizard):
 			first = wizard
 			break
-	_sheet.open(list, about if about else first, realm)
+	sheet.open(list, about if about else first, realm)
 
 
 ## Opens the page about the county of the chosen hundred.
 func show_county() -> void:
 	if realm == null or _is_reading() or map.selected < 0:
 		return
-	_county.open(realm, map.selected)
+	county_sheet.open(realm, map.selected)
 
 
 ## Opens the reports that have come in.
 func show_events() -> void:
 	if realm == null or _is_reading():
 		return
-	_events.open(realm)
+	events_page.open(realm)
 	_list_squad()
 
 
 ## Whether something is open in front of the map.
 func _is_reading() -> bool:
-	return _dialog.visible or _sheet.visible or _county.visible or _events.visible or _treaty.visible
+	return _dialog.visible or sheet.visible or county_sheet.visible or events_page.visible or _treaty.visible
 
 
 ## Shows how the war was won, and what became of the land.
@@ -529,13 +529,13 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		"county":
 			show_county()
 		"events":
-			if _events.visible:
-				_events.close()
+			if events_page.visible:
+				events_page.close()
 			else:
 				show_events()
 		"close":
-			if _events.visible:
-				_events.close()
+			if events_page.visible:
+				events_page.close()
 		"end_week":
 			end_week()
 		"save":
@@ -543,7 +543,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		"load":
 			if FileAccess.file_exists(SAVE):
 				_dialog.visible = false
-				_events.visible = false
+				events_page.visible = false
 				_treaty.close()
 				_begin_saved(SAVE)
 

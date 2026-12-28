@@ -98,7 +98,7 @@ func test_birds_find_only_villagers() -> void:
 	foe.global_position = spots[0] + Vector3(0, 0, 500)
 	check(await battle.use_ability(augur, "scry", spots[1], null), "the birds are sent")
 	check(villager.scried and foe not in battle.watch.spotted, "they find a villager, and no enemy")
-	check(battle.hud._message.text == "The birds find no new enemies", "and don't say that nobody is there: %s" % battle.hud._message.text)
+	check(battle.hud.said() == "The birds find no new enemies", "and don't say that nobody is there: %s" % battle.hud.said())
 
 
 func test_player_is_warned() -> void:
@@ -157,7 +157,7 @@ func test_falling_house() -> void:
 	check(battle.map.would_fall(room + Vector3.UP * 3.0, 3.0, 9999).size() > 0 and above.all(func(piece: Piece) -> bool: return piece in battle.map.pieces), "asking what would fall harms nothing")
 	var health := villager.hp
 	battle.harm.culprit = Unit.Team.FOE
-	battle.map._topple(above)
+	battle.map.fell(above)
 	await battle.harm.bring_down(above, room, 3.0)
 	check(villager.hp < health, "and it hurts them when it falls")
 	battle.harm.hurt(villager, 500)

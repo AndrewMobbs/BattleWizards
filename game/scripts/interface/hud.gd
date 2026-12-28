@@ -38,7 +38,7 @@ var _gauges := {
 	"Nerve": Gauge.new("Nerve", Color("7f8f4e")),
 }
 var _loading := PanelContainer.new()
-var _sheet := CharacterSheet.new()
+var sheet := CharacterSheet.new()
 
 
 func _ready() -> void:
@@ -114,8 +114,8 @@ func _ready() -> void:
 	_loading.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_loading.visible = false
 	add_child(_loading)
-	_sheet.visible = false
-	add_child(_sheet)
+	sheet.visible = false
+	add_child(sheet)
 	var text := Label.new()
 	Trim.capitals(text, 40)
 	text.text = "Preparing the battle"
@@ -193,7 +193,12 @@ func set_tooltip(text: String, at := Vector2.ZERO) -> void:
 
 ## Opens the character sheet to look at. Nobody changes clothes in a battle.
 func show_sheet(wizard: Wizard) -> void:
-	_sheet.open([wizard] as Array[Wizard], wizard)
+	sheet.open([wizard] as Array[Wizard], wizard)
+
+
+## The last thing that the player was told.
+func said() -> String:
+	return _message.text
 
 
 ## Shows or hides the list of keys, and leaves it that way for later battles.

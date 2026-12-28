@@ -196,7 +196,7 @@ func test_a_pack_waits_for_the_rest() -> void:
 	for i in 2:
 		foes[i].global_position = battle.units[0].global_position + Vector3(i * 1.5, 0, -10)
 	battle.pack.confer()
-	check(battle.pack.prey != null and not battle.pack._are_near(foes, battle.pack.quarry()), "two of four aren't enough")
+	check(battle.pack.prey != null and not battle.pack.are_near(foes, battle.pack.quarry()), "two of four aren't enough")
 	foes[2].global_position = battle.units[0].global_position + Vector3(3, 0, -10)
 	battle.pack.confer()
 	check(not battle.pack.stalking and not battle.pack.rushing, "three are, and they attack")

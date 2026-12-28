@@ -45,7 +45,7 @@ func test_oppression_takes_time() -> void:
 		for week in count:
 			realm.counties[AVERELSHIRE].grip += Allegiance.TIGHTENING
 			for i: int in Atlas.hundreds_of(AVERELSHIRE):
-				Allegiance._change_minds(realm, i)
+				Allegiance.change_minds(realm, i)
 	weeks.call(6)
 	check(_support(AVERELSHIRE)[NOBODY] > free and "growing" in Allegiance.mood(realm, AVERELSHIRE), "an independent county resists at first")
 	weeks.call(70)

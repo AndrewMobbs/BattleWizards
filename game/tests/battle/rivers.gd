@@ -78,10 +78,10 @@ func test_roads_lead_out() -> void:
 	for called: String in ["Millbridge", "Barrowdene", "Kaldvik", "Nant Gwyllt"]:
 		var map := the_one(called).make_map()
 		map._plan_buildings()
-		check(not map._roads.is_empty(), "%s has a road" % called)
-		for road: PackedVector2Array in map._roads:
+		check(not map.roads.is_empty(), "%s has a road" % called)
+		for road: PackedVector2Array in map.roads:
 			check(maxf(absf(road[-1].x), absf(road[-1].y)) >= map.half_size - 0.6, "it reaches the edge of %s" % called)
-			check(Array(road).all(func(p: Vector2) -> bool: return map._distance_to_house(Vector3(p.x, 0, p.y)) > 0.5), "and goes round the houses")
+			check(Array(road).all(func(p: Vector2) -> bool: return map.distance_to_house(Vector3(p.x, 0, p.y)) > 0.5), "and goes round the houses")
 			var crossed := Array(road).filter(func(p: Vector2) -> bool: return map.river.out(p) < -0.5 and maxf(absf(p.x), absf(p.y)) < map.half_size - 3.0)
 			check(crossed.all(func(p: Vector2) -> bool: return map.river._from_bridge(p) < 1.0), "with a bridge where it meets the river")
 		map.free()

@@ -60,10 +60,6 @@ func _init(from_seed: int, of_land: String, of_lair := "", by_the_sea := true, o
 	home = LAIRS.get(lair, {})
 
 
-func heart() -> Vector3:
-	return _heart
-
-
 ## See BattleMap.layout. This one is for the villages and lairs of the north and west.
 static func layout() -> int:
 	return 1
@@ -198,8 +194,8 @@ func _place(building: Building, choose: Callable, facing: float) -> void:
 		for x: float in [-1.0, -0.33, 0.33, 1.0]:
 			for z: float in [-1.0, 0.0, 1.0]:
 				var p := middle + basis * Vector3(x * (building.bays.x + 0.9), 0, z * (building.bays.y + 0.9))
-				clear = clear and maxf(absf(p.x), absf(p.z)) < half_size - 3.0 and _distance_to_house(p) > 3.2 and _track(p) > 2.4 \
-						and _inland(p) > (3.0 if building.called == "boathouse" else BEACH + 1.0) and (river == null or not river.is_in_the_way(Vector2(p.x, p.z), 3.0))
+				clear = clear and maxf(absf(p.x), absf(p.z)) < half_size - 3.0 and distance_to_house(p) > 3.2 and metres_from_track(p) > 2.4 \
+						and how_far_inland(p) > (3.0 if building.called == "boathouse" else BEACH + 1.0) and (river == null or not river.is_in_the_way(Vector2(p.x, p.z), 3.0))
 		if clear:
 			_put(building, middle, facing)
 			return
@@ -217,7 +213,7 @@ func _put(building: Building, middle: Vector3, facing: float) -> Building:
 # --- Ground ---
 
 ## Metres from the water's edge, less than 0 in the water.
-func _inland(p: Vector3) -> float:
+func how_far_inland(p: Vector3) -> float:
 	match water:
 		"sea":
 			var wobble := sin(p.z * 0.16 + _cut) * 1.7 + sin(p.z * 0.41 + _cut * 2.0) * 0.6
@@ -242,7 +238,7 @@ func _natural_height(p: Vector3) -> float:
 			height = lerpf(height, 0.3, 1.0 - smoothstep(8.0, 13.0, d)) + 2.7 * (1.0 - smoothstep(2.2, 8.2, d))
 		"stairs":
 			height += _stairs(p)
-	var inland := _inland(p)
+	var inland := how_far_inland(p)
 	if inland == INF:
 		return _with_river(p, maxf(height + RISE, 0.55)) if river else height
 	# Rolling land behind, a beach that slopes to the water, and a bed below it.
@@ -266,14 +262,14 @@ func _stairs(p: Vector3) -> float:
 
 
 func is_soft(p: Vector3) -> bool:
-	return _inland(p) > BEACH * 0.5 and (river == null or river.out(Vector2(p.x, p.z)) > 1.0) and super(p)
+	return how_far_inland(p) > BEACH * 0.5 and (river == null or river.out(Vector2(p.x, p.z)) > 1.0) and super(p)
 
 
 ## Heather and snow hide most of the bare earth.
 func _ground_cover(p: Vector3, normal: Vector3) -> Color:
 	var cover := super(p, normal)
 	if water == "sea":
-		cover.r = maxf(cover.r, 1.0 - smoothstep(0.0, 1.0, _inland(p)))
+		cover.r = maxf(cover.r, 1.0 - smoothstep(0.0, 1.0, how_far_inland(p)))
 	if land == "moor" or snowfall > 0.0:
 		cover.g = clampf(cover.g + 0.35, 0.0, 1.0)
 	return cover
@@ -282,14 +278,14 @@ func _ground_cover(p: Vector3, normal: Vector3) -> Color:
 func _wild_cover(p: Vector3, normal: Vector3) -> Color:
 	var look: Dictionary = LANDS[land]
 	var patches := sin(p.x * 0.27 + _waves[0].z) * cos(p.z * 0.31 + _waves[2].z) * 0.5 + sin(p.x * 0.11 + p.z * 0.17 + _waves[1].z) * 0.5
-	var inland := _inland(p)
+	var inland := how_far_inland(p)
 	var ashore := smoothstep(BEACH - 2.0, BEACH + 1.5, inland)
 	# Feet have worn through to the ground round houses and along the way in.
-	var worn := (1.0 - smoothstep(0.6, 2.6, _distance_to_house(p))) * 0.55
+	var worn := (1.0 - smoothstep(0.6, 2.6, distance_to_house(p))) * 0.55
 	if not wild:
 		worn = maxf(worn, 1.0 - smoothstep(4.0, 7.0, Vector2(p.x - _heart.x, p.z - _heart.z).length()))
-		worn = maxf(worn, 1.0 - smoothstep(0.8, 2.2, _track(p)))
-	if _roads:
+		worn = maxf(worn, 1.0 - smoothstep(0.8, 2.2, metres_from_track(p)))
+	if roads:
 		worn = maxf(worn, 1.0 - smoothstep(1.0, 2.4, _from_roads(p)))
 	var steep := smoothstep(0.10, 0.30, 1.0 - normal.y)
 	var snow := 0.0
@@ -315,7 +311,7 @@ func _wild_cover(p: Vector3, normal: Vector3) -> Color:
 func _scatter_props() -> void:
 	var placed: Array[Vector3] = []
 	if water:
-		Watercourse.pour(self, _inland, 0.0, water == "ice", water == "lake")
+		Watercourse.pour(self, how_far_inland, 0.0, water == "ice", water == "lake")
 	_flood(placed)
 	if lair:
 		_landmark(placed)
@@ -348,8 +344,8 @@ func _scatter_props() -> void:
 		add_child(_falling_snow())
 
 
-func _is_free(placed: Array[Vector3], p: Vector3, gap: float) -> bool:
-	return maxf(absf(p.x), absf(p.z)) < half_size - 2.5 and p.z < 24.0 and _distance_to_house(p) > 2.8 and _track(p) > 2.0 and _is_dry(p) \
+func is_free(placed: Array[Vector3], p: Vector3, gap: float) -> bool:
+	return maxf(absf(p.x), absf(p.z)) < half_size - 2.5 and p.z < 24.0 and distance_to_house(p) > 2.8 and metres_from_track(p) > 2.0 and is_dry(p) \
 			and (wild or Vector2(p.x - _heart.x, p.z - _heart.z).length() > 6.0) \
 			and not placed.any(func(other: Vector3) -> bool: return Vector2(other.x - p.x, other.z - p.z).length() < gap)
 
@@ -357,20 +353,20 @@ func _is_free(placed: Array[Vector3], p: Vector3, gap: float) -> bool:
 func _strew(placed: Array[Vector3], count: int, stones: bool) -> void:
 	for i in count:
 		var p := Vector3(_rng.randf_range(-29, 29), 0, _rng.randf_range(-29, 23))
-		if not _is_free(placed, p, 3.4):
+		if not is_free(placed, p, 3.4):
 			continue
 		if stones:
-			props.boulder(_on_ground(placed, p), _rng.randf() * TAU)
+			props.boulder(on_ground(placed, p), _rng.randf() * TAU)
 		else:
-			props.tree(_on_ground(placed, p), _rng.randf_range(0.65, 0.85))
+			props.tree(on_ground(placed, p), _rng.randf_range(0.65, 0.85))
 
 
 ## Somewhere free near a place, or INF.
 func _spot(placed: Array[Vector3], middle: Vector3, spread: float, gap: float) -> Vector3:
 	for i in 30:
 		var p := middle + Vector3(spread * sqrt(_rng.randf()), 0, 0).rotated(Vector3.UP, _rng.randf() * TAU)
-		if _is_free(placed, p, gap):
-			return _on_ground(placed, p)
+		if is_free(placed, p, gap):
+			return on_ground(placed, p)
 	return Vector3.INF
 
 
@@ -378,9 +374,9 @@ func _spot(placed: Array[Vector3], middle: Vector3, spread: float, gap: float) -
 func _on_beach(placed: Array[Vector3], inland: float, gap: float) -> Vector3:
 	for i in 40:
 		var p := Vector3(coast * (half_size - SEA - inland), 0, _rng.randf_range(-27, 22))
-		p.x += coast * (_inland(p) - inland)
-		if _is_free(placed, p, gap):
-			return _on_ground(placed, p)
+		p.x += coast * (how_far_inland(p) - inland)
+		if is_free(placed, p, gap):
+			return on_ground(placed, p)
 	return Vector3.INF
 
 
@@ -395,31 +391,31 @@ func _village_props(placed: Array[Vector3]) -> void:
 				continue
 			var turn := up + _rng.randf_range(-0.5, 0.5)
 			if not north and i > 0:
-				_thing(at, turn, "currach", "upturned boat", 25, Vector3(4.2, 1.35, 1.1), Tackle.currach, "timbers", 1)
+				put_thing(at, turn, "currach", "upturned boat", 25, Vector3(4.2, 1.35, 1.1), Tackle.currach, "timbers", 1)
 			else:
 				_boat(at, turn, north and i == 0)
 		for i in 2:
 			_nets(_on_beach(placed, BEACH + _rng.randf_range(-0.5, 2.0), 4.6), PI / 2 + _rng.randf_range(-0.4, 0.4))
 		for i in 3 if north else 1:
-			_thing(_spot(placed, _heart + Vector3(coast * 9.0, 0, _rng.randf_range(-6, 14)), 9.0, 5.2), _rng.randf_range(-0.3, 0.3), "fish rack", "drying rack", 20, Vector3(4.2, 1.5, 0.9), Tackle.fish_rack, "timbers", 1)
+			put_thing(_spot(placed, _heart + Vector3(coast * 9.0, 0, _rng.randf_range(-6, 14)), 9.0, 5.2), _rng.randf_range(-0.3, 0.3), "fish rack", "drying rack", 20, Vector3(4.2, 1.5, 0.9), Tackle.fish_rack, "timbers", 1)
 		for i in 5:
 			var at := _on_beach(placed, BEACH + _rng.randf_range(-1.0, 1.5), 2.2)
-			_thing(at, _rng.randf() * TAU, "creels", "creels", 8, Vector3(1.7, 0.85, 0.8), Tackle.creels)
-		_thing(_on_beach(placed, 5.0, 4.0), _rng.randf() * TAU, "driftwood", "driftwood", 30, Vector3(3.2, 0.75, 0.6), Tackle.driftwood)
+			put_thing(at, _rng.randf() * TAU, "creels", "creels", 8, Vector3(1.7, 0.85, 0.8), Tackle.creels)
+		put_thing(_on_beach(placed, 5.0, 4.0), _rng.randf() * TAU, "driftwood", "driftwood", 30, Vector3(3.2, 0.75, 0.6), Tackle.driftwood)
 	elif north:
-		_thing(_spot(placed, _heart, 12.0, 4.0), _rng.randf_range(-0.3, 0.3), "fish rack", "drying rack", 20, Vector3(4.2, 1.5, 0.9), Tackle.fish_rack, "timbers", 1)
+		put_thing(_spot(placed, _heart, 12.0, 4.0), _rng.randf_range(-0.3, 0.3), "fish rack", "drying rack", 20, Vector3(4.2, 1.5, 0.9), Tackle.fish_rack, "timbers", 1)
 	for building in buildings:
 		var side: Vector3 = building.place * Vector3(building.size().x * _rng.randf(), 0, -2.9)
-		if _is_free(placed, side, 2.6):
+		if is_free(placed, side, 2.6):
 			if north and _rng.randf() < 0.6:
-				_thing(_on_ground(placed, side), building.place.basis.get_euler().y, "woodpile", "woodpile", 20, Vector3(2.4, 1.3, 0.7), Tackle.woodpile, "timbers")
+				put_thing(on_ground(placed, side), building.place.basis.get_euler().y, "woodpile", "woodpile", 20, Vector3(2.4, 1.3, 0.7), Tackle.woodpile, "timbers")
 			else:
-				_thing(_on_ground(placed, side), building.place.basis.get_euler().y, "peat", "peat stack", 20, Vector3(2.3, 1.05, 1.0), Tackle.peat, "sods")
+				put_thing(on_ground(placed, side), building.place.basis.get_euler().y, "peat", "peat stack", 20, Vector3(2.3, 1.05, 1.0), Tackle.peat, "sods")
 	if north:
 		var stone := _spot(placed, _heart + Vector3(0, 0, 9.0), 5.0, 3.0)
-		_thing(stone, _rng.randf_range(-0.4, 0.4), "rune stone", "rune stone", 90, Vector3(1.0, 2.3, 0.6), Tackle.rune_stone, "stones", 1)
+		put_thing(stone, _rng.randf_range(-0.4, 0.4), "rune stone", "rune stone", 90, Vector3(1.0, 2.3, 0.6), Tackle.rune_stone, "stones", 1)
 	else:
-		_thing(_spot(placed, _heart + Vector3(0, 0, 10.0), 6.0, 3.0), 0.0, "cairn", "cairn", 60, Vector3(1.3, 1.5, 1.3), Tackle.cairn, "stones", 1)
+		put_thing(_spot(placed, _heart + Vector3(0, 0, 10.0), 6.0, 3.0), 0.0, "cairn", "cairn", 60, Vector3(1.3, 1.5, 1.3), Tackle.cairn, "stones", 1)
 	for i in 4:
 		var at := _spot(placed, _heart, 11.0, 1.6)
 		if at != Vector3.INF:
@@ -436,7 +432,7 @@ func _village_props(placed: Array[Vector3]) -> void:
 func _boat(at: Vector3, turn: float, longship: bool, afloat := false) -> void:
 	var boat: Piece
 	if longship:
-		boat = _thing(at, turn, "longship", "longship", 60, Vector3(6.6, 1.2, 1.5), func(m: Masonry) -> void:
+		boat = put_thing(at, turn, "longship", "longship", 60, Vector3(6.6, 1.2, 1.5), func(m: Masonry) -> void:
 			Tackle.hull(m, 8.4, 2.1, 0.95, 0.85, 7)
 			Tackle.dragon(m, Vector3(4.15, 1.75, 0), 1.0)
 			for i in 6:
@@ -447,7 +443,7 @@ func _boat(at: Vector3, turn: float, longship: bool, afloat := false) -> void:
 					m.disc(0.34, Transform3D(Basis(Vector3.UP, PI if side > 0.0 else 0.0), middle - Vector3(0, 0, side * 0.03)), Masonry.BOARDS)
 					m.ball(middle + Vector3(0, 0, side * 0.02), 0.08, Color("8d9094"), 0.6), "timbers", 1)
 	else:
-		boat = _thing(at, turn, "boat", "boat", 30, Vector3(3.6, 0.95, 1.1), func(m: Masonry) -> void: Tackle.hull(m, 4.8, 1.5, 0.72, 0.42, 5), "timbers", 2)
+		boat = put_thing(at, turn, "boat", "boat", 30, Vector3(3.6, 0.95, 1.1), func(m: Masonry) -> void: Tackle.hull(m, 4.8, 1.5, 0.72, 0.42, 5), "timbers", 2)
 	if afloat:
 		return
 	var along := Basis(Vector3.UP, turn).x * (2.6 if longship else 1.5)
@@ -480,7 +476,7 @@ func _jetty(placed: Array[Vector3]) -> void:
 		if absf(z - mouth) < river.half + 6.0:
 			z = mouth + (river.half + 6.0) * (1.0 if mouth < 4.0 else -1.0)
 	var edge := Vector3(coast * (half_size - SEA), 0, z)
-	edge.x += coast * _inland(edge)
+	edge.x += coast * how_far_inland(edge)
 	for i in 5:
 		var at := Vector3(edge.x + coast * (i * LENGTH - 3.4), 0.42, z)
 		var span := props.add(at, 0.0 if coast > 0.0 else PI, 30)
@@ -500,7 +496,7 @@ func _landmark(placed: Array[Vector3]) -> void:
 		"tower":
 			_break_tower(buildings[0])
 			for i in 3:
-				_thing(_spot(placed, _heart, 12.0, 4.0), _rng.randf() * TAU, "cairn", "cairn", 60, Vector3(1.3, 1.5, 1.3), Tackle.cairn, "stones", 1)
+				put_thing(_spot(placed, _heart, 12.0, 4.0), _rng.randf() * TAU, "cairn", "cairn", 60, Vector3(1.3, 1.5, 1.3), Tackle.cairn, "stones", 1)
 		"barrow":
 			_barrow(placed)
 		"stairs", "den":
@@ -511,7 +507,7 @@ func _landmark(placed: Array[Vector3]) -> void:
 			for i in 4:
 				_bones(_spot(placed, _heart + Vector3(coast * 5.0, 0, 0), 12.0, 5.0))
 		"ford":
-			_thing(_spot(placed, _heart, 6.0, 3.0), 0.0, "cairn", "cairn", 60, Vector3(1.3, 1.5, 1.3), Tackle.cairn, "stones", 1)
+			put_thing(_spot(placed, _heart, 6.0, 3.0), 0.0, "cairn", "cairn", 60, Vector3(1.3, 1.5, 1.3), Tackle.cairn, "stones", 1)
 		"wreck":
 			for building in buildings:
 				_fall_to_ruin(building)
@@ -522,10 +518,10 @@ func _landmark(placed: Array[Vector3]) -> void:
 			_bones(_on_beach(placed, 5.5, 5.0))
 	if water == "sea":
 		for i in 4:
-			_thing(_on_beach(placed, _rng.randf_range(2.5, 6.0), 4.0), _rng.randf() * TAU, "driftwood", "driftwood", 30, Vector3(3.2, 0.75, 0.6), Tackle.driftwood)
+			put_thing(_on_beach(placed, _rng.randf_range(2.5, 6.0), 4.0), _rng.randf() * TAU, "driftwood", "driftwood", 30, Vector3(3.2, 0.75, 0.6), Tackle.driftwood)
 	elif home.get("driftwood", false):
 		for i in 2:
-			_thing(_spot(placed, _pool, _pool_size + 8.0, 4.0), _rng.randf() * TAU, "driftwood", "fallen tree", 30, Vector3(3.2, 0.75, 0.6), Tackle.driftwood)
+			put_thing(_spot(placed, _pool, _pool_size + 8.0, 4.0), _rng.randf() * TAU, "driftwood", "fallen tree", 30, Vector3(3.2, 0.75, 0.6), Tackle.driftwood)
 
 
 ## The roof and floors have gone, and the walls end in a ragged edge that is
@@ -544,7 +540,7 @@ func _break_tower(tower: Building) -> void:
 
 
 func _bones(at: Vector3) -> void:
-	_thing(at, _rng.randf() * TAU, "bones", "bones", 25, Vector3(3.4, 1.1, 0.5), Tackle.bones, "", 2)
+	put_thing(at, _rng.randf() * TAU, "bones", "bones", 25, Vector3(3.4, 1.1, 0.5), Tackle.bones, "", 2)
 
 
 ## Rocks heaped round a hollow, open towards the south.
@@ -552,9 +548,9 @@ func _boulder_pile(placed: Array[Vector3], middle: Vector3, count: int) -> void:
 	for i in count:
 		var turn := PI + (i - (count - 1) / 2.0) * 0.62
 		var p := middle + Vector3(sin(turn), 0, cos(turn)) * 4.4
-		if not _is_free(placed, p, 1.6):
+		if not is_free(placed, p, 1.6):
 			continue
-		var rock := props.add(_on_ground(placed, p), _rng.randf() * TAU, 120)
+		var rock := props.add(on_ground(placed, p), _rng.randf() * TAU, 120)
 		rock.remains = "stones"
 		rock.called = "crag"
 		rock.add_block(Vector3(2.2, 2.6, 1.8), Vector3(0, 1.0, 0))
@@ -588,9 +584,9 @@ func _barrow(placed: Array[Vector3]) -> void:
 		var t := i / 14.0 * TAU
 		var p := _heart + Vector3(sin(t) * 2.7 * (1.0 - 0.25 * absf(cos(t))), 0, 15.4 + cos(t) * 5.6)
 		var high := 0.7 + 0.8 * pow(absf(cos(t)), 3.0)
-		if _distance_to_house(p) < 2.0 or absf(p.x) > half_size - 2.0 or river and not _is_dry(p):
+		if distance_to_house(p) < 2.0 or absf(p.x) > half_size - 2.0 or river and not is_dry(p):
 			continue
-		var stone := props.add(_on_ground(placed, p), t, 60)
+		var stone := props.add(on_ground(placed, p), t, 60)
 		stone.remains = "stones"
 		stone.called = "standing stone"
 		stone.add_block(Vector3(0.7, high * 1.6, 0.5), Vector3(0, high * 0.6, 0))
@@ -627,9 +623,9 @@ func _undergrowth() -> void:
 		var tint := _rng.randf()
 		var size := _rng.randf_range(0.7, 1.3)
 		var turn := _rng.randf() * TAU
-		if _distance_to_house(p) < 1.6 or river and river.out(Vector2(p.x, p.z)) < 0.6:
+		if distance_to_house(p) < 1.6 or river and river.out(Vector2(p.x, p.z)) < 0.6:
 			continue
-		if water == "lake" and _inland(p) > -1.6 and _inland(p) < 1.8:
+		if water == "lake" and how_far_inland(p) > -1.6 and how_far_inland(p) < 1.8:
 			# Reeds stand in the shallows.
 			p.y = surface_height(p)
 			places[1].append(Transform3D(Basis(Vector3.UP, turn).scaled(Vector3(1.1, 2.0, 1.1) * size), p))

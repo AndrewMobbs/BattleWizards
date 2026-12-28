@@ -84,7 +84,7 @@ func clearing(radius: float) -> Vector3:
 	for z in range(14, -18, -1):
 		for x in range(-16, 17):
 			var p := Vector3(x, 0, z)
-			var clear := battle.map._distance_to_house(p) > radius + 2.0
+			var clear := battle.map.distance_to_house(p) > radius + 2.0
 			for piece in battle.map.pieces:
 				if piece.level == Piece.OUTSIDE and flat_gap(piece.position, p) < radius + 1.3:
 					clear = false
@@ -135,7 +135,7 @@ func bare_ground() -> Vector3:
 	var at := Vector3.INF
 	for z in range(10, -11, -1):
 		for x in range(-10, 11):
-			if at == Vector3.INF and battle.map._distance_to_house(Vector3(x, 0, z)) > 8.0:
+			if at == Vector3.INF and battle.map.distance_to_house(Vector3(x, 0, z)) > 8.0:
 				at = Vector3(x, 0, z)
 	check(at != Vector3.INF, "there is open ground")
 	for piece: Piece in battle.map.pieces.duplicate():

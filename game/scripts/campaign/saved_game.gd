@@ -293,14 +293,14 @@ static func _unpack_wizard(packed: Dictionary) -> Wizard:
 ## The variables of one of the simple objects above, which hold only plain data.
 static func pack(thing: RefCounted) -> Dictionary:
 	var packed := {}
-	for name in _variables(thing):
+	for name in variables_of(thing):
 		packed[name] = thing.get(name)
 	return packed
 
 
 ## Fills in an object from what was saved of one from the same list of the realm.
 static func unpack(thing: RefCounted, packed: Dictionary, list: String) -> RefCounted:
-	var known := _variables(thing)
+	var known := variables_of(thing)
 	for saved: String in packed:
 		var what: String = RENAMED[list].get(saved, saved)
 		if what in known:
@@ -310,7 +310,8 @@ static func unpack(thing: RefCounted, packed: Dictionary, list: String) -> RefCo
 	return thing
 
 
-static func _variables(thing: RefCounted) -> PackedStringArray:
+## What a script declares for itself, and so what gets saved.
+static func variables_of(thing: RefCounted) -> PackedStringArray:
 	var names := PackedStringArray()
 	for property in thing.get_property_list():
 		if property["usage"] & PROPERTY_USAGE_SCRIPT_VARIABLE:

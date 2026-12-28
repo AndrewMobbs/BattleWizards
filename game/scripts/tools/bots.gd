@@ -29,7 +29,7 @@ var LOOKS := {
 	"no_overlays": func() -> void: battle.overlays.visible = false,
 	"no_hud": func() -> void: battle.hud.visible = false,
 	"plain_ground": func() -> void:
-		for chunk in battle.map._chunk_meshes:
+		for chunk in battle.map.chunk_meshes:
 			chunk.material_override = StandardMaterial3D.new(),
 	"plain_walls": func() -> void: _plaster(Masonry.material("scenery")),
 	"scale_77": func() -> void: _scale(0.77),
@@ -337,7 +337,7 @@ func _spells() -> void:
 
 func _cast(unit: Unit, id: String, at: Vector3, target: Unit, end: Vector3) -> void:
 	if not await battle.use_ability(unit, id, at, target, end):
-		print("  %s didn't cast %s: %s" % [unit.title, id, battle.hud._message.text])
+		print("  %s didn't cast %s: %s" % [unit.title, id, battle.hud.said()])
 	await _rest(1.0)
 
 
@@ -385,7 +385,7 @@ func _county() -> void:
 	await _measure("county: a character sheet", func() -> void:
 		await _time("Open a character sheet", view.show_sheet, func() -> bool: return true)
 		await _rest(1.5))
-	view._sheet._close()
+	view.sheet.close()
 	await _measure("county: ending weeks", func() -> void:
 		for i in 6:
 			realm.threats.clear()

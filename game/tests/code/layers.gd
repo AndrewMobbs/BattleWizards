@@ -19,6 +19,13 @@ const EXCEPTIONS := [
 	"battle/battle.gd > Hud",
 ]
 
+## How often the tests themselves use what is private to a script. Most of it is to
+## read what a screen shows. This may be lowered and never raised: a test that has
+## to reach inside to set something up needs the script to offer a way.
+const REACHING_TESTS := 86
+## What the bots look at on the screens, as a player would.
+const SCREENS_FOR_BOTS := ["hud._message", "view.sheet"]
+
 
 func test_folders_use_only_what_they_may() -> void:
 	var sources := Sources.read()
@@ -72,3 +79,22 @@ func test_only_the_list_knows_the_keys() -> void:
 	for path: String in sources:
 		if path != "rules/keys.gd" and not path.begins_with("tools/"):
 			check(named.search(_code_of(sources[path])) == null, "%s leaves the choice of keys to Keys" % path)
+
+
+## What starts with an underscore belongs to its own script. Another that needs it
+## should ask for something with a name of its own.
+func test_scripts_leave_each_others_insides_alone() -> void:
+	var reaching := RegEx.create_from_string("\\b(?!super\\b)\\w+\\.(_[a-z]\\w*)")
+	var sources := Sources.read()
+	for path: String in sources:
+		var code := _code_of(sources[path])
+		for found in reaching.search_all(code):
+			var name := found.get_string(1)
+			var is_its_own := RegEx.create_from_string("(func|var) %s\\b" % name).search(code) != null
+			check(is_its_own, "%s uses %s, which is private" % [path, found.get_string()])
+	var count := 0
+	for folder: String in ["battle", "campaign"]:
+		for file in DirAccess.get_files_at("res://tests/" + folder):
+			if file.ends_with(".gd"):
+				count += reaching.search_all(_code_of(FileAccess.get_file_as_string("res://tests/%s/%s" % [folder, file]))).size()
+	check(count <= REACHING_TESTS, "the tests use what is private %d times, and may do so %d times" % [count, REACHING_TESTS])

@@ -43,7 +43,7 @@ func test_town_doors() -> void:
 		var inside := battle.nav.ground_below(building.place * Vector3(building.size().x - 1, 0.3, building.size().y - 1))
 		check(reach.cost.has(battle.nav.node_at(inside)), "building %d can be entered from the street" % i)
 	for unit in battle.units:
-		check(reach.cost.has(battle.nav._nearest_node(unit.global_position)), "%s stands somewhere that can be reached" % unit.class_id)
+		check(reach.cost.has(battle.nav.nearest_node(unit.global_position)), "%s stands somewhere that can be reached" % unit.class_id)
 
 
 func test_town_view() -> void:

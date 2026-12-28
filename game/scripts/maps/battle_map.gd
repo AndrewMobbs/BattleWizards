@@ -58,7 +58,7 @@ var mounds: Array[Dictionary] = []
 var scorches: Array[Dictionary] = []
 ## The share of each damaged building that was already gone when the squad came.
 var ruin := {}
-var _chunk_meshes: Array[MeshInstance3D] = []
+var chunk_meshes: Array[MeshInstance3D] = []
 var _chunk_shapes: Array[CollisionShape3D] = []
 
 
@@ -91,7 +91,7 @@ func build() -> void:
 		body.add_child(mesh)
 		body.add_child(shape)
 		add_child(body)
-		_chunk_meshes.append(mesh)
+		chunk_meshes.append(mesh)
 		_chunk_shapes.append(shape)
 		_build_chunk(i)
 	for building in buildings:
@@ -228,7 +228,7 @@ func _levelled(p: Vector3, height: float) -> float:
 	var level := 0.0
 	var total := 0.0
 	var most := 0.0
-	for building: Building in _buildings_near(p):
+	for building: Building in buildings_near(p):
 		var gap := building.distance_to(p)
 		var pull := 1.0 - smoothstep(1.5, 6.0, gap)
 		if pull <= 0.0:
@@ -241,7 +241,7 @@ func _levelled(p: Vector3, height: float) -> float:
 
 
 ## Metres to the nearest building, or 0 inside one.
-func _distance_to_house(p: Vector3) -> float:
+func distance_to_house(p: Vector3) -> float:
 	var nearest := INF
 	for building in buildings:
 		nearest = minf(nearest, building.distance_to(p))
@@ -269,7 +269,7 @@ func surface_height(p: Vector3) -> float:
 
 ## Whether the ground is grass or bare soil, out of doors.
 func is_soft(p: Vector3) -> bool:
-	return maxf(absf(p.x), absf(p.z)) < half_size - 0.5 and _distance_to_house(p) > 0.4 and _ground_cover(p, Vector3.UP).b < 0.4
+	return maxf(absf(p.x), absf(p.z)) < half_size - 0.5 and distance_to_house(p) > 0.4 and _ground_cover(p, Vector3.UP).b < 0.4
 
 
 ## Pushes up a steep mound. Returns the half width of the area that changed.
@@ -328,7 +328,7 @@ func _build_chunk(index: int) -> void:
 	arrays[Mesh.ARRAY_INDEX] = indices
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-	_chunk_meshes[index].mesh = mesh
+	chunk_meshes[index].mesh = mesh
 	var shape := ConcavePolygonShape3D.new()
 	shape.set_faces(faces)
 	_chunk_shapes[index].shape = shape
@@ -338,7 +338,7 @@ func _build_chunk(index: int) -> void:
 ## door. Green is bleached grass, on the higher and drier parts.
 func _ground_cover(p: Vector3, normal: Vector3) -> Color:
 	var bank := smoothstep(0.12, 0.35, 1.0 - normal.y)
-	var yard := 1.0 - smoothstep(0.3, 2.6, _distance_to_house(p))
+	var yard := 1.0 - smoothstep(0.3, 2.6, distance_to_house(p))
 	var local := buildings[0].place.affine_inverse() * p
 	var path := 0.0
 	if local.z > buildings[0].size().y:
@@ -371,14 +371,14 @@ func _lay_out_plots() -> void:
 
 
 ## Every building less than BESIDE from a point, and perhaps others.
-func _buildings_near(p: Vector3) -> Array:
+func buildings_near(p: Vector3) -> Array:
 	if absf(p.x) >= half_size or absf(p.z) >= half_size or _plots.is_empty():
 		return buildings
 	return _plots[int((p.z + half_size) / PLOT) * ceili(half_size * 2.0 / PLOT) + int((p.x + half_size) / PLOT)]
 
 
 func building_at(p: Vector3) -> Building:
-	for building in _buildings_near(p):
+	for building in buildings_near(p):
 		if building.level_at(p) != Piece.OUTSIDE:
 			return building
 	return null
@@ -471,7 +471,7 @@ func _scatter_props() -> void:
 	while placed.size() < 34 and tries < 2000:
 		tries += 1
 		var p := Vector3(rng.randf_range(-21, 21), 0, rng.randf_range(-20, 20))
-		if _distance_to_house(p) < 3.0 or p.z > 17.0:
+		if distance_to_house(p) < 3.0 or p.z > 17.0:
 			continue
 		if placed.any(func(other: Vector3) -> bool: return other.distance_to(p) < 3.2):
 			continue

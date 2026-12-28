@@ -208,10 +208,10 @@ func test_wizards_differ() -> void:
 		await strike_with(strike, foe, squad[0])
 	check(before - squad[0].hp == 31, "mail turns part of a blow, which took %d" % (before - squad[0].hp))
 	squad[1].change_hp(-60)
-	var tasks := battle._tasks(squad[1])
+	var tasks := battle.tasks_for(squad[1])
 	check(tasks.any(func(task: Dictionary) -> bool: return task["name"] == "Healing draught"), "a draught can be drunk")
 	before = squad[1].hp
-	await battle._drink(squad[1], "belt_1")
+	await battle.drink_from(squad[1], "belt_1")
 	check(squad[1].hp == before + 40 and isolde.worn.get("belt_1") == null, "once, and it mends")
 	squad[0].energy = 2.0
 	foe.hp = 5
@@ -221,7 +221,7 @@ func test_wizards_differ() -> void:
 	battle.select(squad[1])
 	battle.busy = false
 	battle.show_sheet()
-	check(battle.hud._sheet.visible and battle.hud._sheet.who == isolde and battle.hud._sheet._slots["weapon"].locked, "the sheet can be read in a battle, not changed")
+	check(battle.hud.sheet.visible and battle.hud.sheet.who == isolde and battle.hud.sheet._slots["weapon"].locked, "the sheet can be read in a battle, not changed")
 	Realm.current = null
 
 

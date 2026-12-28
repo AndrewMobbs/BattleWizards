@@ -102,10 +102,11 @@ func face(corners: Array[Vector3], uvs: Array[Vector2], normal: Vector3, layer: 
 		if (corners[i + 1] - corners[0]).cross(corners[i] - corners[0]).dot(normal) < 0.0:
 			order = [0, i + 1, i]
 		for k: int in order:
-			_add(corners[k], normal, uvs[k], layer, tint)
+			add_corner(corners[k], normal, uvs[k], layer, tint)
 
 
-func _add(at: Vector3, normal: Vector3, uv: Vector2, layer: int, tint: Color) -> void:
+## One corner of a triangle. Every three make one.
+func add_corner(at: Vector3, normal: Vector3, uv: Vector2, layer: int, tint: Color) -> void:
 	_vertices.append(at)
 	_normals.append(normal)
 	_uvs.append(uv)
@@ -163,7 +164,7 @@ func hewn(from: Vector3, to: Vector3, width: float, depth: float, facing: Vector
 			if (quad[2][0] - quad[0][0]).cross(quad[1][0] - quad[0][0]).dot(normal) < 0.0:
 				order = [0, 2, 1, 0, 3, 2]
 			for k: int in order:
-				_add(quad[k][0], normal, quad[k][1], WEATHERED, quad[k][2])
+				add_corner(quad[k][0], normal, quad[k][1], WEATHERED, quad[k][2])
 	for end in 2:
 		var ring: Array = rings[end * LENGTHS]
 		var corners: Array[Vector3] = [ring[0], ring[1], ring[2], ring[3]]
@@ -234,7 +235,7 @@ func log_end(radius: float, at: Transform3D, sides := 8) -> void:
 			if (turn[2][0] - turn[0][0]).cross(turn[1][0] - turn[0][0]).dot(normal) < 0.0:
 				turn.reverse()
 			for corner: Array in turn:
-				_add(corner[0], normal, corner[1], corner[2], corner[3])
+				add_corner(corner[0], normal, corner[1], corner[2], corner[3])
 
 
 ## A box set at any angle, with its own patch of the material.
@@ -283,7 +284,7 @@ func limb(from: Vector3, to: Vector3, start: float, end: float, sides := 8, laye
 		if (quad[2][0] - quad[0][0]).cross(quad[1][0] - quad[0][0]).dot(quad[0][1]) < 0.0:
 			order = [0, 2, 1, 0, 3, 2]
 		for k: int in order:
-			_add(quad[k][0], quad[k][1], quad[k][2], layer, tint)
+			add_corner(quad[k][0], quad[k][1], quad[k][2], layer, tint)
 
 
 ## A length of an upright round tower, with smooth sides and level courses. The
@@ -299,7 +300,7 @@ func drum(low: float, high: float, from: float, to: float, layer: int, tint := C
 			var y := lerpf(from, to, corner.y)
 			quad.append([middle + out * lerpf(low, high, corner.y) + Vector3.UP * y, (out + Vector3.UP * lean).normalized(), Vector2(corner.x / sides * around, -y / METRES)])
 		for k: int in [0, 1, 2, 0, 2, 3]:
-			_add(quad[k][0], quad[k][1], quad[k][2], layer, tint)
+			add_corner(quad[k][0], quad[k][1], quad[k][2], layer, tint)
 
 
 ## A curved surface through rows of points, all of the same length. The material's
@@ -328,7 +329,7 @@ func sheet(rows: Array, layer: int, tint := Color.WHITE, both := false, shift :=
 				if side < 0.0:
 					order.reverse()
 				for k: Array in order:
-					_add(rows[k[0]][k[1]], normals[k[0] * across + k[1]] * side, uvs[k[0] * across + k[1]], layer, tint)
+					add_corner(rows[k[0]][k[1]], normals[k[0] * across + k[1]] * side, uvs[k[0] * across + k[1]], layer, tint)
 
 
 ## A tuft of grass, sedge or heather: thin blades that lean outwards.
@@ -342,7 +343,7 @@ func tuft(at: Vector3, tall: float, spread: float, layer: int, tint := Color.WHI
 		var uv := Vector2(random(0, 1), random(0, 1))
 		for k: Array in [[foot - side, 0.0], [tip, 1.0], [foot + side, 0.0], [foot - side, 0.0], [foot + side, 0.0], [tip, 1.0]]:
 			# Lit from above, like the ground it grows from.
-			_add(k[0], (Vector3.UP + out * 0.4).normalized(), uv + Vector2(0.02, 0.05) * k[1], layer, tint * lerpf(0.65, 1.1, k[1]))
+			add_corner(k[0], (Vector3.UP + out * 0.4).normalized(), uv + Vector2(0.02, 0.05) * k[1], layer, tint * lerpf(0.65, 1.1, k[1]))
 
 
 ## Part of a thick wall that stands along x. It fills the space between two
@@ -381,7 +382,7 @@ func card(at: Vector3, out: Vector3, size: float, centre: Vector3, tint: Color, 
 	var corners := [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, -1), Vector2(1, 1), Vector2(-1, 1)]
 	for corner: Vector2 in corners:
 		var p := at + (across * corner.x + up * corner.y) * size / 2.0
-		_add(p, (p - centre).normalized(), corner / 2.0 + Vector2(0.5, 0.5), layer, tint)
+		add_corner(p, (p - centre).normalized(), corner / 2.0 + Vector2(0.5, 0.5), layer, tint)
 
 
 ## A rounded, lumpy stone that nearly fills a box of this size.
@@ -432,7 +433,7 @@ func boulder(size: Vector3, at: Vector3, layer: int, tint := Color.WHITE) -> voi
 		for k in t:
 			var p := points[k]
 			var uv := Vector2(p.z, -p.y) if axis == 0 else (Vector2(p.x, p.z) if axis == 1 else Vector2(p.x, -p.y))
-			_add(p, smooth[k].normalized(), uv / METRES, layer, tint)
+			add_corner(p, smooth[k].normalized(), uv / METRES, layer, tint)
 
 
 ## A small smooth ball, such as an apple. `squash` flattens it.
@@ -448,4 +449,4 @@ func ball(at: Vector3, radius: float, tint: Color, squash := 1.0) -> void:
 				quad.append(Vector3(sin(a) * cos(b), cos(a), sin(a) * sin(b)))
 			for k: int in [0, 1, 2, 0, 2, 3]:
 				var out := quad[k]
-				_add(at + out * Vector3(1, squash, 1) * radius, out, Vector2(out.x, out.z) * 0.2, CANVAS, tint)
+				add_corner(at + out * Vector3(1, squash, 1) * radius, out, Vector2(out.x, out.z) * 0.2, CANVAS, tint)

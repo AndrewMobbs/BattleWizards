@@ -437,7 +437,7 @@ func clear_way(way: PackedVector3Array) -> bool:
 	var before := way[0]
 	for i in 100:
 		var next := Paths.along(way, whole * (i + 1) / 100.0)
-		if not battle.aim._is_clear(before, next):
+		if not battle.aim.is_clear(before, next):
 			print("    stopped at ", next, " on ", way)
 			return false
 		before = next
@@ -784,10 +784,10 @@ func test_flame_takes_two_clicks() -> void:
 	battle.select(magus)
 	battle.choose_ability("wall_of_flame")
 	battle.previews.at(at, null)
-	battle._click({"point": at + Vector3.LEFT * 3})
+	battle.click({"point": at + Vector3.LEFT * 3})
 	check(battle.line_from != Vector3.INF and battle.lingering.of(WallOfFlame).is_empty(), "the first click sets one end")
 	check("Burns" in battle.previews.at(at + Vector3.RIGHT * 3, null), "the preview says what it will do")
-	battle._click({"point": at + Vector3.RIGHT * 3})
+	battle.click({"point": at + Vector3.RIGHT * 3})
 	while battle.busy:
 		await tree.process_frame
 	check(battle.lingering.of(WallOfFlame).size() == 1 and battle.line_from == Vector3.INF, "the second lights it")

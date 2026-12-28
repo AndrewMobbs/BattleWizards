@@ -35,7 +35,7 @@ var _bend := 0.0
 var lie := {}
 var river: Watercourse
 ## The roads to other places, from where they leave the track to the map's edge.
-var _roads: Array[PackedVector2Array] = []
+var roads: Array[PackedVector2Array] = []
 ## A lake or pond.
 var _pool := Vector3.ZERO
 var _pool_size := 0.0
@@ -57,6 +57,10 @@ func _init(from_seed: int, is_wild: bool, of_country := "lowland", of_lie := {})
 ## See BattleMap.layout. This one is for the farms and wild land of the tamer counties.
 static func layout() -> int:
 	return 1
+
+
+func heart() -> Vector3:
+	return _heart
 
 
 func squad_start() -> Array[Vector3]:
@@ -81,7 +85,7 @@ func is_post(p: Vector3) -> bool:
 
 
 ## Metres from the water's edge, where there is any.
-func _inland(p: Vector3) -> float:
+func how_far_inland(p: Vector3) -> float:
 	if _pool_size == 0.0:
 		return INF
 	var off := Vector2(p.x - _pool.x, p.z - _pool.z)
@@ -90,7 +94,7 @@ func _inland(p: Vector3) -> float:
 
 ## The same with any river.
 func _shore(p: Vector3) -> float:
-	return minf(_inland(p), river.out(Vector2(p.x, p.z))) if river else _inland(p)
+	return minf(how_far_inland(p), river.out(Vector2(p.x, p.z))) if river else how_far_inland(p)
 
 
 func _from_bogs(p: Vector3) -> float:
@@ -232,7 +236,7 @@ func _natural_height(p: Vector3) -> float:
 ## up to `shift` metres away from the river, whose bank is `gap` from it, or
 ## `south` if it runs between the heart and the squad.
 func _lay_water(shift: float, gap: float, south: float) -> void:
-	var is_open := func(p: Vector2) -> bool: return _inland(Vector3(p.x, 0, p.y)) > 5.0
+	var is_open := func(p: Vector2) -> bool: return how_far_inland(Vector3(p.x, 0, p.y)) > 5.0
 	if "river" in lie:
 		var here := _river_here()
 		var side := Watercourse.side_of(here)
@@ -253,12 +257,12 @@ func _lay_water(shift: float, gap: float, south: float) -> void:
 		in_from_south.append(_track_at(lerpf(_heart.z, half_size, i / 24.0)))
 	for way: Vector2 in ways:
 		if way.y < SOUTHWARD:
-			_roads.append(_dry_road(way, in_from_south))
+			roads.append(_dry_road(way, in_from_south))
 	if river == null:
 		return
 	var is_road := ways.any(func(way: Vector2) -> bool: return way.y >= SOUTHWARD)
 	var stone := country not in OutlandMap.LANDS
-	for road in _roads:
+	for road in roads:
 		river.bridge_for(road, 3.6, stone, is_open)
 	# People on foot go round by any other bridge that isn't far.
 	river.bridge_for(in_from_south, 3.6 if is_road else 2.2, is_road and stone, is_open, 7.0 if is_road else 14.0)
@@ -276,14 +280,14 @@ func _dry_road(way: Vector2, track: PackedVector2Array) -> PackedVector2Array:
 	var road := PackedVector2Array()
 	for turned: float in [0.0, 0.3, -0.3, 0.6, -0.6, 0.9, -0.9, 1.3, -1.3]:
 		road = _road_out(way.rotated(turned), track)
-		if Array(road).all(func(p: Vector2) -> bool: return _inland(Vector3(p.x, 0, p.y)) > 3.0):
+		if Array(road).all(func(p: Vector2) -> bool: return how_far_inland(Vector3(p.x, 0, p.y)) > 3.0):
 			break
 	return road
 
 
 ## A road that leaves the track just south of the houses, and goes round them.
 func _road_out(way: Vector2, track: PackedVector2Array) -> PackedVector2Array:
-	var heart := Vector2(_heart.x, _heart.z)
+	var middle := Vector2(_heart.x, _heart.z)
 	var road := PackedVector2Array()
 	for p in track:
 		road = [p]
@@ -293,9 +297,9 @@ func _road_out(way: Vector2, track: PackedVector2Array) -> PackedVector2Array:
 		var side := signf(way.x)
 		if absf(way.x) < 0.45 and river and river.across.x:
 			side = -signf(river.across.x)
-		road.append(heart + Vector2(side * ROUND.x, ROUND.y))
+		road.append(middle + Vector2(side * ROUND.x, ROUND.y))
 		if way.y < -0.35:
-			road.append(heart + Vector2(side * (ROUND.x + 1.5), -3.0))
+			road.append(middle + Vector2(side * (ROUND.x + 1.5), -3.0))
 	var at := road[-1]
 	while maxf(absf(at.x), absf(at.y)) < half_size:
 		at += way * 2.0
@@ -307,7 +311,7 @@ func _road_out(way: Vector2, track: PackedVector2Array) -> PackedVector2Array:
 func _from_roads(p: Vector3) -> float:
 	var nearest := INF
 	var at := Vector2(p.x, p.z)
-	for road in _roads:
+	for road in roads:
 		for i in range(1, road.size()):
 			nearest = minf(nearest, Geometry2D.get_closest_point_to_segment(at, road[i - 1], road[i]).distance_to(at))
 	return nearest
@@ -319,7 +323,7 @@ func _watered(p: Vector3, height: float) -> float:
 		return height
 	height = maxf(height + RISE, 0.55)
 	if _pool_size > 0.0:
-		var inland := _inland(p)
+		var inland := how_far_inland(p)
 		height = maxf(lerpf(inland * (0.10 if inland > 0.0 else 0.20), height, smoothstep(2.5, 9.0, inland)), -2.6)
 	return _with_river(p, height)
 
@@ -330,12 +334,12 @@ func _with_river(p: Vector3, height: float) -> float:
 	if river == null:
 		return height
 	var cut := river.carve(Vector2(p.x, p.z), height)
-	return lerpf(minf(cut, height), cut, smoothstep(0.0, 5.0, _inland(p)))
+	return lerpf(minf(cut, height), cut, smoothstep(0.0, 5.0, how_far_inland(p)))
 
 
 ## The way in from the south, to the heart of the place.
-func _track(p: Vector3) -> float:
-	var road := _from_roads(p) if _roads else INF
+func metres_from_track(p: Vector3) -> float:
+	var road := _from_roads(p) if roads else INF
 	return road if p.z < _heart.z else minf(road, absf(p.x - _track_at(p.z).x))
 
 
@@ -347,12 +351,12 @@ func _track_at(z: float) -> Vector2:
 
 func _ground_cover(p: Vector3, normal: Vector3) -> Color:
 	var bank := smoothstep(0.12, 0.35, 1.0 - normal.y)
-	var yard := 1.0 - smoothstep(0.3, 2.2, _distance_to_house(p))
+	var yard := 1.0 - smoothstep(0.3, 2.2, distance_to_house(p))
 	if not wild:
 		var middle := Vector2(p.x - _heart.x, p.z - _heart.z).length() + sin(p.x * 1.1) * 0.5 + cos(p.z * 0.9) * 0.5
 		yard = maxf(yard, 1.0 - smoothstep(4.0, 6.5, middle))
-	var path := (1.0 - smoothstep(0.4, 1.6, _track(p))) * (0.5 if wild else 1.0)
-	if _roads:
+	var path := (1.0 - smoothstep(0.4, 1.6, metres_from_track(p))) * (0.5 if wild else 1.0)
+	if roads:
 		path = maxf(path, 1.0 - smoothstep(1.0, 2.1, _from_roads(p)))
 	if river or _pool_size:
 		bank = maxf(bank, 1.0 - smoothstep(0.0, 1.0, _shore(p)))
@@ -374,9 +378,9 @@ func _gravel(p: Vector3) -> float:
 ## the first pieces of a map, if it has any.
 func _flood(placed: Array[Vector3]) -> void:
 	if _pool_size:
-		Watercourse.pour(self, _inland, 0.0, false, true)
+		Watercourse.pour(self, how_far_inland, 0.0, false, true)
 	if river:
-		Watercourse.pour(self, func(p: Vector3) -> float: return river.out(Vector2(p.x, p.z)) if _inland(p) > -0.5 else INF, river.level, river.frozen, true, river.flow * 0.55)
+		Watercourse.pour(self, func(p: Vector3) -> float: return river.out(Vector2(p.x, p.z)) if how_far_inland(p) > -0.5 else INF, river.level, river.frozen, true, river.flow * 0.55)
 		river.build_bridges(self)
 		if not river.frozen:
 			river.grow_reeds(self, _luck)
@@ -418,9 +422,9 @@ func _yard(placed: Array[Vector3]) -> void:
 			_against(placed, building, "rick", "hayrick", 15, Vector3(1.9, 2.0, 1.9), Farmyard.rick, "")
 	for i in 40:
 		var p := _heart + Vector3(_rng.randf_range(2.5, 5.0), 0, 0).rotated(Vector3.UP, _rng.randf() * TAU)
-		if _rng.randf() < 0.02 or _distance_to_house(p) < 2.2 or _track(p) < 1.8 or placed.any(func(other: Vector3) -> bool: return Vector2(other.x - p.x, other.z - p.z).length() < 2.6):
+		if _rng.randf() < 0.02 or distance_to_house(p) < 2.2 or metres_from_track(p) < 1.8 or placed.any(func(other: Vector3) -> bool: return Vector2(other.x - p.x, other.z - p.z).length() < 2.6):
 			continue
-		props.cart(_on_ground(placed, p), _rng.randf() * TAU)
+		props.cart(on_ground(placed, p), _rng.randf() * TAU)
 		break
 
 
@@ -432,10 +436,10 @@ func _against(placed: Array[Vector3], building: Building, named: String, known_a
 		var end := _rng.randf() < 0.4
 		var local := Vector3(extent.x + off, 0, _rng.randf() * extent.y) if end else Vector3(_rng.randf() * extent.x, 0, -off)
 		var at := building.place * local
-		if _distance_to_house(at) < off - 0.4 or not _is_dry(at) or maxf(absf(at.x), absf(at.z)) > half_size - 3.0 or building.doors.any(func(door: Vector2i) -> bool: return Vector2(building._section(door.x, door.y, 0.0).origin.x - at.x, building._section(door.x, door.y, 0.0).origin.z - at.z).length() < 3.2) \
+		if distance_to_house(at) < off - 0.4 or not is_dry(at) or maxf(absf(at.x), absf(at.z)) > half_size - 3.0 or building.doors.any(func(door: Vector2i) -> bool: return Vector2(building.section_at(door.x, door.y, 0.0).origin.x - at.x, building.section_at(door.x, door.y, 0.0).origin.z - at.z).length() < 3.2) \
 				or placed.any(func(other: Vector3) -> bool: return Vector2(other.x - at.x, other.z - at.z).length() < size.x / 2 + 1.6):
 			continue
-		_thing(_on_ground(placed, at), building.place.basis.get_euler().y + (PI / 2 if end else 0.0), named, known_as, hp, size, draw, remains)
+		put_thing(on_ground(placed, at), building.place.basis.get_euler().y + (PI / 2 if end else 0.0), named, known_as, hp, size, draw, remains)
 		return
 
 
@@ -443,19 +447,19 @@ func _against(placed: Array[Vector3], building: Building, named: String, known_a
 func _kale(placed: Array[Vector3], home: Building) -> void:
 	for i in 30:
 		var at := home.place * Vector3(_rng.randf_range(-6, home.size().x + 6), 0, _rng.randf_range(-6, home.size().y))
-		if not _is_free(placed, at, 3.2):
+		if not is_free(placed, at, 3.2):
 			continue
 		var bed := MeshInstance3D.new()
 		bed.mesh = Masonry.shape("kale %d" % (i % 2), Farmyard.kale)
 		bed.material_override = Masonry.material("scenery")
 		add_child(bed)
-		bed.position = _on_ground(placed, at)
+		bed.position = on_ground(placed, at)
 		bed.rotation.y = home.place.basis.get_euler().y
 		return
 
 
 ## A prop with one block to shelter behind. The name says how it is drawn.
-func _thing(at: Vector3, turn: float, named: String, known_as: String, hp: int, size: Vector3, draw: Callable, remains := "", kinds := 2) -> Piece:
+func put_thing(at: Vector3, turn: float, named: String, known_as: String, hp: int, size: Vector3, draw: Callable, remains := "", kinds := 2) -> Piece:
 	if at == Vector3.INF:
 		return null
 	var thing := props.add(at, turn, hp)
@@ -467,15 +471,15 @@ func _thing(at: Vector3, turn: float, named: String, known_as: String, hp: int, 
 
 
 ## Whether something could stand here without blocking a way or a building.
-func _is_free(placed: Array[Vector3], p: Vector3, gap: float) -> bool:
-	return maxf(absf(p.x), absf(p.z)) < half_size - 2.5 and p.z < 16.5 and _distance_to_house(p) > 2.5 and _track(p) > 2.0 and _is_dry(p) \
+func is_free(placed: Array[Vector3], p: Vector3, gap: float) -> bool:
+	return maxf(absf(p.x), absf(p.z)) < half_size - 2.5 and p.z < 16.5 and distance_to_house(p) > 2.5 and metres_from_track(p) > 2.0 and is_dry(p) \
 			and (wild or Vector2(p.x - _heart.x, p.z - _heart.z).length() > 6.0) \
 			and not placed.any(func(other: Vector3) -> bool: return Vector2(other.x - p.x, other.z - p.z).length() < gap)
 
 
 ## Whether there is no water here, or a way over it.
-func _is_dry(p: Vector3) -> bool:
-	return _inland(p) > 1.5 and (river == null or not river.is_in_the_way(Vector2(p.x, p.z))) and _from_bogs(p) > 0.8
+func is_dry(p: Vector3) -> bool:
+	return how_far_inland(p) > 1.5 and (river == null or not river.is_in_the_way(Vector2(p.x, p.z))) and _from_bogs(p) > 0.8
 
 
 ## Pools of mire, which slow people down.
@@ -485,13 +489,13 @@ func _bogs(placed: Array[Vector3], count: int, luck: RandomNumberGenerator, most
 		for tries in most_tries:
 			var radius := luck.randf_range(2.2, 4.0)
 			var p := Vector3(luck.randf_range(-reach, reach), 0, luck.randf_range(2.0 - reach, half_size - 14.0))
-			if _is_free(placed, p, radius + 1.5) and _distance_to_house(p) > radius + 3.5 and _track(p) > radius + 1.0 and _shore(p) > radius + 1.0 and p.distance_to(_heart) > radius + 7.0 \
+			if is_free(placed, p, radius + 1.5) and distance_to_house(p) > radius + 3.5 and metres_from_track(p) > radius + 1.0 and _shore(p) > radius + 1.0 and p.distance_to(_heart) > radius + 7.0 \
 					and (river == null or not river.is_in_the_way(Vector2(p.x, p.z), radius + 1.0)):
-				bogs.append({"at": _on_ground([] as Array[Vector3], p), "radius": radius})
+				bogs.append({"at": on_ground([] as Array[Vector3], p), "radius": radius})
 				break
 
 
-func _on_ground(placed: Array[Vector3], p: Vector3) -> Vector3:
+func on_ground(placed: Array[Vector3], p: Vector3) -> Vector3:
 	placed.append(p)
 	p.y = ground_height(p)
 	return p
@@ -506,8 +510,8 @@ func _field_walls(placed: Array[Vector3]) -> void:
 		var gap := _rng.randi_range(2, 4)
 		for i in range(-4, 5):
 			var p := from + along * i * WALL_STEP
-			if posmod(i, gap + 2) != gap and _is_free(placed, p, WALL_STEP - 0.1):
-				props.low_wall(_on_ground(placed, p), turn)
+			if posmod(i, gap + 2) != gap and is_free(placed, p, WALL_STEP - 0.1):
+				props.low_wall(on_ground(placed, p), turn)
 
 
 func _copses(placed: Array[Vector3], count: int, trees: int) -> void:
@@ -515,19 +519,19 @@ func _copses(placed: Array[Vector3], count: int, trees: int) -> void:
 		var middle := Vector3(_rng.randf_range(-20, 20), 0, _rng.randf_range(-20, 14))
 		for i in trees:
 			var p := middle + Vector3(6.0 * sqrt(_rng.randf()), 0, 0).rotated(Vector3.UP, _rng.randf() * TAU)
-			if _is_free(placed, p, 2.6):
-				props.tree(_on_ground(placed, p), _rng.randf_range(0.85, 1.25))
+			if is_free(placed, p, 2.6):
+				props.tree(on_ground(placed, p), _rng.randf_range(0.85, 1.25))
 
 
 func _strew(placed: Array[Vector3], count: int, stones: bool) -> void:
 	for i in count:
 		var p := Vector3(_rng.randf_range(-20, 20), 0, _rng.randf_range(-20, 16))
-		if not _is_free(placed, p, 3.0):
+		if not is_free(placed, p, 3.0):
 			continue
 		if stones or _rng.randf() < 0.4:
-			props.boulder(_on_ground(placed, p), _rng.randf() * TAU)
+			props.boulder(on_ground(placed, p), _rng.randf() * TAU)
 		else:
-			props.tree(_on_ground(placed, p), _rng.randf_range(0.85, 1.25))
+			props.tree(on_ground(placed, p), _rng.randf_range(0.85, 1.25))
 
 
 func _stone_circle(placed: Array[Vector3]) -> void:
@@ -537,7 +541,7 @@ func _stone_circle(placed: Array[Vector3]) -> void:
 			continue
 		var turn := TAU * i / count
 		var p := _heart + Vector3(sin(turn), 0, cos(turn)) * 6.0
-		var stone := props.add(_on_ground(placed, p), turn + _rng.randf_range(-0.2, 0.2), 90)
+		var stone := props.add(on_ground(placed, p), turn + _rng.randf_range(-0.2, 0.2), 90)
 		stone.remains = "stones"
 		stone.called = "standing stone"
 		stone.add_block(Vector3(1.1, 2.6, 0.7), Vector3(0, 1.0, 0))

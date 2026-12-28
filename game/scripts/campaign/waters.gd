@@ -227,7 +227,7 @@ static func _share_of(shapes: Array[PackedVector2Array], hundred: int, enough: f
 	for i in shapes.size():
 		var area := 0.0
 		for part in Geometry2D.intersect_polygons(shapes[i], Atlas.cells[hundred]):
-			area += Atlas._area(part)
+			area += Atlas.area_of(part)
 		if area >= enough:
 			return i
 	return -1

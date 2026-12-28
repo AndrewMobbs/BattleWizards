@@ -27,7 +27,7 @@ func test_dying_wizard_saved() -> void:
 	battle.refresh()
 	var tasks := battle.fallen.tasks(two[0])
 	check(tasks.size() == 1 and "thorn" in tasks[0]["name"], "a wizard beside them can use the sleep-thorn")
-	battle._tend(two[1])
+	battle.tend_to(two[1])
 	while battle.busy:
 		await tree.process_frame
 	check(two[1].asleep and two[1].dying == 0, "which puts them in a coma")

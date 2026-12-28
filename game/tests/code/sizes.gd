@@ -10,7 +10,7 @@ const WIDTH := 200
 ## How many lines are wider than that. Rows of tables don't count.
 const WIDE_LINES := 91
 const LARGE_SCRIPTS := {
-	"battle/battle.gd": 611,
+	"battle/battle.gd": 609,
 	"campaign/realm.gd": 703,
 	"figures/figure.gd": 732,
 	"interface/character_sheet.gd": 765,

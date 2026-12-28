@@ -200,18 +200,19 @@ func toggle_reserve(id: String) -> void:
 
 ## What a wizard can do besides use an ability: help the fallen, leave, or
 ## drink something from their belt.
-func _tasks(unit: Unit) -> Array[Dictionary]:
+func tasks_for(unit: Unit) -> Array[Dictionary]:
 	var list := fallen.tasks(unit)
 	if unit.wizard == null or unit.dragging:
 		return list
 	for slot: String in ["belt_1", "belt_2"]:
 		if slot in unit.wizard.worn:
 			var item := Items.of(unit.wizard.worn[slot])
-			list.append({"name": item["name"], "cost": Rules.DRINK_COST, "reason": "not enough movement points" if unit.mp < Rules.DRINK_COST else "", "act": _drink.bind(unit, slot)})
+			list.append({"name": item["name"], "cost": Rules.DRINK_COST, "reason": "not enough movement points" if unit.mp < Rules.DRINK_COST else "", "act": drink_from.bind(unit, slot)})
 	return list
 
 
-func _drink(unit: Unit, slot: String) -> void:
+## Drinks what is in a slot of their belt.
+func drink_from(unit: Unit, slot: String) -> void:
 	var item := Items.of(unit.wizard.worn[slot])
 	var drink: Dictionary = item["drink"]
 	unit.wizard.worn.erase(slot)
@@ -234,7 +235,7 @@ func show_sheet() -> void:
 func do_task(index: int) -> void:
 	if busy or over or not player_turn or selected == null or not selected.alive:
 		return
-	var tasks := _tasks(selected)
+	var tasks := tasks_for(selected)
 	if index >= tasks.size():
 		return
 	if tasks[index]["reason"]:
@@ -276,14 +277,14 @@ func refresh() -> void:
 	var names := "Turn %d: %s" % [turn, "your wizards" if player_turn else "the enemy"]
 	if setup.hiding and player_turn:
 		names += "    Enemies in sight: %d" % watch.spotted.size()
-	hud.set_turn(names, player_turn and not busy and not over, _is_squad_done())
+	hud.set_turn(names, player_turn and not busy and not over, living(Unit.Team.WIZARDS).all(func(wizard: Unit) -> bool: return wizard.is_spent()))
 	var active := selected if player_turn and is_instance_valid(selected) and selected.alive else null
 	var tasks: Array[Dictionary] = []
 	if active:
 		if active.reserved and active.why_not(active.reserved):
 			# Something else has used up what was saved.
 			active.reserved = ""
-		tasks = _tasks(active)
+		tasks = tasks_for(active)
 	hud.show_unit(active, ability, sprint, tasks)
 	overlays.ring.visible = active != null
 	cutaway.update()
@@ -500,7 +501,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if (event is InputEventKey or event is InputEventMouseButton) and event.pressed:
 		_only_shift = false
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-		_click(pointer.pick(event.position))
+		click(pointer.pick(event.position))
 	else:
 		_obey(Keys.pressed(event, Keys.BATTLE), event)
 
@@ -552,11 +553,8 @@ func _select_freshest() -> void:
 
 
 ## Whether nobody in the squad has much left to do this turn.
-func _is_squad_done() -> bool:
-	return living(Unit.Team.WIZARDS).all(func(wizard: Unit) -> bool: return wizard.is_spent())
-
-
-func _click(found: Dictionary) -> void:
+## What a click there does. `found` is from Pointer.pick.
+func click(found: Dictionary) -> void:
 	if busy or over or not player_turn or found.is_empty():
 		return
 	var unit: Unit = found.get("unit")
@@ -574,7 +572,7 @@ func _click(found: Dictionary) -> void:
 	elif ability:
 		use_ability(selected, ability, found["point"], unit)
 	elif unit and unit.is_down():
-		_tend(unit)
+		tend_to(unit)
 	elif unit and unit.team == Unit.Team.WIZARDS:
 		select(unit)
 	elif unit and unit.team == Unit.Team.COMMONS:
@@ -586,8 +584,8 @@ func _click(found: Dictionary) -> void:
 
 
 ## Clicking a fallen wizard does whatever the selected one can for them.
-func _tend(unit: Unit) -> void:
-	var tasks := _tasks(selected)
+func tend_to(unit: Unit) -> void:
+	var tasks := tasks_for(selected)
 	for i in tasks.size():
 		if unit in tasks[i]["act"].get_bound_arguments():
 			do_task(i)

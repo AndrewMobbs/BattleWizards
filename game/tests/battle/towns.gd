@@ -22,8 +22,8 @@ func _check_walks(where: String) -> void:
 	for building in map.buildings:
 		for door in building.doors:
 			for side: float in [1.1, -1.1]:
-				var step := building._section(door.x, door.y, 0.6).origin + building.place.basis * OUTWARDS[door.x] * side
-				check(reach.cost.has(nav._nearest_node(nav.ground_below(step))), "%s: door %s of the %s can be walked through" % [where, door, building.called])
+				var step := building.section_at(door.x, door.y, 0.6).origin + building.place.basis * OUTWARDS[door.x] * side
+				check(reach.cost.has(nav.nearest_node(nav.ground_below(step))), "%s: door %s of the %s can be walked through" % [where, door, building.called])
 		if building.floors:
 			for level in range(1, building.storeys):
 				var upstairs := building.place * Vector3(building.size().x - 1, level * Building.STOREY + 0.1, 1)
@@ -32,11 +32,11 @@ func _check_walks(where: String) -> void:
 	for street in map.plan.streets:
 		for p in street.path:
 			if maxf(absf(p.x), absf(p.y)) < map.half_size - 3.0:
-				check(reach.cost.has(nav._nearest_node(map._ground_at(p))), "%s: the street at %s is open" % [where, p])
+				check(reach.cost.has(nav.nearest_node(map.ground_at(p))), "%s: the street at %s is open" % [where, p])
 	var way := INF
 	for i in 16:
 		var beside := map.heart() + Vector3(2.5, 0, 0).rotated(Vector3.UP, i * TAU / 16)
-		way = minf(way, reach.cost.get(nav._nearest_node(nav.ground_below(beside)), INF))
+		way = minf(way, reach.cost.get(nav.nearest_node(nav.ground_below(beside)), INF))
 	check(way < start.distance_to(map.heart()) * DETOUR, "%s: %.0f m to a market %.0f m away" % [where, way, start.distance_to(map.heart())])
 	# Nobody is shut in a yard with no way out.
 	var open := 0

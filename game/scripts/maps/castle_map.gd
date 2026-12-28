@@ -205,7 +205,7 @@ func _ground_cover(p: Vector3, _normal: Vector3) -> Color:
 	var apron := Vector2(p.x, p.z + 3.0).length() - 5.0
 	var paved := 1.0 - smoothstep(-0.4, 0.8, minf(way, apron) + wobble * 0.7)
 	var yard := maxf(absf(p.x), absf(p.z - MIDDLE.z)) - COURT
-	var worn := 1.0 - smoothstep(-0.5, 1.8, minf(way - 0.6, _distance_to_house(p) - 1.0) + wobble)
+	var worn := 1.0 - smoothstep(-0.5, 1.8, minf(way - 0.6, distance_to_house(p) - 1.0) + wobble)
 	if yard < 0.0:
 		worn = maxf(worn, 0.75 + wobble * 0.5)
 	worn = maxf(worn, smoothstep(0.25, 0.7, _in_moat(p)))

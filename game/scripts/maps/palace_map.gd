@@ -154,7 +154,7 @@ func _raise_tower(at: Vector2, radius: float, storeys: int, spire: float, height
 	tower.lit = 0.4
 	tower.settle_at(Transform3D(Basis(), Vector3(at.x, height, at.y)))
 	buildings.append(tower)
-	if _outside(OUTLINE, at) > 0.0:
+	if metres_outside(OUTLINE, at) > 0.0:
 		_footings.append(Vector3(at.x, radius, at.y))
 	return tower
 
@@ -204,7 +204,7 @@ func enemy_nerve() -> float:
 func is_post(p: Vector3) -> bool:
 	if defended:
 		return _over_far_bank(p) > 0.0
-	return _outside(OUTLINE, _flat(p)) < Rampart.THICK
+	return metres_outside(OUTLINE, _flat(p)) < Rampart.THICK
 
 
 # --- Ground ---
@@ -214,7 +214,7 @@ static func _flat(p: Vector3) -> Vector2:
 
 
 ## Metres outside a shape, or less than 0 within it.
-static func _outside(shape: Array[Vector2], p: Vector2) -> float:
+static func metres_outside(shape: Array[Vector2], p: Vector2) -> float:
 	var nearest := INF
 	var within := false
 	for i in shape.size():
@@ -229,7 +229,7 @@ static func _outside(shape: Array[Vector2], p: Vector2) -> float:
 ## The rock stands out wherever there is a tower on it, and its lip is broken.
 func _past_bank(p: Vector3) -> float:
 	var at := _flat(p)
-	var past := _outside(OUTLINE, at) - LIP
+	var past := metres_outside(OUTLINE, at) - LIP
 	for tower in _footings:
 		past = minf(past, at.distance_to(_flat(tower)) - tower.y - FOOTING)
 	past = minf(past, at.distance_to(PINNACLE) - PINNACLE_TOP)
@@ -238,7 +238,7 @@ func _past_bank(p: Vector3) -> float:
 
 func _over_far_bank(p: Vector3) -> float:
 	var at := _flat(p)
-	return minf(_outside(OUTLINE, at) - FAR_BANK, at.distance_to(PINNACLE) - 12.1) + sin(p.x * 0.35) * 0.3
+	return minf(metres_outside(OUTLINE, at) - FAR_BANK, at.distance_to(PINNACLE) - 12.1) + sin(p.x * 0.35) * 0.3
 
 
 func _in_moat(p: Vector3) -> float:
@@ -250,7 +250,7 @@ func _in_moat(p: Vector3) -> float:
 ## Outside the walls it takes in the rock below them.
 func _raised(p: Vector3) -> float:
 	const UPPER: Array[Vector2] = [Vector2(5, -40), Vector2(5, -11.5), Vector2(1.2, -11.5), Vector2(-0.3, -4), Vector2(-3, 2.5), Vector2(-8, 5), Vector2(-17, 5), Vector2(-40, 12), Vector2(-40, -40)]
-	return 1.0 - smoothstep(-0.55, 0.05, _outside(UPPER, _flat(p)))
+	return 1.0 - smoothstep(-0.55, 0.05, metres_outside(UPPER, _flat(p)))
 
 
 func _shape_ground() -> void:
@@ -285,7 +285,7 @@ func _ground_cover(p: Vector3, _normal: Vector3) -> Color:
 	for i in WAY.size() - 1:
 		off = minf(off, at.distance_to(Geometry2D.get_closest_point_to_segment(at, WAY[i], WAY[i + 1])) - 1.9)
 	var paved := 1.0 - smoothstep(-0.4, 0.8, off + sin(p.x * 0.9) * 0.3 + cos(p.z * 1.1 + p.x * 0.4) * 0.3)
-	if _outside(OUTLINE, at) < 0.0:
+	if metres_outside(OUTLINE, at) < 0.0:
 		bare = maxf(bare, 0.85)
 	return Color(bare, 1.0, paved)
 

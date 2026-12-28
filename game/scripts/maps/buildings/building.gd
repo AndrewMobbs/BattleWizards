@@ -326,7 +326,7 @@ func _outwards(side: int) -> Vector3:
 
 
 ## Sides: 0 back, 1 front, 2 left, 3 right. Each section is 2 m wide.
-func _section(side: int, i: int, y: float) -> Transform3D:
+func section_at(side: int, i: int, y: float) -> Transform3D:
 	var along := i * 2.0 + 1.0
 	match side:
 		0: return place * Transform3D(Basis(), Vector3(along, y, 0))
@@ -337,7 +337,7 @@ func _section(side: int, i: int, y: float) -> Transform3D:
 
 func _wall(side: int, i: int, level: int, kind: String) -> Piece:
 	var wall := new_piece(level)
-	wall.transform = _section(side, i, level * STOREY)
+	wall.transform = section_at(side, i, level * STOREY)
 	wall.outwards = _outwards(side)
 	if level == 0:
 		wall.remains = "rubble"
@@ -645,7 +645,7 @@ func _draw_roof(m: Masonry, extent: Vector3, low: bool, high: bool) -> void:
 ## Closes the end of the roof above one section of a side wall.
 func _gable(side: int, i: int) -> Piece:
 	var gable := new_piece(storeys)
-	gable.transform = _section(side, i, storeys * STOREY)
+	gable.transform = section_at(side, i, storeys * STOREY)
 	var depth := size().y
 	# Sections run from front to back, so local x falls as z rises.
 	var height := func(x: float) -> float:

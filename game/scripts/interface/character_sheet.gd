@@ -159,7 +159,7 @@ func _build_learning() -> void:
 	_item.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_item.size_flags_vertical = SIZE_EXPAND_FILL
 	_item.clip_text = true
-	_put(Trim.choice("Close", _close), Rect2(1412, 40, 92, 32))
+	_put(Trim.choice("Close", close), Rect2(1412, 40, 92, 32))
 
 
 ## Opens the page about one of a list of wizards. Without a realm nothing can be
@@ -182,7 +182,7 @@ func _turn_to(counter: Counter) -> void:
 	refresh()
 
 
-func _close() -> void:
+func close() -> void:
 	visible = false
 	closed.emit()
 
@@ -194,7 +194,7 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		match Keys.pressed(event, Keys.CHARACTER_SHEET):
 			"close":
-				_close()
+				close()
 			"back":
 				_turn_page(-1)
 			"on":

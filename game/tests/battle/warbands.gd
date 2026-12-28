@@ -151,7 +151,7 @@ func test_outlaws_keep_apart() -> void:
 	for each: Array in [["bandit", 1], ["outlaw", 2]]:
 		for man in men:
 			man.temper = each[0]
-		check(battle.warband._companies().size() == each[1], "%d bands of %s" % [each[1], each[0]])
+		check(battle.warband.in_companies().size() == each[1], "%d bands of %s" % [each[1], each[0]])
 
 
 func test_archers_step_back() -> void:

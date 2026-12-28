@@ -130,15 +130,15 @@ func test_saving_safely() -> void:
 		check(realm.get(what) != null, "a realm has the %s that is saved" % what)
 	# Nothing about the realm may be forgotten without a reason.
 	const LEFT_OUT := {"groups": "saved by hand", "college": "saved by hand", "rng": "saved by hand", "home": "never changes", "prowess": "never changes", "_realm": "whose they are", "realm": "whose they are"}
-	for name in SavedGame._variables(realm):
+	for name in SavedGame.variables_of(realm):
 		check(name in SavedGame.FIELDS or name in SavedGame.LISTS or name in LEFT_OUT, "%s is saved" % name)
-	for name in SavedGame._variables(realm.college):
+	for name in SavedGame.variables_of(realm.college):
 		check(name in SavedGame.COLLEGE_FIELDS or name in LEFT_OUT, "the college's %s is saved" % name)
 	var examples := {"hundreds": realm.hundreds[0], "counties": realm.counties[0], "wizards": realm.wizards[0], "chosen": realm.chosen[0]}
 	for list: String in SavedGame.RENAMED:
 		for old: String in SavedGame.RENAMED[list]:
 			var now: String = SavedGame.RENAMED[list][old]
-			check(now == "" or now in SavedGame._variables(examples[list]), "%s of %s was renamed to something" % [old, list])
+			check(now == "" or now in SavedGame.variables_of(examples[list]), "%s of %s was renamed to something" % [old, list])
 
 
 ## Writes a realm with something changed about its data, as damage would.

@@ -293,7 +293,8 @@ func steps_from(id: int) -> PackedInt32Array:
 	return _ways[id].near
 
 
-func _nearest_node(p: Vector3) -> int:
+## Whichever node somebody standing here is on, or -1.
+func nearest_node(p: Vector3) -> int:
 	var id := node_at(p)
 	if id >= 0:
 		return id
@@ -333,7 +334,7 @@ func flood(start: Vector3, max_distance: float, others: Array[Vector3], hot := {
 	reach.start = start
 	reach.blocked = blocked_by(others)
 	reach.hot = hot
-	var first := _nearest_node(start)
+	var first := nearest_node(start)
 	if first < 0:
 		return reach
 	reach.cost[first] = 0.0
@@ -503,3 +504,8 @@ func effort_of(path: PackedVector3Array) -> float:
 	for i in range(1, path.size()):
 		total += effort(path[i - 1], path[i])
 	return total
+
+
+## Whether a search is still going on beside the game.
+func is_searching() -> bool:
+	return not _tasks.is_empty()

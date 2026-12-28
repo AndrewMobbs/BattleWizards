@@ -118,7 +118,7 @@ func confer() -> void:
 		return
 	_look_further()
 	_call_the_others()
-	for men in _companies():
+	for men in in_companies():
 		bands.append(_form(men))
 	await _survey(bands)
 
@@ -170,7 +170,7 @@ func _call_the_others() -> void:
 
 ## Everyone who can fight, in groups that are near enough to act as one. A
 ## leader's voice carries further than theirs.
-func _companies() -> Array[Array]:
+func in_companies() -> Array[Array]:
 	var left := battle.living(Unit.Team.FOE).filter(func(foe: Unit) -> bool: return foe.alert and not foe.is_creature and not foe.nerve.broken and not foe.leaving)
 	var companies: Array[Array] = []
 	while not left.is_empty():

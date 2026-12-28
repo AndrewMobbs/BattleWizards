@@ -184,7 +184,8 @@ static func unrest(realm: Realm, county: int) -> float:
 	return gap * ANGER + maxf(0.0, QUIET - order) * DISORDER
 
 
-static func _rise(realm: Realm, county: int) -> void:
+## The people of a county throw out whoever rules it.
+static func rise_up(realm: Realm, county: int) -> void:
 	var ruler := realm.counties[county].ruler
 	var where: String = Atlas.COUNTIES[county]["name"]
 	var castle := Atlas.castle_of(county)
@@ -253,18 +254,19 @@ static func pass_week(realm: Realm) -> void:
 		var oppressed := state.ruler in [Faction.FOE, Faction.WITCHFINDERS]
 		state.grip = clampf(state.grip + (TIGHTENING if oppressed else -LOOSENING), 0.0, 100.0)
 		for i: int in Atlas.hundreds_of(county):
-			_change_minds(realm, i)
+			change_minds(realm, i)
 		if state.ruler != Faction.NOBODY:
 			state.settling = 0
 			if realm.rng.randf() < unrest(realm, county):
-				_rise(realm, county)
+				rise_up(realm, county)
 		elif state.settling > 0:
 			state.settling -= 1
 			if state.settling == 0:
 				_settle(realm, county)
 
 
-static func _change_minds(realm: Realm, at: int) -> void:
+## A week goes by in a hundred, and its people come to see things differently.
+static func change_minds(realm: Realm, at: int) -> void:
 	var support := realm.hundreds[at].support
 	var county := Atlas.county_of(at)
 	match realm.holder(at):

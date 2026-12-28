@@ -53,7 +53,7 @@ func confer() -> void:
 		if score > best:
 			best = score
 			prey = wizard
-	if _are_near(pack, wizards) or _is_among_them(pack, wizards):
+	if are_near(pack, wizards) or _is_among_them(pack, wizards):
 		_crept = 0
 	elif _crept >= Bands.PACK_PATIENCE:
 		rushing = true
@@ -92,7 +92,8 @@ static func is_slow(foe: Unit) -> bool:
 	return foe.max_mp * foe.turns < Rules.MOVE_POINTS
 
 
-func _are_near(pack: Array[Unit], wizards: Array[Unit]) -> bool:
+## Whether enough of a pack are close enough to go for these wizards together.
+func are_near(pack: Array[Unit], wizards: Array[Unit]) -> bool:
 	var near := pack.filter(func(foe: Unit) -> bool: return wizards.any(func(wizard: Unit) -> bool: return can_reach(foe, wizard)))
 	return near.size() >= pack.size() * Bands.PACK_ENOUGH
 

@@ -229,12 +229,12 @@ static func roughen(outline: PackedVector2Array) -> PackedVector2Array:
 static func biggest(shapes: Array[PackedVector2Array]) -> PackedVector2Array:
 	var best := PackedVector2Array()
 	for shape in shapes:
-		if not Geometry2D.is_polygon_clockwise(shape) and _area(shape) > _area(best):
+		if not Geometry2D.is_polygon_clockwise(shape) and area_of(shape) > area_of(best):
 			best = shape
 	return best
 
 
-static func _area(outline: PackedVector2Array) -> float:
+static func area_of(outline: PackedVector2Array) -> float:
 	var sum := 0.0
 	for i in outline.size():
 		sum += outline[i].cross(outline[(i + 1) % outline.size()])

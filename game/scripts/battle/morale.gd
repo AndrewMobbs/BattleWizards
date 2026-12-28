@@ -78,7 +78,7 @@ func lead(chief: Unit) -> void:
 			if pointed_out == null or wizard.hp < pointed_out.hp:
 				pointed_out = wizard
 		if pointed_out:
-			words = "Bring down the %s!" % _by_sight(pointed_out)
+			words = "Bring down the %s!" % by_sight(pointed_out)
 		var orders := battle.warband.orders(chief)
 		if orders:
 			words = orders
@@ -89,7 +89,7 @@ func lead(chief: Unit) -> void:
 
 ## How a stranger would point out a wizard. The enemy don't know their names,
 ## only their craft, what they look like and where they are.
-func _by_sight(wizard: Unit) -> String:
+func by_sight(wizard: Unit) -> String:
 	var craft: String = Beings.CLASSES[wizard.class_id]["title"].to_lower()
 	var where := battle.map.whereabouts(wizard.global_position)
 	var alike := battle.watch.targets().filter(func(other: Unit) -> bool: return other != wizard and other.class_id == wizard.class_id)

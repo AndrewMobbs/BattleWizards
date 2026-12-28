@@ -104,7 +104,7 @@ func _wall(side: int, i: int, _level: int, kind: String) -> Piece:
 	var made: Dictionary = MAKES[make]
 	var wall := new_piece(0)
 	wall.outwards = _outwards(side)
-	wall.transform = _section(side, i, 0.0)
+	wall.transform = section_at(side, i, 0.0)
 	wall.hp = made["hp"]
 	wall.tinder = tinder() if make in WOODEN else Elements.Tinder.NONE
 	wall.remains = made["remains"]
@@ -420,7 +420,7 @@ func _gable(side: int, i: int) -> Piece:
 	var gable := new_piece(1)
 	gable.hp = 40
 	gable.tinder = tinder() if make in WOODEN else Elements.Tinder.NONE
-	gable.transform = _section(side, i, LOW)
+	gable.transform = section_at(side, i, LOW)
 	var depth := size().y
 	# Sections run from front to back, so local x falls as z rises.
 	var height := func(x: float) -> float:

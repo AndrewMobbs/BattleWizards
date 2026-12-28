@@ -71,6 +71,8 @@ The tables in `rules`, `Figure.LOOKS` and the counties have a shape beside them,
 
 A variable or parameter that isn't used, and one that hides another of the same name, count as errors. They stop the script from loading, in the editor as in the tests.
 
+What starts with an underscore belongs to its own script. If another needs it, give it a name without one, and a comment. `tests/code/layers.gd` checks that, and counts how often the tests themselves break it.
+
 ### Sizes
 
 A script has up to 600 lines, a function up to 50 and a line up to 200 characters. What is larger today is listed in `tests/code/sizes.gd` with a limit of its own. Lower it when something is moved out, and never raise it.

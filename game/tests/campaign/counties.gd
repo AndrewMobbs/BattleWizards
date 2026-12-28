@@ -45,7 +45,7 @@ func test_rebels() -> void:
 	var rule := func(county: int) -> void:
 		realm.hand_over(county, YOU)
 		set_consent(county, 1.0)
-		Allegiance._rise(realm, county)
+		Allegiance.rise_up(realm, county)
 	rule.call(10)
 	check(realm.questions.any(func(question: Dictionary) -> bool: return question["what"] == "rebels" and question["county"] == 10), "an unwilling county rises")
 	check(realm.answer_rebels(10, "crush") and realm.counties[10].ruler == YOU, "force keeps it")

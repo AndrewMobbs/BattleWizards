@@ -192,10 +192,10 @@ func test_news_of_learning() -> void:
 	tree.root.add_child(view)
 	await tree.process_frame
 	view.show_events()
-	var links: Array = view._events._list.get_children().filter(func(child: Node) -> bool: return child is Button)
+	var links: Array = view.events_page._list.get_children().filter(func(child: Node) -> bool: return child is Button)
 	check(links.size() == 2, "each has a way to their page")
 	links[0].pressed.emit()
-	check(view._sheet.visible and not view._events.visible and view._sheet.who == party[2], "which opens at them")
+	check(view.sheet.visible and not view.events_page.visible and view.sheet.who == party[2], "which opens at them")
 	view.queue_free()
 	await tree.process_frame
 	Realm.current = null

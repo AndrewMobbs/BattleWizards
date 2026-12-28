@@ -23,7 +23,7 @@ func _init(for_battle: Battle) -> void:
 func sees(watcher: Unit, target: Unit) -> bool:
 	if not battle.setup.hiding:
 		return true
-	return _sees_point(watcher, target.global_position, target.stature, target.girth)
+	return sees_point(watcher, target.global_position, target.stature, target.girth)
 
 
 ## Whether the squad knows where a bandit is, with their own eyes or a bird's.
@@ -31,7 +31,7 @@ func _found(foe: Unit, wizards: Array[Unit]) -> bool:
 	return battle.lingering.scried(foe.global_position) or wizards.any(func(wizard: Unit) -> bool: return sees(wizard, foe))
 
 
-func _sees_point(watcher: Unit, feet: Vector3, tall := 1.0, wide := Unit.RADIUS) -> bool:
+func sees_point(watcher: Unit, feet: Vector3, tall := 1.0, wide := Unit.RADIUS) -> bool:
 	return _could_see(watcher, feet, Senses.SIGHT if watcher.alert else Senses.UNAWARE_SIGHT) and battle.aim.exposure(watcher.eye(), feet, false, tall, wide) > 0.0
 
 
@@ -61,7 +61,7 @@ func look() -> void:
 	_forget_the_dead()
 	for foe: Unit in last_seen.keys():
 		var place: Vector3 = last_seen[foe]
-		if battle.lingering.scried(place) or wizards.any(func(wizard: Unit) -> bool: return _sees_point(wizard, place)):
+		if battle.lingering.scried(place) or wizards.any(func(wizard: Unit) -> bool: return sees_point(wizard, place)):
 			last_seen.erase(foe)
 	_mark()
 
@@ -239,7 +239,7 @@ func _forget_the_dead() -> void:
 
 func _forget_empty_places(foe: Unit) -> void:
 	for wizard: Unit in known.keys():
-		if wizard not in exposed and _sees_point(foe, known[wizard]):
+		if wizard not in exposed and sees_point(foe, known[wizard]):
 			known.erase(wizard)
 	if foe.suspicion != Vector3.INF and foe.global_position.distance_to(foe.suspicion) < 2.0:
 		foe.suspicion = Vector3.INF

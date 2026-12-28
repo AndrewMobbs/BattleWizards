@@ -170,7 +170,7 @@ func _ground_cover(p: Vector3, _normal: Vector3) -> Color:
 	var lane := maxf(absf(p.x - 2.0) - 1.3, p.z + 8.0)
 	var paved := 1.0 - smoothstep(-0.4, 0.9, minf(square, street) + wobble)
 	var yard := maxf(absf(p.x + 7.0) - 7.0, absf(p.z - 24.0) - 3.5)
-	var near := minf(_distance_to_house(p) - 1.2, minf(minf(square, street) - 1.2, minf(lane, yard)))
+	var near := minf(distance_to_house(p) - 1.2, minf(minf(square, street) - 1.2, minf(lane, yard)))
 	var trodden := 1.0 - smoothstep(-0.3, 1.6, near + wobble)
 	return Color(trodden, smoothstep(0.1, 1.4, _patches(p)), paved)
 
