@@ -234,6 +234,63 @@ func test_tower_opens() -> void:
 	check(not tower.opened, "and closes after them")
 
 
+func castle_towers() -> Array:
+	return battle.map.buildings.filter(func(building: Building) -> bool: return building is WatchTower)
+
+
+## A place behind the battlements of a tower, a turn from the head of its stair.
+func on_roof(tower: WatchTower, turn: float) -> Vector3:
+	return tower.place * (Vector3(sin(turn), 0, cos(turn)) * 2.5 + Vector3.UP * tower.storeys * Building.STOREY)
+
+
+func test_castle_tower_stairs() -> void:
+	await go_to(Hundred.create("Castle", Hundred.Kind.CASTLE))
+	var towers := castle_towers()
+	check(towers.size() == 4, "every corner tower has a stair")
+	var flood: NavField.Reach = battle.nav.flood(battle.map.squad_start()[3], 200.0, [] as Array[Vector3])
+	for tower: WatchTower in towers:
+		for turn: float in [0.8, 2.5, 4.0, 5.5]:
+			check(battle.nav.path_to(flood, on_roof(tower, turn)).size() > 0, "people can walk up to its roof, and all round it")
+	var tower: WatchTower = towers[3]
+	check(battle.map.level_at(on_roof(tower, 2.5)) == 3 and battle.map.whereabouts(on_roof(tower, 2.5)) == "upstairs in the tower", "and say where they are")
+	var foe := lone_foe()
+	await place(foe, Vector3(-14, 0, 30))
+	var magus := wizard("magus")
+	await place(magus, tower.lookouts(foe.global_position)[0])
+	check(battle.aim.exposure(magus.eye(), foe.global_position) > 0.3, "and see out over the moat")
+	check(battle.aim.exposure(foe.eye(), magus.global_position) < 0.9, "from behind battlements")
+	var stair: Piece = battle.map.pieces.filter(func(piece: Piece) -> bool: return piece.building == tower and piece.level == 2)[0]
+	await place(wizard("druid"), Vector3(-9, 0, 5))
+	check(await casts_to_break(stair, tower.place * Vector3(0, 7.2, tower.radius)) == 3, "three casts bring down the stair")
+	check(magus.hp < magus.max_hp and magus.global_position.y < 7.0, "and whoever is on the roof")
+
+
+func test_castle_towers_open_alone() -> void:
+	await go_to(Hundred.create("Castle", Hundred.Kind.CASTLE))
+	var towers := castle_towers()
+	var tower: WatchTower = towers[3]
+	var druid := wizard("druid")
+	lone_foe()
+	battle.select(druid)
+	druid.global_position = tower.place * (Vector3(sin(2.5), 0, cos(2.5)) + Vector3.UP * (2.0 + 2.5 / TAU) * Building.STOREY)
+	battle.refresh()
+	check(towers.filter(func(other: WatchTower) -> bool: return other.opened) == [tower], "only the tower that someone is in opens")
+	var towards := tower.place.origin.direction_to(battle.rig.camera.global_position)
+	towards = Vector3(towards.x, 0, towards.z).normalized()
+	check(tower.is_cut(tower.place.origin + towards * 3.0 + Vector3.UP * 7.0), "round the stair")
+	check(not tower.is_cut(tower.place.origin + towards * 3.0 + Vector3.UP * 4.0), "but not below, where it is solid")
+	druid.global_position = tower.place * Vector3(4.2, 0, 0)
+	battle.refresh()
+	check(not tower.opened, "nor for someone at its foot")
+
+
+func test_pointed_towers_are_solid() -> void:
+	var hundred := Hundred.create("Castle", Hundred.Kind.CASTLE)
+	hundred.style = "moor"
+	await go_to(hundred)
+	check(castle_towers().is_empty() and battle.map.buildings.filter(func(building: Building) -> bool: return building is RoundTower).size() == 4, "towers with pointed roofs have no stair")
+
+
 func test_house_opens() -> void:
 	var map := battle.map
 	var house := map.building_at(in_house(3, 0.3, 3))
