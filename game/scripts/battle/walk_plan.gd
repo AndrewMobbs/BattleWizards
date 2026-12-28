@@ -9,6 +9,8 @@ var reach: NavField.Reach
 var safe: NavField.Reach
 ## The shape that was drawn last.
 var shape: ReachView
+## Walls and towers whose tops the wizard could walk along, as last drawn.
+var climbed: Array[Building] = []
 ## How many drawings are being made. The ground must not change until there are none.
 var at_work := 0
 
@@ -78,14 +80,31 @@ func _draw(unit: Unit, distance: float) -> void:
 	if drawing == _latest:
 		reach = exact
 		safe = out_of_fire
-		var made := battle.cutaway.reach_view(exact)
-		shape = made
-		var task := WorkerThreadPool.add_task(made.build)
-		_tasks.append(task)
-		while not WorkerThreadPool.is_task_completed(task):
-			await battle.get_tree().process_frame
-		WorkerThreadPool.wait_for_task_completion(task)
-		_tasks.erase(task)
-		if drawing == _latest:
-			battle.overlays.show_reach(made)
+		await _outline()
 	at_work -= 1
+
+
+## Draws the same area again, after a change in which floors are shown.
+func redraw() -> void:
+	# Until the truer measure is ready, there is no drawing to replace.
+	if reach == null or reach.limit == INF:
+		return
+	at_work += 1
+	await _outline()
+	at_work -= 1
+
+
+func _outline() -> void:
+	if shape:
+		shape.cancelled = true
+	var made := battle.cutaway.reach_view(reach)
+	shape = made
+	var task := WorkerThreadPool.add_task(made.build)
+	_tasks.append(task)
+	while not WorkerThreadPool.is_task_completed(task):
+		await battle.get_tree().process_frame
+	WorkerThreadPool.wait_for_task_completion(task)
+	_tasks.erase(task)
+	if not made.cancelled:
+		climbed = made.climbed
+		battle.overlays.show_reach(made)
