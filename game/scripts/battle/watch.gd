@@ -186,6 +186,8 @@ func leads(foe: Unit) -> Array[Vector3]:
 			places.append(wizard.global_position)
 	if places.is_empty() and foe.suspicion != Vector3.INF:
 		places.append(foe.suspicion)
+	if places.is_empty() and battle.warband.objective != Vector3.INF and not foe.is_creature:
+		places.append(battle.warband.objective)
 	return places
 
 

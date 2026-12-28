@@ -584,6 +584,7 @@ The legend of the Cueva de Salamanca is that the devil taught black magic to sev
 | Witchfinders | 0.6 | 0.6 | 0.25 |
 
 - Those who hold a town or a castle stand against odds nearly twice as bad, wait two turns longer, and keep within 7 m of their posts until they attack.
+- When the enemy attack somewhere that the squad holds, they know why they came. They set out for the squad from the first turn, keeping together on the way, and storm a castle through its gates. If they find nobody where they expected, they search the place. The squad never has to come out to them.
 
 ## Hidden enemies
 
