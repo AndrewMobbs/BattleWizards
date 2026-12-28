@@ -251,6 +251,7 @@ func test_castle_tower_stairs() -> void:
 	for tower: WatchTower in towers:
 		for turn: float in [0.8, 2.5, 4.0, 5.5]:
 			check(battle.nav.path_to(flood, on_roof(tower, turn)).size() > 0, "people can walk up to its roof, and all round it")
+			check(battle.map.building_at(on_roof(tower, turn)) == tower, "which isn't taken for the wall it stands over")
 	var tower: WatchTower = towers[3]
 	check(battle.map.level_at(on_roof(tower, 2.5)) == 3 and battle.map.whereabouts(on_roof(tower, 2.5)) == "upstairs in the tower", "and say where they are")
 	var foe := lone_foe()

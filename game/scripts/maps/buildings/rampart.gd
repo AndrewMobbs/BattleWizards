@@ -41,6 +41,11 @@ func top() -> int:
 	return WALK
 
 
+## Its ends run into the corner towers, whose roofs are higher than the walk.
+func level_at(p: Vector3) -> int:
+	return super(p) if p.y < place.origin.y + WALK * STOREY + 2.0 else Piece.OUTSIDE
+
+
 func encloses(p: Vector3) -> bool:
 	return distance_to(p) == 0.0 and p.y > place.origin.y and p.y < place.origin.y + WALK * STOREY + 1.8
 
