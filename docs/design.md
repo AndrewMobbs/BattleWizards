@@ -813,6 +813,9 @@ The legend of the Cueva de Salamanca is that the devil taught black magic to sev
 - Someone blown into a swamp by a gust is stuck, and loses half of their next turn's movement.
 - A gust fans a wall of flame. The part in its lane, about 3 m wide, spreads up to 3 m downwind, and the whole fire burns for three turns again. It burns everyone it reaches, on either side, but the wind goes first, so anyone thrown clear escapes. It can be cast at the fire alone. Walls stop it. The Foe's augur does it too, if it would burn more of the squad than of their own side.
 - A storm puts out the part of any fire that it covers, and nothing can be lit under it.
+- Fireballs and walls of flame set light to wooden buildings and to scenery such as hayricks and carts. Firebolts don't, because a cheap attack that burned houses down would unbalance the game. Fire spreads from part to part at the end of each round, quickly through thatch and bare timber and at a moderate pace through a half-timbered house with a tiled roof. Once about a third of a building has gone, the rest falls in. Nothing about this is left to chance, so the player is told how many turns are left.
+- A burning building takes 20 from anyone right beside it. Enemies and villagers inside run out, and no enemy goes in. Its smoke hides people as fog does, and clears about a turn after the fire is out. Fires end with the battle, but the damage and the scorching stay.
+- The Sea Witch's brine lash puts out fire within 2.2 m of where it lands. A storm or fog puts out all that it covers. A gust drives fire about 3.5 m through a building.
 
 **Ideas for later**
 

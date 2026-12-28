@@ -2,6 +2,9 @@ class_name Effects
 extends Node3D
 ## Spell visuals. None of this affects the rules.
 
+## Smoke is this much thicker to look at than fog, which is lighter.
+const SMOKE_DENSITY := 1.8
+
 ## Every burn mark so far, for places that remember them.
 var scorches: Array[Dictionary] = []
 ## Materials held so the engine doesn't discard what it prepared for them.
@@ -479,9 +482,9 @@ func smoke_bank(at: Vector3, radius: float) -> Node3D:
 	var bank := fog(at, radius)
 	var material: ShaderMaterial = bank.material_override
 	material.set_shader_parameter("low_colour", Vector3(0.055, 0.050, 0.047))
-	material.set_shader_parameter("high_colour", Vector3(0.21, 0.195, 0.18))
+	material.set_shader_parameter("high_colour", Vector3(0.15, 0.14, 0.13))
 	material.set_shader_parameter("density", 0.0)
-	bank.ready.connect(func() -> void: _thicken(bank, 0.0, 1.0, 1.2))
+	bank.ready.connect(func() -> void: _thicken(bank, 0.0, SMOKE_DENSITY, 1.2))
 	return bank
 
 
@@ -494,7 +497,7 @@ func _thicken(bank: Node3D, from: float, to: float, seconds: float) -> Tween:
 ## Thins out a bank of smoke, and takes it away.
 func disperse(bank: Node3D) -> void:
 	if bank.is_inside_tree():
-		_thicken(bank, 1.0, 0.0, 1.6).tween_callback(bank.queue_free)
+		_thicken(bank, SMOKE_DENSITY, 0.0, 1.6).tween_callback(bank.queue_free)
 	else:
 		bank.queue_free()
 

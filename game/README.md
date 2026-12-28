@@ -52,6 +52,8 @@ Controls are shown at the top of the screen. Shift+Tab goes to the wizard with t
 - **Parrying:** when only the target's skill, talents or buckler saved them from a blow, "Parried" floats up instead of "Miss". They raise what they hold, and steel on steel strikes sparks. Animals and the unarmed dodge instead.
 - **Basic attacks:** each class has its own. The Magus throws a tongue of flame, the Druid flints, the Sea Witch a lash of seawater, the Augur a falcon made of wind, and the Warlock a reaching shadow.
 - **Wall of flame (Magus):** click one end and then the other. It burns anyone who crosses it or stays in it. Your wizards walk round it unless there is no other way. A gust spreads it, and a storm, fog or swamp puts it out.
+- **Burning buildings:** a fireball or a wall of flame sets light to timber, thatch, hayricks, carts and the like, and says so before you cast it. A firebolt never does, and stone, living trees and bridges don't burn. Fire spreads from where it began, and a gust drives it further. A thatched barn comes down after about 3 turns and a half-timbered, tiled house after about 6. Point at the fire to see how long is left. It takes 20 from anyone right beside it, everyone inside runs out, and nobody can see through the smoke.
+- **Putting fires out (Sea Witch):** Brine lash can be aimed at a fire with nobody there, and puts out what is within 2.2 m. Raise storm or Fog puts out everything it covers. While you choose where, everything that burns glows, and the part that would go out turns blue. Soaked timber can't catch again until the end of your next turn.
 - **Fog (Sea Witch):** nobody can see through it, and it puts out fire. It can be cast again after five turns, two after the last bank has gone. Enemies who see it appear call out to anyone near them. Archers shoot into it blindly, and the rest wait for you just outside. A hit gives away where you are. An enemy you can't see doesn't show as a gap in the movement area, so a wizard who walks into one stops short.
 - **Raise storm (Sea Witch):** only in a hundred by the sea. A small storm stands over one place for three turns, and strikes everyone in it for 35, friend or foe: at once, when they walk in, and at the start of each of their turns there. Neither cover nor a roof is any help. It puts out fire and drives off crows. Enemies go round it, and get out if they are caught. It can be cast again after five turns. The Widow Carrow knows it too.
 - **Scry (Augur):** birds show you every bandit in an area, even indoors, until the end of your next turn.
@@ -154,6 +156,7 @@ The campaign hands a battle a `Mission` and gets an `Outcome` back. Neither side
 |---|---|
 | `spells/` | What each kind of ability does, in a class of its own. A `Cast` is one use of one |
 | `lasting/`, `lingering.gd` | Fire, storms, fog, swamps, birds and crows that stay for a while, and how they answer each other |
+| `fires.gd`, `lasting/blaze.gd` | What catches fire, how that spreads, when it brings a building down and what puts it out. `maps/kindling.gd` knows what burns |
 | `aim.gd`, `harm.gd` | Who can be seen and hit, and what happens to those who are struck, thrown or dropped |
 | `watch.gd`, `morale.gd`, `fallen.gd` | Who has seen whom, nerve and panic, and the dying |
 | `foe_ai.gd`, `foe_turn.gd` | What enemies choose, and how they carry it out |
@@ -174,6 +177,7 @@ The campaign hands a battle a `Mission` and gets an `Outcome` back. Neither side
 - **A way of fighting** is a line in `Rules.TEMPERS`, given to a side in `Rules.TEMPER_OF`.
 - **An enemy** is a line in `Rules.FOLK`, or in `Rules.CREATURES` with its model in `Beast.KINDS` or `Figure.LOOKS`.
 - **A building** extends `Building`. It says whether people can stand on it, whether it opens to view, where lookouts go and how it is dressed for whoever holds it, so that maps don't have to know what it is.
+- **Something that burns** is a line in `Kindling.SCENERY`, or a building whose `tinder()` says so. How fast fire spreads and how long things last are in `Rules`, by `Tinder`.
 - **An item or a talent** is a line in `items.gd` or `talents.gd`. An item with a `maker` is made at the college, and one with only a `price` is sold there.
 - **A report** is a block in `Reports._all`.
 - **A river, lake, bog or island** is a line in `Waters`, and a road one in `Roads`. The tests check that rivers run downhill on the hills listed there, so a new river may need a new hill. `Lie` works out from them what each battlefield has, and `Watercourse` puts the river there. Moving a river or road also moves whatever is built beside it, so raise `Hundred.layout` and forget the damage of older games, as `SavedGame._unpack_hundred` does.

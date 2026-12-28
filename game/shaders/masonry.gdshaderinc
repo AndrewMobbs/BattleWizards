@@ -100,7 +100,7 @@ void fragment() {
 		ALBEDO = mix(ALBEDO, vec3(0.018, 0.015, 0.013) * (0.5 + surface.r), black * 0.94);
 		ROUGHNESS = mix(ROUGHNESS, 0.95, black);
 		// Embers in the cracks.
-		float ember = burnt.y * black * smoothstep(0.42, 0.15, surface.r) * (0.6 + 0.4 * sin(TIME * 2.3 + place.x * 3.0 + place.y * 5.0));
+		float ember = burnt.y * black * smoothstep(0.42, 0.15, surface.r) * smoothstep(-0.1, 0.8, patches) * (0.6 + 0.4 * sin(TIME * 2.3 + place.x * 3.0 + place.y * 5.0));
 		EMISSION = vec3(1.6, 0.24, 0.02) * ember;
 	}
 	AO = surface.b;

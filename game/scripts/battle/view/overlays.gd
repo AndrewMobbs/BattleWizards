@@ -102,18 +102,14 @@ func show_area(at: Vector3, size: Vector3, colour: Color) -> void:
 	_area.visible = true
 
 
-## Lights up everything that burns, as one glowing shape, with a line over each
-## fire that says how long it has.
+## Lights up everything that burns, as one glowing shape.
 func show_fires(blazes: Array[Blaze]) -> void:
 	for blaze in blazes:
-		var top := blaze.middle()
 		for piece in blaze.burning():
-			top.y = maxf(top.y, piece.global_position.y + 1.0)
 			for look in piece.get_children():
 				if look is MeshInstance3D and look not in piece.rubble and not piece.hidden_by_cutaway:
 					look.material_overlay = Masonry.material("dousing")
 					_on_fire.append(look)
-		marks.append(_label_at(top + Vector3.UP * 0.6, blaze.when_it_falls(blaze.turns_left())))
 
 
 ## Turns the part of any fire within `radius` of a place to the colour of water. If it
@@ -178,18 +174,6 @@ func _mark_on(target: Unit, colour: Color, words: String) -> MeshInstance3D:
 	made.global_position = target.global_position + Vector3.UP * 0.05
 	if words == "":
 		return made
-	made.add_child(_label(words))
-	return made
-
-
-func _label_at(place: Vector3, words: String) -> Label3D:
-	var label := _label(words)
-	add_child(label)
-	label.global_position = place
-	return label
-
-
-func _label(words: String) -> Label3D:
 	var label := Label3D.new()
 	label.text = words
 	label.modulate = Color("ffd9a0")
@@ -201,7 +185,8 @@ func _label(words: String) -> Label3D:
 	label.no_depth_test = true
 	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	label.position.y = 0.35
-	return label
+	made.add_child(label)
+	return made
 
 
 func _overlay(node: MeshInstance3D, colour: Color, on_top := false) -> void:

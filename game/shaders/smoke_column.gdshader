@@ -36,8 +36,8 @@ void fragment() {
 	vec2 cloud = UV * 2.6 + vec2(seed, seed * 1.7 + TIME * 0.12);
 	float thick = noise(cloud) * 0.6 + noise(cloud * 2.4) * 0.4;
 	float edge = 1.0 - smoothstep(0.2, 1.0, length(UV - 0.5) * 2.0 + (thick - 0.5) * 0.5);
-	vec3 colour = mix(vec3(0.035, 0.030, 0.028), vec3(0.19, 0.175, 0.165), thick * (1.0 - 0.55 * UV.y) + age * 0.25);
+	vec3 colour = mix(vec3(0.035, 0.030, 0.028), vec3(0.125, 0.115, 0.108), thick * (1.0 - 0.55 * UV.y) + age * 0.2);
 	// Lit from below by the fire.
 	ALBEDO = colour + vec3(0.55, 0.13, 0.02) * (1.0 - smoothstep(0.0, 0.16, age)) * UV.y;
-	ALPHA = edge * mix(0.3, 1.0, thick) * smoothstep(0.0, 0.10, age) * (1.0 - smoothstep(0.45, 1.0, age)) * 0.62 * density * smoothstep(0.0, 0.8, room);
+	ALPHA = edge * mix(0.3, 1.0, thick) * smoothstep(0.0, 0.10, age) * (1.0 - smoothstep(0.5, 1.0, age)) * 0.9 * density * smoothstep(0.0, 0.8, room);
 }

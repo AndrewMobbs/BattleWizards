@@ -142,7 +142,7 @@ func _bring_down(blaze: Blaze, burned: PackedInt32Array) -> void:
 	for piece in pieces:
 		reach = maxf(reach, LastingSpell.across(piece.global_position, middle))
 	if blaze.is_collapsing:
-		battle.hud.say("The %s comes down in flames" % blaze.called)
+		battle.hud.say(("The %s comes down in flames" if blaze.thing is Building else "The %s has burned away") % blaze.called)
 		battle.watch.noise(middle, Rules.BLAST_NOISE, middle)
 	if battle.rig.shows(middle):
 		battle.fx.sparks(middle, clampf(reach, 1.0, 5.0))
@@ -162,8 +162,8 @@ func forget(destroyed: Array[Piece]) -> void:
 			blaze.alight.erase(piece.index)
 		wet.erase(piece.index)
 		kindling.forget(piece.index)
-	for blaze in blazes():
-		blaze.redraw()
+	for blaze: Blaze in blazes().duplicate():
+		blaze.settle()
 
 
 ## How many turns the building has left, if nothing is done about the fire, or 0
