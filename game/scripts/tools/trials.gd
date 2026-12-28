@@ -6,7 +6,7 @@ extends SceneTree
 ##   --lair=varg     the creature to fight, or `people` for a northern village,
 ##                   or `farm`, `town` or `castle` for one that is held against
 ##                   the squad
-##   --side=nobody   who holds it: `nobody`, `witchfinders` or `foe`
+##   --side=nobody   who holds it: `nobody`, `witchfinders`, `foe` or `outlaws`
 ##   --leader=yes    whether their leader is there, `yes` or `no`
 ##   --defend=yes    whether the squad holds the place, and they attack it
 ##   --men=6         how many people would have held the place. See Realm.garrison
@@ -19,7 +19,7 @@ extends SceneTree
 const LONGEST := 40
 const LANDS := {"varg": "waste", "draugr": "waste", "lindworm": "waste", "troll": "mountain", "nuckelavee": "coast", "kelpie": "coast", "cu_sith": "moor", "redcap": "moor", "people": "waste"}
 
-const SIDES := {"nobody": Faction.NOBODY, "witchfinders": Faction.WITCHFINDERS, "foe": Faction.FOE}
+const SIDES := {"nobody": Faction.NOBODY, "witchfinders": Faction.WITCHFINDERS, "foe": Faction.FOE, "outlaws": Faction.OUTLAWS}
 const KINDS := {"farm": Hundred.Kind.FARM, "town": Hundred.Kind.TOWN, "castle": Hundred.Kind.CASTLE}
 
 var _asked := {"lair": "varg", "side": "nobody", "leader": "yes", "defend": "no", "men": "6", "party": "6", "level": "3", "battles": "8", "from": "0"}

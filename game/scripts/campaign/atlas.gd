@@ -8,20 +8,20 @@ const SIZE := Vector2(1600, 1000)
 
 ## land: sets what its hundreds are like to fight over. people: from 1 to 5, and
 ## brings power and riches. welcome: how willingly they live under magic, out
-## of 100.
+## of 100. order: how well the law is kept when the game starts, out of 100.
 const COUNTIES := [
-	{"name": "Inishgarve", "at": Vector2(250, 400), "land": "coast", "people": 1, "welcome": 85, "hundreds": ["Dun Garve", "Teampall", "Carrick Ree", "Sealstrand", "Cloghmor", "Annagh"]},
-	{"name": "Caer Luan", "at": Vector2(330, 690), "land": "coast", "people": 2, "welcome": 80, "hundreds": ["Caer Luan", "Porthwen", "Llanfaen", "Nant Gwyllt", "Tregarrow", "Morfa Ddu"]},
-	{"name": "Drummoor", "at": Vector2(520, 460), "land": "moor", "people": 1, "welcome": 60, "hundreds": ["Drum Castle", "Cairnhead", "Blackwater Moss", "Glenshiel", "The Nine Sisters", "Withy Moss"]},
-	{"name": "Hrafnmark", "at": Vector2(470, 170), "land": "waste", "people": 1, "welcome": 55, "hundreds": ["Hrafnborg", "Kaldvik", "Ormsness", "Thingvold", "Skaldic", "Isfjord"]},
-	{"name": "Skarnholt", "at": Vector2(800, 150), "land": "waste", "people": 1, "welcome": 50, "hundreds": ["Skarnborg", "Ulfdal", "Frostheim", "Varghol", "Langeskar", "Grimsby Fell"]},
-	{"name": "Jotnafell", "at": Vector2(1130, 170), "land": "mountain", "people": 1, "welcome": 45, "hundreds": ["Jotnahall", "Stonegate", "Hvitfell", "Troll's Stair", "Bleakrigg", "Eldarn"]},
-	{"name": "Averelshire", "at": Vector2(800, 430), "land": "lowland", "people": 4, "welcome": 25, "hundreds": ["Averel Castle", "Market Averel", "Hollinshaw", "Barrowdene", "Long Ditton Moor", "Kingsford"]},
-	{"name": "Thornwold", "at": Vector2(1070, 460), "land": "forest", "people": 2, "welcome": 35, "hundreds": ["Thornkeep", "Charwood", "Hexley", "Deepholm", "Owlers", "Foresters' Oak"]},
-	{"name": "Blackwold", "at": Vector2(1360, 400), "land": "forest", "people": 1, "welcome": 30, "hundreds": ["The Black Palace", "Dolorous Edge", "Mirkhanger", "Gallowdale", "Hollow Pines", "Wychmere"]},
-	{"name": "Harrowdene", "at": Vector2(630, 710), "land": "lowland", "people": 4, "welcome": 20, "hundreds": ["Harrow Castle", "Thornwick", "Abbots Lea", "Millbridge", "Summerfold", "Cold Hatch"]},
-	{"name": "Oldminster", "at": Vector2(980, 720), "land": "lowland", "people": 5, "welcome": 10, "hundreds": ["Minster Palace", "Oldminster", "Candlegate", "Bishopsfield", "Fairhaven", "Weavers' Cross"]},
-	{"name": "Saltmarch", "at": Vector2(760, 890), "land": "lowland", "people": 3, "welcome": 20, "hundreds": ["Marshal's Tower", "Saltry", "Eelbridge", "Gunfleet", "Staithe", "Reedham St Loy"]},
+	{"name": "Inishgarve", "at": Vector2(250, 400), "land": "coast", "people": 1, "welcome": 85, "order": 75, "hundreds": ["Dun Garve", "Teampall", "Carrick Ree", "Sealstrand", "Cloghmor", "Annagh"]},
+	{"name": "Caer Luan", "at": Vector2(330, 690), "land": "coast", "people": 2, "welcome": 80, "order": 80, "hundreds": ["Caer Luan", "Porthwen", "Llanfaen", "Nant Gwyllt", "Tregarrow", "Morfa Ddu"]},
+	{"name": "Drummoor", "at": Vector2(520, 460), "land": "moor", "people": 1, "welcome": 60, "order": 60, "hundreds": ["Drum Castle", "Cairnhead", "Blackwater Moss", "Glenshiel", "The Nine Sisters", "Withy Moss"]},
+	{"name": "Hrafnmark", "at": Vector2(470, 170), "land": "waste", "people": 1, "welcome": 55, "order": 60, "hundreds": ["Hrafnborg", "Kaldvik", "Ormsness", "Thingvold", "Skaldic", "Isfjord"]},
+	{"name": "Skarnholt", "at": Vector2(800, 150), "land": "waste", "people": 1, "welcome": 50, "order": 60, "hundreds": ["Skarnborg", "Ulfdal", "Frostheim", "Varghol", "Langeskar", "Grimsby Fell"]},
+	{"name": "Jotnafell", "at": Vector2(1130, 170), "land": "mountain", "people": 1, "welcome": 45, "order": 55, "hundreds": ["Jotnahall", "Stonegate", "Hvitfell", "Troll's Stair", "Bleakrigg", "Eldarn"]},
+	{"name": "Averelshire", "at": Vector2(800, 430), "land": "lowland", "people": 4, "welcome": 25, "order": 70, "hundreds": ["Averel Castle", "Market Averel", "Hollinshaw", "Barrowdene", "Long Ditton Moor", "Kingsford"]},
+	{"name": "Thornwold", "at": Vector2(1070, 460), "land": "forest", "people": 2, "welcome": 35, "order": 50, "hundreds": ["Thornkeep", "Charwood", "Hexley", "Deepholm", "Owlers", "Foresters' Oak"]},
+	{"name": "Blackwold", "at": Vector2(1360, 400), "land": "forest", "people": 1, "welcome": 30, "order": 90, "hundreds": ["The Black Palace", "Dolorous Edge", "Mirkhanger", "Gallowdale", "Hollow Pines", "Wychmere"]},
+	{"name": "Harrowdene", "at": Vector2(630, 710), "land": "lowland", "people": 4, "welcome": 20, "order": 28, "hundreds": ["Harrow Castle", "Thornwick", "Abbots Lea", "Millbridge", "Summerfold", "Cold Hatch"]},
+	{"name": "Oldminster", "at": Vector2(980, 720), "land": "lowland", "people": 5, "welcome": 10, "order": 85, "hundreds": ["Minster Palace", "Oldminster", "Candlegate", "Bishopsfield", "Fairhaven", "Weavers' Cross"]},
+	{"name": "Saltmarch", "at": Vector2(760, 890), "land": "lowland", "people": 3, "welcome": 20, "order": 70, "hundreds": ["Marshal's Tower", "Saltry", "Eelbridge", "Gunfleet", "Staithe", "Reedham St Loy"]},
 ]
 const HUNDREDS := 6
 ## The Foe's own county.
@@ -34,6 +34,11 @@ const LAIRS := {
 	"Ormsness": "lindworm", "Skaldic": "varg", "Ulfdal": "varg", "Varghol": "varg", "Frostheim": "draugr",
 	"Hvitfell": "varg", "Troll's Stair": "troll", "Bleakrigg": "draugr",
 }
+
+## Hundreds that bandits have the run of when the game starts, near enough to the
+## college to be its first battles.
+const LAWLESS := ["Thornwick", "Abbots Lea", "Cold Hatch"]
+const ORDER_OF_LAWLESS := 8.0
 
 ## Clockwise from the north west. The land ends at mountains in the east.
 const COAST: PackedVector2Array = [

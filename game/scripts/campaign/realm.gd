@@ -57,7 +57,9 @@ const COMA_DAYS := 84.0
 ## Consent won by driving a creature out of its lair, by taking a hundred from
 ## each side, by saving one, by setting a county free and by a gift.
 const RID_OF_A_MONSTER := 5.0
-const CONQUEST := {Faction.FOE: 8.0, Faction.NOBODY: -10.0, Faction.WITCHFINDERS: -5.0}
+const CONQUEST := {Faction.FOE: 8.0, Faction.NOBODY: -10.0, Faction.WITCHFINDERS: -5.0, Faction.OUTLAWS: 5.0}
+## And by giving a hundred back to its own Reeve once its bandits are gone.
+const HANDED_BACK := 10.0
 const THANKS := 10.0
 ## Goodwill that the college loses in a county for each villager its squad kills
 ## there, and in every other county, where they only hear of it. When an enemy
@@ -160,6 +162,7 @@ static func create(from_seed: int, with_everyone := false) -> Realm:
 	for i in Atlas.cells.size():
 		realm.hundreds.append(Hundred.create(Atlas.name_of(i), _kind_of(i), from_seed * 100 + i))
 		realm.hundreds[i].style = "palace" if Atlas.name_of(i) == "The Black Palace" else Atlas.COUNTIES[Atlas.county_of(i)]["land"]
+		realm.hundreds[i].order = Atlas.ORDER_OF_LAWLESS if Atlas.name_of(i) in Atlas.LAWLESS else float(Atlas.COUNTIES[Atlas.county_of(i)]["order"])
 		if not Atlas.is_castle(i):
 			realm.hundreds[i].land = Atlas.outland_of(i)
 			realm.hundreds[i].lair = Atlas.LAIRS.get(Atlas.name_of(i), "")
@@ -258,6 +261,8 @@ func garrison(hundred: int) -> int:
 		count = maxi(count, mini(LEAST_IN_LAIR + week / WEEKS_TO_BREED, MOST_IN_LAIR))
 	if toll(hundred) == HOSTILE_STEPS and creature_at(hundred) == "":
 		count = mini(roundi(count * HOSTILE_NUMBERS), LARGEST_FORCE)
+	if Order.is_lawless(self, hundred):
+		count = roundi(count * Order.BANDITS)
 	return count
 
 
@@ -630,6 +635,7 @@ func take(hundred: int, side: Faction.Side) -> void:
 	var county := Atlas.county_of(hundred)
 	var before := holder(hundred)
 	hundreds[hundred].holder = side
+	Order.keep(self, hundred)
 	if before == side:
 		return
 	var ruler := counties[county].ruler
@@ -660,6 +666,7 @@ func _give(county: int, side: Faction.Side) -> void:
 	counties[county].ruler = side
 	for i: int in Atlas.hundreds_of(county):
 		hundreds[i].holder = side
+		Order.keep(self, i)
 	counties[county].guard = 0
 	ChosenPlans.scatter(self)
 	threats = threats.filter(func(threat: Dictionary) -> bool: return Atlas.county_of(threat["at"]) != county or not Faction.is_magical(side) and threat["by"] == Faction.WITCHFINDERS)
@@ -667,10 +674,22 @@ func _give(county: int, side: Faction.Side) -> void:
 
 
 ## Puts a question to the player, one of those in Questions, unless it has been
-## asked already.
-func ask(what: String, county: int) -> void:
-	if not questions.any(func(question: Dictionary) -> bool: return question["county"] == county and question["what"] == what):
-		questions.append({"what": what, "county": county})
+## asked already. Some are about one hundred of the county.
+func ask(what: String, county: int, at := -1) -> void:
+	if not questions.any(func(question: Dictionary) -> bool: return question["county"] == county and question["what"] == what and question.get("at", -1) == at):
+		questions.append({"what": what, "county": county, "at": at})
+
+
+## Whether to keep a hundred that has been rid of its bandits, or give it back
+## to its own people.
+func settle_hundred(at: int, keep: bool) -> void:
+	_answered(Atlas.county_of(at), at)
+	if keep:
+		tell("%s is under the college's protection" % Atlas.name_of(at))
+		take(at, Faction.PLAYER)
+	else:
+		counties[Atlas.county_of(at)].please(HANDED_BACK)
+		tell("%s has its own Reeve again, and won't forget who sent the bandits packing" % Atlas.name_of(at))
 
 
 ## Whether to rule a county that has been taken, or leave it to itself.
@@ -746,8 +765,8 @@ func answer_rebels(county: int, how: String) -> bool:
 	return true
 
 
-func _answered(county: int) -> void:
-	questions = questions.filter(func(question: Dictionary) -> bool: return question["county"] != county)
+func _answered(county: int, at := -1) -> void:
+	questions = questions.filter(func(question: Dictionary) -> bool: return question["county"] != county or question.get("at", -1) != at)
 
 
 # --- Battles ---
@@ -763,7 +782,7 @@ func creature_at(hundred: int) -> String:
 func mission() -> Mission:
 	var after := ChosenPlans.quarry(self) if hunting else null
 	var defending := after == null and holder(squad_at) == Faction.PLAYER
-	var enemy := Faction.FOE if after else holder(squad_at)
+	var enemy := Faction.FOE if after else Faction.OUTLAWS if Order.is_lawless(self, squad_at) else holder(squad_at)
 	var count := garrison(squad_at)
 	var leaders: Array[Chosen] = []
 	if after:
@@ -842,9 +861,11 @@ func finish_battle(about: Mission, outcome: Outcome) -> void:
 		threats = threats.filter(func(threat: Dictionary) -> bool: return threat["at"] != squad_at)
 		if victory:
 			county.please(THANKS)
+			Order.stir(hundreds[squad_at], Order.STOOD_FIRM)
 			tell("%s is saved" % where)
 		else:
 			tell("%s is lost" % where)
+			Order.overrun(self, squad_at)
 			take(squad_at, Faction.FOE if about.enemy == Faction.FOE else Faction.NOBODY)
 	elif about.hunting:
 		if victory:
@@ -858,8 +879,17 @@ func finish_battle(about: Mission, outcome: Outcome) -> void:
 		_plunder(about)
 		# Nobody mourns a monster.
 		county.please(RID_OF_A_MONSTER if about.creature else CONQUEST[about.enemy])
-		tell("%s is taken" % where)
-		take(squad_at, Faction.PLAYER)
+		if about.enemy == Faction.OUTLAWS:
+			Order.relieve(self, squad_at)
+			tell("%s is rid of its bandits" % where)
+			ask("cleared", Atlas.county_of(squad_at), squad_at)
+		else:
+			if about.creature:
+				Order.relieve(self, squad_at)
+			else:
+				Order.overrun(self, squad_at)
+			tell("%s is taken" % where)
+			take(squad_at, Faction.PLAYER)
 	else:
 		tell("The squad is driven out of %s" % where)
 	_answer_for(county, outcome.wronged)
@@ -1144,6 +1174,7 @@ func end_week() -> bool:
 	Attacks.resolve(self)
 	for i in counties.size():
 		_change_county(i)
+	Order.pass_week(self)
 	ChosenPlans.work(self)
 	Attacks.plan(self)
 	Reports.gather(self)

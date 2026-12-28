@@ -133,14 +133,26 @@ func test_tempers_go_with_sides() -> void:
 	mission.hundred = Hundred.create("T", Hundred.Kind.FARM, 5)
 	mission.party = [Wizard.create("magus", 0)]
 	mission.count = 5
-	for each: Array in [[Faction.WITCHFINDERS, "zealot"], [Faction.NOBODY, "folk"], [Faction.FOE, "bandit"]]:
+	for each: Array in [[Faction.WITCHFINDERS, "zealot"], [Faction.NOBODY, "folk"], [Faction.FOE, "bandit"], [Faction.OUTLAWS, "outlaw"]]:
 		mission.enemy = each[0]
 		await go_to_mission(mission)
 		check(battle.living(Unit.Team.FOE).all(func(foe: Unit) -> bool: return foe.temper == each[1]), "%s fight as %s" % [Faction.NAMES[each[0]], each[1]])
 		check(not battle.warband.is_guarding(), "a farm is no stronghold")
+		if each[0] in [Faction.FOE, Faction.OUTLAWS]:
+			var names: Dictionary = Rules.PRESSED if each[0] == Faction.FOE else Rules.FOLLOWERS[each[0]]
+			check(battle.living(Unit.Team.FOE).all(func(foe: Unit) -> bool: return foe.title == names[foe.class_id]), "and are called what they are")
 	Battle.mission = null
 	await go_to(Hundred.create("Castle", Hundred.Kind.CASTLE))
 	check(battle.warband.is_guarding(), "a castle is")
+
+
+func test_outlaws_keep_apart() -> void:
+	var men := await _band(["brute", "brute"], 1, 14.0)
+	men[1].global_position = men[0].global_position + Vector3(Rules.BAND_LINK * 0.8, 0, 0)
+	for each: Array in [["bandit", 1], ["outlaw", 2]]:
+		for man in men:
+			man.temper = each[0]
+		check(battle.warband._companies().size() == each[1], "%d bands of %s" % [each[1], each[0]])
 
 
 func test_archers_step_back() -> void:
