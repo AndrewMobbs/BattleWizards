@@ -21,16 +21,16 @@ func landed(cast: Cast) -> void:
 	battle.hud.say("%s unsettles %s" % [cast.unit.title, target.title])
 	battle.fx.floating_text(chest(target), "-%d nerve" % roundi(_taken(cast)), Color("c9a2ff"))
 	var was_broken := target.broken
-	battle.morale.frighten(target, cast.data["fright"])
+	battle.morale.frighten(target, cast.data["fright"], false, true)
 	if target.broken and not was_broken:
 		cast.unit.deeds += Rules.DEED_ROUT
 
 
 func describe(cast: Cast) -> String:
 	var target := cast.target
-	var breaks := target.nerve - cast.battle.morale.felt(target, cast.data["fright"]) <= Rules.BREAKING_POINT
+	var breaks := target.nerve - cast.battle.morale.felt(target, cast.data["fright"], true) <= Rules.BREAKING_POINT
 	return "%s: %d%% to take %d of their %d nerve%s" % [target.title, chance(cast), roundi(_taken(cast)), roundi(target.nerve), ", enough to break them" if breaks else ""] + guide(cast)
 
 
 func _taken(cast: Cast) -> float:
-	return minf(cast.target.nerve, cast.battle.morale.felt(cast.target, cast.data["fright"]))
+	return minf(cast.target.nerve, cast.battle.morale.felt(cast.target, cast.data["fright"], true))

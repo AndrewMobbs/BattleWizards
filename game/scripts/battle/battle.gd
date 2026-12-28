@@ -28,6 +28,8 @@ var harm := Harm.new(self)
 var watch := Watch.new(self)
 var morale := Morale.new(self)
 var pack := Pack.new(self)
+var warband := Warband.new(self)
+var sightlines := Sightlines.new(self)
 var fallen := Fallen.new(self)
 var lingering := Lingering.new(self)
 var walking := Walking.new(self)
@@ -71,6 +73,7 @@ func _ready() -> void:
 	add_child(map)
 	add_child(fx)
 	add_child(lingering)
+	add_child(sightlines)
 	add_child(rig)
 	add_child(hud)
 	map.build()
@@ -348,7 +351,7 @@ func perform(cast: Cast) -> bool:
 	var is_enemy := unit.team == Unit.Team.FOE
 	cast = cast.faded()
 	busy = true
-	harm.culprit = unit.team
+	harm.blame(cast)
 	unit.pay(cast.id)
 	unit.face(cast.where())
 	refresh()
@@ -379,8 +382,8 @@ func perform(cast: Cast) -> bool:
 
 ## One quick blow or shot at someone, outside of the usual order.
 func strike(unit: Unit, id: String, target: Unit, aim_factor := 1.0) -> void:
-	harm.culprit = unit.team
 	var cast := Cast.new(self, unit, id, target.global_position, target).faded()
+	harm.blame(cast)
 	await cast.spell.strike(cast, aim_factor)
 
 

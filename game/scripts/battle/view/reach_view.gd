@@ -24,6 +24,7 @@ var _reach: NavField.Reach
 var _view_level: int
 var _viewed: Building
 var _blocking: Array[Building]
+var _opened: Dictionary
 var _smoothed := {}
 
 
@@ -35,6 +36,7 @@ func _init(map: BattleMap, nav: NavField, reach: NavField.Reach, view_level: int
 	_view_level = view_level
 	_viewed = viewed
 	_blocking = blocking
+	_opened = map.opened
 
 
 ## Safe to run on another thread, as long as the map isn't changing.
@@ -42,7 +44,7 @@ func build() -> void:
 	for id: int in _reach.cost:
 		if cancelled:
 			return
-		if _map.in_view(_nav.position_of(id) + Vector3.UP * LIFT, _view_level, _viewed, _blocking):
+		if _map.in_view(_nav.position_of(id) + Vector3.UP * LIFT, _view_level, _viewed, _blocking, _opened):
 			_add(id)
 
 

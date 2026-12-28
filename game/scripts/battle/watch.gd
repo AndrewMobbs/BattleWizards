@@ -114,6 +114,34 @@ func alarm(foe: Unit, place: Vector3, shout := false) -> void:
 		noise(foe.global_position, Rules.CHIEF_REACH if foe.is_chief else Rules.SHOUT, place)
 
 
+## Someone who has been hurt cries out, and everyone who sees it knows that there
+## is a fight.
+func cry_out(foe: Unit) -> void:
+	witness(foe)
+	if not foe.is_creature:
+		noise(foe.global_position, Rules.SHOUT, _trouble(foe))
+
+
+## Whoever has one of their own struck down or hurt in front of them doesn't go
+## on standing there. They needn't have been looking just that way.
+func witness(victim: Unit) -> void:
+	if battle.scripted:
+		return
+	for foe in battle.living(Unit.Team.FOE):
+		if foe.alert or foe == victim:
+			continue
+		var gap := victim.global_position - foe.global_position
+		if gap.length() > Rules.UNAWARE_SIGHT or gap.length() > Rules.WITNESS and foe.facing().angle_to(Vector3(gap.x, 0, gap.z)) > PI / 2.0:
+			continue
+		if battle.aim.exposure_of(foe.eye(), victim) > 0.0:
+			alarm(foe, _trouble(victim))
+
+
+## Where they think that harm came from: whoever it was, if anyone saw them.
+func _trouble(victim: Unit) -> Vector3:
+	return victim.suspicion if victim.suspicion != Vector3.INF else victim.global_position
+
+
 ## Fog doesn't come from nowhere. Whoever sees a sudden bank of it calls out,
 ## and looks to it unless they know of someone elsewhere.
 func beware_of_fog() -> void:

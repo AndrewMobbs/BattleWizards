@@ -448,13 +448,14 @@ func along_ground(ends: PackedVector3Array) -> PackedVector3Array:
 	return line
 
 
-## Whether a point can be seen with that view.
-func in_view(p: Vector3, level: int, only: Building = null, blocking: Array[Building] = []) -> bool:
+## Whether a point can be seen with that view. `opened` may be replaced at any
+## time, so other threads bring the one that they began with.
+func in_view(p: Vector3, level: int, only: Building = null, blocking: Array[Building] = [], views := opened) -> bool:
 	var building := building_at(p)
 	if building == null:
 		return true
-	if building in opened:
-		return building.level_at(p) <= opened[building]["level"]
+	if building in views:
+		return building.level_at(p) <= views[building]["level"]
 	if building in blocking and building != only:
 		return building.level_at(p) == 0
 	return building.level_at(p) <= level or (only != null and building != only)
