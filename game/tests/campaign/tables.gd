@@ -59,6 +59,9 @@ func test_items_and_talents_change_real_things() -> void:
 				check(spell in Rules.ABILITIES or spell == "ranged", "%s changes %s, which exists" % [id, spell])
 				for what: String in tables[id]["boons"]["spells"][spell]:
 					check(spell == "ranged" or what in Rules.ABILITIES[spell], "%s changes the %s of %s, which it has" % [id, what, spell])
+	for id: String in Talents.ALL:
+		for spell: String in Talents.ALL[id]["boons"].get("spells", {}):
+			check(spell in Rules.spells_of(Talents.ALL[id]["school"]), "%s improves %s, which its school can learn" % [id, spell])
 
 
 func test_weapons_can_be_held() -> void:

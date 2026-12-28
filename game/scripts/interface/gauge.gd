@@ -8,6 +8,8 @@ var _what: String
 var _colour: Color
 var _text := ""
 var _share := 0.0
+## How much of the whole tube is being saved for something.
+var _kept := 0.0
 
 static var _glass := _tube()
 
@@ -29,11 +31,14 @@ static func _tube() -> Plate:
 	return glass
 
 
-func show_amount(amount: float, most: float, text: String) -> void:
+## `kept` is the part of it that is being saved.
+func show_amount(amount: float, most: float, text: String, kept := 0.0) -> void:
 	var share := clampf(amount / most, 0.0, 1.0) if most > 0.0 else 0.0
-	if share == _share and text == _text:
+	var saved := clampf(kept / most, 0.0, share) if most > 0.0 else 0.0
+	if share == _share and saved == _kept and text == _text:
 		return
 	_share = share
+	_kept = saved
 	_text = text
 	queue_redraw()
 
@@ -44,13 +49,21 @@ func _draw() -> void:
 	var tube := Rect2(0, size.y - HEIGHT - 1, size.x, HEIGHT)
 	_glass.draw(get_canvas_item(), tube)
 	var inside := tube.grow(-2.5)
-	inside.size.x *= _share
+	# What is saved is at the bottom of the tube, and pale.
+	var saved := Rect2(inside.position, Vector2(inside.size.x * _kept, inside.size.y))
+	_fill(saved, Trim.PALE)
+	_fill(Rect2(saved.end.x, inside.position.y, inside.size.x * (_share - _kept), inside.size.y), _colour)
+	if _kept > 0.0:
+		draw_rect(Rect2(saved.end.x - 1.0, inside.position.y, 2.0, inside.size.y), Color("17100b"))
+
+
+func _fill(inside: Rect2, colour: Color) -> void:
 	if inside.size.x < 1.0:
 		return
 	# Lit along the top, so that it looks round.
 	var points := PackedVector2Array()
 	var shades := PackedColorArray()
-	for level: Array in [[0.0, _colour], [0.3, _colour.lightened(0.35)], [1.0, _colour.darkened(0.5)]]:
+	for level: Array in [[0.0, colour], [0.3, colour.lightened(0.35)], [1.0, colour.darkened(0.5)]]:
 		for end: float in [inside.position.x, inside.end.x]:
 			points.append(Vector2(end, inside.position.y + inside.size.y * level[0]))
 			shades.append(level[1])

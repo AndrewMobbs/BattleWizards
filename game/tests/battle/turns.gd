@@ -112,6 +112,27 @@ func test_freshest_wizard() -> void:
 	check(battle.sprint, "Shift by itself still turns sprinting on")
 
 
+func test_reserve_buttons() -> void:
+	var unit := battle.selected
+	var id: String = unit.abilities[1]
+	var small := func(i: int) -> Button: return battle.hud._buttons.get_child(i + 1).get_node("Reserve")
+	small.call(1).pressed.emit()
+	check(unit.reserved == id and battle.ability == "", "the small button reserves an ability, and doesn't choose it")
+	check(small.call(1).get_meta("on") and not small.call(0).get_meta("on"), "and is lit up")
+	press(KEY_1, true)
+	check(unit.reserved == unit.abilities[0], "Shift and a number reserves another in its place")
+	battle.select(battle.living(Unit.Team.WIZARDS)[1])
+	check(battle.selected.reserved == "" and unit.reserved != "", "each wizard has their own")
+	battle.select(unit)
+	press(KEY_1, true)
+	check(unit.reserved == "" and not small.call(0).get_meta("on"), "and the same keys let go of it")
+	press(KEY_1, false)
+	check(battle.ability == unit.abilities[0], "a number alone still chooses it")
+	unit.cooldowns[id] = 2
+	battle.refresh()
+	check(not small.call(1).visible, "what can't be used can't be reserved")
+
+
 func test_hud_panels() -> void:
 	var hud := battle.hud
 	battle.select(battle.living(Unit.Team.WIZARDS)[0])
