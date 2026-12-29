@@ -106,7 +106,7 @@ func _fight(which: int) -> Dictionary:
 ## One of the squad as the campaign would have made them by then, with their
 ## strongest attributes raised and the first of their spells learned.
 func _wizard(index: int) -> Wizard:
-	var who: Array = (Realm.FIRST_WIZARDS + [["druid", 1], ["sea_witch", 1]])[index]
+	var who: Array = (Realm.FIRST_WIZARDS + [["druid", 1], ["sea_witch", 2]])[index]
 	var wizard := Wizard.create(who[0], who[1])
 	while wizard.level < int(_asked["level"]):
 		wizard.learn(wizard.next_level() - wizard.experience)

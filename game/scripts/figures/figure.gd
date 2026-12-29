@@ -16,6 +16,7 @@ const LOOKS := {
 	"lady": {"weapon": "", "height": 0.98, "seems": "female"},
 	"herdsman": {"weapon": "shillelagh", "height": 1.06, "seems": "male"},
 	"fishwife": {"weapon": "boathook", "height": 0.95, "seems": "female"},
+	"fisherman": {"weapon": "boathook", "height": 1.04, "seems": "male"},
 	"falconer": {"weapon": "rapier", "height": 0.94},
 	# The price of what the scholar learned: nothing they stand in front of goes dark.
 	"scholar": {"weapon": "dagger", "height": 1.02, "shadow": false},
@@ -235,8 +236,7 @@ func _open_hand() -> void:
 		for track in range(animation.get_track_count() - 1, -1, -1):
 			if animation.track_get_path(track).get_concatenated_subnames() == "fingers_r":
 				animation.remove_track(track)
-	var rest := _skeleton.get_bone_rest(bone).basis.get_rotation_quaternion()
-	_skeleton.set_bone_pose_rotation(bone, rest)
+	_skeleton.set_bone_pose_rotation(bone, _skeleton.get_bone_rest(bone).basis.get_rotation_quaternion())
 
 
 ## Fixes a weapon in a hand so that it points the given way in a given pose.

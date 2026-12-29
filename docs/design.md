@@ -535,6 +535,12 @@ The legend of the Cueva de Salamanca is that the devil taught black magic to sev
 |---|---|---|---|
 | Augur | Delia, who walked out of a masque with the Reeve's hounds | White chiton to the knee, bloused over a leather belt, with a blue hem. Laced boots, bracers, a hunting horn, hair bound up under a silver crescent | A stiletto |
 
+- A second sea witch, asked for by Andrew: a Nordic fisherman. A man is called a witch too. In the sagas Eyvind Kelda raised a fog by magic, and lost his own men in it.
+
+| Class | Who they are | Outline | Weapon |
+|---|---|---|---|
+| Sea Witch | Eyvind, a fisherman whose fog followed him home | Knitted cap, sandy beard, thick blue-green jersey, oiled skin apron to the knee, sea boots, a net with cork floats over one shoulder, dried cod at the belt | Boathook |
+
 - The witchfinders have a look of their own. **Proposed**: a leader in a tall hat and falling collar with a pricking staff, gunners in morions with arquebuses, and shaven zealots in buff coats with hammers. They carry only a little iron each: a horseshoe, or a nail on a cord. For now they fight by the bandits' rules.
 - **The Foe's wizards** share black cloth and a cold green mark, and otherwise look like people with a former life. **Proposed**: hooded acolytes with veiled mouths, sworn blades in blackened armour, and a shaven adept with a silver circlet. Lady Rohese wears red velvet with a burning hem, Brother Fenn a habit grown over with moss and ivy, the Widow Carrow a widow's barbe and a wrecker's lantern, Piers Gaunt a star-strewn blue mantle, and Master Crake the fur-trimmed gown and spectacles of a scholar.
 - Both warlocks cast no shadow, after the legend of the Marquis of Villena. The game never explains it, and leaves the player to notice.

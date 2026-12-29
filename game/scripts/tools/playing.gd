@@ -69,7 +69,7 @@ func _mission(about: Dictionary) -> Mission:
 
 ## One of the squad after a few battles, with every spell they have room for.
 func _wizard(index: int) -> Wizard:
-	var who: Array = (Realm.FIRST_WIZARDS + [["druid", 1], ["sea_witch", 1]])[index]
+	var who: Array = (Realm.FIRST_WIZARDS + [["druid", 1], ["sea_witch", 2]])[index]
 	var wizard := Wizard.create(who[0], who[1])
 	while wizard.level < 5:
 		wizard.learn(wizard.next_level() - wizard.experience)
