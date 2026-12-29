@@ -62,7 +62,7 @@ func _init(from_seed: int, of_land: String, of_lair := "", by_the_sea := true, o
 
 ## See BattleMap.layout. This one is for the villages and lairs of the north and west.
 static func layout() -> int:
-	return 2
+	return 3
 
 
 func squad_start() -> Array[Vector3]:
@@ -501,11 +501,12 @@ func _landmark(placed: Array[Vector3]) -> void:
 			_barrow(placed)
 		"stairs", "den":
 			_boulder_pile(placed, _heart, home["boulders"])
-			for i in 3:
-				_bones(_spot(placed, _heart, 11.0, 4.5))
+			# One is a sign of what lives here. More look like a boneyard.
+			_bones(_spot(placed, _heart, 11.0, 4.5))
 		"bones":
-			for i in 4:
-				_bones(_spot(placed, _heart + Vector3(coast * 5.0, 0, 0), 12.0, 5.0))
+			# Two, one on each side and well apart.
+			for side: float in [-1.0, 1.0]:
+				_bones(_spot(placed, _heart + Vector3(coast * 5.0, 0, side * 10.0), 4.5, 5.0))
 		"ford":
 			put_thing(_spot(placed, _heart, 6.0, 3.0), 0.0, "cairn", "cairn", 60, Vector3(1.3, 1.5, 1.3), Tackle.cairn, "stones", 1)
 		"wreck":
