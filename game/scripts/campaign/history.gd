@@ -4,8 +4,12 @@ extends RefCounted
 ## as told by an old clerk who has read too much and been believed too little. The
 ## last two chapters are about this war, and the rest are the same every time.
 ##
-## He knows only what people know when the war begins. So he can't say what the Foe
-## wants, name the wizards it has chosen, or tell where any creature lives.
+## It is also where a new player gathers what each side is after, and what to do. He
+## never explains that. He tells what he saw and heard, and leaves it to the reader.
+##
+## He knows only what people know when the war begins. So he can hint that the Foe
+## won't settle for less than everything, but not why, and he can't name the wizards it has chosen or
+## tell where any creature lives.
 
 const AUTHOR := "Odo of Averel"
 const PREFACE := [
@@ -14,7 +18,7 @@ const PREFACE := [
 	"I have no magic, and never had any. I hold no office from the witchfinders, and never wanted one. Both have asked me to make this clear.",
 	"Read it by daylight.",
 ]
-## Each fills two pages: the first under a woodcut, and the second beside it.
+## Each fills two pages: the first under a woodcut if it has one, and the second beside it.
 const CHAPTERS := [
 	{"title": "Of the land, and who had it first", "picture": "stones", "first": [
 		"Before there were counties there were hills, and in the hills there were people whom it is not lucky to count. The old songs say that they were never driven out. They went in, and shut the door behind them. They wrote down not a word of all they knew, which has been a grief to historians.",
@@ -47,6 +51,15 @@ const CHAPTERS := [
 		"I asked each of them what it wants. Eight did not know, or did not care to. The ninth began to tell me. He said that I would not like it, because it was so nearly right. Then he begged my pardon, and got up, and I am told that he lives in Blackwold now.",
 		"He was not the first to go willingly. I don't mean the poor souls that it drives in front of it with pikes. I mean the learned, and people who had lost what they loved best to the new age. There are some that it trusts above all the others. I was given their names once, by someone who then asked for the page back, and burned it, and moved house.",
 	]},
+	{"title": "Of what each of them would have", "picture": "", "first": [
+		"Strangers ask me who is in the right. I begin by telling them who there is, and by then it is usually late.",
+		"I dined once with a witchfinder, a courteous man, who had that day taken down a charm from over a cradle. I asked him where it would end. He looked at me as if I had asked where sweeping ends. His is an orderly county. The doors are shut by dusk, and there are more houses than people.",
+		"From Blackwold one hears less. A stranger pays a bandit's debts. There is bread in a hungry village, and nobody asks whose, and by spring they speak of the Foe there as one speaks of the weather. Three kings have sent to ask what it would settle for. The answers were very civil. The kings had them read out a second time, to find the part where it said.",
+	], "second": [
+		"Between those two is everybody else. A Reeve once told me that the best lord is one who lives a long way off, and in the north the Jarls say the same, with axes. They have been conquered by experts, and every time by somebody who had come to help. They are patient about it, for a while. I hear that in Saltmarch people have begun to sing in the evenings, and that the songs are old ones.",
+		"At the college I was shown a map. Somebody had drawn a line across it, in and out among the hills, and rubbed it out and drawn it again, until the paper had worn through. On one side of it was written the word lamps, and on the other nothing, out of politeness. I asked who had agreed to it. No one yet, they said.",
+		"I have told that story to a witchfinder, who called it treason, and to a friend of the Foe, who called it sweet. I never knew the two to laugh at the same thing before.",
+	]},
 ]
 const CAUSE := {"title": "Of the cause of this war", "picture": "march",
 	"first": "For sixty years the Foe stayed behind its border, and we grew so used to it that mothers in Averelshire frightened their children with the tax instead. There were signs. Bandits had silver to spend with no king's head on it. Grain was given away in Skarnholt, by nobody in particular. But the witchfinders were all looking west, at the college, and no one was looking east.",
@@ -57,8 +70,9 @@ const NOW := {"title": "How the matter stands", "first": [
 	"That leaves the college, which has a lamp, a bad roof, and %s wizards fit to travel. I have met them. One talks to cattle, and one to three dead husbands, and one has not cast a shadow since the examinations. I would not have chosen them. I do not know that anybody did.",
 ], "second": [
 	"They have friends in Inishgarve and at home in Caer Luan, and some goodwill in Drummoor. Everyone else will judge them by what they do. In Harrowdene, where four heirs are at law and the roads belong to bandits, they would be thanked for doing anything.",
-	"I have heard it said that they could take the whole land by force, and so save it. I was clerk to men who saved things in that way. Remember the lord in Blackwold, who only wanted his people to be safe.",
-	"I would sooner see a truce: the wild to the wild, and the town to the town, as it used to be, but written down this time.",
+	"I asked one of their masters how such a thing ends. With nobody left who answers to Blackwold, I was told, and with certain people dead, whose names the college would be glad to have. I asked how else it might end. The master looked up at the lamp, and then asked if I had far to go.",
+	"It is said that they could take the whole land by force, and so save it. I was clerk to men who saved things in that way. Remember the lord in Blackwold, who only wanted his people to be safe. In my experience a village remembers who drove off the bandits, and remembers for longer who then went home.",
+	"There may be a truce at the end of it: the wild to the wild, and the town to the town, as it used to be, but written down this time. I have cut a pen, in case.",
 	"Here I must stop, for I have come to the edge of what has happened. The pages after this one are blank. I have left them so on purpose.",
 ]}
 
