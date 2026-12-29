@@ -51,9 +51,10 @@ const BOONS := {
 	"health": "%+d health", "move": "%+.1f movement", "energy": "%+.1f energy", "breath": "%+.1f energy a turn", "nerve": "%+d nerve",
 	"armour": "%+d armour", "aim": "%+d%% aim with spells", "blow_aim": "%+d%% to hit hand to hand", "parry": "%+d%% to parry",
 	"calm": "Feels %d%% less fright", "healing": "Recovers %d%% faster", "light_feet": "No parting blows", "steady_hand": "Full aim in reactions",
+	"past_cover": "Cover helps enemies %d%% less",
 	"reaping": "%+d energy for each kill", "riches": "%+d riches a week",
 }
-const SHARES := ["aim", "blow_aim", "parry", "calm", "healing"]
+const SHARES := ["aim", "blow_aim", "parry", "calm", "healing", "past_cover"]
 
 
 ## What a set of boons does, a line for each.

@@ -13,6 +13,7 @@ extends SceneTree
 ##                   left to the kind of land. Storms can only be raised there
 ##   --men=6         how many people would have held the place. See Realm.garrison
 ##   --party=6       how many wizards there are, and --level=3 what they have reached
+##   --talent=hardy  a talent that they all have, if they have risen far enough for it
 ##   --battles=8     how many to fight, each somewhere else, and --from=0 the first
 ## Every battle has its own luck, which is the same each time. The last line sums
 ## up: battles won, the share of the squad's health that was lost, how many
@@ -24,7 +25,7 @@ const LANDS := {"varg": "waste", "draugr": "waste", "lindworm": "waste", "troll"
 const SIDES := {"nobody": Faction.NOBODY, "witchfinders": Faction.WITCHFINDERS, "foe": Faction.FOE, "outlaws": Faction.OUTLAWS}
 const KINDS := {"farm": Hundred.Kind.FARM, "town": Hundred.Kind.TOWN, "castle": Hundred.Kind.CASTLE, "college": Hundred.Kind.CASTLE}
 
-var _asked := {"lair": "varg", "side": "nobody", "leader": "yes", "defend": "no", "sea": "", "men": "6", "party": "6", "level": "3", "battles": "8", "from": "0"}
+var _asked := {"lair": "varg", "side": "nobody", "leader": "yes", "defend": "no", "sea": "", "men": "6", "party": "6", "level": "3", "talent": "", "battles": "8", "from": "0"}
 
 
 func _initialize() -> void:
@@ -114,4 +115,6 @@ func _wizard(index: int) -> Wizard:
 			wizard.raise(what)
 	for id: String in wizard.unknown_spells().slice(0, wizard.room()):
 		wizard.learn_spell(id)
+	if _asked["talent"]:
+		wizard.take_talent(_asked["talent"])
 	return wizard

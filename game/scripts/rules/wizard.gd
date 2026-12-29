@@ -226,6 +226,7 @@ func ability(id: String) -> Dictionary:
 		data["aim"] = above("skill") * Growth.AIM_PER_SKILL + all.get("blow_aim", 0.0)
 	else:
 		data["aim"] = above("craft") * Growth.AIM_PER_CRAFT + all.get("aim", 0.0)
+		data["sees_past"] = all.get("past_cover", 0.0)
 		for what: String in ["damage", "gain", "fright", "heart"]:
 			if data.get(what, 0) > 0:
 				data[what] *= 1.0 + above("craft") * Growth.SPELL_PER_CRAFT

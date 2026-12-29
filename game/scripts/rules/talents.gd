@@ -7,8 +7,9 @@ extends RefCounted
 
 const ALL := {
 	"hardy": {"name": "Hardy", "about": "Heals faster, and takes more killing", "boons": {"health": 15, "healing": 0.25}},
-	"unshaken": {"name": "Unshaken", "about": "Feels only two thirds of any fright", "boons": {"calm": 0.34}},
-	"light_feet": {"name": "Light feet", "about": "Can walk away from a fight without taking a parting blow", "boons": {"light_feet": 1}},
+	"unshaken": {"name": "Unshaken", "about": "Keeps a cool head, and wastes no strength on fear", "boons": {"energy": 2.0, "calm": 0.34}},
+	"light_feet": {"name": "Light feet", "about": "Covers more ground, and walks away from a fight without a parting blow", "boons": {"move": 2.0, "light_feet": 1}},
+	"keen_eye": {"name": "Keen eye", "about": "Finds the gap in any cover", "boons": {"aim": 0.05, "past_cover": 0.34}},
 	"steady_hand": {"name": "Steady hand", "level": 4, "about": "Aims as well in the enemy's turn as in their own", "boons": {"steady_hand": 1}},
 	"duellist": {"name": "Duellist", "about": "Trained by a fencing master", "boons": {"blow_aim": 0.08, "parry": 0.08}},
 	"deep_well": {"name": "Deep well", "level": 6, "about": "Has more power to draw on", "boons": {"energy": 1.0, "breath": 0.25}},

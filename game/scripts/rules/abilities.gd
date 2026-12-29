@@ -162,14 +162,15 @@ static func through_armour(ability: Dictionary, damage: int, armour: int) -> int
 
 
 ## exposure is the share of the target's body the attacker can see, 0 to 1, and
-## parry how much harder than usual they are to hit hand to hand.
+## parry how much harder than usual they are to hit hand to hand. `sees_past` in the
+## ability is the share of any cover that a keen eye makes nothing of.
 static func hit_chance(ability: Dictionary, distance: float, exposure: float, parry := 0.0) -> float:
 	var left := strength(ability, distance)
 	if exposure <= 0.0 or left <= 0.0:
 		return 0.0
 	if ability.get("melee", false):
 		return clampf(MELEE_CHANCE + ability.get("aim", 0.0) - parry, 0.25, 0.97)
-	return clampf((lerpf(0.95, 0.6, minf(1.0, distance / ability["range"])) + ability.get("aim", 0.0)) * exposure, 0.05, 0.95) * left
+	return clampf((lerpf(0.95, 0.6, minf(1.0, distance / ability["range"])) + ability.get("aim", 0.0)) * lerpf(exposure, 1.0, ability.get("sees_past", 0.0)), 0.05, 0.95) * left
 
 
 static func blast_damage(base: float, distance: float, radius: float, exposure: float) -> int:

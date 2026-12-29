@@ -145,7 +145,7 @@ func test_talents_wait() -> void:
 	var who := Wizard.create("magus", 1)
 	who.learn(60)
 	check("dread" not in Talents.ahead_of(who) and "white_heat" in Talents.ahead_of(who), "schools keep their talents")
-	check(Talents.open_to(who) == ["hardy", "unshaken", "light_feet", "duellist"], "the first talent is a plain one")
+	check(Talents.open_to(who) == ["hardy", "unshaken", "light_feet", "keen_eye", "duellist"], "the first talent is a plain one")
 	who.take_talent("white_heat")
 	check(who.talents.is_empty() and who.picks == 1 and "Fireball" in Talents.why_not(who, "white_heat"), "nobody improves a spell they don't know")
 	who.learn_spell("fireball")
@@ -168,6 +168,22 @@ func test_talents_wait() -> void:
 	check(who.ability("fireball")["cooldown"] == Abilities.ALL["fireball"]["cooldown"] - 1, "a talent changes a spell")
 	who.learned_at.clear()
 	check("white_heat" in Talents.open_to(who), "spells from older games count as learned long ago")
+
+
+func test_first_talents_help_in_every_battle() -> void:
+	var plain := Wizard.create("druid", 1)
+	var with := func(id: String) -> Wizard:
+		var who := Wizard.create("druid", 1)
+		who.learn(60)
+		who.take_talent(id)
+		return who
+	check(with.call("light_feet").movement() == plain.movement() + 2.0, "light feet go further, even with nobody to walk away from")
+	check(with.call("unshaken").max_energy() == plain.max_energy() + 2.0, "the unshaken have more energy, even with nothing to fear")
+	var keen: Dictionary = with.call("keen_eye").ability("staff_bolt")
+	var usual := plain.ability("staff_bolt")
+	var gain := func(showing: float) -> float: return Abilities.hit_chance(keen, 10.0, showing) - Abilities.hit_chance(usual, 10.0, showing)
+	check(gain.call(1.0) > 0.0 and gain.call(0.5) > gain.call(1.0), "a keen eye aims better, most of all at someone in cover")
+	check(Abilities.hit_chance(keen, 10.0, 0.0) == 0.0, "but not through a wall")
 
 
 func test_news_of_learning() -> void:
