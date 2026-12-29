@@ -23,12 +23,26 @@ const DECK := 0.9
 ## The most that a river turns from running along the map or across it.
 const TILT := 0.17
 const FORD := 2.0
-## Room between a bridge and a ford, and between either and the edge of the map.
-const APART := Vector2(10.0, 15.0)
+## Room between a crossing and the edge of the map.
 const EDGE := 7.0
-## The least land on the far side of it.
-const BEYOND := 3.5
+## The share of the rivers without a road over them that are forded, and how
+## many of the rest have a ford as well as the footbridge, so far along.
+const FORDED := 0.5
+const BOTH := 0.2
+const BESIDE := 9.0
+const FOOTBRIDGE := 2.2
+## How far a road runs straight on from the water at each end of a bridge, and
+## how much further back it begins to turn towards it.
+const STRAIGHT := 3.0
+const TURNING := 4.0
+## How far up and down the river the wreck of a bridge reaches.
+const WRECK := 3.5
+## The least land on the far side of it, in the country and by a town.
+const BEYOND := 5.0
+const BEYOND_TOWN := 3.5
 const SPAN := 2.6
+## The least land between a river and a pond that it doesn't run through.
+const FLOODPLAIN := 12.0
 
 ## The height of the water.
 var level := 0.0
@@ -45,10 +59,17 @@ var fords: Array[Vector2] = []
 var _offset := 0.0
 var _turn := Vector2.ZERO
 var _half_size := 0.0
+## Whether people wade it where no road crosses, and whether they also have a ford
+## where there is a footbridge.
+var _wades := false
+var _has_both := false
+## The water that can be seen, and what `pour` was told of its shape.
+var _surface: MeshInstance3D
+var _gap := Callable()
 
 
 ## `river` is from Lie. Its near bank is `gap` metres from the heart.
-func _init(river: Dictionary, heart: Vector2, gap: float, half_size: float, rng: RandomNumberGenerator) -> void:
+func _init(river: Dictionary, heart: Vector2, gap: float, half_size: float, rng: RandomNumberGenerator, beyond := BEYOND) -> void:
 	_half_size = half_size
 	half = half_of(river)
 	deep = river["wide"] >= STREAM
@@ -61,8 +82,10 @@ func _init(river: Dictionary, heart: Vector2, gap: float, half_size: float, rng:
 	flow = flow.rotated(tilt)
 	across = across.rotated(tilt)
 	# With room for the far bank.
-	_offset = minf(heart.dot(across) + gap + half, half_size - half - BEYOND)
+	_offset = minf(heart.dot(across) + gap + half, half_size - half - beyond)
 	_turn = Vector2(rng.randf(), rng.randf()) * TAU
+	_wades = rng.randf() < FORDED
+	_has_both = rng.randf() < BOTH
 
 
 ## Half the width of a river on the battlefield.
@@ -136,48 +159,130 @@ func carve(p: Vector2, height: float) -> float:
 	return level - bed * smoothstep(0.0, minf(half * 0.6, 1.5), -gap)
 
 
+## Where a pool belongs that was to lie at `pool`. A pond beside a river wouldn't
+## last, because floods would fill it with silt or break through to it. So either
+## the river runs through it, or it lies well away. `inland` gives the metres from
+## any place to its edge, while it is where it was.
+func place_for_pool(pool: Vector3, size: float, heart: Vector3, inland: Callable) -> Vector3:
+	var at := Vector2(pool.x, pool.z)
+	var towards := (at - Vector2(heart.x, heart.z)).dot(across)
+	if towards > size * 0.7:
+		# On the river's side of the heart. South of it, it would be in the squad's way.
+		if size * 0.7 > half * 1.8 and across.y < 0.5:
+			at = middle(at.dot(flow))
+		else:
+			at -= across * towards * 2.0
+	else:
+		while _land_between(pool, at, inland) < FLOODPLAIN and maxf(absf(at.x), absf(at.y)) < _half_size:
+			at -= across * 0.5
+	return Vector3(at.x, pool.y, at.y)
+
+
+func _land_between(pool: Vector3, at: Vector2, inland: Callable) -> float:
+	var least := INF
+	for along in range(-int(_half_size), int(_half_size) + 1):
+		var off := middle(along) - at
+		least = minf(least, inland.call(pool + Vector3(off.x, 0, off.y)))
+	return least - half
+
+
 # --- Crossings ---
 
-## Bridges the river wherever a way goes over it. `is_open` says whether there
-## is nothing else at a place, such as the sea. No two are closer than `apart`.
-func bridge_for(way: PackedVector2Array, wide: float, stone: bool, is_open: Callable, apart := 7.0) -> void:
+## The way straight over the river at a place along it, leading away from the middle.
+func _straight_over(along: float) -> Vector2:
+	var bending := cos(along * 0.13 + _turn.x) * 0.13 + cos(along * 0.31 + _turn.y) * 0.35 * 0.31
+	return (across - flow * bending).normalized()
+
+
+## Bridges the river wherever a way goes over it, and returns the way as it then
+## runs, because people build a bridge straight over and bend the road to meet
+## it. `is_open` says whether there is nothing else at a place, such as the sea.
+## A way that comes closer than `apart` to another crossing goes over by that.
+func bridge_for(way: PackedVector2Array, wide: float, stone: bool, is_open: Callable, apart := 7.0) -> PackedVector2Array:
+	return _lead_over(way, is_open, apart, func(at: Vector2, line: Vector2) -> void:
+		bridges.append({"at": at, "way": line, "wide": wide, "stone": stone}))
+
+
+## The same for a footpath, which may go through a ford instead.
+func path_for(way: PackedVector2Array, is_open: Callable) -> PackedVector2Array:
+	if not _is_forded() or bridges:
+		return bridge_for(way, FOOTBRIDGE, false, is_open, 14.0)
+	return _lead_over(way, is_open, 14.0, func(at: Vector2, _line: Vector2) -> void: fords.append(at))
+
+
+func _is_forded() -> bool:
+	return deep and not frozen and _wades
+
+
+func _lead_over(way: PackedVector2Array, is_open: Callable, apart: float, make: Callable) -> PackedVector2Array:
+	var bent := way
 	for i in range(1, way.size()):
 		var before := _over(way[i - 1])
 		var after := _over(way[i])
 		if signf(before) == signf(after):
 			continue
-		var at := way[i - 1].lerp(way[i], before / (before - after))
-		if maxf(absf(at.x), absf(at.y)) > _half_size - 2.0 or not is_open.call(at) or bridges.any(func(other: Dictionary) -> bool: return other["at"].distance_to(at) < apart):
+		var met := way[i - 1].lerp(way[i], before / (before - after))
+		if maxf(absf(met.x), absf(met.y)) > _half_size - 2.0 or not is_open.call(met):
 			continue
-		var line := way[i - 1].direction_to(way[i])
-		if absf(line.dot(across)) < 0.8:
-			line = (line + across * signf(line.dot(across)) * 1.2).normalized()
-		bridges.append({"at": middle(at.dot(flow)), "way": line, "wide": wide, "stone": stone})
+		var others: Array = bridges.map(func(bridge: Dictionary) -> Vector2: return bridge["at"]) + Array(fords)
+		others = others.filter(func(other: Vector2) -> bool: return other.distance_to(met) < apart)
+		others.sort_custom(func(a: Vector2, b: Vector2) -> bool: return a.distance_to(met) < b.distance_to(met))
+		var at: Vector2 = others[0] if others else middle(met.dot(flow))
+		var line := _straight_over(at.dot(flow)) * signf(after - before)
+		if others.is_empty():
+			make.call(at, line)
+		bent = _bent(bent, met, at, line)
+	return bent
 
 
-## Makes sure that there are at least two ways over deep water, one of which
-## can't be broken.
-func finish_crossings(near: Vector2, is_open: Callable, rng: RandomNumberGenerator) -> void:
+## A way that met the river at one place, led straight over it at another.
+func _bent(way: PackedVector2Array, met: Vector2, at: Vector2, line: Vector2) -> PackedVector2Array:
+	var straight := half + STRAIGHT
+	var over := PackedVector2Array([at - line * straight, at + line * straight])
+	var before := PackedVector2Array()
+	var after := PackedVector2Array()
+	for i in way.size():
+		var is_near := minf(way[i].distance_to(met), way[i].distance_to(at)) < straight + TURNING
+		if (way[i] - at).dot(line) < 0.0:
+			if i == 0 or not is_near:
+				before.append(way[i])
+		elif not is_near:
+			after.append(way[i])
+	# It still leaves the map, if the river is close to the edge.
+	while after.is_empty() and maxf(absf(over[-1].x), absf(over[-1].y)) < _half_size:
+		over.append(over[-1] + line * 2.0)
+	return before + over + after
+
+
+## Makes sure that there is a way over. Where no road crosses there is either a
+## footbridge or a ford, and only seldom one for people on foot beside the other
+## for carts. A `settled` place always has a bridge.
+func finish_crossings(near: Vector2, is_open: Callable, settled := false) -> void:
 	if frozen:
 		return
-	if bridges.is_empty():
-		for shift: float in [0.0, 5.0, -5.0, 10.0, -10.0, 15.0, -15.0, 20.0, -20.0]:
-			var at := middle(near.dot(flow) + shift)
-			if is_open.call(at) and maxf(absf(at.x), absf(at.y)) < _half_size - EDGE:
-				bridges.append({"at": at, "way": across, "wide": 2.2, "stone": false})
-				break
-	if not deep:
-		return
-	var from: float = bridges[0]["at"].dot(flow) if bridges else near.dot(flow)
-	var gap := rng.randf_range(APART.x, APART.y) * (1.0 if rng.randf() < 0.5 else -1.0)
-	# The free place nearest to the one that luck chose.
+	if bridges.is_empty() and fords.is_empty():
+		var at := _free_place(near.dot(flow), is_open)
+		if at != Vector2.INF and _is_forded() and not settled:
+			fords.append(at)
+		elif at != Vector2.INF:
+			bridges.append({"at": at, "way": _straight_over(at.dot(flow)), "wide": FOOTBRIDGE, "stone": false})
+	if deep and _has_both and fords.is_empty() and bridges.size() == 1 and bridges[0]["wide"] == FOOTBRIDGE:
+		var beside := _free_place(bridges[0]["at"].dot(flow) + BESIDE, is_open)
+		if beside != Vector2.INF:
+			fords.append(beside)
+
+
+## The place in the river nearest to so many metres along it where people could
+## cross, or Vector2.INF.
+func _free_place(from: float, is_open: Callable) -> Vector2:
+	var found := Vector2.INF
 	var best := INF
 	for along in range(-int(_half_size), int(_half_size) + 1):
 		var at := middle(along)
-		var off := absf(along - from - gap)
-		if off < best and maxf(absf(at.x), absf(at.y)) < _half_size - FORD * 2.0 and is_open.call(at) and _from_bridge(at) > FORD * 2.0:
-			best = off
-			fords.assign([at])
+		if absf(along - from) < best and maxf(absf(at.x), absf(at.y)) < _half_size - EDGE and is_open.call(at) and _from_bridge(at) > FORD * 2.0:
+			best = absf(along - from)
+			found = at
+	return found
 
 
 ## Whether nothing should stand here, because it is wet or on the way across.
@@ -188,11 +293,17 @@ func is_in_the_way(p: Vector2, room := 1.5) -> bool:
 
 # --- What is seen ---
 
+## Pours the river itself. `gap` is as for `pour`.
+func flood(map: BattleMap, gap: Callable) -> void:
+	_gap = gap
+	_surface = pour(map, gap, level, frozen, true, flow * 0.55)
+
+
 ## Adds the bridges to a map as pieces that can be broken.
 func build_bridges(map: BattleMap) -> void:
 	for bridge_at in bridges:
 		var way: Vector2 = bridge_at["way"]
-		var long := (half * 1.1 + 1.3) * 2.0 / maxf(absf(way.dot(across)), 0.5)
+		var long := (half * 1.1 + 1.3) * 2.0
 		var count := maxi(ceili(long / SPAN), 2)
 		var step := long / count
 		var wide: float = bridge_at["wide"]
@@ -202,12 +313,41 @@ func build_bridges(map: BattleMap) -> void:
 			var span := map.props.add(Vector3(at.x, level + DECK, at.y), -way.angle(), 90 if stone else 30)
 			span.called = "bridge"
 			span.stone = stone
+			if deep and not frozen:
+				span.when_lost = _choke.bind(map, bridge_at, at)
 			span.add_block(Vector3(step + 0.02, 0.3, wide), Vector3(0, -0.14, 0))
 			if stone:
 				for side: float in [-1.0, 1.0]:
 					span.add_block(Vector3(step, 1.0, 0.34), Vector3(0, 0.36, side * wide / 2.0))
 			var draw := (_draw_stone if stone else _draw_timber).bind(step, wide, i > 0 and not frozen)
 			map.give_look(span, "%s bridge %d %d %s" % ["stone" if stone else "timber", roundi(step * 20), roundi(wide * 10), i > 0 and not frozen], draw)
+
+
+## What falls off a bridge lodges in the river round it, so that people can wade
+## across there. Otherwise breaking the only bridge would cut the map in two. It
+## reaches out on both sides, because a house may be in the way on one of them.
+func _choke(map: BattleMap, bridge: Dictionary, fallen: Vector2) -> void:
+	var way: Vector2 = bridge["way"]
+	var reach: float = bridge["wide"] / 2.0 + WRECK
+	var is_new := false
+	for i in map.heights.size():
+		var p := map.point_at(i)
+		var off: Vector2 = Vector2(p.x, p.z) - bridge["at"]
+		var down := absf(off.dot(way.orthogonal()))
+		if down > reach or absf(off.dot(way)) > half + 2.0:
+			continue
+		var bed := level - SHALLOW - 0.8 * smoothstep(reach - 1.0, reach, down)
+		if p.y < bed:
+			map.heights[i] = bed
+			is_new = true
+	if is_new:
+		map.rebuild_ground(Vector3(bridge["at"].x, 0, bridge["at"].y), half + reach)
+		if _surface:
+			_surface.queue_free()
+			flood(map, _gap)
+	if out(fallen) < 0.5:
+		var at := fallen + flow * WRECK / 2.0
+		Remains.heap(map, "stones" if bridge["stone"] else "timbers", Transform3D(Basis(Vector3.UP, -flow.angle()), Vector3(at.x, level - SHALLOW, at.y)))
 
 
 static func _draw_stone(m: Masonry, step: float, wide: float, pier: bool) -> void:
@@ -272,7 +412,7 @@ static func tufts(places: Array, sedge: bool) -> MultiMeshInstance3D:
 
 ## A sheet of water or ice that ends where the ground comes up through it.
 ## `gap` gives the metres from any place to the water's edge.
-static func pour(map: BattleMap, gap: Callable, height := 0.0, ice := false, calm := false, current := Vector2.ZERO) -> void:
+static func pour(map: BattleMap, gap: Callable, height := 0.0, ice := false, calm := false, current := Vector2.ZERO) -> MeshInstance3D:
 	const STEP := 1.0
 	var vertices := PackedVector3Array()
 	var colours := PackedColorArray()
@@ -321,3 +461,4 @@ static func pour(map: BattleMap, gap: Callable, height := 0.0, ice := false, cal
 	if current:
 		surface.set_instance_shader_parameter("current", current)
 	map.add_child(surface)
+	return surface

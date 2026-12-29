@@ -11,6 +11,14 @@ static func across(a: Vector3, b: Vector3) -> float:
 	return Vector2(a.x - b.x, a.z - b.z).length()
 
 
+## Metres from a point to the nearest part of a way, as seen from above.
+static func metres_from(at: Vector2, way: PackedVector2Array) -> float:
+	var nearest := INF
+	for i in range(1, way.size()):
+		nearest = minf(nearest, Geometry2D.get_closest_point_to_segment(at, way[i - 1], way[i]).distance_to(at))
+	return nearest
+
+
 static func length_of(way: PackedVector3Array) -> float:
 	var total := 0.0
 	for i in range(1, way.size()):
