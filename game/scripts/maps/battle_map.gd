@@ -212,13 +212,16 @@ func _point(x: int, z: int) -> Vector3:
 	return Vector3(x * CELL - half_size, heights[z * points + x], z * CELL - half_size)
 
 
+## The same by its number in `heights`.
+func point_at(i: int) -> Vector3:
+	return _point(i % points, i / points)
+
+
 func _shape_ground() -> void:
 	heights.resize(points * points)
-	for z in points:
-		for x in points:
-			var i := z * points + x
-			var p := _point(x, z)
-			heights[i] = _levelled(p, _natural_height(p))
+	for i in heights.size():
+		var p := point_at(i)
+		heights[i] = _levelled(p, _natural_height(p))
 
 
 ## Level ground for each building to stand on. Houses can be close together at
@@ -282,12 +285,17 @@ func raise_ground(centre: Vector3, radius: float, height: float) -> float:
 			var d := Vector2(p.x - centre.x, p.z - centre.z).length()
 			if d < outer:
 				heights[z * points + x] += height * (1.0 - smoothstep(radius - 0.3, outer, d))
+	rebuild_ground(centre, outer)
+	return outer
+
+
+## Makes the ground afresh within so many metres, after its heights have changed.
+func rebuild_ground(centre: Vector3, outer: float) -> void:
 	for i in chunks * chunks:
 		var size := CHUNK_CELLS * CELL
 		var corner := Vector2(i % chunks, i / chunks) * size - Vector2.ONE * half_size
 		if Rect2(corner, Vector2.ONE * size).grow(outer).has_point(Vector2(centre.x, centre.z)):
 			_build_chunk(i)
-	return outer
 
 
 func _build_chunk(index: int) -> void:
@@ -450,17 +458,6 @@ func buildings_between(from: Vector3, to: Vector3) -> Array[Building]:
 	return found
 
 
-## Leaves between the camera and any of these points keep only their shadow.
-func clear_leaves(from: Vector3, along: Array[Vector3]) -> void:
-	for crown in props.crowns:
-		if not is_instance_valid(crown):
-			continue
-		var middle := crown.global_position + Vector3.UP * 3.7
-		var blocks := along.any(func(to: Vector3) -> bool: return Geometry3D.get_closest_point_to_segment(middle, from, to).distance_to(middle) < 2.6)
-		crown.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY if blocks \
-				else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
-
-
 # --- Props ---
 
 func _scatter_props() -> void:
@@ -546,6 +543,8 @@ func _topple(destroyed: Array[Piece]) -> void:
 	for piece in destroyed:
 		pieces.erase(piece)
 		lost.append(piece.id)
+		if piece.when_lost:
+			piece.when_lost.call()
 
 
 ## The stonework and house walls that Break stone would strike if aimed here.

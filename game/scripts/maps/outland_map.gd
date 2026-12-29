@@ -62,7 +62,7 @@ func _init(from_seed: int, of_land: String, of_lair := "", by_the_sea := true, o
 
 ## See BattleMap.layout. This one is for the villages and lairs of the north and west.
 static func layout() -> int:
-	return 1
+	return 2
 
 
 func squad_start() -> Array[Vector3]:

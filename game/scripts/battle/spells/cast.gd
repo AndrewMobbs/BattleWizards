@@ -50,8 +50,9 @@ func strength() -> float:
 	return Abilities.strength(data, spell.gap(self))
 
 
-func is_at_ground() -> bool:
-	return Abilities.is_at(data, Abilities.At.GROUND)
+## Whether it is aimed at somebody, and not at a place or at nothing.
+func is_at_person() -> bool:
+	return Abilities.is_at(data, Abilities.At.ENEMY) or Abilities.is_at(data, Abilities.At.FRIEND)
 
 
 ## Whether it is aimed at an enemy.
@@ -61,7 +62,9 @@ func is_attack() -> bool:
 
 ## Where the target stands, or the place it is aimed at.
 func where() -> Vector3:
-	return target.global_position if target and not is_at_ground() else point
+	if Abilities.is_at(data, Abilities.At.SELF):
+		return unit.global_position
+	return target.global_position if target and is_at_person() else point
 
 
 ## Why it isn't allowed, or empty if it is.

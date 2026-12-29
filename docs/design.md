@@ -338,8 +338,9 @@ These creatures are older than the Foe and owe it nothing. Some could become all
 - Roads join every castle and town, through the hundreds between them, with a bridge wherever one crosses a river. (Playable in the prototype.)
 - Battlefields follow the county map. (Playable in the prototype.)
   - A river lies on its real side of the farm, village, lair or town, is as wide as it is there, and runs the same way. In a village by the sea it runs down to the shore.
-  - Roads leave in their real directions and cross by a bridge: stone in the tamer counties, timber in the north and west. Where no road crosses, there is a footbridge.
-  - Streams can be waded. Rivers are too deep, except at one ford, so that breaking a bridge changes the battle but never cuts the map in two. Mountain rivers are frozen.
+  - Roads leave in their real directions and cross by a bridge: stone in the tamer counties, timber in the north and west. Every bridge goes straight over, and the road bends to meet it. Where no road crosses, there is a footbridge or a ford.
+  - Streams can be waded. Rivers are too deep, except at a ford. A ford beside a bridge is rare, and only ever beside a footbridge, for carts when the water is low. The wreck of a broken bridge can be waded, so that breaking one changes the battle but never cuts the map in two. Mountain rivers are frozen.
+  - A pond lies well away from a river, or the river runs through it, because floods would soon silt up or break into one on the bank.
   - The great lakes, the bogs and the fens are there too. Castles and Market Averel keep their own maps, without the river.
 - The north and west have four kinds of land, each with its own villages, weather and lairs. (Playable in the prototype.)
 
@@ -790,9 +791,9 @@ The legend of the Cueva de Salamanca is that the devil taught black magic to sev
 |---|---|---|---|---|---|
 | Earth | Druid | Entangling roots, calm animal | Break stone, grow a thicket, command a beast | Earthquake, open a chasm | Slow; less to work with indoors |
 | Fire | Magus | Firebolt, light or douse flames | Fireball, wall of flame, ward against missiles | Firestorm | Endangers allies and buildings |
-| Air | Augur (leaning) | Gust that pushes, feather fall | Fly, scry, illusory double | Storm that grounds flyers and blocks missiles, squad-wide illusion | Little direct damage |
+| Air | Augur (leaning) | Gust that pushes, feather fall | Fly, scry | Storm that grounds flyers and blocks missiles, squad-wide illusion | Little direct damage |
 | Water | Sea Witch | Mend a wound, douse | Healing mist, ice patch, fog bank | Raise a storm by the sea, flood, bring back a fallen ally | Weak attack |
-| Spirit | Warlock (leaning) | Summon an imp to spy, unsettle | Give or drain energy, dispel, summon a lesser demon | Summon a greater demon, possess an enemy | Demons drain energy and can break free |
+| Spirit | Warlock (leaning) | Summon an imp to spy, unsettle | Give or drain energy, dispel, a double of oneself, summon a lesser demon | Summon a greater demon, possess an enemy | Demons drain energy and can break free |
 
 - Each class has its own basic ranged attack. They look nothing alike, but the numbers are the same for all but the Magus, whose attack hits harder and costs more:
   - **Firebolt (Magus):** a ragged tongue of flame that clings for a moment to whoever it hits. It doesn't burst, so it can't be mistaken for a fireball.
@@ -819,6 +820,7 @@ The legend of the Cueva de Salamanca is that the devil taught black magic to sev
 - Gust takes every enemy in its way, throws them 5 m, and can blow them into a fire, off a wall or into a moat. Whoever is stopped short by a wall, a rock or another person takes 8 damage for each metre they had left to go.
 - **Break stone (Druid)** replaces Raise earth, which nobody had a reason to cast. It strikes stone, brick and the walls of houses within 16 m: one casting knocks a hole in a house, two castings breach a castle wall, and three bring down a tower or part of a gatehouse. It can be cast every other turn, so that a castle isn't opened in one. It takes away the cover of walls and boulders, and the splinters do 25 damage to anyone beside them. It does nothing to roofs, fences or people in the open. Damaged stone cracks where it was struck, more widely the nearer it is to breaking, and stays cracked between battles until it is mended. Each piece keeps its last two marks.
 - **Drain (Warlock)** gives back health as well as energy: 36 damage, for 24 health and 3 energy. It is how a warlock stays in a long fight.
+- **Doppelgänger (Warlock):** a likeness of the Warlock that the player moves, for this turn and the next. The squad sees what it sees. **Decided:** the enemy believe in it, everything loosed at it misses, and a blow that lands shatters it. It has no attacks, spells or belongings. It takes three turns to come back, so there is never more than one. It has all of a turn's movement when it appears, is gone if the Warlock falls or leaves, and is quiet to cast. The Foe's warlock doesn't use it yet.
 - Nobody can stand in deep water. Someone who falls in takes half the damage of the fall, climbs out on the nearest bank and moves half as far in their next turn.
 - **Fly (Augur):** gives one wizard within arm's reach, or the Augur, a single flight, to be used by the end of their next turn. It crosses walls, towers and water in a straight line, at half a point of movement for each metre and no energy, so a fresh wizard goes 24 m. It takes five turns to come back, so it puts one wizard over a wall and not a squad. Nobody can land under a roof, or on a rooftop or rock with no way down, where nothing could reach them. Enemies can strike at someone taking off and shoot at them on the way. The Foe's augur doesn't use it yet.
 - Gust also tears a gap about 3 m wide through fog, up to 12 m from the Augur, that lasts as long as the fog.

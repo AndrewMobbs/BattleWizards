@@ -144,7 +144,7 @@ func look_past(delta: float) -> void:
 	var points: Array[Vector3] = [middle]
 	for feet in battle.rig.framed:
 		points.append(feet + Vector3.UP)
-	battle.map.clear_leaves(eye, points)
+	battle.map.props.clear_leaves(eye, points)
 	var opening := _open_houses()
 	var between: Array[Building] = []
 	if auto:

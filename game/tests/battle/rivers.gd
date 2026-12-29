@@ -16,26 +16,81 @@ func the_one(called: String) -> Hundred:
 	return Realm.create(3).hundreds.filter(func(hundred: Hundred) -> bool: return hundred.title == called)[0]
 
 
+## Its map as far as where everything goes, which is quick.
+func planned(hundred: Hundred) -> BattleMap:
+	var map := hundred.make_map()
+	map._plan_buildings()
+	return map
+
+
 func is_wet(river: Watercourse, p: Vector3, room := 0.0) -> bool:
 	return river.out(Vector2(p.x, p.z)) < room
 
 
 func test_every_river_is_on_its_battlefield() -> void:
 	for hundred: Hundred in watered():
-		var map := hundred.make_map()
-		map._plan_buildings()
+		var map := planned(hundred)
 		var river: Watercourse = map.get("river")
 		check(river != null, "%s has its river" % hundred.title)
 		var way: Vector2 = hundred.lie["river"]["flow"]
 		check(river.flow.dot(way) > 0.6 or hundred.coastal, "it runs the right way in %s" % hundred.title)
-		check(river.frozen or not river.bridges.is_empty(), "%s has a bridge" % hundred.title)
-		check(river.frozen or not river.deep or not river.fords.is_empty(), "%s has a ford in case the bridge is broken" % hundred.title)
+		check(river.frozen or river.bridges or river.fords, "%s has a way over" % hundred.title)
+		for bridge in river.bridges:
+			check(_leans(river, bridge) < 0.1, "the bridge in %s goes straight over" % hundred.title)
 		check(not map.squad_start().any(func(p: Vector3) -> bool: return is_wet(river, p, 1.0)), "the squad starts on dry land in %s" % hundred.title)
 		for building in map.buildings:
 			var size := building.size()
 			for corner: Vector3 in [Vector3.ZERO, Vector3(size.x, 0, 0), Vector3(0, 0, size.y), Vector3(size.x, 0, size.y)]:
 				check(not is_wet(river, building.place * corner, 0.5), "the %s of %s stands clear of the river" % [building.called, hundred.title])
 		map.free()
+
+
+## How far a bridge is from square to the river there, in radians.
+func _leans(river: Watercourse, bridge: Dictionary) -> float:
+	var along: float = bridge["at"].dot(river.flow)
+	var runs := river.middle(along - 0.5).direction_to(river.middle(along + 0.5))
+	return absf(PI / 2 - absf(runs.angle_to(bridge["way"])))
+
+
+## Places like those of the county map, but each from a few seeds.
+func _many_watered() -> Array[BattleMap]:
+	var maps: Array[BattleMap] = []
+	for hundred: Hundred in watered():
+		for i in 5:
+			hundred.seed += i
+			maps.append(planned(hundred))
+	return maps
+
+
+func test_ponds_keep_away_from_rivers() -> void:
+	var ponds := 0
+	for map in _many_watered():
+		var river: Watercourse = map.get("river")
+		if map.get("_pool_size"):
+			ponds += 1
+			var least := INF
+			for tenth in range(-320, 321):
+				var p := river.middle(tenth / 10.0)
+				least = minf(least, map.how_far_inland(Vector3(p.x, 0, p.y)))
+			check(least < -river.half or least - river.half > 10.0, "the river runs through the pond or well clear of it, not %.1f m away" % (least - river.half))
+		map.free()
+	check(ponds > 5, "there are ponds to look at: %d" % ponds)
+
+
+func test_few_places_have_a_bridge_and_a_ford() -> void:
+	var deep := 0
+	var forded := 0
+	var both := 0
+	for map in _many_watered():
+		var river: Watercourse = map.get("river")
+		if river.deep and not river.frozen:
+			deep += 1
+			forded += int(not river.fords.is_empty())
+			both += int(not river.fords.is_empty() and not river.bridges.is_empty())
+			check(river.fords.is_empty() or not river.bridges.any(func(bridge: Dictionary) -> bool: return bridge["wide"] > Watercourse.FOOTBRIDGE), "nobody needs a ford beside a bridge that carts can use")
+		map.free()
+	check(both > 0 and both < deep * 0.12, "a bridge beside a ford is rare: %d of %d" % [both, deep])
+	check(forded > deep * 0.12, "but there are fords: %d of %d" % [forded, deep])
 
 
 ## Whether everyone out of doors can walk to each other and to the far bank.
@@ -69,6 +124,11 @@ func test_rivers_can_be_crossed() -> void:
 		for unit in battle.units:
 			if is_wet(river, unit.global_position, 2.0):
 				await place(unit, battle.units[0].global_position + Vector3(0, 0, 2))
+		# One gap is as bad as none being left, since nobody can jump it.
+		battle.map.remove([spans[spans.size() / 2]] as Array[Piece])
+		await battle.harm.ground_changed(Vector3(at.x, 0, at.y), 40.0)
+		check_crossing("in %s with a gap in the bridge" % called)
+		spans.remove_at(spans.size() / 2)
 		battle.map.remove(spans)
 		await battle.harm.ground_changed(Vector3(at.x, 0, at.y), 40.0)
 		check_crossing("in %s without a bridge" % called)
@@ -76,8 +136,7 @@ func test_rivers_can_be_crossed() -> void:
 
 func test_roads_lead_out() -> void:
 	for called: String in ["Millbridge", "Barrowdene", "Kaldvik", "Nant Gwyllt"]:
-		var map := the_one(called).make_map()
-		map._plan_buildings()
+		var map := planned(the_one(called))
 		check(not map.roads.is_empty(), "%s has a road" % called)
 		for road: PackedVector2Array in map.roads:
 			check(maxf(absf(road[-1].x), absf(road[-1].y)) >= map.half_size - 0.6, "it reaches the edge of %s" % called)
@@ -108,3 +167,10 @@ func test_damage_from_before_the_rivers() -> void:
 		var is_new: bool = "river" in back.lie and back.kind != Hundred.Kind.CASTLE
 		check(back.ruined.is_empty() or not is_new, "%s forgets its old ruins, which have moved" % back.title)
 		check(not back.ruined.is_empty() or not back.lie.is_empty() and back.kind != Hundred.Kind.CASTLE, "but %s keeps them, because nothing has" % back.title)
+
+
+## Or a pool hides the rings round people who stand in it, seen from some sides.
+func test_marks_are_drawn_over_water() -> void:
+	battle.overlays.mark(battle.units[0], Overlays.ENEMY_COLOUR)
+	for kind in Masonry.WATERS:
+		check(Masonry.material(kind).render_priority < battle.overlays.marks[0].material_override.render_priority, "a mark is drawn after %s" % kind)

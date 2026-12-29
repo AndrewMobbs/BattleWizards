@@ -20,6 +20,7 @@ func _init(for_battle: Battle) -> void:
 ## Called when a wizard has no health left.
 func go_down(unit: Unit) -> void:
 	let_go(unit)
+	Doppelganger.dispel(battle, unit)
 	unit.dying = Rules.DYING_TURNS
 	battle.hud.say("%s is dying" % unit.title)
 
@@ -121,7 +122,7 @@ func leave(unit: Unit) -> void:
 		_leaving = unit
 		var left := down().filter(func(other: Unit) -> bool: return other != unit.dragging)
 		var warning := "%s can't come back to this battle. Press again to leave" % unit.title
-		if battle.living(Unit.Team.WIZARDS).size() == 1 and not left.is_empty():
+		if battle.real(Unit.Team.WIZARDS).size() == 1 and not left.is_empty():
 			warning = "That leaves %s behind. Press again to leave" % _names(left)
 		battle.hud.say(warning)
 		return
@@ -129,6 +130,7 @@ func leave(unit: Unit) -> void:
 	if unit.dragging:
 		unit.dragging.leave()
 	let_go(unit)
+	Doppelganger.dispel(battle, unit)
 	unit.leave()
 	battle.hud.say("%s has left the battle" % unit.title)
 
@@ -136,7 +138,7 @@ func leave(unit: Unit) -> void:
 ## Settles what became of every wizard. Winning saves everyone who was not dead.
 func settle(won: bool) -> void:
 	for unit in battle.units:
-		if unit.team != Unit.Team.WIZARDS:
+		if unit.team != Unit.Team.WIZARDS or unit.double_of:
 			continue
 		if unit.is_down():
 			var home := won or unit.fled

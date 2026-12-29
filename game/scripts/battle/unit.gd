@@ -97,6 +97,8 @@ var flying := 0:
 var aloft := false
 ## Whether it ran off the map.
 var fled := false
+## Whom this is only a likeness of, or null for real people. See Doppelganger.
+var double_of: Unit
 ## Whether the player can see it.
 var spotted := true
 ## Whether the Augur's birds can see it.
@@ -230,6 +232,16 @@ func has_boon(what: String) -> bool:
 ## couldn't say.
 func seems() -> String:
 	return Figure.LOOKS.get(look, {}).get("seems", "")
+
+
+## The name of whoever the enemy think that this is.
+func taken_for() -> String:
+	return double_of.title if double_of else title
+
+
+## Whether the player should be told that something would hurt them.
+func is_at_risk() -> bool:
+	return spotted and team != Team.COMMONS and double_of == null
 
 
 func eye() -> Vector3:

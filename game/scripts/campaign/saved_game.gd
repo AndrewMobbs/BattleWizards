@@ -45,7 +45,7 @@ const RENAMED := {
 
 ## Spells that came after wizards began to be saved with those they know. Nobody
 ## in an older game has learned them.
-const SPELLS_SINCE := ["panic_beasts"]
+const SPELLS_SINCE := ["panic_beasts", "doppelganger"]
 
 ## Why the last game couldn't be read, to tell the player, or empty.
 static var trouble := ""

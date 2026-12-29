@@ -5,12 +5,16 @@ extends RefCounted
 
 ## Which of these it leaves is the piece's `remains`.
 static func leave(map: BattleMap, piece: Piece) -> void:
-	var heap := MeshInstance3D.new()
-	var draw: Callable = {"stump": _draw_stump, "stones": _draw_stones, "rubble": _draw_rubble, "sods": _draw_sods, "timbers": _draw_timbers}[piece.remains]
-	heap.mesh = Masonry.shape("%s %d" % [piece.remains, piece.index % 3], draw)
-	heap.material_override = Masonry.material("scenery")
-	map.add_child(heap)
-	heap.transform = piece.transform
+	heap(map, piece.remains, piece.transform, piece.index % 3)
+
+
+static func heap(map: BattleMap, kind: String, at: Transform3D, which := 0) -> void:
+	var node := MeshInstance3D.new()
+	var draw: Callable = {"stump": _draw_stump, "stones": _draw_stones, "rubble": _draw_rubble, "sods": _draw_sods, "timbers": _draw_timbers}[kind]
+	node.mesh = Masonry.shape("%s %d" % [kind, which], draw)
+	node.material_override = Masonry.material("scenery")
+	map.add_child(node)
+	node.transform = at
 
 
 static func _draw_stump(m: Masonry) -> void:

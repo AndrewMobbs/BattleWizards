@@ -82,7 +82,7 @@ func _on_fire(cast: Cast) -> PackedStringArray:
 			lines.append(flame.when_fanned())
 	var caught := _caught(cast)
 	for unit in caught:
-		if unit.spotted and unit.team != Unit.Team.COMMONS:
+		if unit.is_at_risk():
 			lines.append(toll(unit, caught[unit], " from the fire"))
 	return lines
 

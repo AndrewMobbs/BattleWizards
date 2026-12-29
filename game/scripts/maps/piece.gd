@@ -35,6 +35,8 @@ var index := -1
 var id := ""
 ## What is left where it stood: rubble, stones, a stump, or nothing.
 var remains := ""
+## Called when it is destroyed, and again on later visits while it is missing.
+var when_lost := Callable()
 ## What people call it when they say where someone is, if it's worth a mention.
 var called := ""
 var level := OUTSIDE

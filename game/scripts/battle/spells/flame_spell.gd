@@ -48,7 +48,7 @@ func describe(cast: Cast) -> String:
 		return "Click where the wall of flame starts"
 	var lines := PackedStringArray(["Burns anyone who crosses it for %d, for %d turns" % [cast.data["damage"], cast.data["turns"]]])
 	for unit in _burned(cast):
-		if unit.spotted and unit.team != Unit.Team.COMMONS:
+		if unit.is_at_risk():
 			lines.append(toll(unit, cast.data["damage"], " now"))
 	return "\n".join(lines + on_fire(cast.battle, kindling(cast)))
 
