@@ -28,10 +28,12 @@ func hover(screen: Vector2) -> void:
 		return
 	var point: Vector3 = found["point"]
 	var target: Unit = found.get("unit")
-	var key := "%s %s %s" % [point.snapped(Vector3.ONE * 0.1), target, battle.ability]
+	var door: Door = null if battle.ability else found.get("door")
+	var key := "%s %s %s %s" % [point.snapped(Vector3.ONE * 0.1), target, battle.ability, door]
 	if key != _key:
 		_key = key
-		_words = at(point, target)
+		battle.overlays.clear_preview()
+		_words = battle.siege.describe(door) if door else at(point, target)
 	battle.hud.set_tooltip(_words, screen)
 
 

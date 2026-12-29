@@ -132,7 +132,7 @@ func _rampart(from: Vector3, turn: float, length: int, shift := 0.0) -> Rampart:
 
 ## See BattleMap.layout. This one is for castles.
 static func layout() -> int:
-	return 1
+	return 2
 
 
 func squad_start() -> Array[Vector3]:

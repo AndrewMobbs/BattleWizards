@@ -337,6 +337,8 @@ func test_turf_wall_breached() -> void:
 func test_enemies_vary() -> void:
 	for hundred: Hundred in [Hundred.examples()[1], Hundred.examples()[2], Hundred.examples()[4], Hundred.examples()[5], Hundred.examples()[6]]:
 		await go_to(hundred)
+		# As they do when everyone is given a place.
+		await open_doors()
 		var squad: Array[Vector3] = []
 		squad.assign(battle.living(Unit.Team.WIZARDS).map(func(u: Unit) -> Vector3: return u.global_position))
 		var muster := Muster.new(battle.map, battle.nav, squad, battle.rng)

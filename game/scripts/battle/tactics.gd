@@ -32,6 +32,8 @@ const CHARGING := 0.35
 ## They come up to this share of their spring or of their range, to be sure.
 const SURE_SPRING := 0.9
 const SURE_RANGE := 0.8
+## What it is worth to be where a door can be struck at, to those who are shut out.
+const AT_THE_DOOR := 4.0
 ## Stepping back has to hide them from this much of a wizard's view, and what a point
 ## of movement counts against it.
 const WORTH_HIDING := 0.6
@@ -52,6 +54,11 @@ static func places(battle: Battle, unit: Unit, band: Warband.Company, reach: Nav
 		found.append_array(_foremost(band, ids))
 	var blow := unit.ability(unit.usual_attack())
 	if blow.get("melee", false):
+		if battle.siege.target:
+			for at in battle.siege.target.front():
+				var id := battle.nav.node_at(at, 1.2)
+				if id not in found and reach.cost.has(id):
+					found.append(id)
 		for wizard in battle.watch.targets():
 			for i in 12:
 				var id := battle.nav.node_at(wizard.global_position + Vector3(blow["range"] - 0.45, 0, 0).rotated(Vector3.UP, i * TAU / 12.0), 1.2)
@@ -117,7 +124,6 @@ static func plan(battle: Battle, unit: Unit) -> FoeAi.Plan:
 static func _score(battle: Battle, unit: Unit, band: Warband.Company, node: int, cost: float, up: bool, out: FoeAi.Plan) -> float:
 	var melee: bool = unit.ability(unit.usual_attack()).get("melee", false)
 	var at := unit.global_position if node == Search.HERE else battle.nav.position_of(node)
-	var temper: Dictionary = Bands.TEMPERS[unit.temper]
 	var ready := FoeAi.ready(unit, cost)
 	var targets := battle.watch.targets()
 	var most := 0.0
@@ -135,35 +141,45 @@ static func _score(battle: Battle, unit: Unit, band: Warband.Company, node: int,
 		score -= FoeAi.BREAKING_AWAY * float(gap > FoeAi.ARMS_REACH and unit.global_position.distance_to(place) <= FoeAi.ARMS_REACH)
 		if not ready.is_empty():
 			most = FoeAi.weigh(battle, unit, wizard, gap, battle.aim.exposure_of(unit.eye(), wizard) if node == Search.HERE else battle.sightlines.seen(node, wizard), ready, most, out)
-	var fearful: float = temper["care"] * (SHAKEN if unit.nerve.is_shaken() else 1.0)
+	var fearful: float = Bands.TEMPERS[unit.temper]["care"] * (SHAKEN if unit.nerve.is_shaken() else 1.0)
 	var charging := melee and band.mood == Warband.Mood.ATTACK
 	if charging:
 		fearful *= CHARGING
 	elif not melee and out.target and band.leader:
 		fearful *= STEPS_BACK
 	score += most * HARM - danger * IN_VIEW * fearful - battle.lingering.dread_at(at)
-	for other in band.men:
-		if other != unit and other.alive:
-			# One fireball shouldn't catch them all.
-			score -= CROWDED * float(at.distance_to(other.global_position) < Bands.PACK_ROOM)
+	# One fireball shouldn't catch them all.
+	score -= CROWDED * band.men.filter(func(other: Unit) -> bool: return other != unit and other.alive and at.distance_to(other.global_position) < Bands.PACK_ROOM).size()
 	if not melee and nearest < ARMS_LENGTH:
 		score -= maxf(0.0, ARMS_LENGTH - nearest) * TOO_NEAR
+	var reaches: float = unit.ability(unit.usual_attack())["range"] * SURE_RANGE
 	if up:
-		return score - COMING_UP * maxf(0.0, nearest - unit.ability(unit.usual_attack())["range"] * SURE_RANGE)
+		return score - COMING_UP * maxf(0.0, nearest - reaches)
 	var to_go := band.distance(battle.nav.node_at(at, 1.2) if node == Search.HERE else node)
+	if battle.siege.target and battle.warband.is_shut_out(band):
+		return score + _at_the_walls(battle, unit, at, to_go, out)
 	if battle.watch.known.is_empty():
 		return score - CLOSING * to_go - RUNNING_AHEAD * maxf(0.0, band.front - to_go)
 	match band.mood:
 		Warband.Mood.ATTACK:
-			score -= CLOSING * (to_go if melee else maxf(0.0, to_go - unit.ability(unit.usual_attack())["range"] * SURE_RANGE))
+			score -= CLOSING * (to_go if melee else maxf(0.0, to_go - reaches))
 		Warband.Mood.GATHER:
-			score -= COMING_UP * maxf(0.0, to_go - (Pack.spring(unit) * SURE_SPRING if melee else unit.ability(unit.usual_attack())["range"] * SURE_RANGE))
+			score -= COMING_UP * maxf(0.0, to_go - (Pack.spring(unit) * SURE_SPRING if melee else reaches))
 		Warband.Mood.HOLD:
 			if unit.post != Vector3.INF:
 				score -= COMING_UP * maxf(0.0, at.distance_to(unit.post) - Bands.GUARDS_LEASH)
 		Warband.Mood.FALL_BACK:
 			score -= GOING_BACK * maxf(0.0, at.distance_to(band.rally) - Bands.PACK_ROOM)
 	return score
+
+
+## The same for those outside a shut door. Archers leave it to whoever has a blade,
+## and cover them from further off.
+static func _at_the_walls(battle: Battle, unit: Unit, at: Vector3, to_go: float, out: FoeAi.Plan) -> float:
+	var blow := unit.ability(unit.usual_attack())
+	if blow.get("melee", false):
+		return AT_THE_DOOR * float(out.target == null and battle.siege.is_at_target(at)) - CLOSING * to_go
+	return -CLOSING * maxf(0.0, to_go - blow["range"] * SURE_RANGE) - TOO_NEAR * maxf(0.0, ARMS_LENGTH - to_go)
 
 
 ## An archer whose leader has them well in hand steps back into cover after a

@@ -94,7 +94,7 @@ func keeps_to_wall(man: Unit) -> bool:
 
 func is_on_wall(at: Vector3) -> bool:
 	var building := battle.map.building_at(at)
-	return building != null and building.is_wall_walk() and building.level_at(at) == building.top()
+	return building != null and Muster.is_lookout(building, at)
 
 
 ## Whether the enemy came here to attack the squad, and not the other way round.
@@ -279,6 +279,9 @@ func _temper(band: Company, what: String) -> float:
 
 func _choose_mood(band: Company) -> Mood:
 	var guarding := is_guarding()
+	if is_shut_out(band):
+		# Nothing is won by waiting at a shut door, and those behind it are safe there.
+		return Mood.HOLD if guarding else Mood.ATTACK
 	if band.mark == null and not guarding:
 		return Mood.ATTACK
 	var patience: float = _temper(band, "patience") + (Bands.GUARDS_PATIENCE if guarding else 0.0)
@@ -307,6 +310,11 @@ func _choose_mood(band: Company) -> Mood:
 		_waited[man] = 0 if mood == Mood.ATTACK else waited + 1
 		_set_on_it[man] = settled
 	return mood
+
+
+## Whether a shut door keeps most of a band from every wizard.
+func is_shut_out(band: Company) -> bool:
+	return band.men.filter(battle.siege.is_shut_out).size() * 2 > band.men.size()
 
 
 ## Whether most of the enemy are gone. Then nobody waits to be found.
@@ -359,6 +367,8 @@ func _survey(new_bands: Array[Company]) -> void:
 
 ## Where a band is going: to the wizard they are after, or where they expect one.
 func _goal(band: Company) -> Vector3:
+	if is_shut_out(band) and battle.siege.target:
+		return battle.siege.target.front()[0]
 	return battle.watch.known[band.mark] if band.mark else objective
 
 

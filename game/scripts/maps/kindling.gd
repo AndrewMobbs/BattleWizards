@@ -88,7 +88,7 @@ func _init(map: BattleMap) -> void:
 static func of(piece: Piece) -> Elements.Tinder:
 	if piece.unbreakable:
 		return Elements.Tinder.NONE
-	return piece.tinder if piece.building else SCENERY.get(piece.called, Elements.Tinder.NONE)
+	return piece.tinder if piece.building or piece is Door else SCENERY.get(piece.called, Elements.Tinder.NONE)
 
 
 static func _square(p: Vector3) -> Vector2i:

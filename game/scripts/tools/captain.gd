@@ -21,6 +21,9 @@ const KEPT := 4.0
 ## How many turns to wait for enemies who have been seen to come closer.
 const PATIENCE := 2
 const PATIENCE_AT_HOME := 12
+## Spells that break a door, the best first, and how near to it to cast them.
+const BREAKERS := ["break_stone", "fireball"]
+const FROM := 12.0
 
 var battle: Battle
 ## Whether to wait for the enemy, and not go looking for them for a long time.
@@ -45,6 +48,8 @@ func _init(for_battle: Battle) -> void:
 ## Does everything the squad will do this turn, but doesn't end it.
 func play_turn() -> void:
 	await _tend()
+	if battle.siege.is_ours() and battle.siege.target and not battle.over:
+		await _man_the_door()
 	var fought := false
 	var done := {}
 	while not battle.over:
@@ -79,7 +84,7 @@ func play_turn() -> void:
 				await _back_away(wizard)
 	elif _waited < (PATIENCE_AT_HOME if stays else PATIENCE) and battle.living(Unit.Team.FOE).any(func(foe: Unit) -> bool: return foe.alert):
 		_waited += 1
-	else:
+	elif not await _break_in():
 		await _advance(pinned)
 
 
@@ -258,6 +263,57 @@ func _apart(wizard: Unit, at: Vector3) -> float:
 		if other != wizard:
 			sum += maxf(0.0, at.distance_to(other.global_position) - 6.0)
 	return sum
+
+
+## Sends whoever is out of danger to where they can strike at those who are hacking
+## at a door of ours.
+func _man_the_door() -> void:
+	var before: Array[Vector3] = battle.siege.target.front()
+	for wizard in battle.living(Unit.Team.WIZARDS):
+		var covers := func(p: Vector3) -> bool: return p.y > before[0].y + 2.0 and battle.aim.exposure(p + Vector3.UP * wizard.eye_height(), before[0]) > 0.3
+		if battle.over or not wizard.alive or covers.call(wizard.global_position):
+			continue
+		var path := await FoeAi.go_to(battle, wizard, covers, wizard.mp)
+		if path.size() > 1:
+			await _walk(wizard, path)
+
+
+## Breaks down a door, with spells or by hand, if there is no other way to anybody.
+## Returns whether there was one in the way.
+func _break_in() -> bool:
+	var squad := battle.living(Unit.Team.WIZARDS)
+	if battle.siege.is_ours() or battle.siege.shut_doors().is_empty() or not battle.living(Unit.Team.FOE).all(battle.siege.is_shut_out):
+		return false
+	var nearest: Door = null
+	for door in battle.siege.shut_doors():
+		if nearest == null or door.global_position.distance_to(squad[0].global_position) < nearest.global_position.distance_to(squad[0].global_position):
+			nearest = door
+	var at := nearest.global_transform * Vector3(0, 1.0, 0.2)
+	var beside := nearest.front()
+	for wizard in squad:
+		if not is_instance_valid(nearest) or nearest.hp <= 0:
+			break
+		var spells := BREAKERS.filter(func(id: String) -> bool: return id in wizard.abilities)
+		var can_strike := func(p: Vector3) -> bool:
+			if spells.is_empty():
+				return beside.any(func(place: Vector3) -> bool: return place.distance_to(p) < 0.8)
+			return p.distance_to(at) < FROM and battle.aim.is_clear(p + Vector3.UP * wizard.eye_height(), at)
+		if not can_strike.call(wizard.global_position):
+			var path := await FoeAi.go_to(battle, wizard, can_strike, wizard.mp)
+			if path.size() > 1:
+				await _walk(wizard, path)
+		if battle.over or not is_instance_valid(nearest) or nearest.hp <= 0:
+			break
+		if not wizard.alive or not can_strike.call(wizard.global_position):
+			continue
+		for id: String in spells:
+			if is_instance_valid(nearest) and nearest.hp > 0 and wizard.why_not(id) == "":
+				await battle.use_ability(wizard, id, at, null)
+		if is_instance_valid(nearest) and nearest.hp > 0 and wizard.mp >= Rules.HACK_COST and battle.siege.is_beside(nearest, wizard.global_position):
+			battle.busy = true
+			await battle.siege.hack(wizard, nearest)
+			battle.busy = false
+	return true
 
 
 ## Goes looking for the nearest enemy, with everyone keeping together. They stop when

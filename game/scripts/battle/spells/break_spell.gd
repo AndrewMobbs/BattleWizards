@@ -7,7 +7,7 @@ const DUST := Color("8d8678")
 
 
 func unfit(cast: Cast) -> String:
-	return "There is no stone or wall to break here" if cast.battle.map.crackable_near(cast.point, cast.data["radius"]).is_empty() else ""
+	return "There is no stone, wall or door to break here" if cast.battle.map.crackable_near(cast.point, cast.data["radius"]).is_empty() else ""
 
 
 func happen(cast: Cast) -> void:

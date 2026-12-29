@@ -51,7 +51,7 @@ func _plan_buildings() -> void:
 ## See BattleMap.layout. This one is for the college. It began at 2, because the
 ## same hundred was once an ordinary castle.
 static func layout() -> int:
-	return 2
+	return 3
 
 
 func squad_start() -> Array[Vector3]:

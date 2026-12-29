@@ -60,6 +60,16 @@ func tasks(unit: Unit) -> Array[Dictionary]:
 	return list
 
 
+## Clicking a fallen wizard does whatever the selected one can for them.
+func tend_to(unit: Unit) -> void:
+	var list := battle.tasks_for(battle.selected)
+	for i in list.size():
+		if unit in list[i]["act"].get_bound_arguments():
+			battle.do_task(i)
+			return
+	battle.hud.say("Bring a wizard next to %s first" % unit.title)
+
+
 func _task(unit: Unit, name: String, cost: float, act: Callable) -> Dictionary:
 	return {"name": name, "cost": cost, "reason": "not enough movement points" if unit.mp < cost else "", "act": act}
 

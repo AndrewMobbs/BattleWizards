@@ -2,6 +2,14 @@ class_name Aim
 extends RefCounted
 ## Works out what can be seen and hit from where.
 
+## Whoever is at least this far above somebody, from eye to foot, and no further
+## to one side, leans out to see them.
+const LEANS_FROM := 4.4
+const LEANS_ACROSS := 4.5
+## How they lean, as metres ahead and up: over a parapet or out of a window, or
+## down through a gap in the floor made for it.
+const LEANING: Array[Vector2] = [Vector2(1.0, 0.1), Vector2(1.4, 0.0), Vector2(0.35, -2.0)]
+
 var battle: Battle
 ## Used for every line that is traced, as there can be a thousand for one step.
 var _ray := PhysicsRayQueryParameters3D.new()
@@ -16,6 +24,7 @@ func _init(for_battle: Battle) -> void:
 ## Fog stops sight but not an explosion.
 ## `tall` is their height as a share of a person's, and `wide` half their width.
 func exposure(from: Vector3, feet: Vector3, through_fog := false, tall := 1.0, wide := Unit.RADIUS) -> float:
+	from = vantage(from, feet)
 	var seen := 0
 	for to in _body(from, feet, tall, wide):
 		if not through_fog and not battle.lingering.of(FogBank).is_empty() and battle.lingering.hides(from, to):
@@ -28,6 +37,7 @@ func exposure(from: Vector3, feet: Vector3, through_fog := false, tall := 1.0, w
 ## Whether any of that body can be seen from there, which is quicker to find out
 ## than how much of it can.
 func shows(from: Vector3, feet: Vector3, through_fog := false, tall := 1.0, wide := Unit.RADIUS) -> bool:
+	from = vantage(from, feet)
 	var is_foggy := not through_fog and not battle.lingering.of(FogBank).is_empty()
 	for to in _body(from, feet, tall, wide):
 		if not (is_foggy and battle.lingering.hides(from, to)) and is_clear(from, to):
@@ -43,6 +53,7 @@ func exposure_of(from: Vector3, unit: Unit, through_fog := false) -> float:
 ## Where on somebody a shot should go: the middle of the chest, or whatever shows
 ## nearest to it. Otherwise it would be seen to go through their cover.
 func mark(from: Vector3, unit: Unit) -> Vector3:
+	from = vantage(from, unit.global_position)
 	var chest := StrikeSpell.chest(unit)
 	if is_clear(from, chest):
 		return chest
@@ -68,6 +79,22 @@ func is_clear(from: Vector3, to: Vector3) -> bool:
 	_ray.from = from
 	_ray.to = to
 	return battle.get_world_3d().direct_space_state.intersect_ray(_ray).is_empty()
+
+
+## Where someone's eye is when they look at a place. Nobody could see the foot of
+## their own wall past its battlements, so whoever has a place almost straight
+## below them leans out, and a gate can be defended from above it. `height` is how far
+## above the ground they mean to look or to throw.
+func vantage(eye: Vector3, feet: Vector3, height := 0.9) -> Vector3:
+	var there := feet + Vector3.UP * height
+	if eye.y - feet.y < LEANS_FROM or Paths.across(eye, feet) > LEANS_ACROSS or is_clear(eye, there):
+		return eye
+	for lean in LEANING:
+		for i in 8:
+			var out := eye + Vector3.FORWARD.rotated(Vector3.UP, i * TAU / 8) * lean.x + Vector3.UP * lean.y
+			if is_clear(eye, out) and is_clear(out, there):
+				return out
+	return eye
 
 
 ## How likely an ability is to hit someone from here, from 0 to 1.
@@ -97,7 +124,7 @@ func steadiness(attacker: Unit) -> float:
 
 ## Where a thrown spell really lands: the first thing it meets on the way.
 func impact_point(from: Vector3, to: Vector3) -> Vector3:
-	return first_met(from, to + Vector3.UP * 0.3)
+	return first_met(vantage(from, to, 0.3), to + Vector3.UP * 0.3)
 
 
 ## Just in front of the first solid thing between two points, or the second of

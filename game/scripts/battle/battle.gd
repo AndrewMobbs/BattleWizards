@@ -18,6 +18,7 @@ var watch := Watch.new(self)
 var morale := Morale.new(self)
 var pack := Pack.new(self)
 var warband := Warband.new(self)
+var siege := Siege.new(self)
 var sightlines := Sightlines.new(self)
 var fallen := Fallen.new(self)
 var lingering := Lingering.new(self)
@@ -81,6 +82,7 @@ func _ready() -> void:
 		lingering.make_swamp(bog["at"], bog["radius"], true)
 	add_child(overlays)
 	spawner.everyone()
+	await siege.shut_up()
 	warband.begin()
 	commons.settle_in()
 	hud.ability_pressed.connect(choose_ability)
@@ -201,7 +203,7 @@ func toggle_reserve(id: String) -> void:
 ## What a wizard can do besides use an ability: help the fallen, leave, or
 ## drink something from their belt.
 func tasks_for(unit: Unit) -> Array[Dictionary]:
-	var list := fallen.tasks(unit)
+	var list := fallen.tasks(unit) + siege.tasks(unit)
 	if unit.wizard == null or unit.dragging:
 		return list
 	for slot: String in ["belt_1", "belt_2"]:
@@ -552,7 +554,6 @@ func _select_freshest() -> void:
 			return
 
 
-## Whether nobody in the squad has much left to do this turn.
 ## What a click there does. `found` is from Pointer.pick.
 func click(found: Dictionary) -> void:
 	if busy or over or not player_turn or found.is_empty():
@@ -572,25 +573,17 @@ func click(found: Dictionary) -> void:
 	elif ability:
 		use_ability(selected, ability, found["point"], unit)
 	elif unit and unit.is_down():
-		tend_to(unit)
+		fallen.tend_to(unit)
 	elif unit and unit.team == Unit.Team.WIZARDS:
 		select(unit)
 	elif unit and unit.team == Unit.Team.COMMONS:
 		hud.say("%s has no part in this" % unit.title)
 	elif unit:
 		hud.say("Choose an attack first")
+	elif found.get("door"):
+		siege.move(found["door"])
 	elif selected and not await order_move(found["point"]):
 		hud.say("Can't reach that spot")
-
-
-## Clicking a fallen wizard does whatever the selected one can for them.
-func tend_to(unit: Unit) -> void:
-	var tasks := tasks_for(selected)
-	for i in tasks.size():
-		if unit in tasks[i]["act"].get_bound_arguments():
-			do_task(i)
-			return
-	hud.say("Bring a wizard next to %s first" % unit.title)
 
 
 func _process(delta: float) -> void:
