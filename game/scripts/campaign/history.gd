@@ -54,7 +54,7 @@ const CHAPTERS := [
 	{"title": "Of what each of them would have", "picture": "", "first": [
 		"Strangers ask me who is in the right. I begin by telling them who there is, and by then it is usually late.",
 		"I dined once with a witchfinder, a courteous man, who had that day taken down a charm from over a cradle. I asked him where it would end. He looked at me as if I had asked where sweeping ends. His is an orderly county. The doors are shut by dusk, and there are more houses than people.",
-		"From Blackwold one hears less. A stranger pays a bandit's debts. There is bread in a hungry village, and nobody asks whose, and by spring they speak of the Foe there as one speaks of the weather. Three kings have sent to ask what it would settle for. The answers were very civil. The kings had them read out a second time, to find the part where it said.",
+		"From Blackwold one hears less. A stranger pays a bandit's debts. There is bread in a hungry village, and nobody asks whose, and by spring they speak of the Foe there as one speaks of the weather. Three counties have sent to ask what it would settle for. The answers were very civil. The Reeves had them read out a second time, to find the part where it said.",
 	], "second": [
 		"Between those two is everybody else. A Reeve once told me that the best lord is one who lives a long way off, and in the north the Jarls say the same, with axes. They have been conquered by experts, and every time by somebody who had come to help. They are patient about it, for a while. I hear that in Saltmarch people have begun to sing in the evenings, and that the songs are old ones.",
 		"At the college I was shown a map. Somebody had drawn a line across it, in and out among the hills, and rubbed it out and drawn it again, until the paper had worn through. On one side of it was written the word lamps, and on the other nothing, out of politeness. I asked who had agreed to it. No one yet, they said.",
@@ -62,7 +62,7 @@ const CHAPTERS := [
 	]},
 ]
 const CAUSE := {"title": "Of the cause of this war", "picture": "march",
-	"first": "For sixty years the Foe stayed behind its border, and we grew so used to it that mothers in Averelshire frightened their children with the tax instead. There were signs. Bandits had silver to spend with no king's head on it. Grain was given away in Skarnholt, by nobody in particular. But the witchfinders were all looking west, at the college, and no one was looking east.",
+	"first": "For sixty years the Foe stayed behind its border, and we grew so used to it that mothers in Averelshire frightened their children with the tax instead. There were signs. Bandits had silver to spend with no face on it. Grain was given away in Skarnholt, by nobody in particular. But the witchfinders were all looking west, at the college, and no one was looking east.",
 	"then": "Wars are named after what people remember. They are calling this one %s, and this is why."}
 const NOW := {"title": "How the matter stands", "first": [
 	"The Foe's people are on the road to %s as I write, and will be there within the week. It is the first blow. I do not believe that it is meant for %s, or not only. That is the next place on the way to everywhere.",
