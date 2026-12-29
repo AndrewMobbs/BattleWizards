@@ -430,6 +430,51 @@ def muirne():  # Has buried three husbands at sea, and still talks to them.
     return s.finish()
 
 
+def ronat():  # Came ashore to dance. The man who hid her sealskin has not been found.
+    def land(x, z):  # A low strand on one side, and skerries and stacks out in the bay.
+        d = -x - 6 - 0.10 * z + 34 * (fbm(z / 110 + 2, x * 0 + 4, 3) - 0.5) + 30 * (fbm(x / 22, z / 22 + 9, 3) - 0.5)
+        d = np.minimum(d, 0.8 * (430 - z) + 0.9 * (-x - 40) + 90 * (fbm(x / 60, z / 90, 3) - 0.5))
+        shore = 5.5 * smooth(-4, 16, d) + 15 * smooth(38, 150, d) * (0.6 + 0.8 * fbm(x / 50, z / 50, 4))
+        rocks = crag(x, z, 118, 330, 34, 26, 11, 0.7) + crag(x, z, 60, 520, 40, 26, 9, 0.7) + crag(x, z, 250, 520, 60, 40, 16, 0.7)
+        stacks = crag(x, z, 620, 1500, 60, 70, 150, 0.4, 5) + crag(x, z, 800, 1650, 110, 90, 190, 0.4, 5) + crag(x, z, 470, 1420, 28, 30, 70, 0.4, 5)
+        return -4 + shore + rocks + stacks + far(x, z, 260, 3800, 3000, seed=5.1)
+
+    s = Scene(
+        154,
+        land=land,
+        **{**SEA, 'sea': ['#c3b49c', '#3d5c68'], 'swell': 0.22, 'farmland': 0.0},
+        horizon=0.37,
+        grass=['#b3a67c', '#7d7a50'],
+        sky=['#48627a', '#a9a7a4', '#f2c796'],
+        cloud=['#6d7486', '#eec09a'],
+        cover=0.36,
+        haze='#b9aaa0',
+    )
+    s.paint_sky()
+    s.paint_land()
+    s.house(0.055, 232, long=12, wide=6, turn=0.35, wall='#a09a88', roof='#6a5e3c', marks='', tiles='thatch', smoke=False)
+    fx, fz = s.x_at(0.165, 158), 158
+    bx, by = s.at(fx, fz)
+    for i in range(11):  # The seal people come up to dance on midsummer night, and leave their skins on the rocks.
+        a = i / 11 * 6.28
+        s.put(0.165 + 0.072 * math.cos(a), fz + 13 * math.sin(a), ['goodwife5', 'husbandman5', 'fairy1', 'goodwife0', 'husbandman2'][i % 5], 1.9, flip=math.sin(a) > 0)
+    s.add(fz, lambda c: s.flames(c, bx, by, 52, 84, 5))
+    s.lights += [(bx, by - 24, 130, '#ffb860')]
+    s.paint_things()
+    s.layer(lambda c: s.stamp(c, 'rowboat', 0.70 * W, s.hy + 118, 20, shadow=False))  # His neighbours are still looking for him.
+    s.dusk('#ccd2dc', 0.93, 0.85)
+    r = s.rng
+    s.foreground(
+        [(0, 0.76), (0.3, 0.81), (0.65, 0.80), (1, 0.735)], near='#3a3a36', far='#7c7462', grass=('#3d4430', '#7d7a50'), stones=52, tufts=0.4, light=0.88
+    )
+    s.near('seal', 0.745, 40, 92)
+    s.near('seal', 0.90, 66, 124, flip=True)
+    s.near('seal', 0.20, 150, 118)
+    s.layer(lambda c: [s.bird(c, r.uniform(0.45, 0.98) * W, r.uniform(90, 420), r.uniform(12, 24), r.normal(0, 0.3), '#e6dcd0', 0.45) for _ in range(9)])
+    s.shine(0.9)
+    return s.finish()
+
+
 def eyvind():  # Raised a fog to hide his boat from the tax collector, and it followed him home.
     def land(x, z):  # A fjord, with walls that go straight up out of the water.
         left = 620 * smooth(-60 - 0.16 * z, -420 - 0.34 * z, x) * ridged(x / 900 + 3, z / 1100)
@@ -1146,6 +1191,7 @@ EVERYONE = {
     'cormac': cormac,
     'maeve': maeve,
     'muirne': muirne,
+    'ronat': ronat,
     'eyvind': eyvind,
     'gudrun': gudrun,
     'senara': senara,

@@ -180,6 +180,31 @@ def dappled(p, n, c, grain):
     return base * (1 - spot[:, None]) + np.array([0.52, 0.42, 0.30]) * spot[:, None], 0.0016 * lock, 0.88, -0.35, 1.0
 
 
+def sealskin(p, n, c, grain):
+    """The coat of a common seal: short and sleek, with dark blots that have pale rings round some of them."""
+    nap = clouds(p, (0.004, 0.004, 0.014), 120)
+    blot = noise(p, 0.013, 121) + 0.45 * noise(p, 0.006, 122) + 0.40 * clouds(p, 0.11, 123)
+    dark, ring = step(0.22, 0.62, blot), step(-0.10, 0.12, blot) * step(0.40, 0.20, blot)
+    base = c * (1 + 0.16 * nap + 0.35 * clouds(p, 0.12, 127) + 0.30 * ring - 0.58 * dark)[:, None]
+    return base, 0.0006 * nap, 0.46 + 0.08 * nap, -0.10, 1.0
+
+
+def kelp(p, n, c, grain):
+    """Wet weed: brown at the root and yellow-green towards the ends, crinkled along its length."""
+    crinkle = noise(p, (0.007, 0.007, 0.030), 124)
+    end = step(1.62, 1.10, p[:, 2] + 0.08 * clouds(p, 0.05, 125))[:, None]
+    tone = c * (1 - end) + (c * (1.25, 1.48, 1.05)) * end
+    return tone * (1 + 0.30 * crinkle + 0.22 * clouds(p, 0.03, 126))[:, None], 0.0012 * crinkle, 0.34 + 0.08 * crinkle, 0.0, 1.0
+
+
+def seal_eye(p, n, c, grain):
+    """An eye that is nearly all dark, with a rim of white at the corners."""
+    r = np.hypot(np.abs(p[:, 0]) - 0.0305, p[:, 2] - 1.6415)
+    brown = np.array([0.030, 0.017, 0.010]) * (1 + 0.4 * noise(p, 0.0015, 30))[:, None]
+    colour = np.where((r < 0.0088)[:, None], brown, np.array([0.40, 0.375, 0.35]))
+    return np.where((r < 0.0048)[:, None], 0.003, colour), 0.0, 0.10, 0.0, 1.0
+
+
 def blind(p, n, c, grain):
     r = np.hypot(np.abs(p[:, 0]) - 0.0305, p[:, 2] - 1.6415)
     clouded = np.array([0.40, 0.46, 0.50]) * (1 + 0.12 * noise(p, 0.003, 30))[:, None]
@@ -300,7 +325,7 @@ def rock(p, n, c, grain):
     return c * (1 + 0.35 * chip + 0.12 * noise(p, 0.006, 107))[:, None], 0.0025 * chip, 0.90, 0.0, 1.0
 
 
-PAINTS = {f.__name__: f for f in (pelt, wood, gore, fang, ice, rock, kid, void, velvet, damask, silk, gold, iron, linen, lace, wool, felt, shaggy, fur, leather, suede, dappled,
+PAINTS = {f.__name__: f for f in (pelt, wood, gore, fang, ice, rock, kid, void, velvet, damask, silk, gold, iron, linen, lace, wool, felt, shaggy, fur, leather, suede, dappled, sealskin, kelp, seal_eye,
                                   hair, skin, eye, blind, feather, rope, bone, paper, glass, ember)}
 
 
