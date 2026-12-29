@@ -52,6 +52,23 @@ func test_retreating() -> void:
 	check(realm.groups.refuge() == -1, "a group that is surrounded has to fight")
 
 
+## It takes more people to storm a stronghold, but a battle that isn't fought is no harder.
+func test_more_come_against_walls() -> void:
+	var counts := {}
+	var chances := {}
+	var kinds := {"castle": Hundred.Kind.CASTLE, "farm": Hundred.Kind.FARM}
+	var here := realm.hundreds[realm.groups.squad_at]
+	here.holder = YOU
+	realm.threats = [{"by": Faction.WITCHFINDERS, "at": realm.groups.squad_at}] as Array[Dictionary]
+	for named: String in kinds:
+		here.kind = kinds[named]
+		var about := realm.mission()
+		counts[named] = about.count
+		chances[named] = realm.odds(about)
+	check(counts["castle"] == counts["farm"] * Mission.TO_STORM, "%d come against a castle, and %d against a farm" % [counts["castle"], counts["farm"]])
+	check(is_equal_approx(chances["castle"], chances["farm"]), "with the same chance if it isn't fought")
+
+
 func test_attacks() -> void:
 	realm.threats = [{"by": FOE, "at": realm.groups.squad_at}] as Array[Dictionary]
 	check(realm.groups.must_defend() and not realm.end_week(), "the squad must meet an attack on its hundred")
