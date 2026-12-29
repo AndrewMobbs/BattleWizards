@@ -4,7 +4,7 @@
 
 | File | What it holds |
 |---|---|
-| `body.py` | Measurements, rounded shapes, and the parts of a body with adjustable build |
+| `body.py` | Measurements, rounded shapes, and the parts of a body with adjustable build. `unbuild` gives a whole figure, clothes and all, a man's or a woman's outline, by as much as its `Look` says in `man` or `woman` |
 | `squad.py` | The six squad members: clothes, hair, colours and materials, at 20k triangles |
 | `newcomers.py` | The second druid, augur and warlock, and the third augur |
 | `witchfinders.py` | The witchfinder, his gunners and his zealots |

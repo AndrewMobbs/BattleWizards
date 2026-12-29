@@ -64,6 +64,30 @@ def skirt(p, top, bottom, r_top, r_bottom, folds):
     return np.maximum(side, np.maximum(p[..., 2] - top, bottom - p[..., 2]))
 
 
+def bump(v, centre, spread):
+    """1 at the centre, falling away smoothly on both sides."""
+    return np.exp(-((v - centre) / spread) ** 2)
+
+
+def unbuild(p, man=0.0, woman=0.0):
+    """Where each point of a man or woman would be on the plain body that everything is measured on.
+
+    The plain body could be either. Men are wider in the shoulder and narrower in the hip, and
+    women the other way about, with a waist between. Moving the points moves clothes, belts and
+    buttons along with the body, so nothing needs to be cut again. The bones stay where they are.
+    """
+    if not man and not woman:
+        return p
+    x, y, z = p[..., 0], p[..., 1], p[..., 2]
+    shoulders, waist, hips = bump(z, 1.41, 0.075), bump(z, 1.085, 0.080), bump(z, 0.905, 0.105)
+    # Nothing moves on the middle line, in the arms, or in a cloak that hangs clear of the waist.
+    beside, arm, clear = np.clip(np.abs(x) / 0.12, 0, 1), np.clip((0.40 - np.abs(x)) / 0.16, 0, 1), np.clip((0.31 - np.abs(x)) / 0.11, 0, 1)
+    wider = beside * (arm * (0.020 * man - 0.015 * woman) * shoulders + clear * (man * (0.004 * waist - 0.012 * hips) + woman * (-0.026 * waist + 0.015 * hips)))
+    deeper = np.clip(np.abs(y) / 0.08, 0, 1) * clear * (man * 0.007 * bump(z, 1.32, 0.09) + woman * (-0.009 * waist + 0.008 * hips * (y > 0)))
+    bust = woman * 0.015 * bump(np.abs(x), 0.070, 0.050) * bump(z, 1.305, 0.055) * np.clip(-y / 0.06, 0, 1)
+    return np.stack([x - np.sign(x) * wider, y - np.sign(y) * deeper + bust, z], -1).astype(np.float32)
+
+
 def grow(v):
     return np.asarray(v) + 0.006
 

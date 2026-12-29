@@ -762,7 +762,7 @@ def sibyl():  # Blind from birth, and has read every book in the college.
     return s.finish()
 
 
-def corbin():  # A spy for two kings, until the rooks told each about the other.
+def rafe():  # Spied on two feuding Reeves, each for the other, until the rooks told them both.
     def land(x, z):
         return (
             river(roll(x, z, 14, 300), x, z, 0 + 50 * np.sin(z / 230), 11 + z * 0.018)
@@ -1106,7 +1106,7 @@ EVERYONE = {
     'faolan': faolan,
     'delia': delia,
     'sibyl': sibyl,
-    'corbin': corbin,
+    'rafe': rafe,
     'tamsin': tamsin,
     'doctor_vane': vane,
     'hester': hester,

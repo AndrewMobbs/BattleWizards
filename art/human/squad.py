@@ -36,6 +36,10 @@ class Look:
     dyes: dict = field(default_factory=dict)
     # How much larger the head is than on everyone else. It grows from the neck.
     head: float = 1.0
+    # How much of a man's or a woman's build they have, from 0 to 1: see unbuild() in body.py.
+    # Neither for children, the young, and those whom nobody could be sure of.
+    man: float = 0.0
+    woman: float = 0.0
 
     def face(self, p):
         """Where a point would be on a head of the usual size."""
@@ -428,25 +432,25 @@ SQUAD = {
         "skin": (0.320, 0.199, 0.146), "hair": (0.119, 0.053, 0.027), "cloth": (0.207, 0.033, 0.028),
         "lining": (0.445, 0.313, 0.134), "undersleeve": (0.445, 0.313, 0.134), "hose": (0.035, 0.030, 0.030),
         "hat": (0.029, 0.023, 0.023), "plume": (0.518, 0.476, 0.402), "gold": (0.300, 0.190, 0.070), "leather": (0.067, 0.035, 0.021),
-    }, brows=(0.080, 0.034, 0.018)),
+    }, brows=(0.080, 0.034, 0.018), man=1.0),
     "lady": Look(lady, {
         "skin": (0.380, 0.268, 0.212), "lips": (0.300, 0.110, 0.090), "hair": (0.190, 0.054, 0.017),
         "velvet": (0.058, 0.011, 0.010), "silk": (0.250, 0.060, 0.016), "gold": (0.300, 0.190, 0.070),
         "ember": (0.550, 0.110, 0.015), "linen": (0.430, 0.405, 0.360), "lace": (0.470, 0.445, 0.400), "leather": (0.040, 0.024, 0.018),
     }, ("velvet", "silk", "gold", "ember"), {"silk": (0.90, 0.15, (0.030, 0.014, 0.012)),
                                              "velvet": (0.60, 0.12, (0.022, 0.012, 0.012))},
-        {"lace": "lace"}, brows=(0.150, 0.060, 0.030)),
+        {"lace": "lace"}, brows=(0.150, 0.060, 0.030), woman=1.0),
     "herdsman": Look(herdsman, {
         "skin": (0.271, 0.165, 0.118), "hair": (0.075, 0.050, 0.034), "cloth": (0.165, 0.125, 0.078), "hose": (0.050, 0.044, 0.036),
         "mantle": (0.052, 0.062, 0.034), "roll": (0.078, 0.080, 0.046), "leather": (0.062, 0.036, 0.022),
         "antler": (0.260, 0.215, 0.150), "metal": (0.230, 0.150, 0.070),
-    }, ("cloth", "mantle"), brows=(0.050, 0.032, 0.022)),
+    }, ("cloth", "mantle"), brows=(0.050, 0.032, 0.022), man=1.0),
     "fishwife": Look(fishwife, {
         "skin": (0.300, 0.215, 0.180), "hair": (0.300, 0.310, 0.290), "cloth": (0.040, 0.072, 0.080),
         "wet": (0.018, 0.036, 0.042), "lining": (0.085, 0.095, 0.088), "shawl": (0.085, 0.130, 0.122),
         "net": (0.200, 0.175, 0.125), "leather": (0.032, 0.026, 0.022),
         "glass": (0.050, 0.230, 0.150),
-    }, ("cloth", "wet", "lining", "net", "hair"), brows=(0.200, 0.200, 0.185)),
+    }, ("cloth", "wet", "lining", "net", "hair"), brows=(0.200, 0.200, 0.185), woman=0.6),
     "falconer": Look(falconer, {
         "skin": (0.258, 0.158, 0.110), "hair": (0.030, 0.018, 0.013), "cloth": (0.150, 0.160, 0.165),
         "jerkin": (0.105, 0.078, 0.056), "seam": (0.040, 0.028, 0.020), "feather": (0.300, 0.245, 0.175),
@@ -457,5 +461,5 @@ SQUAD = {
         "lining": (0.117, 0.043, 0.154), "inner": (0.046, 0.040, 0.054), "linen": (0.524, 0.508, 0.471),
         "hat": (0.013, 0.011, 0.015), "leather": (0.078, 0.033, 0.025), "paper": (0.424, 0.376, 0.287),
         "metal": (0.344, 0.265, 0.138),
-    }, ("cloth", "lining", "inner"), brows=(0.018, 0.015, 0.015)),
+    }, ("cloth", "lining", "inner"), brows=(0.018, 0.015, 0.015), man=0.6),
 }

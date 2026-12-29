@@ -254,7 +254,7 @@ NEWCOMERS = {
         "saffron": (0.400, 0.235, 0.055), "hide": (0.215, 0.105, 0.048), "gold": (0.300, 0.190, 0.070), "leather": (0.062, 0.036, 0.022),
         "herbs": (0.080, 0.130, 0.040), "metal": (0.260, 0.270, 0.280),
     }, ("gown", "border", "saffron", "hide"), {}, {"gown": "wool", "border": "wool", "saffron": "linen", "hide": "dappled", "herbs": "wool"},
-        brows=(0.110, 0.040, 0.020)),
+        brows=(0.110, 0.040, 0.020), woman=1.0),
     "seeress": Look(seeress, {
         "skin": (0.400, 0.300, 0.250), "hair": (0.420, 0.370, 0.270), "gown": (0.105, 0.100, 0.092), "cloth": (0.018, 0.040, 0.110),
         "border": (0.200, 0.150, 0.075), "stones": (0.300, 0.075, 0.035), "lamb": (0.013, 0.012, 0.014), "cat": (0.500, 0.480, 0.440),
@@ -262,7 +262,7 @@ NEWCOMERS = {
         "raven": (0.014, 0.017, 0.028), "beak": (0.022, 0.021, 0.022),
     }, ("gown", "cloth", "border", "stones"), {}, {
         "eye": "blind", "iris": "blind", "gown": "wool", "stones": "glass", "border": "gold", "lamb": "fur", "cat": "fur", "calf": "fur",
-        "raven": "feather", "beak": "bone"}, brows=(0.300, 0.260, 0.190)),
+        "raven": "feather", "beak": "bone"}, brows=(0.300, 0.260, 0.190), woman=1.0),
     "huntress": Look(huntress, {
         "skin": (0.330, 0.210, 0.152), "lips": (0.290, 0.120, 0.090), "hair": (0.105, 0.048, 0.022), "chiton": (0.440, 0.425, 0.385), "border": (0.050, 0.105, 0.260),
         "leather": (0.120, 0.064, 0.034), "cuff": (0.210, 0.130, 0.072), "horn": (0.260, 0.215, 0.150), "gold": (0.300, 0.190, 0.070),
@@ -274,5 +274,5 @@ NEWCOMERS = {
         "border": (0.100, 0.032, 0.140), "lining": (0.150, 0.050, 0.205), "velvet": (0.050, 0.014, 0.075), "silk": (0.075, 0.066, 0.090),
         "guard": (0.012, 0.010, 0.015), "metal": (0.270, 0.270, 0.290), "linen": (0.480, 0.465, 0.440), "hood": (0.011, 0.009, 0.013),
         "rim": (0.070, 0.022, 0.100), "leather": (0.018, 0.015, 0.017),
-    }, ("cloth", "border", "silk", "guard", "metal"), {}, {"mask": "kid", "eye": "void", "iris": "void", "hood": "velvet", "rim": "velvet", "border": "velvet", "guard": "velvet"}),
+    }, ("cloth", "border", "silk", "guard", "metal"), {}, {"mask": "kid", "eye": "void", "iris": "void", "hood": "velvet", "rim": "velvet", "border": "velvet", "guard": "velvet"}, woman=1.0),
 }

@@ -7,7 +7,7 @@ const NAMES := {
 	"magus": ["Isolde", "Ruy", "Leonor", "Anselm"],
 	"druid": ["Bran", "Oonagh", "Cormac", "Maeve"],
 	"sea_witch": ["Muirne", "Gudrun", "Senara", "Old Nell"],
-	"augur": ["Faolan", "Delia", "Sibyl", "Corbin", "Tamsin"],
+	"augur": ["Faolan", "Delia", "Sibyl", "Rafe", "Tamsin"],
 	"warlock": ["Doctor Vane", "Hester", "Crispin", "Mother Shade"],
 }
 
@@ -30,7 +30,7 @@ const PEOPLE := {
 	"Faolan": {"look": "falconer", "made": [4, 8, 8, 4, 4, 4], "gear": {"weapon": "rapier"}, "story": "Raised by a falconer, and by the falcons. Sees best from above."},
 	"Delia": {"look": "huntress", "made": [4, 6, 9, 5, 4, 4], "gear": {"weapon": "stiletto"}, "story": "Played Diana in a masque for the Reeve of Averel. Walked out into the forest before it ended, and the hounds went too."},
 	"Sibyl": {"look": "seeress", "made": [2, 3, 4, 4, 10, 9], "gear": {"weapon": "seeing_staff"}, "story": "Blind from birth, and has read every book in the college. The raven turns the pages."},
-	"Corbin": {"look": "falconer", "made": [5, 7, 6, 5, 5, 4], "gear": {"weapon": "rapier", "belt_1": "cordial"}, "story": "A spy for two kings at once, until the rooks told each about the other."},
+	"Rafe": {"look": "falconer", "made": [5, 7, 6, 5, 5, 4], "gear": {"weapon": "rapier", "belt_1": "cordial"}, "story": "Spied on two feuding Reeves, each for the other, until the rooks told them both."},
 	"Tamsin": {"look": "seeress", "made": [4, 4, 6, 5, 7, 6], "gear": {"weapon": "seeing_staff"}, "story": "Foretold a hanging, and was asked how. Left town the day before it."},
 	"Doctor Vane": {"look": "scholar", "made": [3, 4, 3, 3, 10, 9], "gear": {"weapon": "poniard", "offhand": "chained_book"}, "story": "Finished the college's last course. Has not cast a shadow since, and does not discuss it."},
 	"Hester": {"look": "masker", "made": [4, 5, 6, 4, 6, 7], "gear": {"weapon": "black_mirror"}, "story": "Nobody at the college has seen what is under the mask, and one of them asked."},

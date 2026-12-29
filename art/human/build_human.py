@@ -20,7 +20,7 @@ from scipy.spatial import cKDTree
 from skimage.measure import marching_cubes
 
 from body import (ANKLE, ARM, BALL, ELBOW, FINGERTIPS, HIP, KNEE, KNUCKLES, REGIONS, SHOULDER, TOE, WRIST,
-                  blend, body, ellipsoid, limb, skirt)
+                  blend, body, ellipsoid, limb, skirt, unbuild)
 from paint import paint
 from darkfolk import DARKFOLK
 from newcomers import NEWCOMERS
@@ -85,7 +85,9 @@ def shapes(p, outfit):
     across = p[..., 0]
     p = np.concatenate([np.abs(across)[..., None], p[..., 1:]], -1)
     if outfit in SQUAD:
-        region = SQUAD[outfit].shapes(p, across)
+        look = SQUAD[outfit]
+        q = unbuild(np.concatenate([across[..., None], p[..., 1:]], -1), look.man, look.woman)
+        region = look.shapes(np.concatenate([np.abs(q[..., :1]), q[..., 1:]], -1), q[..., 0])
         if not SQUAD[outfit].two_eyes:
             return region
         q, bigger = SQUAD[outfit].face(p), SQUAD[outfit].head
@@ -93,7 +95,7 @@ def shapes(p, outfit):
         lid = np.maximum(ellipsoid(q, (0.031, -0.076, 1.643), (0.0153, 0.0153, 0.0148)), 1.6465 - q[..., 2])
         region["skin"] = np.minimum(region["skin"], lid * bigger)
         return region
-    return plain_shapes(p, outfit)
+    return plain_shapes(unbuild(p, man=1.0) if outfit == "bandit" else p, outfit)
 
 
 def surface(outfit):

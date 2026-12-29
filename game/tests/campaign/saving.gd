@@ -128,6 +128,15 @@ func test_college_moves_to_its_castle() -> void:
 	DirAccess.remove_absolute(PATH)
 
 
+## One of the augurs used to have another name. This game was saved with it.
+func test_the_augur_with_a_new_name() -> void:
+	var game := Realm.load_from("res://tests/saves/pr10.realm")
+	var found := game.wizards.filter(func(wizard: Wizard) -> bool: return wizard.title == "Rafe")
+	check(found.size() == 1 and "Rafe" in game.college.known and "Corbin" not in game.college.known, "the college knows the augur by the new name, so nobody can be found twice")
+	check(found[0].story == Wizard.PEOPLE["Rafe"]["story"], "and has the new story")
+	check(ResourceLoader.exists(Vignette.PICTURES % found[0].namesake().to_snake_case()), "and the picture behind the portrait")
+
+
 ## What someone would miss if it didn't come back.
 func _digest(game: Realm) -> Dictionary:
 	return {
