@@ -908,7 +908,7 @@ On 2026-12-26 bots played every sort of battlefield, every spell and the county 
 - **Hidden enemies** stand still until they are seen.
 - **On large screens** the 3D scene is drawn at 85, 77 or 67% of the size and sharpened, but only while the graphics card can't keep up with 60 frames a second. At 3840 x 2160 the reference machine needed 13 to 24 ms a frame at full size, and drawing at 77% saved about 5. Words and buttons stay at full size.
 - **Vsync** is of the "mailbox" kind, with a limit at the screen's own rate. Ordinary vsync kept falling to 30 frames a second on the reference machine, in a window and in full screen, even when frames were ready in time.
-- **The county map** is printed on a picture of its own, and printed again only when something in it changes. It had taken about 14,000 draw calls in every frame, and now takes under 200.
+- **The county map** is printed on a picture of its own, and printed again only when something in it changes. It had taken about 14,000 draw calls in every frame, and now takes under 200. While nothing changes it isn't drawn at all, and the gold round the button for ending the week stops shimmering once the player has been still for about ten seconds.
 - **The first Stoop** no longer waits for the graphics driver to prepare its feathers.
 
 On the reference machine at 3840 x 2160, battles, spells and enemy turns then ran at 55 to 61 frames a second as they are played, on 2026-12-27. Before, ordinary vsync often held it at 30. The worst frame while casting fell from 690 to 49 ms, though part of that is fairer bots, and the next wizard's reach is drawn in 173 ms instead of 334.

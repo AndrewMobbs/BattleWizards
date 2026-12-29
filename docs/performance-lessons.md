@@ -20,6 +20,7 @@ The reference machine is a laptop with a GTX 1650 Ti and a 3840-wide screen. A f
 This was the largest single waste. The county map made 14,000 draw calls in every frame, and ran at 21 to 45 frames a second at any window size. Choosing a hundred also rebuilt every button and wash.
 
 - Print anything intricate on a `SubViewport` once (`UPDATE_ONCE`), and print it again only when its contents change. Put what never changes on a picture of its own. `CountyMap` does both: a frame now takes 190 draw calls, and a new print 872.
+- A screen that stands still should draw nothing. An untouched county map still showed a new, identical picture at every refresh, which took 40% of a graphics card. `RealmView` sets `OS.low_processor_usage_mode`, so only frames with a change in them are drawn. One shader with `TIME` in it, or one animation playing behind a closed page, is enough to undo that. Drive the first by a uniform, as `GiltRim` does, and stop the second.
 - Compare the new state with the last one before calling `queue_redraw()` or rebuilding a list. `Hud` keeps the buttons that still look right, and `Plate` keeps its shapes.
 - Lines and letters drawn from a script cost a draw call or more each. Check the draw calls of any new screen.
 

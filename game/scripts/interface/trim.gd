@@ -178,14 +178,9 @@ static func light_up(on_button: Button, on: bool) -> void:
 
 
 ## A shimmering gold rim round a button, hidden to begin with.
-static func rim(on_button: Button) -> ColorRect:
-	var edge := ColorRect.new()
-	var gilt := ShaderMaterial.new()
-	gilt.shader = preload("res://shaders/gilt_rim.gdshader")
-	edge.material = gilt
-	edge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+static func rim(on_button: Button) -> GiltRim:
+	var edge := GiltRim.new()
 	edge.visible = false
-	edge.resized.connect(func() -> void: gilt.set_shader_parameter("size", edge.size))
 	on_button.add_child(edge)
 	edge.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, -4)
 	return edge

@@ -24,7 +24,7 @@ var _help := Label.new()
 static var _keys_hidden := false
 var _end := Button.new()
 ## The gold around it, once nobody has much left to do.
-var _rim: ColorRect
+var _rim: GiltRim
 var _buttons := HBoxContainer.new()
 ## How many of them have been filled in so far this time.
 var _used := 0
