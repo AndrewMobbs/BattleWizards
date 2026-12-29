@@ -810,6 +810,7 @@ The legend of the Cueva de Salamanca is that the devil taught black magic to sev
 - Nobody can stand in deep water. Someone who falls in takes half the damage of the fall, climbs out on the nearest bank and moves half as far in their next turn.
 - **Fly (Augur):** gives one wizard within arm's reach, or the Augur, a single flight, to be used by the end of their next turn. It crosses walls, towers and water in a straight line, at half a point of movement for each metre and no energy, so a fresh wizard goes 24 m. It takes five turns to come back, so it puts one wizard over a wall and not a squad. Nobody can land under a roof, or on a rooftop or rock with no way down, where nothing could reach them. Enemies can strike at someone taking off and shoot at them on the way. The Foe's augur doesn't use it yet.
 - Gust also tears a gap about 3 m wide through fog, up to 12 m from the Augur, that lasts as long as the fog.
+- A fireball that bursts anywhere inside fog clears the whole bank, whoever cast either. Whatever the fog had soaked doesn't catch fire from that blast. Smoke stays, since the fire feeds it, and so does the steam from a swamp that the same fireball dries.
 - Cast from beyond their range, fog and scrying cover a smaller area and fire burns less.
 
 ### Working together

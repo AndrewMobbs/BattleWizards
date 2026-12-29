@@ -45,6 +45,16 @@ func blow(path: PackedVector3Array) -> void:
 		battle.fx.skies.part_fog(view, gaps, Elements.GUST_WIDTH)
 
 
+## Whether an explosion there would blow all of it away: anywhere inside it, even
+## where a gust has been through.
+func is_scattered_by(blast: Vector3) -> bool:
+	return absf(blast.y - at.y) < Elements.FOG_HEIGHT and Paths.across(blast, at) < radius
+
+
+func vanish() -> void:
+	battle.fx.skies.disperse(view)
+
+
 func show_on_floor() -> void:
 	view.visible = battle.cutaway.in_view(at)
 

@@ -243,6 +243,11 @@ func in_fog(p: Vector3) -> bool:
 	return of(FogBank).any(func(fog: FogBank) -> bool: return fog.covers(p))
 
 
+## The banks of fog that an explosion there would blow away.
+func scattered_by(blast: Vector3) -> Array:
+	return of(FogBank).filter(func(fog: FogBank) -> bool: return fog.is_scattered_by(blast))
+
+
 ## Whether there is too much fog between two points to see through.
 func hides(from: Vector3, to: Vector3) -> bool:
 	var thickness := 0.0

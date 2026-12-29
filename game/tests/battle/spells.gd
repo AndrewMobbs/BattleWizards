@@ -460,6 +460,29 @@ func test_gust_parts_fog() -> void:
 	check(battle.lingering.hides(across, across + Vector3.RIGHT * 12), "but not through the rest of it")
 
 
+func test_fireball_clears_fog() -> void:
+	lone_foe()
+	var magus := wizard("magus")
+	alone(magus)
+	var at := await bare_ground()
+	await place(magus, at + Vector3.BACK * 9)
+	var beyond := battle.nav.ground_below(at + Vector3.FORWARD * 6 + Vector3.UP * 5)
+	battle.lingering.spread_fog(at, Abilities.ALL["fog"])
+	var outside := Cast.new(battle, magus, "fireball", at + Vector3.BACK * 6)
+	check("fog" not in outside.spell.describe(outside), "a fireball that bursts outside fog leaves it alone")
+	await outside.spell.happen(outside)
+	check(battle.lingering.of(FogBank).size() == 1 and battle.aim.exposure(magus.eye(), beyond) == 0.0, "so it still hides what is behind it")
+	var inside := Cast.new(battle, magus, "fireball", at + Vector3.BACK * 3)
+	check("Clears the fog" in inside.spell.describe(inside), "the player is told that one inside it clears it")
+	check(await battle.use_ability(magus, "fireball", at + Vector3.BACK * 3, null), "a fireball can be thrown into fog")
+	check(battle.lingering.of(FogBank).is_empty(), "and all of the fog goes")
+	check(battle.aim.exposure(magus.eye(), beyond) > 0.5, "so they can see across")
+	battle.lingering.make_swamp(at, Abilities.ALL["swamp"]["radius"])
+	battle.lingering.spread_fog(at, Abilities.ALL["fog"])
+	await cast_at("fireball", at, magus)
+	check(battle.lingering.of(FogBank).size() == 1 and battle.lingering.of(FogBank)[0].turns == 1, "steam from a swamp that it dries stays")
+
+
 func test_swamp_slows() -> void:
 	lone_foe().alive = false
 	var druid := wizard("druid")
