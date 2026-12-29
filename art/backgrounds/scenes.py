@@ -430,6 +430,52 @@ def muirne():  # Has buried three husbands at sea, and still talks to them.
     return s.finish()
 
 
+def eyvind():  # Raised a fog to hide his boat from the tax collector, and it followed him home.
+    def land(x, z):  # A fjord, with walls that go straight up out of the water.
+        left = 620 * smooth(-60 - 0.16 * z, -420 - 0.34 * z, x) * ridged(x / 900 + 3, z / 1100)
+        right = 760 * smooth(130 + 0.13 * z, 560 + 0.30 * z, x) * ridged(x / 1000 + 7, z / 1300)
+        shore = 5 * smooth(-20, -34, x + 0.06 * z + 10 * (fbm(z / 40, x * 0, 3) - 0.5)) * smooth(330, 250, z)
+        return -4 + shore + (left + right) * smooth(180, 700, z) + far(x, z, 1500, 3600, seed=2.3)
+
+    s = Scene(
+        143,
+        land=land,
+        **{**SEA, 'sea': ['#9db4b4', '#2f4d55'], 'swell': 0.25, 'farmland': 0.0},
+        horizon=0.36,
+        grass=['#77794c', '#4c5236'],
+        sky=['#6f8b98', '#b3c1ba', '#f0dcb4'],
+        cloud=['#8b9a9e', '#f2e2c4'],
+        cover=0.40,
+        haze='#b3c2c2',
+    )
+    s.paint_sky()
+    s.paint_land()
+    village(s, [(0.04, 185), (0.13, 215), (0.21, 235), (0.08, 262)], wall='#7d3f2c', marks='', tiles='thatch', roof='#6f7440')
+    s.crowd(7, (0.02, 0.14), (140, 170))
+    s.paint_things()
+    r = s.rng
+
+    def fog(c, thick):
+        # One bank of it, low on the water and nowhere else, with a tail back down the fjord.
+        for _ in range(thick):
+            t = r.random() ** 0.7
+            x, y = (0.60 + 0.42 * t + 0.03 * math.sin(9 * t)) * W, s.hy + 40 + 250 * t + r.normal(0, 10 + 34 * t)
+            k = r.uniform(25, 60) * (0.5 + 1.3 * t)
+            c.drawOval(skia.Rect(x - k * 2.4, y - k * 0.45, x + k * 2.4, y + k * 0.45), fill(mix('#a9b8ba', '#e6e6dc', r.random()), 0.075, 8 + 12 * t))
+
+    s.layer(lambda c: fog(c, 190))
+    s.layer(lambda c: s.stamp(c, 'rowboat', 0.80 * W, s.hy + 400, 62, shadow=False))
+    s.layer(lambda c: fog(c, 28))
+    s.layer(lambda c: s.stamp(c, 'rack', 0.165 * W, s.hy + 440, 62))
+    s.foreground(
+        [(0, 0.74), (0.3, 0.80), (0.65, 0.80), (1, 0.75)], near='#33342c', far='#747458', grass=('#3f4630', '#888a5c'), stones=46, tufts=0.6, light=0.9
+    )
+    s.near('husbandman7', 0.90, 60, 92, flip=True)
+    s.near('goodwife9', 0.83, 50, 88, flip=True)
+    s.layer(lambda c: [s.bird(c, r.uniform(0.02, 0.98) * W, r.uniform(70, 430), r.uniform(12, 28), r.normal(0, 0.3), '#ece8da', 0.45) for _ in range(12)])
+    return s.finish()
+
+
 def gudrun():  # Rowed out for the drowned when nobody else would.
     def land(x, z):
         return np.maximum(coast(x, z, 1, 200, 8), -4) + crag(x, z, -900, 2400, 300, 300, 240)
@@ -1100,6 +1146,7 @@ EVERYONE = {
     'cormac': cormac,
     'maeve': maeve,
     'muirne': muirne,
+    'eyvind': eyvind,
     'gudrun': gudrun,
     'senara': senara,
     'old_nell': nell,

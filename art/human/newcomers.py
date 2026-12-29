@@ -1,8 +1,8 @@
-"""More looks for the Druid, the Augur and the Warlock. See squad.py for how these work."""
+"""More looks for the Druid, the Sea Witch, the Augur and the Warlock. See squad.py for how these work."""
 
 import numpy as np
 
-from body import (ANKLE, ARM, ELBOW, HIP, KNEE, SHOULDER, WRIST, blend, body, ellipsoid, limb, skirt)
+from body import (ANKLE, ARM, ELBOW, HIP, KNEE, PALM, SHOULDER, WRIST, blend, body, ellipsoid, limb, skirt)
 from squad import (Look, along_arm, bare_feet, bell, box, noblewoman, slashed, union, with_x, within)
 
 
@@ -11,6 +11,10 @@ def ring(p, centre, radius, thick, tilt=0.0, stretch=1.0):
     q = p - np.asarray(centre, np.float32)
     level = q[..., 2] - tilt * q[..., 1]
     return np.hypot(np.hypot(q[..., 0] / stretch, q[..., 1]) - radius, level) - thick
+
+
+# Where the floats sit along the fisherman's net, across his chest and back.
+FLOATS = ((0.096, -0.148, 1.385), (0.020, -0.172, 1.250), (-0.062, -0.172, 1.115), (0.060, 0.174, 1.320), (-0.050, 0.160, 1.130))
 
 
 def hillwoman(p, across):
@@ -182,6 +186,82 @@ def huntress(p, across):
     }
 
 
+def fisherman(p, across):
+    """Sea Witch: a fisherman off the skerries of the north, dressed as they were for the winter cod."""
+    b = body(p, girth=0.013, shoulders=0.012, jaw=0.006, nose=0.009, brow=0.003)
+    x, y, z = p[..., 0], p[..., 1], p[..., 2]
+    signed, angle = with_x(p, across), np.arctan2(y - 0.01, across)
+    # A thick jersey, ribbed at the neck and cuffs.
+    sleeve = blend([b.upper_arm - 0.013, limb(p, ELBOW, WRIST - ARM * 0.03, 0.062, 0.052)], 0.03)
+    sleeve = within(sleeve + 0.003 * np.sin(55 * (p @ ARM)), (p - (WRIST - ARM * 0.035)) @ ARM)
+    turned = p - (WRIST - ARM * 0.062)
+    cuffs = within(limb(p, WRIST - ARM * 0.095, WRIST - ARM * 0.028, 0.061, 0.057) + 0.002 * np.sin(16 * np.arctan2(turned[..., 1], turned @ PALM)),
+                   (p - (WRIST - ARM * 0.028)) @ ARM, (WRIST - ARM * 0.095 - p) @ ARM)
+    neck = blend([limb(p, (0, 0.020, 1.445), (0, 0.010, 1.505), 0.094, 0.082), limb(p, (0, 0.016, 1.495), (0, 0.012, 1.505), 0.089, 0.089)], 0.012)
+    neck = within(neck + 0.002 * np.sin(30 * angle), z - 1.528)
+    jersey = blend([within(b.torso - 0.011, z - 1.475, 0.90 - z), sleeve], 0.02)
+    # Over it, an apron of skins soaked in cod oil, from the breast to the knee, on two straps.
+    stiff = 0.004 * np.sin(5 * angle + 9 * z) * np.clip((1.0 - z) * 5, 0, 1)
+    apron = blend([b.torso - 0.019, ellipsoid(p, (0, 0.004, 1.12), (0.176, 0.136, 0.20)), skirt(p, 1.06, 0.50, 0.158, 0.228, 0.035)], 0.035) + stiff
+    bib = np.where(y < 0.02, 1.335 - 0.5 * np.clip(x - 0.095, 0, 1), 1.20)
+    hem = 0.545 + 0.010 * np.sin(5 * angle) + 0.004 * np.sin(17 * angle)
+    apron = within(apron, z - bib, hem - z)
+    seams = within(apron - 0.0035, union(np.abs(z - 0.775 - 0.012 * np.sin(3 * angle)) - 0.006, within(np.abs(x - 0.108) - 0.005, 0.76 - z, z - 1.0),
+                                         within(np.abs(z - bib + 0.014) - 0.010, y - 0.02)))
+    braces = within(b.torso - 0.020, np.abs(x - 0.092) - 0.017, 1.19 - z)
+    # A length of net over the left shoulder, with its floats still on.
+    slant = -across * 0.87 + (z - 1.215) * 0.50
+    chest = union(b.torso, apron)
+    wide = 0.050 + 0.012 * np.sin(19 * z + 2) + 0.008 * np.sin(43 * z)
+    folds = 0.011 * np.abs(np.sin(58 * slant + 3 * np.sin(11 * z)))
+    bundle = within(chest - 0.036 + folds + 0.45 * np.maximum(np.abs(slant) - 0.6 * wide, 0), np.abs(slant) - wide)
+    along = across * 0.50 + z * 0.87
+    mesh = np.minimum(np.abs(np.sin(75 * (along + slant))), np.abs(np.sin(75 * (along - slant))))
+    net = bundle + 0.006 * np.clip(mesh * 1.6, 0, 1)
+    corks = union(*[ellipsoid(signed, c, (0.030, 0.027, 0.030)) for c in FLOATS])
+    # Boots to the thigh, folded down below the knee.
+    boot = blend([b.boot - 0.006, within(b.legs - 0.017, z - 0.475)], 0.02)
+    fold = within(b.legs - 0.030 - 0.10 * np.clip(z - 0.40, 0, 1), np.abs(z - 0.435) - 0.045 - 0.008 * np.sin(2 * np.arctan2(y, x - 0.103)))
+    soles = within(b.boot - 0.012, z - 0.022, -z)
+    # Tarred rope for a belt, a knife on it, and what he means to eat.
+    belt = np.hypot(apron - 0.006, z - 1.035) - 0.013
+    tail = limb(signed, (0.030, -0.166, 1.03), (0.044, -0.186, 0.86), 0.010, 0.011)
+    knots = union(ellipsoid(signed, (0.030, -0.168, 1.035), (0.022, 0.018, 0.020)),
+                  *[ellipsoid(signed, (0.030 + 0.014 * t, -0.168 - 0.018 * t, 1.03 - 0.17 * t), (0.017, 0.017, 0.015)) for t in (0.38, 0.68, 1.0)])
+    sheath = blend([limb(signed, (-0.052, -0.164, 1.010), (-0.040, -0.190, 0.850), 0.018, 0.009)], 0.01)
+    haft = limb(signed, (-0.053, -0.164, 1.020), (-0.062, -0.166, 1.100), 0.0115, 0.0140)
+    fish = []
+    for at, low, turned_by in (((0.140, -0.128, 1.000), 0.690, 0.018), ((0.188, -0.085, 1.000), 0.730, 0.026)):
+        top, end = np.array(at), np.array((at[0] + turned_by, at[1] - 0.045, low))
+        belly, thin = top * 0.70 + end * 0.30, top * 0.18 + end * 0.82
+        fork = [limb(signed, thin, end + np.array((side * 0.034, -side * 0.012, -0.006)), 0.0085, 0.0065) for side in (-1, 1)]
+        fins = [limb(signed, belly + np.array((side * 0.022, 0, 0)), belly + np.array((side * 0.050, 0, -0.055)), 0.008, 0.005) for side in (-1, 1)]
+        fish += [blend([limb(signed, top, belly, 0.017, 0.032), limb(signed, belly, thin, 0.032, 0.0085), *fork, *fins], 0.010)]
+    fish = union(*fish)
+    # A knitted cap, turned up at the edge and slipping back.
+    level = z - 1.712 - 0.16 * (y - 0.02)
+    head = ellipsoid(p, (0, 0.022, 1.680), (0.099, 0.114, 0.112))
+    cap = blend([within(head, 0.0 - level), ellipsoid(signed, (-0.010, 0.045, 1.785), (0.074, 0.088, 0.050)),
+                 ellipsoid(signed, (-0.022, 0.100, 1.775), (0.044, 0.050, 0.040))], 0.030) + 0.0014 * np.sin(48 * angle)
+    brim = within(head - 0.007, np.abs(level - 0.014) - 0.021) + 0.002 * np.sin(36 * angle)
+    # Sandy hair and a broad beard, both stiff with salt.
+    strands = 0.0030 * np.sin(120 * x + 26 * z + 3 * np.sin(18 * z))
+    hair = blend([b.hair - 0.003, limb(p, (0.066, 0.030, 1.66), (0.072, 0.036, 1.57), 0.032, 0.026),
+                  limb(p, (0.0, 0.074, 1.66), (0.0, 0.080, 1.545), 0.054, 0.040), limb(p, (0.045, 0.062, 1.62), (0.050, 0.066, 1.55), 0.040, 0.028)], 0.022) + strands
+    beard = blend([
+        ellipsoid(p, (0, -0.068, 1.528), (0.062, 0.046, 0.050)),
+        limb(p, (0.010, -0.088, 1.525), (0.014, -0.112, 1.460), 0.044, 0.024),
+        limb(p, (0.030, -0.066, 1.525), (0.038, -0.092, 1.480), 0.036, 0.020),
+        limb(p, (0.071, -0.016, 1.625), (0.046, -0.060, 1.545), 0.015, 0.028)], 0.020)
+    moustache = blend([limb(p, (0.004, -0.108, 1.598), (0.034, -0.102, 1.582), 0.0100, 0.0105), limb(p, (0.034, -0.102, 1.582), (0.050, -0.100, 1.535), 0.0105, 0.005)], 0.008)
+    beard = blend([beard, moustache], 0.006) + strands * 1.2
+    return {
+        "skin": union(b.head, b.hand), "eye": b.eye, "hair": hair, "beard": beard, "cloth": union(jersey, neck, cuffs),
+        "apron": apron, "seam": seams, "leather": union(boot, fold, braces, sheath), "sole": soles, "hose": b.legs - 0.004,
+        "net": net, "cork": corks, "rope": union(belt, tail, knots), "antler": haft, "fish": fish, "cap": cap, "brim": brim,
+    }
+
+
 def masker(p, across):
     """Warlock: a gentlewoman who has not been seen without her travelling mask in years."""
     b = noblewoman(p)
@@ -269,6 +349,14 @@ NEWCOMERS = {
         "ribbon": (0.050, 0.105, 0.260), "silver": (0.400, 0.410, 0.430),
     }, ("chiton", "border"), {}, {"chiton": "linen", "border": "linen", "cuff": "leather", "horn": "bone", "ribbon": "silk", "silver": "iron"},
         brows=(0.070, 0.034, 0.018)),
+    "fisherman": Look(fisherman, {
+        "skin": (0.330, 0.195, 0.145), "hair": (0.200, 0.120, 0.058), "beard": (0.225, 0.125, 0.058), "cloth": (0.036, 0.078, 0.092),
+        "apron": (0.215, 0.128, 0.058), "seam": (0.110, 0.060, 0.028), "leather": (0.050, 0.031, 0.021), "sole": (0.022, 0.016, 0.013),
+        "hose": (0.050, 0.050, 0.050), "net": (0.190, 0.165, 0.120), "cork": (0.260, 0.150, 0.075), "rope": (0.095, 0.068, 0.042),
+        "antler": (0.300, 0.260, 0.190), "fish": (0.230, 0.180, 0.110), "cap": (0.150, 0.140, 0.120), "brim": (0.120, 0.112, 0.096),
+    }, ("apron", "seam", "net", "fish", "rope"), {"apron": (0.86, 0.50, (0.075, 0.052, 0.030))}, {
+        "beard": "hair", "apron": "suede", "seam": "rope", "sole": "leather", "cork": "bone", "rope": "rope", "fish": "kid"},
+        brows=(0.150, 0.085, 0.040), man=1.0),
     "masker": Look(masker, {
         "skin": (0.360, 0.275, 0.235), "mask": (0.330, 0.305, 0.270), "hair": (0.030, 0.017, 0.012), "cloth": (0.018, 0.015, 0.023),
         "border": (0.100, 0.032, 0.140), "lining": (0.150, 0.050, 0.205), "velvet": (0.050, 0.014, 0.075), "silk": (0.075, 0.066, 0.090),

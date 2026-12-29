@@ -836,6 +836,27 @@ def cross(name):
     shot(name, 2.1, 0.15, 0.7, 520, 8)
 
 
+def rack(name):
+    """Poles set up by the shore, with split cod hung over them in pairs to dry in the wind."""
+    r = np.random.default_rng(4)
+    w = plain('w', '85725a', **WOOD)
+    fish = [plain(f'f{i}', c, 0.8, 0.5, scale=14) for i, c in enumerate(('c9bd9c', 'b5a682', 'd6ccb0'))]
+    for x in (-2.3, 0, 2.3):
+        for side in (-1, 1):
+            beam((x, side * 1.0, -0.2), (x, -side * 0.12, 2.75), 0.10, w)
+    bars = [(0, 2.55), (-0.42, 1.80), (0.42, 1.80)]
+    for y, z in bars:
+        beam((-2.7, y, z), (2.7, y, z), 0.08, w)
+        for i in range(25):
+            x = -2.45 + i * 0.204
+            for side in (-1, 1):
+                long = r.uniform(0.50, 0.68)
+                beam((x, y + side * 0.05, z + 0.03), (x + r.uniform(-0.04, 0.04), y + side * 0.13, z - long), 0.13, fish[r.integers(3)], 0.04)
+    for o in [o for o in D.objects if o.type == 'MESH']:
+        o.matrix_world = Matrix.Rotation(math.radians(28), 4, 'Z') @ o.matrix_world
+    shot(name, 6.4, 0.3, 1.3, 760)
+
+
 def stone(name, seed, w, d, h):
     m = plain('s', '9a917c', 0.95, 1.0, scale=3.2, dark=0.42)
     bpy.ops.mesh.primitive_cube_add(size=1, location=(0, 0, h / 2 - 0.15))
@@ -982,6 +1003,7 @@ THINGS = {
     'falcon': falcon,
     'cannon': cannon,
     'cross': cross,
+    'rack': rack,
     'stone1': lambda n: stone(n, 1, 1.0, 0.6, 3.0),
     'stone2': lambda n: stone(n, 2, 0.8, 0.7, 2.4),
     'stone3': lambda n: stone(n, 3, 1.3, 0.6, 2.6),
@@ -1002,7 +1024,7 @@ def wizard(name):
     shot(name, 2.3, 0.16, 1.0, 1000, 3)
 
 
-WIZARDS = {'as_' + m: wizard for m in ('lady', 'mercenary', 'herdsman', 'hillwoman', 'fishwife', 'falconer', 'seeress', 'huntress', 'scholar', 'masker')}
+WIZARDS = {'as_' + m: wizard for m in ('lady', 'mercenary', 'herdsman', 'hillwoman', 'fishwife', 'fisherman', 'falconer', 'seeress', 'huntress', 'scholar', 'masker')}
 ALL = {**WIZARDS, **{n: person for n in PEOPLE}, **{n: cast for n in CAST}, **{n: beast for n in BEASTS}, **THINGS}
 if __name__ == '__main__':
     os.makedirs(OUT, exist_ok=True)
