@@ -397,6 +397,7 @@ func _scatter_props() -> void:
 	_divide_yards()
 	_fill_yards()
 	_plant_trees()
+	props.clear_doorways(func(p: Vector3) -> bool: return _is_yard(Vector2(p.x, p.z)))
 
 
 ## The tower at the west end, and a wall round the yard with a way in to the door.
@@ -579,18 +580,12 @@ func _fill_yards() -> void:
 	var stacks := 2
 	for i in TRIES * 5:
 		var at := Vector2(_rng.randf_range(-1, 1), _rng.randf_range(-1, 1)) * (half_size - 4.0)
-		var near := distance_to_house(Vector3(at.x, 0, at.y))
-		if near > 7.0 or plan.from_open(at) < 1.5 or not _is_clear(at, 1.4):
+		if not _is_yard(at):
 			continue
 		var angle: float = -plan.turn + (_rng.randi() % 2) * PI / 2
 		if beds:
 			beds -= 1
-			var bed := MeshInstance3D.new()
-			bed.mesh = Masonry.shape("kale %d" % (beds % 2), Farmyard.kale)
-			bed.material_override = Masonry.material("scenery")
-			add_child(bed)
-			bed.position = ground_at(at)
-			bed.rotation.y = angle
+			props.kale(ground_at(at), angle, beds % 2)
 		elif stacks:
 			stacks -= 1
 			var pile := props.add(ground_at(at), angle, 20)
@@ -601,6 +596,11 @@ func _fill_yards() -> void:
 		else:
 			return
 		_things.append(Vector3(at.x, at.y, 1.4))
+
+
+## Whether there is room behind a house here, off the street.
+func _is_yard(at: Vector2) -> bool:
+	return distance_to_house(Vector3(at.x, 0, at.y)) <= 7.0 and plan.from_open(at) >= 1.5 and _is_clear(at, 1.4)
 
 
 func _plant_trees() -> void:

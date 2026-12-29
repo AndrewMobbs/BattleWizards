@@ -18,6 +18,10 @@ const MAKES := {
 }
 ## Those with walls of boards on a timber frame.
 const WOODEN := ["plank", "barn"]
+## Those of the frozen north, where every window can be closed against the weather,
+## and how far their shutters are swung open, in radians.
+const SHUTTERED := ["turf", "plank"]
+const AJAR := 1.95
 ## Weathered boards are damp and mossy at the foot, bleached by the sun, and
 ## still brown under the eaves.
 const DAMP := Color(0.55, 0.58, 0.47)
@@ -186,17 +190,9 @@ func _draw_wall(m: Masonry, kind: String, out: float, from: float, to: float) ->
 			part.call(0.35, to, -0.4, LOW)
 			part.call(-0.35, 0.35, -0.4, 1.05)
 			part.call(-0.35, 0.35, 1.70, LOW)
-			var face: float = out * (made["head"] - 0.02)
+			_draw_window(m, out)
 			if make == "barn":
-				for y: float in [1.03, 1.72]:
-					m.hewn(Vector3(-0.48, y, out * 0.09), Vector3(0.48, y, out * 0.09), 0.11, 0.07, Vector3(0, 0, out), SHELTERED, SHELTERED)
-				# A shutter, dropped down on its leather hinges.
-				m.hewn(Vector3(-0.36, 0.88, out * 0.13), Vector3(0.36, 0.88, out * 0.13), 0.28, 0.04, Vector3(0, 0, out))
 				return
-			for y: float in [1.03, 1.72]:
-				m.beam(Vector3(-0.44, y, face), Vector3(0.44, y, face), 0.08, 0.10)
-			for x: float in [-0.38, 0.38]:
-				m.beam(Vector3(x, 1.03, face), Vector3(x, 1.72, face), 0.07, 0.10)
 	if make in ["turf", "stone"]:
 		# The top of a thick wall is a ledge outside the roof, where grass grows.
 		var middle: float = out * (made["over"] + made["head"]) / 2
@@ -206,6 +202,41 @@ func _draw_wall(m: Masonry, kind: String, out: float, from: float, to: float) ->
 	if make == "turf":
 		for i in 5:
 			m.tuft(Vector3(m.random(from, to), m.random(0.4, 1.7), out * (made["head"] + 0.13)), m.random(0.10, 0.18), 0.13, Masonry.GRASS)
+
+
+## The frame of a small window, and its shutter.
+func _draw_window(m: Masonry, out: float) -> void:
+	if make == "barn":
+		for y: float in [1.03, 1.72]:
+			m.hewn(Vector3(-0.48, y, out * 0.09), Vector3(0.48, y, out * 0.09), 0.11, 0.07, Vector3(0, 0, out), SHELTERED, SHELTERED)
+		# A shutter, dropped down on its leather hinges.
+		m.hewn(Vector3(-0.36, 0.88, out * 0.13), Vector3(0.36, 0.88, out * 0.13), 0.28, 0.04, Vector3(0, 0, out))
+		return
+	var face: float = out * (MAKES[make]["head"] - 0.02)
+	for y: float in [1.03, 1.72]:
+		m.beam(Vector3(-0.44, y, face), Vector3(0.44, y, face), 0.08, 0.10)
+	for x: float in [-0.38, 0.38]:
+		m.beam(Vector3(x, 1.03, face), Vector3(x, 1.72, face), 0.07, 0.10)
+	if make in SHUTTERED:
+		_draw_heavy_shutters(m, face, out)
+
+
+## A pair of thick shutters. They stand open in a battle, so that the player can
+## see that people shoot through here.
+func _draw_heavy_shutters(m: Masonry, face: float, out: float) -> void:
+	for side: float in [-1.0, 1.0]:
+		var hinge := Vector3(side * 0.44, 1.375, face + out * 0.16)
+		var leaf := Vector3(-side * cos(AJAR), 0, out * sin(AJAR))
+		var outer := Vector3(side * sin(AJAR), 0, out * cos(AJAR))
+		for i in 2:
+			var plank := hinge + leaf * (0.11 + i * 0.215)
+			m.beam(plank - Vector3(0, 0.39 + m.random(-0.02, 0.02), 0), plank + Vector3(0, 0.39, 0), 0.205, 0.06, Masonry.OAK, outer)
+		for y: float in [-0.25, 0.25]:
+			var batten := hinge + Vector3(0, y, 0)
+			for of_face: float in [-0.05, 0.05]:
+				m.beam(batten + outer * of_face, batten + outer * of_face + leaf * 0.42, 0.10, 0.045, Masonry.OAK, outer)
+		# The post that it hangs from.
+		m.beam(hinge - Vector3(0, 0.42, 0), hinge + Vector3(0, 0.42, 0), 0.08, 0.10)
 
 
 ## Upright boards, tarred, with a sill and a plate.

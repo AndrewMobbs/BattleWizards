@@ -7,9 +7,16 @@ extends RefCounted
 ## A piece is known by its number on the map, in the order they are added, so
 ## each of these adds exactly one.
 
+## How long and wide a bed of kale is.
+const BED := Vector2(3.3, 1.7)
+## Metres in front of every door that nobody digs up.
+const DOORYARD := 4.0
+
 ## The leaves of trees, which are hidden while they are between the player and
 ## someone who matters.
 var crowns: Array[MeshInstance3D] = []
+## Beds of kale. They aren't pieces, since people walk through them.
+var beds: Array[MeshInstance3D] = []
 var _map: BattleMap
 
 
@@ -25,6 +32,55 @@ func add(at: Vector3, angle: float, hp: int) -> Piece:
 	piece.rotation.y = angle
 	_map.add_piece(piece)
 	return piece
+
+
+## A bed of kale, of one of two kinds. It stops nobody.
+func kale(at: Vector3, angle: float, kind: int) -> void:
+	var bed := MeshInstance3D.new()
+	bed.mesh = Masonry.shape("kale %d" % kind, Farmyard.kale)
+	bed.material_override = Masonry.material("scenery")
+	bed.position = at
+	bed.rotation.y = angle
+	_map.add_child(bed)
+	beds.append(bed)
+
+
+## Moves any bed that is in the way of a door to the nearest place that `is_free`,
+## since nobody digs where everyone treads. If there is none, nobody grows any.
+## This comes after everything else is placed, and without any chance in it, so
+## that no piece moves and people keep the damage in their saved games.
+func clear_doorways(is_free: Callable) -> void:
+	for bed: MeshInstance3D in beds.duplicate():
+		if from_door(bed.transform) >= DOORYARD:
+			continue
+		beds.erase(bed)
+		var at := _away_from_doors(bed, is_free)
+		if at == Vector3.INF:
+			bed.free()
+			continue
+		bed.position = Vector3(at.x, _map.ground_height(at), at.z)
+		beds.append(bed)
+
+
+## The nearest place for a bed, looking further and further out, or Vector3.INF.
+func _away_from_doors(bed: MeshInstance3D, is_free: Callable) -> Vector3:
+	for ring in range(1, 61):
+		for i in 24:
+			var at := bed.position + Vector3(ring * 0.5, 0, 0).rotated(Vector3.UP, i * TAU / 24)
+			if from_door(Transform3D(bed.basis, at)) >= DOORYARD and is_free.call(at) \
+					and beds.all(func(other: MeshInstance3D) -> bool: return Vector2(other.position.x - at.x, other.position.z - at.z).length() > BED.x + 0.5):
+				return at
+	return Vector3.INF
+
+
+## Metres from the edge of a bed that lies here to the nearest door.
+func from_door(bed: Transform3D) -> float:
+	var nearest := INF
+	for building in _map.buildings:
+		for door in building.doors:
+			var local := bed.affine_inverse() * building.section_at(door.x, door.y, 0.0).origin
+			nearest = minf(nearest, Vector2(maxf(absf(local.x) - BED.x / 2, 0.0), maxf(absf(local.z) - BED.y / 2, 0.0)).length())
+	return nearest
 
 
 func tree(at: Vector3, tree_scale: float) -> void:

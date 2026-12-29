@@ -413,6 +413,7 @@ func _scatter_props() -> void:
 	_field_walls(placed)
 	_copses(placed, _rng.randi_range(2, 3) + int(country == "forest"), 6)
 	_strew(placed, 7, false)
+	props.clear_doorways(func(p: Vector3) -> bool: return is_free(placed, p, 3.2))
 
 
 ## What else a smallholding has lying about it: hay, dung, firewood, bees
@@ -451,18 +452,13 @@ func _against(placed: Array[Vector3], building: Building, named: String, known_a
 		return
 
 
-## A bed of kale in the sun. It stops nobody.
+## A bed of kale in the sun. See Props.clear_doorways.
 func _kale(placed: Array[Vector3], home: Building) -> void:
 	for i in 30:
 		var at := home.place * Vector3(_rng.randf_range(-6, home.size().x + 6), 0, _rng.randf_range(-6, home.size().y))
 		if not is_free(placed, at, 3.2):
 			continue
-		var bed := MeshInstance3D.new()
-		bed.mesh = Masonry.shape("kale %d" % (i % 2), Farmyard.kale)
-		bed.material_override = Masonry.material("scenery")
-		add_child(bed)
-		bed.position = on_ground(placed, at)
-		bed.rotation.y = home.place.basis.get_euler().y
+		props.kale(on_ground(placed, at), home.place.basis.get_euler().y, i % 2)
 		return
 
 

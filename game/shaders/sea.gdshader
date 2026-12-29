@@ -51,10 +51,19 @@ void fragment() {
 	foam *= (1.0 - calm) * top;
 	vec3 water = mix(vec3(0.060, 0.115, 0.105), vec3(0.016, 0.045, 0.060), smoothstep(0.2, 1.9, deep));
 	water = mix(water, vec3(0.018, 0.030, 0.026), calm * 0.75);
+	// A stream or a ford is too shallow to hide its bed, and would look dry from
+	// above if it weren't tinted more, with riffles where it runs over the stones.
+	float running = step(0.01, length(current));
+	float shallow = running * smoothstep(0.03, 0.16, deep) * (1.0 - smoothstep(0.45, 1.0, deep)) * top;
+	vec2 down = running > 0.0 ? normalize(current) : vec2(1.0, 0.0);
+	vec2 streak = vec2(dot(at, down) * 0.9, dot(at, vec2(-down.y, down.x)) * 3.4);
+	float riffle = smoothstep(0.56, 0.80, cloud(streak + (ragged - 0.5) * 1.6) * 0.7 + cloud(streak * 2.7) * 0.3) * shallow;
+	water = mix(water, vec3(0.050, 0.095, 0.105), shallow);
+	foam = max(foam, riffle * 0.30);
 	ALBEDO = mix(water, vec3(0.70, 0.75, 0.75), foam);
 	// Seen at a slant there is more water to look through. It hides the end of the bed.
 	float through = deep / max(0.15, dot(VIEW, (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz));
-	ALPHA = max(max(smoothstep(-0.05, 1.1, deep) * 0.95, smoothstep(0.6, 2.4, through)), foam * 0.85) * smoothstep(-0.06, 0.02, deep);
+	ALPHA = max(max(max(smoothstep(-0.05, 1.1, deep) * 0.95, shallow * 0.62), smoothstep(0.6, 2.4, through)), foam * 0.85) * smoothstep(-0.06, 0.02, deep);
 	ROUGHNESS = mix(0.8, mix(0.10, 0.8, foam), top);
 	SPECULAR = 0.5;
 	NORMAL = mix(NORMAL, normalize((VIEW_MATRIX * vec4(bump, 0.0)).xyz), top);
