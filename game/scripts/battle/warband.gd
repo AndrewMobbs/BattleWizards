@@ -184,7 +184,7 @@ func _call_the_others() -> void:
 ## Everyone who can fight, in groups that are near enough to act as one. A
 ## leader's voice carries further than theirs.
 func in_companies() -> Array[Array]:
-	var left := battle.living(Unit.Team.FOE).filter(func(foe: Unit) -> bool: return foe.alert and not foe.is_creature and not foe.nerve.broken and not foe.leaving)
+	var left := battle.living(Unit.Team.FOE).filter(func(foe: Unit) -> bool: return foe.alert and not foe.is_creature and not foe.nerve.broken and not foe.leaving and not battle.siege.guns.serves(foe))
 	var companies: Array[Array] = []
 	while not left.is_empty():
 		var men: Array[Unit] = [left.pop_back()]

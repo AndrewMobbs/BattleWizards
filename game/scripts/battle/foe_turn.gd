@@ -15,6 +15,9 @@ func play() -> void:
 		foe.start_turn()
 	battle.watch.beware_of_fog()
 	battle.pack.confer()
+	await battle.siege.guns.fire()
+	if battle.over:
+		return
 	await battle.siege.confer()
 	await battle.warband.confer()
 	var order := battle.living(Unit.Team.FOE)
@@ -116,6 +119,11 @@ func _cast(foe: Unit) -> void:
 
 ## Moves an enemy and lets it cast a spell and attack, once each.
 func act(foe: Unit) -> void:
+	if battle.siege.guns.serves(foe):
+		var mark := FoeAi.shot(battle, foe)
+		if mark:
+			await battle.use_ability(foe, foe.usual_attack(), mark.global_position, mark)
+		return
 	if foe.max_energy > 0.0 and battle.setup.tactics:
 		await _cast(foe)
 		if battle.over or not foe.alive:

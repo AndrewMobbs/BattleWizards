@@ -35,6 +35,7 @@ const KINDS := {
 	"blast": {"at": At.GROUND, "loud": true},
 	"panic": {"at": At.GROUND, "loud": true},
 	"break": {"at": At.GROUND, "loud": true},
+	"blight": {"at": At.GROUND, "loud": true},
 	"flame": {"at": At.GROUND, "loud": true, "line": true},
 	"storm": {"at": At.GROUND, "loud": true},
 	"fog": {"at": At.GROUND, "shrinks": true},
@@ -92,6 +93,8 @@ const ALL := {
 	"wither": {"name": "Wither", "kind": "drain", "mp": 4.0, "energy": 2.0, "cooldown": 2, "range": 7.0, "damage": 18, "gain": 0.0, "life": 18, "bolt": "drain"},
 	"grave_light": {"name": "Grave light", "kind": "attack", "mp": 5.0, "energy": 0.5, "cooldown": 0, "range": 18.0, "damage": 27, "bolt": "witch"},
 	"whisper": {"name": "Whisper", "kind": "fright", "mp": 5.0, "energy": 2.0, "cooldown": 2, "range": 14.0, "damage": 0, "fright": 3.5, "past_cover": true, "bolt": "dread"},
+	"blight": {"name": "Blight", "kind": "blight", "mp": 5.0, "energy": 3.0, "cooldown": 2, "range": 16.0, "radius": 1.0, "structure_damage": 40},
+	"bombard": {"name": "Bombard", "kind": "break", "mp": 0.0, "energy": 0.0, "cooldown": 2, "range": 60.0, "radius": 1.6, "damage": 35, "structure_damage": 60, "thrown": true, "bolt": "shot"},
 	"bow": {"name": "Bow", "kind": "attack", "mp": 6.0, "energy": 0.0, "cooldown": 0, "range": 20.0, "damage": 30, "thrown": true, "bolt": "arrow", "action": "shoot"},
 }
 
