@@ -42,6 +42,9 @@ var building: Building
 ## The piece this one stands on. It falls if that piece is destroyed.
 var support: Piece
 var hidden_by_cutaway := false
+## How many times any piece has been cut away or put back, so that others can tell
+## whether they must look again.
+static var cutaways := 0
 ## The way that an outside wall faces, or nothing for anything else.
 var outwards := Vector3.ZERO
 ## Whether it is a floor, stair or furnishing, which leaves no trace when hidden.
@@ -167,6 +170,7 @@ func set_cutaway(hide_piece: bool, keep_shadow := false, stump := false) -> void
 	if hide_piece == hidden_by_cutaway and keep_shadow == _keeps_shadow and stump == _stump:
 		return
 	hidden_by_cutaway = hide_piece
+	cutaways += 1
 	_keeps_shadow = keep_shadow
 	_stump = stump
 	visible = not hide_piece or keep_shadow or not indoors

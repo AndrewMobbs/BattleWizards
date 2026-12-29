@@ -905,6 +905,8 @@ On the reference machine at 3840 x 2160, battles, spells and enemy turns then ra
 
 On 2026-12-28 the enemy's thinking was spread out. Each band's routes are worked out at once on other threads, and what can be seen from the places they might go is looked at while the one before them moves. On a slower computer without a graphics card, 14 enemies in a farm, a town and a castle took 0.8 to 1.4 seconds in all to make up their minds instead of 1.8 to 3.0, and the longest frame fell from 21 to 14 ms.
 
+On 2026-12-29 bots played whole battles on the reference machine at 3840 x 2160, after burning buildings, storms, animals, villagers, the college and the cleverer enemy had come in. The enemy's turns had frames of up to 255 ms, a house caught fire in one of 194 and came down in one of 487, and a burning street stopped the picture for 4.4 seconds. The same battles now have no frame over 45.6 ms, and almost none over 33. They run at 55 to 61 frames a second, except while a whole inn burns, which takes them to 42 at the lowest. It had been 33.
+
 The expected limits are:
 
 - **Draw calls**: use shared materials, a texture atlas and instanced terrain, split into chunks by area and floor.

@@ -161,6 +161,7 @@ func ground_changed(at: Vector3, extent: float) -> void:
 	var cells := battle.nav.square(at, extent)
 	var found := await battle.nav.scan_slowly(battle.get_tree(), cells)
 	await battle.walks.finished()
+	await battle.nav.ways_found(battle.get_tree())
 	battle.nav.use_scan(cells, found)
 	await battle.fires.feel_ground()
 	battle.lingering.find_hot_ground()

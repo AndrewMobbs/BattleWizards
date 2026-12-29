@@ -100,7 +100,7 @@ Bots can also play short scenes of each sort of battlefield, every spell, enemy 
 godot --path game res://scenes/bots.tscn -- --out=C:/some/folder --size=3840x2160
 ```
 
-`--scenes=castle,spells` plays only those. To see which functions are slow as well, start the listener first in another window, and add `--remote-debug tcp://127.0.0.1:6010` before the name of the scene:
+`--scenes=castle,spells` plays only those. `res://scenes/playing.tscn` plays whole battles instead, with fires and storms, and says what was going on in each stutter. To see which functions are slow as well, start the listener first in another window, and add `--remote-debug tcp://127.0.0.1:6010` before the name of the scene:
 
 ```
 godot --headless --path game --script res://scripts/tools/listener.gd -- --out=C:/some/folder

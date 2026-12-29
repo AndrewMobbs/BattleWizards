@@ -26,6 +26,7 @@ var LOOKS := {
 	"two_splits": func() -> void: _sun().directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS,
 	"no_msaa": func() -> void: get_viewport().msaa_3d = Viewport.MSAA_DISABLED,
 	"no_glow": func() -> void: _air().glow_enabled = false,
+	"plain_glow": func() -> void: RenderingServer.environment_glow_set_use_bicubic_upscale(false),
 	"no_reflections": func() -> void: _air().reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED,
 	"no_foliage": func() -> void: _hide(func(look: GeometryInstance3D) -> bool: return look.material_override == Masonry.material("foliage")),
 	"no_figures": func() -> void:

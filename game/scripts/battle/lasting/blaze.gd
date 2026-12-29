@@ -20,6 +20,11 @@ var _heat_version := -1
 var _fires: Fires
 ## Turns until it comes down, once worked out, or -1.
 var _left := -1
+## The burning parts and the middle of them, kept until others burn.
+var _burning: Array[Kindling.Part] = []
+var _middle := Vector3.ZERO
+## What Piece.cutaways was when the flames were last shown or hidden.
+var _shown_at := -1
 
 
 func _init(in_battle: Battle, what: Object, first: PackedInt32Array, side: Unit.Team) -> void:
@@ -42,10 +47,14 @@ func take(caught: PackedInt32Array) -> void:
 
 
 func _parts() -> Array[Kindling.Part]:
-	var found: Array[Kindling.Part] = []
-	for index in alight:
-		found.append(_fires.kindling.parts[index])
-	return found
+	if _burning.size() != alight.size():
+		_burning = []
+		_middle = Vector3.ZERO
+		for index in alight:
+			var part := _fires.kindling.parts[index]
+			_burning.append(part)
+			_middle += part.middle / alight.size()
+	return _burning
 
 
 ## The pieces of the map that are on fire.
@@ -57,10 +66,7 @@ func burning() -> Array[Piece]:
 
 
 func middle() -> Vector3:
-	var sum := Vector3.ZERO
-	for part in _parts():
-		sum += part.middle / alight.size()
-	return sum
+	return Vector3.ZERO if _parts().is_empty() else _middle
 
 
 # --- Burning ---
@@ -104,11 +110,13 @@ func settle() -> void:
 func redraw() -> void:
 	_left = -1
 	_heat_version = -1
+	_burning = []
+	_shown_at = -1
 	for index in _fires.kindling.things[thing]:
 		var part: Kindling.Part = _fires.kindling.parts.get(index)
 		if part and (index in alight or part.piece.charred > 0.0):
 			part.piece.burn((1.0 - clampf(float(part.piece.hp) / part.piece.whole, 0.0, 1.0)) * 0.75 + 0.25 if index in alight else 0.0, index in alight)
-	(view as BurningView).show_parts(_parts().filter(func(part: Kindling.Part) -> bool: return not part.piece.hidden_by_cutaway))
+	show_on_floor()
 	if smoke:
 		smoke.follow(self)
 	battle.previews.forget()
@@ -177,6 +185,8 @@ static func feel(part: Kindling.Part, nav: NavField) -> void:
 # --- What others do to it ---
 
 func meet(other: LastingSpell) -> void:
+	if not other.smothers_fire():
+		return
 	var soaked := PackedInt32Array()
 	for index in alight:
 		if other.soaks(_fires.kindling.parts[index].middle):
@@ -237,6 +247,9 @@ func deed() -> String:
 
 
 func show_on_floor() -> void:
+	if _shown_at == Piece.cutaways:
+		return
+	_shown_at = Piece.cutaways
 	(view as BurningView).show_parts(_parts().filter(func(part: Kindling.Part) -> bool: return not part.piece.hidden_by_cutaway))
 
 

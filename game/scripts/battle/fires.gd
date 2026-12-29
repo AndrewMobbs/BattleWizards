@@ -76,18 +76,38 @@ func ignite(points: PackedVector3Array, reach: float, by: Unit.Team) -> bool:
 func _light(caught: PackedInt32Array, by: Unit.Team) -> void:
 	if caught.is_empty():
 		return
-	var spread := {}
-	for index in caught:
-		spread.get_or_add(thing_of(index), PackedInt32Array()).append(index)
-	for thing: Object in spread:
-		var blaze := on(thing)
-		if blaze:
-			blaze.take(spread[thing])
-		else:
-			battle.lingering.add(Blaze.new(battle, thing, spread[thing], by), false)
-			battle.hud.say("The %s is on fire" % on(thing).called)
+	var spread := _by_thing(caught)
+	for thing in spread:
+		_light_in(thing, spread[thing], by)
 	battle.lingering.find_hot_ground()
 	give_warning()
+
+
+## The same, but for many at once, a little in each frame. The ground and the
+## warning are left to whoever calls this.
+func _light_slowly(caught: PackedInt32Array, by: Unit.Team) -> void:
+	var pacer := Pacer.new(battle.get_tree())
+	var spread := _by_thing(caught)
+	for thing in spread:
+		if pacer.is_due():
+			await pacer.rest()
+		_light_in(thing, spread[thing], by)
+
+
+func _by_thing(numbers: PackedInt32Array) -> Dictionary[Object, PackedInt32Array]:
+	var found: Dictionary[Object, PackedInt32Array] = {}
+	for index in numbers:
+		found.get_or_add(thing_of(index), PackedInt32Array()).append(index)
+	return found
+
+
+func _light_in(thing: Object, caught: PackedInt32Array, by: Unit.Team) -> void:
+	var blaze := on(thing)
+	if blaze:
+		blaze.take(caught)
+	else:
+		battle.lingering.add(Blaze.new(battle, thing, caught, by), false)
+		battle.hud.say("The %s is on fire" % on(thing).called)
 
 
 ## Everyone in a burning building, or too near one, knows about it.
@@ -124,14 +144,19 @@ func burn() -> void:
 	for by: Unit.Team in caught:
 		await _feel_round(caught[by])
 		# Those that another side's fire has just got to are left out.
-		_light(_catching(caught[by]), by)
+		await _light_slowly(_catching(caught[by]), by)
 	for blaze in falling:
 		if not falling[blaze].is_empty() and not battle.over:
 			await _bring_down(blaze, falling[blaze])
+	var pacer := Pacer.new(battle.get_tree())
 	for blaze in blazes().duplicate():
 		blaze.settle()
+		if pacer.is_due():
+			await pacer.rest()
 	battle.lingering.find_hot_ground()
 	give_warning()
+	# The player's turn takes a moment to begin, so that has a frame to itself.
+	await pacer.rest()
 
 
 ## Gets to know the ground round these parts before it is needed, a little in each

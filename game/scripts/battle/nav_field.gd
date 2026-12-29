@@ -192,6 +192,12 @@ func _begin_ways(cells: Rect2i) -> void:
 	_ways_task = WorkerThreadPool.add_group_task(work, rows.size())
 
 
+## Waits for that without stopping the picture.
+func ways_found(tree: SceneTree) -> void:
+	while _ways_task >= 0 and not WorkerThreadPool.is_group_task_completed(_ways_task):
+		await tree.process_frame
+
+
 func finish_ways() -> void:
 	if _ways_task < 0:
 		return
@@ -427,8 +433,7 @@ func flood(start: Vector3, max_distance: float, others: Array[Vector3], hot := {
 ## As flood, but on another thread, so the picture keeps moving. The world must
 ## not be rebuilt until it returns.
 func flood_in_background(tree: SceneTree, start: Vector3, max_distance: float, others: Array[Vector3], hot := {}, dread := INF, exact := false) -> Reach:
-	while _ways_task >= 0 and not WorkerThreadPool.is_group_task_completed(_ways_task):
-		await tree.process_frame
+	await ways_found(tree)
 	# Only the main thread may do this, before others search.
 	finish_ways()
 	var result: Array[Reach] = [null]
