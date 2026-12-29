@@ -569,7 +569,7 @@ The legend of the Cueva de Salamanca is that the devil taught black magic to sev
 | Craft | 5% on the strength of spells, and 1.5% on aim with them |
 | Will | Half a point of energy, and one of nerve |
 
-- Twenty named wizards each have their own attributes, a line of history and starting belongings. Their attributes add up to the same, so nobody starts out better than anyone else.
+- Twenty-two named wizards each have their own attributes, a line of history and starting belongings. Their attributes add up to the same, so nobody starts out better than anyone else.
 - A blow between equals lands three times in four. Enemies have skill as well: a chief is good, an archer is poor.
 - Armour takes a fixed amount off blows, arrows and thrown rocks, but at least a third gets through. Spells ignore it. Chiefs, trolls, lindworms and draugr have some.
 - Everyone who comes home gains experience: a share of what the beaten enemies were worth, something for winning, and a little for their own deeds, which include healing, saving the fallen and frightening enemies off. A small squad learns faster.
