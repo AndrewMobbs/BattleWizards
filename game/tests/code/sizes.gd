@@ -28,7 +28,7 @@ const LONG_FUNCTIONS := {
 	"figures/figure.gd, setup": 51,
 	"interface/hud.gd, _ready": 80,
 	"maps/buildings/building.gd, _draw_framed": 74,
-	"maps/buildings/croft.gd, _draw_wall": 59,
+	"maps/buildings/croft.gd, _draw_wall": 53,
 	"maps/buildings/croft.gd, _draw_heavy_roof": 76,
 	"maps/buildings/gatehouse.gd, build": 57,
 	"maps/castle_map.gd, _plan_buildings": 53,
