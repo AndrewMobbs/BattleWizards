@@ -30,6 +30,7 @@ The campaign hands a battle a `Mission` and gets an `Outcome` back. Neither side
 | `watch.gd`, `morale.gd`, `fallen.gd` | Who has seen whom, nerve and panic, and the dying |
 | `foe_ai.gd`, `foe_turn.gd` | What enemies choose, and how they carry it out |
 | `siege.gd`, `view/door_sign.gd` | The doors of a stronghold: opening, shutting and hacking at them, and what those who are shut out do. `maps/door.gd` is the door itself |
+| `gunnery.gd`, `view/gun_sign.gd` | The witchfinders' bombard: where it is put, who serves it, and what it is fired at. It belongs to `Siege`, and `maps/bombard.gd` is the gun itself |
 | `pack.gd`, `warband.gd` | What creatures, and people, decide to do together |
 | `tactics.gd`, `sightlines.gd` | Where one of a band goes, and what can be seen from there |
 | `search.gd` | Finds the best place that somebody could get to. Whoever asks says what makes one good |

@@ -102,6 +102,7 @@ func bring_down(destroyed: Array[Piece], at: Vector3, radius: float) -> void:
 		extent = maxf(extent, Vector2(piece.global_position.x - at.x, piece.global_position.z - at.z).length() + piece.reach)
 	var crushed := beneath(destroyed)
 	battle.commons.wreck(destroyed)
+	battle.siege.guns.blow_up(destroyed)
 	# From the top down, and no more in each frame than there is time for, as a house
 	# breaks into a thousand bits.
 	destroyed.sort_custom(func(a: Piece, b: Piece) -> bool: return a.global_position.y > b.global_position.y)
