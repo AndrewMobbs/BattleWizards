@@ -28,6 +28,23 @@ func test_land_is_the_same() -> void:
 			check(battle.living(Unit.Team.FOE).size() == 10, "and has all its bandits")
 
 
+## People come and go by the doors, so nothing is grown there.
+func test_kale_is_clear_of_doors() -> void:
+	for seed in 12:
+		var maps: Array[BattleMap] = [CountryMap.new(seed, false)]
+		if seed < 4:
+			maps.append(MarketTown.new(MarketTown.TOWNS.keys()[seed % MarketTown.TOWNS.size()], seed))
+		for map in maps:
+			tree.root.add_child(map)
+			map.build()
+			check(not map.props.beds.is_empty(), "somebody grows kale")
+			for bed in map.props.beds:
+				var gap := map.props.from_door(bed.transform)
+				check(gap >= Props.DOORYARD, "map %d has kale %.1f m from a door" % [seed, gap])
+				check(map.distance_to_house(bed.position) > 1.0, "and none of it is in a house")
+			map.free()
+
+
 func test_damage_lasts() -> void:
 	var hundred := Hundred.create("Farm", Hundred.Kind.FARM, 3)
 	await go_to(hundred)
