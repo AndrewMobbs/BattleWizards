@@ -17,4 +17,13 @@ func set_consent(county: int, amount: float) -> void:
 
 
 func before() -> void:
+	# The player's own saved games are never touched.
+	Shelf.folder = "user://test_wars"
 	realm = Realm.create(1)
+
+
+## Throws away whatever a test has saved.
+func clear_shelf() -> void:
+	for series in Shelf.wars():
+		for entry in series.entries:
+			Shelf.delete(entry)

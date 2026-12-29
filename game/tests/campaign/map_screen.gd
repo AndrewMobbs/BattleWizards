@@ -2,15 +2,10 @@ extends CampaignTest
 ## The strategic screen itself.
 
 var view: RealmView
-## The player's own saved weeks, which ending one here would write over.
-var _kept := {}
-
 
 func before() -> void:
 	super()
-	for path in _autosaves():
-		if FileAccess.file_exists(path):
-			_kept[path] = FileAccess.get_file_as_bytes(path)
+	clear_shelf()
 	Realm.current = realm
 	view = load("res://scenes/realm.tscn").instantiate()
 	tree.root.add_child(view)
@@ -21,15 +16,7 @@ func after() -> void:
 	view.queue_free()
 	await tree.process_frame
 	Realm.current = null
-	for path in _autosaves():
-		if path in _kept:
-			FileAccess.open(path, FileAccess.WRITE).store_buffer(_kept[path])
-		elif FileAccess.file_exists(path):
-			DirAccess.remove_absolute(path)
-
-
-func _autosaves() -> PackedStringArray:
-	return [RealmView.AUTOSAVE, SavedGame.spare(RealmView.AUTOSAVE, 1), SavedGame.spare(RealmView.AUTOSAVE, 2)]
+	clear_shelf()
 
 
 func _press_space() -> void:
@@ -64,28 +51,71 @@ func _choices() -> Array:
 	return view._dialog_buttons.get_children().filter(func(button: Node) -> bool: return not button.is_queued_for_deletion()).map(func(button: Node) -> String: return button.text)
 
 
-func test_a_damaged_week_offers_the_one_before() -> void:
-	for week: int in [5, 6]:
-		realm.week = week
-		realm.save(RealmView.AUTOSAVE, SavedGame.SPARES)
-	FileAccess.open(RealmView.AUTOSAVE, FileAccess.WRITE).store_var({"version": SavedGame.VERSION})
-	view._begin_saved(RealmView.AUTOSAVE)
-	check(view._dialog.visible and "damaged" in view._dialog_text.text, "the player is told why a game can't be opened")
-	check(_choices() == ["Go back to an earlier save, in week 5", "New game"], "and can go back to the week before")
+func test_a_damaged_game_says_so() -> void:
+	check(Shelf.save(realm), "a week can be saved")
+	var path := Shelf.wars()[0].entries[0].path
+	FileAccess.open(path, FileAccess.WRITE).store_var({"version": SavedGame.VERSION})
+	view.menu.load_from(path)
+	check(view._dialog.visible and "damaged" in view._dialog_text.text and _choices() == [GameMenu.TO_LOAD], "the player is told why a game can't be opened, and can choose another")
 
 
 func test_a_failed_save_is_shown() -> void:
-	# A folder where the file should go.
-	DirAccess.make_dir_absolute(RealmView.AUTOSAVE + ".new")
-	view._autosave()
+	# A file where the folder should go.
+	Shelf.folder = "user://test_in_the_way"
+	FileAccess.open(Shelf.folder, FileAccess.WRITE).store_string("in the way")
+	view.menu.autosave()
 	view.refresh()
-	check(RealmView.UNSAVED in view._news.text, "the player is told that the game can't be saved")
+	check(GameMenu.UNSAVED in view._news.text, "the player is told that the game can't be saved")
 	view.fight(realm.mission())
 	check("Fight without saving" in _choices(), "and is asked before a battle that couldn't be saved")
-	DirAccess.remove_absolute(RealmView.AUTOSAVE + ".new")
-	view._autosave()
+	DirAccess.remove_absolute(Shelf.folder)
+	view.menu.autosave()
 	view.refresh()
-	check(RealmView.UNSAVED not in view._news.text, "until it can be again")
+	check(GameMenu.UNSAVED not in view._news.text, "until it can be again")
+	clear_shelf()
+	DirAccess.remove_absolute(Shelf.folder)
+
+
+func test_saving_a_week_again_asks_first() -> void:
+	view.menu.save()
+	check(not view._dialog.visible and Shelf.has_week(realm), "a week is saved under its number")
+	realm.riches += 7
+	view.menu.save()
+	check(view._dialog.visible and "Week 1 of the " in view._dialog_text.text, "a second time asks before the first is lost")
+	check(Shelf.wars()[0].entries[0].about["riches"] == realm.riches - 7, "and nothing happens until then")
+	view.menu.save(true)
+	check(Shelf.wars()[0].entries[0].about["riches"] == realm.riches, "but it can be saved over")
+
+
+func test_leaving_and_coming_back() -> void:
+	realm.week = 4
+	view.menu.autosave()
+	view.menu.put_away()
+	check(view.realm == null and Realm.current == null and view.menu.opening.visible, "the campaign can be left for the opening screen")
+	for frame in 2:
+		await tree.process_frame
+	check(view.menu.opening.fits(), "and all that it offers can be seen")
+	view.menu.saved_games.open()
+	view.menu.saved_games.chosen.emit(Shelf.newest(Shelf.wars()))
+	check(view.realm != null and view.realm.week == 4 and view.realm.war == realm.war and not view.menu.is_open(), "and gone on with")
+	view.menu.start_again()
+	check(view.menu.history.visible and view.realm.week == 1 and view.realm.war != realm.war, "a new war has a name of its own, and begins with its book")
+	for page in History.of(view.realm).size() + 1:
+		view.menu.history.turn(1)
+	check(not view.menu.is_open(), "which closes after the last page")
+
+
+## Each war has a name and a story of its own, and they are not equally long.
+func test_the_book_fits_its_pages() -> void:
+	var book := view.menu.history
+	var cause := History.CHAPTERS.size() + 1
+	for name: String in War.CAUSES:
+		realm.war = name
+		for at: int in range(cause + 2) if name == War.CAUSES.keys()[0] else [0, cause]:
+			book.open(realm, at)
+			for frame in 2:
+				await tree.process_frame
+			check(book.fits(), "%s fits on opening %d" % [name, at])
 
 
 ## Their drawings are found by name, so nothing else notices when one is gone.

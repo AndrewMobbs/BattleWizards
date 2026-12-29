@@ -36,7 +36,7 @@ const COUNTY_MAP := {
 	"sheet": {"keys": [KEY_C]},
 	"county": {"keys": [KEY_T]},
 	"events": {"keys": [KEY_E]},
-	"close": {"keys": [KEY_ESCAPE]},
+	"menu": {"keys": [KEY_ESCAPE]},
 	"end_week": {"keys": [KEY_SPACE]},
 	"save": {"keys": [KEY_F5]},
 	"load": {"keys": [KEY_F9]},
@@ -52,7 +52,19 @@ const COUNTY_SHEET := {
 	"back": {"keys": [KEY_UP]},
 	"on": {"keys": [KEY_DOWN, KEY_TAB]},
 }
-const SCREENS := {"battle": BATTLE, "county map": COUNTY_MAP, "character sheet": CHARACTER_SHEET, "county sheet": COUNTY_SHEET}
+## The book that a war begins with.
+const HISTORY := {
+	"close": {"keys": [KEY_ESCAPE]},
+	"back": {"keys": [KEY_LEFT, KEY_UP]},
+	"on": {"keys": [KEY_RIGHT, KEY_DOWN, KEY_SPACE]},
+}
+const SAVED_GAMES := {
+	"close": {"keys": [KEY_ESCAPE]},
+	"back": {"keys": [KEY_UP]},
+	"on": {"keys": [KEY_DOWN]},
+	"load": {"keys": [KEY_ENTER, KEY_KP_ENTER]},
+}
+const SCREENS := {"battle": BATTLE, "county map": COUNTY_MAP, "character sheet": CHARACTER_SHEET, "county sheet": COUNTY_SHEET, "history": HISTORY, "saved games": SAVED_GAMES}
 const SHAPE := {"keys?": TYPE_ARRAY, "shift?": TYPE_BOOL, "shown?": TYPE_STRING, "does?": TYPE_STRING, "new_line?": TYPE_BOOL}
 ## Keys whose own names are longer than people need.
 const SHORT := {KEY_ESCAPE: "Esc"}

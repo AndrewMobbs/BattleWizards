@@ -56,8 +56,8 @@ static func of(realm: Realm) -> Treaty:
 	treaty.peace = peace_of(realm)
 	treaty.verses = VERSES[treaty.peace]
 	treaty.title = {Peace.SHARED: "The Truce of %s" % _last_place(realm), Peace.RULED: "The Peace of the College", Peace.FADED: "The Last Treaty"}[treaty.peace]
-	treaty.preface = "Be it known in every hundred of the Twelve Counties, from the Western Sea to the mountains where the roads end, that in the %s week of the war the Foe was driven from the land. %s" % [
-			Words.ordinal(realm.week), {Peace.SHARED: "This is the peace that was made after it.", Peace.RULED: "What follows is the will of the college.", Peace.FADED: "Little is left of those who did it, and this is all they asked."}[treaty.peace]]
+	treaty.preface = "Be it known in every hundred of the Twelve Counties, from the Western Sea to the mountains where the roads end, that in the %s week of %s the Foe was driven from the land. %s" % [
+			Words.ordinal(realm.week), War.in_a_sentence(realm.war), {Peace.SHARED: "This is the peace that was made after it.", Peace.RULED: "What follows is the will of the college.", Peace.FADED: "Little is left of those who did it, and this is all they asked."}[treaty.peace]]
 	treaty._recount(realm)
 	treaty._agree(realm)
 	treaty._sign(realm)

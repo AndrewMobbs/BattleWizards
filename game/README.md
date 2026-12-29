@@ -10,7 +10,11 @@ A strategic map and the battles fought on it, which test the riskiest ideas in t
 
 On Windows, `play.cmd` in the top folder does all of this: it gets the latest version that has passed every check, prepares it and starts the game. The opening screen shows which version that is. It needs Git and Godot 4.8 on the path. After updating by hand, let Godot import the project again before playing, or new scripts won't be found.
 
-The game opens on the county map. Click a hundred to see who holds it, then march a group of wizards there, attack, or ask its people to join. End the week with the button or Space. The next can't be ended for a second after that, so that a double press doesn't skip one. The button turns gold once every group has moved, unless one could still attack where it stands. F5 saves and F9 loads, and the game also saves itself every week. Choose "Test game" on the first screen to start with all 20 wizards and 1,000 riches, or "A single battle" to fight without the map.
+The game opens on a title page. A new game begins with a book: a clerk's account of the land, the college and the Foe, and of what started this war. Each war is named after the Foe's first attack, and the book shows on a map where that will fall. Turn its pages with the arrow keys, or close it with Esc. You can read it again from the menu.
+
+Then comes the county map. Click a hundred to see who holds it, then march a group of wizards there, attack, or ask its people to join. End the week with the button or Space. The next can't be ended for a second after that, so that a double press doesn't skip one. The button turns gold once every group has moved, unless one could still attack where it stands. Choose "Test game" on the first screen to start with all 20 wizards and 1,000 riches, or "A single battle" to fight without the map.
+
+**Saved games** are kept under the name of their war, so one campaign never writes over another. The game saves itself whenever something is settled, and keeps the latest of those and the one before it. F5 saves the week under its number, and asks before writing over the same week. F9 lists every game, with a map of who held what, to load or delete. Esc on the map opens a menu with all of this, and the way back to the title page. Games from older versions are moved into the list, and their wars are given names.
 
 On the map:
 

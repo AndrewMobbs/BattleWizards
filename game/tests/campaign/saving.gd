@@ -86,7 +86,7 @@ func test_saving() -> void:
 ## make these files again: they are here to stay as they were written.
 func test_games_from_older_versions() -> void:
 	var now := {}
-	for name: String in ["pr10", "pr12", "pr14", "pr16", "pr20_start", "pr20", "pr28_won", "pr55", "pr64", "pr66"]:
+	for name: String in ["pr10", "pr12", "pr14", "pr16", "pr20_start", "pr20", "pr28_won", "pr55", "pr64", "pr66", "pr71"]:
 		var game := Realm.load_from("res://tests/saves/%s.realm" % name)
 		check(game != null, "a game from %s can be loaded" % name)
 		now[name] = _digest(game)
@@ -131,7 +131,7 @@ func test_college_moves_to_its_castle() -> void:
 ## What someone would miss if it didn't come back.
 func _digest(game: Realm) -> Dictionary:
 	return {
-		"week": game.week, "riches": game.riches, "ending": game.ending, "recruited": game.college.recruited,
+		"war": game.war, "week": game.week, "riches": game.riches, "ending": game.ending, "recruited": game.college.recruited,
 		"threats": str(game.threats), "plots": str(game.plots), "news": str(game.news), "store": str(game.college.store), "found": str(game.college.found),
 		"events": game.events.size(), "unread": game.unread, "known": str(game.college.known), "keys_hidden": game.keys_hidden, "luck": str(game.rng.state),
 		"holders": str(game.hundreds.map(func(hundred: Hundred) -> int: return hundred.holder)),
@@ -195,23 +195,6 @@ func test_damaged_games_are_refused() -> void:
 	check(Realm.load_from(PATH) != null and SavedGame.trouble == "", "but a whole one is read, and there is no trouble")
 	DirAccess.remove_absolute(PATH)
 	check(not realm.save("user://no/such/folder/game.realm"), "a game that can't be written says so")
-
-
-func test_earlier_games_are_kept() -> void:
-	const PATH := "user://test_spare.realm"
-	for week: int in [1, 2, 3, 4]:
-		realm.week = week
-		check(realm.save(PATH, SavedGame.SPARES), "a game can be saved over others")
-	check(Realm.load_from(PATH).week == 4 and Realm.load_from(SavedGame.spare(PATH, 1)).week == 3 and Realm.load_from(SavedGame.spare(PATH, 2)).week == 2, "the two before the last are kept")
-	check(not FileAccess.file_exists(SavedGame.spare(PATH, 3)), "and no more")
-	for name: String in [PATH, SavedGame.spare(PATH, 1)]:
-		FileAccess.open(name, FileAccess.WRITE).store_string("nonsense")
-	check(Realm.load_from(PATH) == null, "a damaged game can't be read")
-	var why := SavedGame.trouble
-	check(SavedGame.read_spare(PATH).week == 2, "but the newest good one can")
-	check(why != "" and why == SavedGame.trouble, "and why it was needed isn't forgotten")
-	for name: String in [PATH, SavedGame.spare(PATH, 1), SavedGame.spare(PATH, 2)]:
-		DirAccess.remove_absolute(name)
 
 
 func test_each_kind_of_place_has_its_own_plan() -> void:

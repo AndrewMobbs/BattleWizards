@@ -406,6 +406,8 @@ func _pass_turn() -> void:
 ## The county map: pointing, choosing, reading and ending weeks.
 func _county() -> void:
 	seed(SEED)
+	# Not among the player's own.
+	Shelf.folder = "user://bots_wars"
 	var realm := Realm.create(SEED)
 	Realm.current = realm
 	var began := Time.get_ticks_usec()
