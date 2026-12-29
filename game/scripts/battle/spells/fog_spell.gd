@@ -19,7 +19,7 @@ func happen(cast: Cast) -> void:
 
 func show(cast: Cast, refused: bool) -> void:
 	super(cast, refused)
-	if not refused:
+	if not refused and cast.battle.fires.is_burning_near(cast.point, cast.data["radius"]):
 		cast.battle.overlays.show_dousing(cast.point, cast.data["radius"])
 
 

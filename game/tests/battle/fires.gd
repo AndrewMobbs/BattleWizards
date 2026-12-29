@@ -202,6 +202,28 @@ func test_brine_lash() -> void:
 	check(Cast.new(battle, mage, "staff_bolt", aim).problem() != "", "nobody else's bolt does that")
 
 
+## The blue light means that a fire would go out, so it isn't there without one.
+func test_only_fire_is_lit_up_blue() -> void:
+	var witch := wizard("sea_witch")
+	var foe := lone_foe()
+	only([witch, foe])
+	var part := part_of("house")
+	var at := beside(part)
+	await place(foe, at)
+	await place(witch, at + away(at, part) * 5.0)
+	var lit := func(spell: String) -> bool:
+		battle.overlays.clear_preview()
+		var cast := Cast.new(battle, witch, spell, foe.global_position, foe if spell == "staff_bolt" else null)
+		cast.spell.show(cast, false)
+		return Masonry.material("dousing").get_shader_parameter("reach") > 0.0
+	for spell: String in ["staff_bolt", "fog"]:
+		check(not lit.call(spell), "%s at an enemy lights nothing up" % spell)
+	battle.fires.ignite(PackedVector3Array([part.middle]), 0.3, Unit.Team.WIZARDS)
+	for spell: String in ["staff_bolt", "fog"]:
+		check(lit.call(spell), "but %s at an enemy beside a fire does" % spell)
+	battle.overlays.clear_preview()
+
+
 func test_storm_and_fog_put_it_out() -> void:
 	for spell: String in ["raise_storm", "fog"]:
 		await go_to(null)

@@ -12,8 +12,10 @@ func problem(cast: Cast) -> String:
 	return "" if cast.battle.fires.is_burning_near(_landing(cast), cast.faded().data["douses"]) else "Choose an enemy, or a fire to put out"
 
 
-## The first thing that it meets on the way.
+## On whoever it is aimed at, or else the first thing that it meets on the way.
 func _landing(cast: Cast) -> Vector3:
+	if cast.target:
+		return cast.battle.aim.mark(cast.unit.eye(), cast.target)
 	return cast.battle.aim.first_met(cast.unit.eye(), cast.point)
 
 
@@ -32,9 +34,11 @@ func loose(cast: Cast, to: Vector3, hit: bool) -> void:
 		cast.battle.fx.fire.steam(to, cast.data["douses"])
 
 
+## Where there is no fire to put out, it is aimed like any other bolt.
 func show(cast: Cast, refused: bool) -> void:
-	if not refused:
-		cast.battle.overlays.show_dousing(_landing(cast), cast.data["douses"])
+	var at := _landing(cast)
+	if not refused and cast.battle.fires.is_burning_near(at, cast.data["douses"]):
+		cast.battle.overlays.show_dousing(at, cast.data["douses"])
 
 
 func describe(cast: Cast) -> String:
