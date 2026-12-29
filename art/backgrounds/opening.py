@@ -14,7 +14,8 @@ import time
 from PIL import Image
 from scipy import ndimage as ndi
 import easel
-from easel import Scene, crag, curve, fbm, fill, math, mix, np, pen, ridged, skia, smooth
+import strongholds
+from easel import Scene, crag, curve, fbm, fill, math, mix, noise, np, pen, ridged, skia, smooth
 from scenes import AUTUMN, DUSK, SUMMER, WINTER, far, river, roll, trunk, village
 
 GAME = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'game', 'interface')
@@ -54,6 +55,18 @@ def crows(s, places, colour='#14110f'):
 # --- The opening screen ---------------------------------------------------
 
 
+def wisp(s, c, x, z):
+    """Smoke from a chimney."""
+    px, py = s.at(x, z, 9.5)
+    q = easel.F / z
+    for i in range(16):
+        t = i / 15
+        c.drawCircle(px + t * 11 * q, py - t * 9 * q, (0.5 + t * 2.2) * q, fill(s.air('#b9b5aa', z), 0.22 * (1 - t), q * 0.6 + 0.5))
+
+
+PALACE = 182.0  # How high the palace's rock is.
+
+
 def opening():
     canvas(3840, 2160, 3300.0)
 
@@ -61,7 +74,13 @@ def opening():
         h = river(roll(x, z, 9, 300), x, z, 26 + 0.05 * z + 70 * np.sin(z / 330), 13 + z * 0.02)
         # The lake that the college stands in.
         h = h - 16 * smooth(1.25, 0.8, np.hypot((x - 48) / 92, (z - 470) / 120))
+        # An uneven shelf of ground under its walls.
+        shelf = np.hypot((x - 48) / 34, (z - 468) / 21) + (fbm(x / 11, z / 11, 4) - 0.5) * 0.9
+        h = np.maximum(h, 1.5 * smooth(1.12, 0.80, shelf) - 0.4)
         h = h + crag(x, z, 560, 1350, 260, 260, 215, 0.45, 2.6) + crag(x, z, 905, 1900, 300, 300, 260, 0.6)
+        # The rock is worn down where the palace was built, though not flat.
+        built = smooth(1.45, 0.65, np.hypot((x - 560) / 115, (z - 1350) / 74))
+        h = h + (PALACE + (h - PALACE) * 0.30 - h) * built
         return h + crag(x, z, -1500, 3600, 900, 700, 330) + far(x, z, 1000, 4600)
 
     s = Scene(
@@ -88,13 +107,18 @@ def opening():
     bx, by = s.at(560, 1350)
     s.smoke(bx, by - 60, 420, 1050, -0.50, ('#0d0b10', '#3a2f38'), 0.96, 0.0, mask=s.depth > 1300)
     s.smoke(bx + 260, by - 40, 380, 900, -0.15, ('#0d0b10', '#33303c'), 0.9, 0.0, mask=s.depth > 1300)
-    u = 0.5 + 560 * easel.F / 1350 / W
-    s.castle(u, 1345, 4.4, '#4a4450', '#231c26', lit=False, dark=True)
-    # The college, with its lamp lit.
-    s.castle(0.5 + 48 * easel.F / 470 / W, 470, 1.35, '#a2573c', '#5c8a74', lit=True)
-    village(s, [(0.60, 262), (0.635, 285), (0.665, 270), (0.70, 300), (0.62, 325), (0.74, 285), (0.68, 340)], lit=True)
-    s.church(0.655, 372, 1.0, lit=True)
-    village(s, [(0.40, 360), (0.43, 385), (0.36, 400)], lit=True)
+    # The town, and its church over the river. They are kept clear of trees.
+    places = [(0.60, 262), (0.635, 285), (0.665, 270), (0.70, 300), (0.62, 325), (0.74, 285), (0.68, 340), (0.40, 360), (0.43, 385), (0.36, 400)]
+    houses = []
+    for i, (u, z) in enumerate(places):
+        u = s.dry(u, z)
+        s.kept.append((u, z, 7))
+        houses.append((s.x_at(u, z), z, (0.35, -0.5, 0.8, -0.25, 1.2)[i % 5]))
+        if i % 3 == 0:
+            s.add(z, lambda c, x=houses[-1][0], z=z: wisp(s, c, x, z))
+    u = s.dry(0.688, 372) + 0.024  # So that its tower is on land too.
+    s.kept.append((u, 372, 12))
+    church = s.x_at(u, 372), 372, 0.3
     s.crowd(30, (0.58, 0.76), (190, 300))
     # Those who are coming down the road from there.
     for i in range(90):
@@ -103,7 +127,43 @@ def opening():
         s.put(x, z, ['soldier1', 'soldier2', 'soldier3'][i % 3], 2.3, flip=True, hold='torch' if i % 3 == 0 else 'pike', dim=0.5)
     s.plant(5200, 150, 5200, ['bare', 'fir', 'bare'], tall=(7, 14))
     s.plant(2600, 700, 2400, 'fir', where=lambda x, z, h: x > 230 + z * 0.1, tall=(11, 20))
+    # Bare trees on the college's shelf, and on the shore behind it.
+    for x, z, tall in ((14, 462, 9), (19, 455, 7), (83, 458, 8), (88, 466, 10), (76, 452, 5)):
+        s.add(z, lambda c, x=x, z=z, tall=tall: s.tree(c, *s.at(x, z), tall * easel.F / z, 'bare', z, x))
+    eye = dict(w=W, h=H, f=easel.F, eye=s.eye, horizon=s.hy, sun=s.sun)
+    dark = strongholds.palace(560, 1350, 0.22, PALACE).see(sky='#83827f', warm='#ece3d6', power=3.4, **eye)
+    home = strongholds.college(48, 470, -0.42)
+    college = home.see(sky='#b0a79f', warm='#e0a87c', power=2.0, **eye)
+    ground = [(*h, float(s.height(np.array([h[0]]), np.array([h[1]]))[0]) - 0.3) for h in (*houses, church)]
+    town = strongholds.town(ground[:-1], ground[-1]).see(sky='#b2aca4', warm='#e8d2b8', power=5.0, **eye)
+    s.paint_things(1350)
+    s.shadow(560, 1350, 95, 48, 180, 0.45)
+    s.stand(dark, light=('#7f9440', 11))
+    # Firs along the foot of its walls, where they meet the rock.
+    shown = (dark[1] > 0.5) & (dark[2] <= s.depth + 1)
+    r = np.random.default_rng(12)
+
+    def firs(c):
+        for x in np.flatnonzero(shown.any(0))[6:-6:3]:
+            if noise(x / 26, 3.0) + r.uniform(-0.2, 0.2) < 0.56:
+                continue
+            y = int(np.flatnonzero(shown[:, x])[-1]) + int(r.integers(2, 9))
+            z = float(s.depth[y, x])
+            s.tree(c, float(x), y, r.uniform(6, 17) * easel.F / z, 'fir', z, int(x))
+
+    s.layer(firs)
+    s.paint_things(470)
+    s.shadow(48, 470, 26, 16, 60, 0.42)
+    s.stand(college, mirror=458)
+    for x, z, _, _ in ground:
+        s.shadow(x, z, *((14, 7, 34, 0.4) if z == 372 else (6.5, 5, 13, 0.4)))
+    # The trees among the houses are painted in turn with them, from far to near.
+    cuts = [470, *range(410, 240, -12)]
+    for far_end, near_end in zip(cuts[:-1], cuts[1:]):
+        s.paint_things(near_end)
+        s.stand(town, between=(near_end, far_end), light=('#c98a3e', 12))
     s.paint_things()
+    s.kindle()
     s.dusk('#d9c6c0', 0.86, 0.88)
     s.foreground(
         [(0, 0.70), (0.18, 0.735), (0.42, 0.80), (0.62, 0.845), (0.82, 0.90), (1, 0.955)],
@@ -125,15 +185,10 @@ def opening():
     near(s, 'fishwife', 0.592, 176, 212, hold='staff', **lit)
     near(s, 'duellist', 0.655, 128, 222, hold='torch', **lit)
     crows(s, [(0.52, 0.17, 62, 0.1), (0.565, 0.225, 44, -0.2), (0.70, 0.13, 52, 0.15), (0.745, 0.19, 36, 0.0), (0.48, 0.255, 34, 0.2), (0.93, 0.1, 40, -0.1)])
-    # Somebody is awake in the palace.
-    px, py = s.at(560, 1350)
-
-    def windows(c):
-        for a, b in ((-0.018, 0.075), (0.004, 0.118), (0.0045, 0.090), (0.024, 0.066), (-0.004, 0.052), (0.031, 0.042)):
-            c.drawRect(skia.Rect.MakeXYWH(px + a * W, py - b * H, 7, 17), fill('#b8e070'))
-            s.lights.append((px + a * W + 3, py - b * H + 8, 46, '#7fae3c'))
-
-    s.layer(windows)
+    # The college's lamp is lit.
+    lx, lz, up = home.lamp
+    lamp = W / 2 + lx * easel.F / lz, s.hy + easel.F * (s.eye - up) / lz
+    s.lights += [(*lamp, 28, '#d9a050'), (*lamp, 80, '#6b4a24')]
     s.shine(0.95)
     return s.finish(warm='#f6e6cc', mute=0.08)
 
