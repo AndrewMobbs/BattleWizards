@@ -162,6 +162,11 @@ func go_to(hundred: Hundred) -> void:
 	await _open_battle()
 
 
+## Leaves every door of a stronghold standing open, for tests of what is behind them.
+func open_doors() -> void:
+	await battle.siege.stand_all(true)
+
+
 ## Puts some of the squad close together, and takes the rest and all but one
 ## bandit out of it. Returns the middle of the ground they are on.
 func huddle(count: int) -> Vector3:

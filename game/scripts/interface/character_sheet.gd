@@ -469,7 +469,7 @@ func _spell_row(id: String, brief := false) -> HBoxContainer:
 		parts.append("aim %+d%%" % roundi(data["aim"] * 100))
 	parts.append("%s m" % String.num(data["range"], 1).trim_suffix(".0"))
 	if data["cooldown"] > 0:
-		parts.append("every %d turns" % (data["cooldown"] + 1))
+		parts.append("every %d turns" % data["cooldown"] if data["cooldown"] > 1 else "once a turn")
 	if data.get("coastal", false):
 		parts.append("only by the sea")
 	var row := HBoxContainer.new()

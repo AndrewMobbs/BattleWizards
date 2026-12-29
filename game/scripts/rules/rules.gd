@@ -24,6 +24,10 @@ const FALL_DAMAGE_PER_METRE := 15.0
 const SAFE_FALL := 1.0
 ## Someone with less than this share of their movement has finished their turn.
 const SPENT := 0.2
+## The share of a blow's harm that it does to a heavy door, and the movement it takes
+## to strike one well enough for that.
+const HACKING := 0.25
+const HACK_COST := 6.0
 ## Movement it takes to drink a draught.
 const DRINK_COST := 3.0
 ## Attacks in the other side's turn are hurried, and not tried if hopeless.

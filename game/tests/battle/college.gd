@@ -22,6 +22,7 @@ func indoors(x: float, z: float, storey := 0) -> Vector3:
 
 func test_college_ways_in() -> void:
 	var college := await go_to_college()
+	await open_doors()
 	var bank := Vector3(0, 0, 14)
 	var shore := Vector3(0, 0, -30)
 	check(reaches(bank, indoors(15, 15), 20.0), "over the causeway and in at the front door")
@@ -69,6 +70,7 @@ func test_college_rooms_are_open() -> void:
 
 func test_college_holds_when_the_bridge_falls() -> void:
 	var college := await go_to_college()
+	await open_doors()
 	var shore := Vector3(0, 0, -30)
 	var spans := college.pieces.filter(func(piece: Piece) -> bool: return piece.called == "footbridge")
 	college.remove(Array(spans, TYPE_OBJECT, "StaticBody3D", Piece))
@@ -100,6 +102,7 @@ func test_college_can_be_broken() -> void:
 
 func test_college_defended() -> void:
 	var college := await go_to_college()
+	await open_doors()
 	check(battle.living(Unit.Team.WIZARDS).all(func(u: Unit) -> bool: return college.building_at(u.global_position) is CollegeHouse), "the squad waits inside")
 	check(battle.living(Unit.Team.FOE).all(func(u: Unit) -> bool: return not college.building_at(u.global_position) and not college.is_deep(u.global_position)), "and the enemy on the shore")
 	for unit in battle.living(Unit.Team.FOE):

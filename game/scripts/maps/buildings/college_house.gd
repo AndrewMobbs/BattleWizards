@@ -135,6 +135,9 @@ func _outer_wall(side: int, i: int) -> Piece:
 		if level == 0:
 			wall.remains = "rubble"
 		Brickwork.fill(wall, kind, 2.0)
+		if kind == Brickwork.Kind.DOOR and side == Side.FRONT:
+			# The one at the back opens into the bell tower, which has a door of its own.
+			Door.hang(_map, wall.transform * Transform3D(Basis(), Vector3(0, 0, 0.1)), Vector2(Brickwork.HOLES[kind].x * 2, Brickwork.HOLES[kind].z), "front door")
 		var hole: Vector3 = Brickwork.HOLES.get(kind, Vector3.ZERO)
 		_edge_wall(wall, Vector2(-1, 0), Vector2(1, STOREY), 0.0, Vector2(-Brickwork.THICK / 2, Brickwork.THICK / 2), [] as Array[float], Rect2(-hole.x, hole.y, hole.x * 2, hole.z - hole.y))
 		give_look(wall, "college wall %d %d" % [kind, level], Brickwork.draw.bind(kind, 2.0, level, true))

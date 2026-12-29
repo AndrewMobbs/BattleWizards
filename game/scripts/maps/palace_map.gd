@@ -85,7 +85,6 @@ func _plan_buildings() -> void:
 			var gate := Gatehouse.new()
 			gate.storeys = 4
 			gate.spire = 8.5
-			gate.balcony = true
 			gate.settle_at(_along(from, to, spare, -0.8, 0.0))
 			buildings.append(gate)
 			continue
@@ -161,7 +160,7 @@ func _raise_tower(at: Vector2, radius: float, storeys: int, spire: float, height
 
 ## See BattleMap.layout. This one is for the Foe's palace.
 static func layout() -> int:
-	return 1
+	return 2
 
 
 func squad_start() -> Array[Vector3]:

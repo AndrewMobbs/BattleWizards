@@ -59,7 +59,7 @@ const ALL := {
 	"fog": {"name": "Fog", "kind": "fog", "mp": 5.0, "energy": 4.0, "cooldown": 5, "range": 18.0, "radius": 5.0, "turns": 3},
 	"raise_storm": {"name": "Raise storm", "kind": "storm", "mp": 6.0, "energy": 6.0, "cooldown": 5, "range": 18.0, "damage": 35, "radius": 4.5, "turns": 3, "coastal": true},
 	"scry": {"name": "Scry", "kind": "scry", "mp": 4.0, "energy": 3.0, "cooldown": 2, "range": 30.0, "radius": 9.0, "turns": 2},
-	"break_stone": {"name": "Break stone", "kind": "break", "mp": 5.0, "energy": 3.0, "cooldown": 0, "range": 16.0, "radius": 1.6, "damage": 25, "structure_damage": 60},
+	"break_stone": {"name": "Break stone", "kind": "break", "mp": 5.0, "energy": 3.0, "cooldown": 2, "range": 16.0, "radius": 1.6, "damage": 25, "structure_damage": 60},
 	"swamp": {"name": "Swamp", "kind": "swamp", "mp": 5.0, "energy": 4.0, "cooldown": 2, "range": 18.0, "radius": 4.0},
 	"crows": {"name": "Crows", "kind": "crows", "mp": 4.0, "energy": 3.0, "cooldown": 3, "range": 18.0, "damage": 5, "fright": 2.0, "turns": 2, "guided": true},
 	"panic_beasts": {"name": "Panic beasts", "kind": "panic", "mp": 5.0, "energy": 4.0, "cooldown": 3, "range": 18.0, "radius": 4.0, "damage": 0, "fright": 8.0},

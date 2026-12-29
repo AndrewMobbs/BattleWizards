@@ -88,6 +88,7 @@ func _length(i: int, level: int) -> Piece:
 		for x: float in [-1.0, 1.0]:
 			length.add_block(Vector3(1.0 - HALF, STOREY, THICK), Vector3(x * (1.0 + HALF) / 2, STOREY / 2, 0))
 		length.add_block(Vector3(HALF * 2, STOREY - HEAD, THICK), Vector3(0, (STOREY + HEAD) / 2, 0))
+		Door.hang(_map, length.transform * Transform3D(Basis(), Vector3(0, 0, THICK / 2 - 0.25)), Vector2(HALF * 2, HEAD), "postern")
 		give_look(length, "rampart postern", _draw_postern.bind(HALF, HEAD))
 	else:
 		length.add_block(Vector3(2, STOREY, THICK), Vector3(0, STOREY / 2, 0))
@@ -129,8 +130,6 @@ func _draw_postern(m: Masonry, half: float, head: float) -> void:
 	m.box(Vector3(half * 2, STOREY - head - 0.1, THICK), Vector3(0, (STOREY + head + 0.1) / 2, 0), Masonry.ASHLAR)
 	m.arch(half, 1.55, head + 0.15, THICK + 0.06, Masonry.ASHLAR)
 	m.box(Vector3(half * 2 + 0.2, 0.3, THICK + 0.2), Vector3(0, -0.13, 0), Masonry.FLAGS)
-	# Its door stands open against the wall inside.
-	m.block(Vector3(0.09, 2.0, 0.76), Transform3D(Basis(Vector3.UP, 0.12), Vector3(-half - 0.02, 1.02, -THICK / 2 - 0.42)), Masonry.BOARDS)
 
 
 func _battlement(i: int) -> Piece:

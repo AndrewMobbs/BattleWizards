@@ -8,16 +8,23 @@ const DEEP := 6.0
 ## Half the width of the passage, and its height.
 const HALF := 1.6
 const HEAD := 3.0
+## The health of what is over it: enough to outlast the door below, whatever that is
+## broken with.
+const OVER_HP := 140
 ## How far back the wall over the gate stands from the towers.
 const RECESS := 1.0
 ## The height of the closed gallery under a steep roof, and how far it stands out.
 const GALLERY := 2.0
 const OUT := 0.6
-## The storey with the balcony, how far it stands out from the towers, and the
+## The storey with the balcony over the gate, which is reached from the walk on the
+## wall to the left through a room in the tower between them, how far it stands out from the towers, and the
 ## thickness of the walls round the room behind it.
 const BALCONY := 2
 const BEYOND := 1.5
 const SKIN := 0.5
+## The gap in its floor, behind the parapet, for dealing with whoever is at the
+## doors below: where it begins and ends, from the face of the towers.
+const GAP := Vector2(0.85, 1.15)
 ## Its doors, to the walk and the balcony: half the width of each, and the height.
 const DOORS := [0.62, 0.8]
 const DOOR_HEAD := 2.2
@@ -27,9 +34,6 @@ var colours: Array[Color] = [Color("8a2f2a"), Color("d8b55a")]
 var glow := Color.BLACK
 ## The height of a steep roof over the whole of it, or 0 for open battlements.
 var spire := 0.0
-## Whether there is a balcony over the gate, with battlements. It's reached from
-## the walk on the wall to the left, through a room in the tower between them.
-var balcony := false
 
 
 func _init() -> void:
@@ -55,12 +59,14 @@ func encloses(p: Vector3) -> bool:
 	return distance_to(p) < 0.4 and p.y > place.origin.y and p.y < place.origin.y + storeys * STOREY + 1.8 + spire * 0.8
 
 
+func is_on_balcony(p: Vector3) -> bool:
+	var local := _inverse * p
+	return local.z >= DEEP and local.z < DEEP + BEYOND and absf(local.x - WIDE / 2) < HALF + 0.5 and local.y > STOREY
+
+
 ## The balcony stands out beyond the walls, but is part of the gatehouse.
 func level_at(p: Vector3) -> int:
-	var local := _inverse * p
-	if balcony and local.z >= DEEP and local.z < DEEP + BEYOND and absf(local.x - WIDE / 2) < HALF + 0.5 and local.y > STOREY:
-		return BALCONY
-	return super(p)
+	return BALCONY if is_on_balcony(p) else super(p)
 
 
 ## Where two people stand on the balcony to cover the way in.
@@ -77,17 +83,17 @@ func has_rooms() -> bool:
 
 func build(map: BattleMap) -> void:
 	_map = map
+	Door.hang(map, place * Transform3D(Basis(), Vector3(WIDE / 2, 0, DEEP - RECESS + 0.2)), Vector2(HALF * 2, HEAD - 0.15), "gate")
 	var below := {}
+	var wide := WIDE / 2 - HALF
 	for level in storeys:
 		for side: float in [-1.0, 1.0]:
 			for front in 2:
 				var block := new_piece(level)
 				block.transform = _at(side * (HALF + WIDE / 2) / 2, level * STOREY, front)
 				block.hp = 140
-				if level == 0:
-					block.remains = "rubble"
-				var wide := WIDE / 2 - HALF
-				var hollow := balcony and level == BALCONY and side < 0.0
+				block.remains = "rubble" if level == 0 else ""
+				var hollow := level == BALCONY and side < 0.0
 				for box: AABB in _room(front, wide) if hollow else [AABB(Vector3(-wide / 2, 0, -DEEP / 4), Vector3(wide, STOREY, DEEP / 2))]:
 					block.add_block(box.size, box.get_center())
 				block.support = below.get(Vector2(side, front))
@@ -99,13 +105,13 @@ func build(map: BattleMap) -> void:
 		for front in 2:
 			var over := new_piece(maxi(level, 0))
 			over.transform = _at(0, level * STOREY, front)
-			over.hp = 110
+			over.hp = OVER_HP
 			over.support = below[Vector2(-1, front)]
 			if level == 0:
 				over.add_block(Vector3(HALF * 2, STOREY - HEAD + 0.15, DEEP / 2), Vector3(0, (STOREY + HEAD - 0.15) / 2, 0))
 				over.called = "gate"
 				give_look(over, "gate arch %d" % front, _draw_arch.bind(front))
-			elif balcony and level == BALCONY and front:
+			elif level == BALCONY and front:
 				for box: AABB in _balcony():
 					over.add_block(box.size, box.get_center())
 				give_look(over, "gate balcony", _draw_balcony)
@@ -119,7 +125,7 @@ func build(map: BattleMap) -> void:
 			crown.transform = _at(side * (HALF + WIDE / 2) / 2, storeys * STOREY, front)
 			crown.hp = 60
 			crown.support = below[Vector2(side, front)]
-			var wide := HALF * 2 if side == 0.0 else WIDE / 2 - HALF
+			wide = HALF * 2 if side == 0.0 else WIDE / 2 - HALF
 			crown.add_block(Vector3(wide, 0.9, DEEP / 2), Vector3(0, 0.45, 0))
 			if spire > 0.0:
 				give_look(crown, "gate gallery %d %d" % [side, front], _draw_gallery.bind(side, front, wide))
@@ -180,7 +186,8 @@ func _balcony() -> Array:
 	var boxes := [
 		AABB(Vector3(-HALF, 0, -face), Vector3(HALF * 2, STOREY, 0.4)),
 		AABB(Vector3(-HALF, -0.3, face - RECESS), Vector3(HALF * 2, 0.3, RECESS)),
-		AABB(Vector3(-half, -0.3, face), Vector3(half * 2, 0.3, BEYOND)),
+		AABB(Vector3(-half, -0.3, face), Vector3(half * 2, 0.3, GAP.x)),
+		AABB(Vector3(-half, -0.3, face + GAP.y), Vector3(half * 2, 0.3, BEYOND - GAP.y)),
 		AABB(Vector3(-half, 0, edge - THICK), Vector3(half * 2, PARAPET, THICK))]
 	for side: float in [-1.0, 1.0]:
 		boxes.append(AABB(Vector3(-half if side < 0.0 else half - THICK, 0, face), Vector3(THICK, PARAPET, BEYOND - THICK)))
@@ -252,11 +259,6 @@ func _draw_arch(m: Masonry, front: int) -> void:
 		m.limb(Vector3(x, 2.06, -0.45), Vector3(x, 1.84, -0.45), 0.07, 0.0, 4, Masonry.CANVAS, iron)
 	for y: float in [2.25, 2.65]:
 		m.beam(Vector3(-HALF, y, -0.45), Vector3(HALF, y, -0.45), 0.10, 0.13)
-	# The doors stand open against the sides.
-	for x: float in [-1.0, 1.0]:
-		m.block(Vector3(0.12, 2.3, 1.4), Transform3D(Basis(), Vector3(x * (HALF - 0.09), 1.2, -0.1)), Masonry.BOARDS)
-		for y: float in [0.5, 1.9]:
-			m.block(Vector3(0.15, 0.09, 1.3), Transform3D(Basis(), Vector3(x * (HALF - 0.10), y, -0.1)), Masonry.CANVAS, iron)
 
 
 func _draw_over(m: Masonry, level: int, front: int) -> void:

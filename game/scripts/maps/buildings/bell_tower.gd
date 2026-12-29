@@ -34,6 +34,8 @@ func build(map: BattleMap) -> void:
 		wall.hp = CollegeHouse.WALL_HP + 20
 		wall.remains = "rubble"
 		Brickwork.fill(wall, kind, wide, DOOR_HALF)
+		if side == Side.FRONT:
+			Door.hang(map, wall.transform * Transform3D(Basis(), Vector3(0, 0, 0.1)), Vector2(DOOR_HALF * 2, Brickwork.HOLES[kind].z), "back door")
 		give_look(wall, "bell tower porch %d" % kind, Brickwork.draw.bind(kind, wide, 0, true, DOOR_HALF))
 		front = wall
 	var below := front

@@ -8,6 +8,7 @@ func reaches(from: Vector3, to: Vector3, within: float) -> bool:
 
 func test_castle_ways_in() -> void:
 	await go_to(Hundred.create("Castle", Hundred.Kind.CASTLE))
+	await open_doors()
 	var outside := Vector3(0, 0, 26)
 	check(reaches(outside, Vector3(0, 0, 2), 26.0), "in through the gate")
 	for x: float in [-1.0, 1.0]:
@@ -29,6 +30,7 @@ func go_to_palace() -> PalaceMap:
 
 func test_palace_ways_in() -> void:
 	var palace: PalaceMap = await go_to_palace()
+	await open_doors()
 	var bank := palace.squad_start()[3]
 	var on_wall := func(side: int, metres: float, height: float) -> Vector3:
 		return palace._along(PalaceMap.OUTLINE[side], PalaceMap.OUTLINE[(side + 1) % 7], metres, 1.2, height).origin
@@ -86,6 +88,7 @@ func check_ways(where: String) -> void:
 
 func test_ways_are_clear() -> void:
 	var palace: PalaceMap = await go_to_palace()
+	await open_doors()
 	check_ways("palace")
 	# Nor is any of the ground within its walls.
 	var all := battle.nav.flood(palace.squad_start()[0], 500.0, [] as Array[Vector3])
@@ -102,6 +105,7 @@ func test_ways_are_clear() -> void:
 		# The floors of the redcap's tower have fallen in, and are meant to have.
 		if hundred.style != "palace" and hundred.lair != "redcap":
 			await go_to(hundred)
+			await open_doors()
 			check_ways(hundred.title)
 
 
@@ -245,6 +249,7 @@ func on_roof(tower: WatchTower, turn: float) -> Vector3:
 
 func test_castle_tower_stairs() -> void:
 	await go_to(Hundred.create("Castle", Hundred.Kind.CASTLE))
+	await open_doors()
 	var towers := castle_towers()
 	check(towers.size() == 4, "every corner tower has a stair")
 	var flood: NavField.Reach = battle.nav.flood(battle.map.squad_start()[3], 200.0, [] as Array[Vector3])
@@ -440,6 +445,7 @@ func drawn() -> void:
 
 func test_range_on_a_wall() -> void:
 	await go_to(Hundred.create("Castle", Hundred.Kind.CASTLE))
+	await open_doors()
 	var magus := wizard("magus")
 	var walk := Array(battle.nav.flood(battle.map.squad_start()[3], 500.0, [] as Array[Vector3]).cost.keys()).map(battle.nav.position_of).filter(func(p: Vector3) -> bool:
 		var building := battle.map.building_at(p + Vector3.UP * 0.1)

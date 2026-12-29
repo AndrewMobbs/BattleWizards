@@ -15,6 +15,7 @@ func play() -> void:
 		foe.start_turn()
 	battle.watch.beware_of_fog()
 	battle.pack.confer()
+	await battle.siege.confer()
 	await battle.warband.confer()
 	var order := battle.living(Unit.Team.FOE)
 	var led := false
@@ -40,6 +41,10 @@ func _take_turn(foe: Unit) -> void:
 		return
 	if not foe.alert:
 		await _stand_guard(foe)
+		return
+	if battle.siege.given_up:
+		await battle.morale.flee(foe)
+		battle.check_over()
 		return
 	if foe.chosen and battle.setup.tactics:
 		await _speak(foe)
@@ -117,6 +122,7 @@ func act(foe: Unit) -> void:
 			return
 	var plan: FoeAi.Plan = await FoeAi.plan(battle, foe)
 	if plan.path.is_empty() and plan.target == null:
+		await battle.siege.hack_if_beside(foe)
 		return
 	if foe.spotted:
 		battle.rig.follow(foe)
@@ -133,6 +139,8 @@ func act(foe: Unit) -> void:
 		await battle.get_tree().create_timer(0.25).timeout
 		if not battle.over and foe.alive:
 			await Tactics.step_back(battle, foe)
+	elif plan.target == null and await battle.siege.hack_if_beside(foe):
+		return
 	elif plan.target == null and not foe.nerve.is_shaken():
 		await shoot_at_large(foe)
 

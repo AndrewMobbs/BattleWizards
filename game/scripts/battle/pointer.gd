@@ -9,7 +9,8 @@ func _init(for_battle: Battle) -> void:
 	battle = for_battle
 
 
-## What is under the mouse, ignoring floors and walls hidden from view.
+## What is under the mouse, ignoring floors and walls hidden from view: a point, and
+## the unit or the door that is there.
 func pick(screen: Vector2) -> Dictionary:
 	var from := battle.rig.camera.project_ray_origin(screen)
 	var ray := PhysicsRayQueryParameters3D.create(from, from + battle.rig.camera.project_ray_normal(screen) * 150.0, 3)
@@ -31,11 +32,14 @@ func pick(screen: Vector2) -> Dictionary:
 			if at != Vector3.INF and from.distance_to(at) < nearest:
 				nearest = from.distance_to(at)
 				result = {"point": hit.collider.building.meant_by(at) if hit.collider is Piece and hit.collider.building else at}
+				if hit.collider is Door:
+					result["door"] = hit.collider
 				if hit.collider is Unit:
 					result = {"unit": hit.collider, "point": hit.collider.global_position}
 		skip.append(hit.rid)
 		ray.exclude = skip
-	return result
+	var door := battle.siege.door_named_at(screen) if battle.ability == "" and "unit" not in result else null
+	return {"door": door, "point": door.global_position} if door else result
 
 
 ## Where a line that runs into something meets what is drawn of it, or INF. What

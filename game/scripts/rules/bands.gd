@@ -87,3 +87,7 @@ const CARELESS := 0.7
 ## How much a bandit or a creature would give to take a point of someone's nerve,
 ## compared with a point of their health.
 const WORTH_OF_FRIGHT := 5.0
+## For how many turns those who came to storm a place go on when nothing comes of it,
+## and when they have nobody left who could get in.
+const SIEGE_PATIENCE := 8
+const SIEGE_HOPELESS := 3

@@ -62,13 +62,20 @@ func _init(map: BattleMap, nav: NavField, squad: Array[Vector3], rng: RandomNumb
 			_outside.append(p)
 		elif building.level_at(p) == 0:
 			_inside.append(p)
+		elif is_lookout(building, p):
+			_upstairs.append(p)
+			_walls.append(p)
 		elif building.is_wall_walk():
-			# Not on the stair of a tower, where they would be in the way.
-			if building.level_at(p) == building.top():
-				_upstairs.append(p)
-				_walls.append(p)
+			# On the stair of a tower they would be in the way.
+			continue
 		elif building.level_at(p) < building.storeys and building.depth_inside(p) < 1.6:
 			_upstairs.append(p)
+
+
+## Whether archers can shoot over the battlements from there.
+static func is_lookout(building: Building, p: Vector3) -> bool:
+	var gate := building as Gatehouse
+	return gate.is_on_balcony(p) if gate else building.is_wall_walk() and building.level_at(p) == building.top()
 
 
 ## Finds the gaps in the battlements, by what can be seen from everywhere on the walls.
