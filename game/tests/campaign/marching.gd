@@ -105,6 +105,14 @@ func test_recruits() -> void:
 		check(titles.count(name) <= 1, "%s only once" % name)
 
 
+func test_recruits_cost_more_each_time() -> void:
+	realm.riches = 400
+	check(realm.college.recruit_cost() == 150 and realm.college.recruit(), "the first costs 150")
+	check(realm.college.recruit_cost() == 200 and realm.college.recruit() and realm.riches == 50, "the next costs 50 more")
+	realm.riches = 249
+	check(not realm.college.recruit() and realm.riches == 249 and realm.college.recruit_cost() == 250, "one the college can't afford changes nothing")
+
+
 func test_castle_doors() -> void:
 	var castle: int = range(12).map(Atlas.castle_of).filter(func(at: int) -> bool: return realm.holder(at) != YOU and realm.light_at(at) < Groups.PARTY + 2)[0]
 	var light := realm.light_at(castle)
