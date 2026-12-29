@@ -72,15 +72,27 @@ func test_what_the_list_says_is_so() -> void:
 
 ## Games from before each war had a folder.
 func test_old_games_are_taken_in() -> void:
-	const FROM := "user://test_old_place"
-	DirAccess.make_dir_absolute(FROM)
+	var from := "user://test_old_place_%d" % OS.get_process_id()
+	DirAccess.make_dir_absolute(from)
 	for name: String in ["autosave.realm", "autosave.realm.1", "saved.realm"]:
-		DirAccess.copy_absolute("res://tests/saves/pr66.realm", FROM.path_join(name))
-	FileAccess.open(FROM.path_join("saved.realm.1"), FileAccess.WRITE).store_string("nonsense")
-	Shelf.take_in_old(FROM)
+		DirAccess.copy_absolute("res://tests/saves/pr66.realm", from.path_join(name))
+	FileAccess.open(from.path_join("saved.realm.1"), FileAccess.WRITE).store_string("nonsense")
+	Shelf.take_in_old(from)
 	var wars := Shelf.wars()
 	check(wars.size() == 1 and wars[0].entries.size() == 3, "they are found among the rest")
 	check(wars[0].title == Realm.load_from(wars[0].entries[0].path).war and wars[0].title in War.CAUSES, "under a name that they are given")
-	check(DirAccess.get_files_at(FROM) == PackedStringArray(["saved.realm.1"]), "and one that can't be read stays where it was")
-	DirAccess.remove_absolute(FROM.path_join("saved.realm.1"))
-	DirAccess.remove_absolute(FROM)
+	check(DirAccess.get_files_at(from) == PackedStringArray(["saved.realm.1"]), "and one that can't be read stays where it was")
+	DirAccess.remove_absolute(from.path_join("saved.realm.1"))
+	DirAccess.remove_absolute(from)
+
+
+## Going to the opening screen in a test must not touch the games of whoever runs it.
+func test_the_players_games_are_left_alone() -> void:
+	const THEIRS := "user://saved.realm"
+	if FileAccess.file_exists(THEIRS):
+		Shelf.take_in_old()
+	else:
+		DirAccess.copy_absolute("res://tests/saves/pr66.realm", THEIRS)
+		Shelf.take_in_old()
+		check(FileAccess.file_exists(THEIRS) and DirAccess.remove_absolute(THEIRS) == OK, "it is where it was")
+	check(Shelf.wars().is_empty(), "and nothing is taken from them")

@@ -9,12 +9,14 @@ enum Kind { LATEST, PREVIOUS, WEEK }
 const LATEST := "latest.realm"
 const PREVIOUS := "previous.realm"
 const WEEK := "week_%d.realm"
+const PLAYERS := "user://wars"
 ## Where games were kept when there was room for only one, each with two from before
 ## it: as they are kept by themselves, and by the player.
 const OLD := {"autosave.realm": LATEST, "autosave.realm.1": PREVIOUS, "autosave.realm.2": "", "saved.realm": "", "saved.realm.1": "", "saved.realm.2": ""}
+const OLD_PLACE := "user://"
 
 ## The tests keep theirs elsewhere, so that they never touch the player's.
-static var folder := "user://wars"
+static var folder := PLAYERS
 
 
 ## One saved game, and what SavedGame.glance says of it.
@@ -145,7 +147,10 @@ static func begin_war(with_everyone := false) -> Realm:
 
 ## Moves games from before each war had a folder into theirs. What can't be read, or
 ## is there already, is left where it was.
-static func take_in_old(from := "user://") -> void:
+static func take_in_old(from := OLD_PLACE) -> void:
+	# Tests and bots keep theirs elsewhere, and must leave the player's where they are.
+	if from == OLD_PLACE and folder != PLAYERS:
+		return
 	for name: String in OLD:
 		var path := from.path_join(name)
 		var about := SavedGame.glance(path) if FileAccess.file_exists(path) else {}
