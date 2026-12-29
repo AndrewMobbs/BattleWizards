@@ -413,6 +413,8 @@ func _county() -> void:
 	var began := Time.get_ticks_usec()
 	var view: RealmView = load("res://scenes/realm.tscn").instantiate()
 	add_child(view)
+	# The map draws nothing while nothing changes, which would hide what a frame costs.
+	OS.low_processor_usage_mode = "paced" in looks
 	await get_tree().process_frame
 	await get_tree().process_frame
 	_answered("Open the county map", began)

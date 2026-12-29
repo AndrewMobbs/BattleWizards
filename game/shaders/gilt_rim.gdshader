@@ -6,6 +6,11 @@ shader_type canvas_item;
 uniform vec2 size = vec2(158.0, 56.0);
 uniform float width = 6.0;
 uniform float corner = 7.0;
+// Seconds, from GiltRim. With TIME, Godot would draw every frame for as long as
+// the rim is shown.
+uniform float moment = 0.0;
+// Seconds from one glint to the next.
+uniform float between = 3.5;
 
 const vec3 SHADE = vec3(0.30, 0.17, 0.04);
 const vec3 GOLD = vec3(0.80, 0.56, 0.18);
@@ -31,9 +36,9 @@ void fragment() {
 	float light = dot(normal, normalize(vec3(-0.45, -0.75, 0.55)));
 
 	float along = dot(p, vec2(0.86, 0.5));
-	float drift = 0.5 + 0.5 * sin(along * 0.075 - TIME * 1.3 + across * 0.9);
-	drift *= 0.6 + 0.4 * sin(along * 0.031 + TIME * 0.7);
-	float sweep = along - (fract(TIME / 3.5) * 2.0 - 1.0) * (size.x * 0.5 + size.y + 40.0);
+	float drift = 0.5 + 0.5 * sin(along * 0.075 - moment * 1.3 + across * 0.9);
+	drift *= 0.6 + 0.4 * sin(along * 0.031 + moment * 0.7);
+	float sweep = along - (fract(moment / between) * 2.0 - 1.0) * (size.x * 0.5 + size.y + 40.0);
 	float glint = exp(-sweep * sweep / 180.0);
 
 	vec3 gold = mix(SHADE, GOLD, smoothstep(-0.7, 0.5, light));

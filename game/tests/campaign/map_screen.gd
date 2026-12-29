@@ -47,6 +47,31 @@ func test_a_double_press_ends_one_week() -> void:
 	check(not view.is_week_passing() and not view._end.disabled, "another game doesn't wait for this one")
 
 
+## An untouched map shouldn't keep the graphics card busy.
+func test_nothing_moves_on_an_untouched_map() -> void:
+	check(OS.low_processor_usage_mode, "only frames with something new in them are drawn")
+	view.show_sheet()
+	var figures := view.sheet.find_children("*", "AnimationPlayer", true, false)
+	check(figures.size() == 1 and figures[0].active, "the figure on the character sheet breathes")
+	view.sheet.close()
+	check(not figures[0].active, "but not once the book is closed")
+	var rim := Trim.rim(Button.new())
+	var button := rim.get_parent()
+	view.add_child(button)
+	check(not rim.is_processing(), "a hidden rim doesn't shimmer")
+	rim.patience = 0.1
+	rim.show()
+	check(rim.is_processing(), "one that is shown does")
+	await tree.create_timer(rim.patience + GiltRim.BETWEEN + 1.0).timeout
+	check(not rim.is_processing(), "until the player has been still for a while")
+	rim.get_viewport().push_input(InputEventMouseMotion.new())
+	check(rim.is_processing(), "and again when the mouse moves")
+	button.queue_free()
+	tree.root.remove_child(view)
+	check(not OS.low_processor_usage_mode, "a battle draws every frame")
+	tree.root.add_child(view)
+
+
 func _choices() -> Array:
 	return view._dialog_buttons.get_children().filter(func(button: Node) -> bool: return not button.is_queued_for_deletion()).map(func(button: Node) -> String: return button.text)
 
