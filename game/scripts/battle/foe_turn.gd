@@ -15,6 +15,9 @@ func play() -> void:
 		foe.start_turn()
 	battle.watch.beware_of_fog()
 	battle.pack.confer()
+	await battle.siege.guns.fire()
+	if battle.over:
+		return
 	await battle.siege.confer()
 	await battle.warband.confer()
 	var order := battle.living(Unit.Team.FOE)
@@ -73,7 +76,7 @@ func _speak(foe: Unit) -> void:
 	if foe.has_spoken or not foe.spotted or battle.watch.targets().is_empty():
 		return
 	foe.has_spoken = true
-	var words := foe.chosen.greeting(battle.living(Unit.Team.WIZARDS).map(func(wizard: Unit) -> String: return wizard.title))
+	var words := foe.chosen.greeting(battle.real(Unit.Team.WIZARDS).map(func(wizard: Unit) -> String: return wizard.title))
 	if words:
 		await _say(foe, words)
 
@@ -116,6 +119,11 @@ func _cast(foe: Unit) -> void:
 
 ## Moves an enemy and lets it cast a spell and attack, once each.
 func act(foe: Unit) -> void:
+	if battle.siege.guns.serves(foe):
+		var mark := FoeAi.shot(battle, foe)
+		if mark:
+			await battle.use_ability(foe, foe.usual_attack(), mark.global_position, mark)
+		return
 	if foe.max_energy > 0.0 and battle.setup.tactics:
 		await _cast(foe)
 		if battle.over or not foe.alive:
@@ -169,7 +177,7 @@ func shoot_blind(foe: Unit, id: String, mark: Vector3) -> void:
 	await battle.rig.frame(foe.global_position, mark + Vector3.DOWN * 1.1)
 	await foe.perform(id)
 	var struck: Unit = null
-	for wizard in battle.living(Unit.Team.WIZARDS):
+	for wizard in battle.real(Unit.Team.WIZARDS):
 		if battle.aim.passes(foe.eye(), mark, wizard, Bands.BLIND_WIDTH) and battle.rng.randf() < battle.aim.exposure_of(foe.eye(), wizard, true) \
 				and (struck == null or foe.global_position.distance_to(wizard.global_position) < foe.global_position.distance_to(struck.global_position)):
 			struck = wizard

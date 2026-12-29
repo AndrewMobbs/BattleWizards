@@ -8,7 +8,7 @@ extends Node3D
 ## what is between. Those `with_a_gun` are another kind when shot from one.
 const KINDS := {
 	"fire": {}, "witch": {}, "flint": {}, "water": {}, "venom": {}, "falcon": {"find_a_way": true}, "shadow": {}, "arrow": {"with_a_gun": "bullet"},
-	"bullet": {}, "rock": {}, "breath": {}, "wind": {}, "dread": {}, "drain": {},
+	"bullet": {}, "shot": {}, "rock": {}, "breath": {}, "wind": {}, "dread": {}, "drain": {},
 }
 const SHAPE := {"find_a_way?": TYPE_BOOL, "with_a_gun?": TYPE_STRING}
 ## How many spent arrows are left standing about. Then the oldest go.
@@ -30,6 +30,7 @@ var _drawn_by: Dictionary[String, Bolt] = {
 	"shadow": ShadowBolt.new(self, "shadow"),
 	"arrow": ArrowBolt.new(self, "arrow"),
 	"bullet": BulletBolt.new(self, "bullet"),
+	"shot": ShotBolt.new(self, "shot"),
 	"rock": RockBolt.new(self, "rock"),
 	"breath": BreathBolt.new(self, "breath"),
 	"wind": WindBolt.new(self, "wind"),

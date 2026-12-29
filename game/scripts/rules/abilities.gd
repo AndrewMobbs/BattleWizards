@@ -16,7 +16,7 @@ const FAINTEST := 0.03
 const SCATTER := 3.0
 
 ## What an ability is aimed at.
-enum At { ENEMY, FRIEND, GROUND }
+enum At { ENEMY, FRIEND, GROUND, SELF }
 
 ## What the rules need to know about each kind of ability. What they do is in
 ## battle/spells, a class for each. Those that are `loud` can be heard. Someone
@@ -35,11 +35,13 @@ const KINDS := {
 	"blast": {"at": At.GROUND, "loud": true},
 	"panic": {"at": At.GROUND, "loud": true},
 	"break": {"at": At.GROUND, "loud": true},
+	"blight": {"at": At.GROUND, "loud": true},
 	"flame": {"at": At.GROUND, "loud": true, "line": true},
 	"storm": {"at": At.GROUND, "loud": true},
 	"fog": {"at": At.GROUND, "shrinks": true},
 	"scry": {"at": At.GROUND, "shrinks": true},
 	"swamp": {"at": At.GROUND, "shrinks": true},
+	"double": {"at": At.SELF},
 }
 const KIND_SHAPE := {"at": TYPE_INT, "loud?": TYPE_BOOL, "quick?": TYPE_BOOL, "heals?": TYPE_BOOL, "line?": TYPE_BOOL, "shrinks?": TYPE_BOOL, "far?": TYPE_DICTIONARY}
 
@@ -69,6 +71,7 @@ const ALL := {
 	"unsettle": {"name": "Unsettle", "kind": "fright", "mp": 4.0, "energy": 2.0, "cooldown": 0, "range": 16.0, "damage": 0, "fright": 5.0, "guided": true, "past_cover": true, "bolt": "dread"},
 	"hearten": {"name": "Steady", "kind": "hearten", "mp": 4.0, "energy": 2.0, "cooldown": 0, "range": 12.0, "damage": 0, "heart": 6.0},
 	"fly": {"name": "Fly", "kind": "fly", "touch": true, "mp": 4.0, "energy": 4.0, "cooldown": 5, "range": 1.7, "damage": 0, "turns": 2},
+	"doppelganger": {"name": "Doppelgänger", "kind": "double", "touch": true, "mp": 4.0, "energy": 4.0, "cooldown": 3, "range": 1.7, "damage": 0, "turns": 2},
 	"sword": {"name": "Strike", "kind": "attack", "melee": true, "mp": 4.0, "energy": 0.0, "cooldown": 0, "range": 1.7, "damage": 40},
 	"great_axe": {"name": "Great axe", "kind": "attack", "melee": true, "mp": 5.0, "energy": 0.0, "cooldown": 0, "range": 1.9, "damage": 55},
 	"bite": {"name": "Bite", "kind": "attack", "melee": true, "mp": 4.0, "energy": 0.0, "cooldown": 0, "range": 1.8, "damage": 34},
@@ -92,6 +95,8 @@ const ALL := {
 	"wither": {"name": "Wither", "kind": "drain", "mp": 4.0, "energy": 2.0, "cooldown": 2, "range": 7.0, "damage": 18, "gain": 0.0, "life": 18, "bolt": "drain"},
 	"grave_light": {"name": "Grave light", "kind": "attack", "mp": 5.0, "energy": 0.5, "cooldown": 0, "range": 18.0, "damage": 27, "bolt": "witch"},
 	"whisper": {"name": "Whisper", "kind": "fright", "mp": 5.0, "energy": 2.0, "cooldown": 2, "range": 14.0, "damage": 0, "fright": 3.5, "past_cover": true, "bolt": "dread"},
+	"blight": {"name": "Blight", "kind": "blight", "mp": 5.0, "energy": 3.0, "cooldown": 2, "range": 16.0, "radius": 1.0, "structure_damage": 40},
+	"bombard": {"name": "Bombard", "kind": "break", "mp": 0.0, "energy": 0.0, "cooldown": 2, "range": 60.0, "radius": 1.6, "damage": 35, "structure_damage": 60, "thrown": true, "bolt": "shot"},
 	"bow": {"name": "Bow", "kind": "attack", "mp": 6.0, "energy": 0.0, "cooldown": 0, "range": 20.0, "damage": 30, "thrown": true, "bolt": "arrow", "action": "shoot"},
 }
 

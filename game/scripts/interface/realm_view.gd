@@ -9,6 +9,8 @@ const PANEL_WIDTH := 400.0
 const WEEK_PAUSE := 1.0
 ## The new week's number and news start in this light, and settle.
 const FRESH := Color(1.6, 1.5, 1.3)
+## How long the gold round the button shimmers once the player is still, in seconds.
+const SHIMMER := 10.0
 
 var realm: Realm
 var map := CountyMap.new()
@@ -20,7 +22,7 @@ var _squad_title := Label.new()
 var _news := Label.new()
 var _end := Button.new()
 ## The gold round it, once every group has moved.
-var _rim: ColorRect
+var _rim: GiltRim
 var _night := Nightfall.new()
 ## Runs while a new week begins.
 var _passing: Tween
@@ -34,6 +36,16 @@ var _treaty := TreatyPage.new()
 var menu := GameMenu.new()
 ## Whether the player has put the treaty away to look at the map.
 var _treaty_read := false
+
+
+## The map mostly stands still, so only frames in which something has changed are
+## drawn. A battle always has something moving.
+func _enter_tree() -> void:
+	OS.low_processor_usage_mode = true
+
+
+func _exit_tree() -> void:
+	OS.low_processor_usage_mode = false
 
 
 func _ready() -> void:
@@ -127,6 +139,7 @@ func _build_end(column: Container) -> void:
 	_end.add_theme_font_size_override("font_size", 23)
 	_end.pressed.connect(end_week)
 	_rim = Trim.rim(_end)
+	_rim.patience = SHIMMER
 	column.add_child(_end)
 	var more := _button(column, "Save, load or leave (%s)" % Keys.written(Keys.COUNTY_MAP["menu"]), func() -> void:
 		if realm and not _is_reading():

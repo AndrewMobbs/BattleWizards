@@ -13,6 +13,7 @@ const WEAKEST := 0.1
 const FURTHEST := 300.0
 
 var battle: Battle
+var guns: Gunnery
 ## What those outside are going for, or null if they have a way in, or none to a door.
 var target: Door:
 	get:
@@ -32,6 +33,7 @@ var _state := Vector2i.ZERO
 
 func _init(for_battle: Battle) -> void:
 	battle = for_battle
+	guns = Gunnery.new(for_battle)
 
 
 func doors() -> Array[Door]:
@@ -50,6 +52,7 @@ func shut_doors() -> Array[Door]:
 func shut_up() -> void:
 	_is_stronghold = not doors().is_empty()
 	await stand_all(false)
+	await guns.bring_up()
 	if is_ours():
 		for door in doors():
 			_signs[door] = DoorSign.new(door)
@@ -151,7 +154,7 @@ func damage_of(unit: Unit) -> int:
 
 ## What a wizard beside an enemy's door can do about it.
 func tasks(unit: Unit) -> Array[Dictionary]:
-	var list: Array[Dictionary] = []
+	var list: Array[Dictionary] = guns.tasks(unit)
 	if is_ours() or unit.dragging or blow_of(unit) == "":
 		return list
 	for door in shut_doors():
@@ -192,6 +195,11 @@ func hack_if_beside(foe: Unit) -> bool:
 
 func _can_hack(foe: Unit) -> bool:
 	return foe.ability(foe.usual_attack()).get("melee", false) and not foe.nerve.broken
+
+
+## Whether they could get a door open, with a blade or by magic.
+func _can_break(foe: Unit) -> bool:
+	return _can_hack(foe) or "blight" in foe.abilities and not foe.nerve.broken
 
 
 # --- Those outside, and those within ---
@@ -249,11 +257,11 @@ func _choose_door() -> void:
 ## nobody left who could break a door, or no door to get to.
 func _take_stock() -> void:
 	var doors_left := shut_doors().reduce(func(sum: int, door: Door) -> int: return sum + door.hp, 0) as int
-	var squad := battle.living(Unit.Team.WIZARDS).reduce(func(sum: int, wizard: Unit) -> int: return sum + wizard.hp, 0) as int
+	var squad := battle.real(Unit.Team.WIZARDS).reduce(func(sum: int, wizard: Unit) -> int: return sum + wizard.hp, 0) as int
 	var is_better := doors_left < _state.x or squad < _state.y
 	_state = Vector2i(doors_left, squad)
 	_wasted = 0 if is_better else _wasted + 1
-	var hopeless := _shut_out.size() == battle.living(Unit.Team.FOE).size() and (target == null or not _shut_out.keys().any(_can_hack))
+	var hopeless := _shut_out.size() == battle.living(Unit.Team.FOE).size() and (target == null or not _shut_out.keys().any(_can_break)) and not guns.is_manned()
 	if _wasted >= (Bands.SIEGE_HOPELESS if hopeless else Bands.SIEGE_PATIENCE):
 		given_up = true
 		battle.hud.say("They have had enough, and give up the attack")

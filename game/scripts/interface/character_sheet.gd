@@ -681,9 +681,8 @@ func _build_portrait() -> void:
 			_stand.rotation.y += event.relative.x * 0.01)
 	var camera := Camera3D.new()
 	camera.fov = 24
-	camera.position = Vector3(0, 1.20, 5.4)
 	_studio.add_child(camera)
-	camera.look_at_from_position(camera.position, Vector3(0, 1.02, 0))
+	camera.look_at_from_position(Vector3(0, 1.20, 5.4), Vector3(0, 1.02, 0))
 	var surroundings := WorldEnvironment.new()
 	surroundings.environment = Environment.new()
 	surroundings.environment.background_mode = Environment.BG_COLOR
@@ -700,6 +699,8 @@ func _build_portrait() -> void:
 		light.light_energy = lamp[2]
 		_studio.add_child(light)
 	_studio.add_child(_stand)
+	# Or the figure would go on breathing behind the closed book.
+	visibility_changed.connect(func() -> void: _stand.visible = visible)
 
 
 func _show_portrait() -> void:

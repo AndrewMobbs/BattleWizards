@@ -27,7 +27,7 @@ func blame(cast: Cast) -> void:
 ## Takes health from someone, with everything that follows from it. `by` is the
 ## side to blame, if it isn't the one that is acting.
 func hurt(target: Unit, damage: int, by := culprit) -> void:
-	if damage <= 0 or not target.alive:
+	if damage <= 0 or not target.alive or target.double_of:
 		return
 	battle.fx.floating_text(target.eye(), "-%d" % damage, Color("ff8d70"))
 	target.change_hp(-damage)
@@ -59,6 +59,8 @@ func strike(by: Unit, target: Unit, damage: int) -> void:
 ## Slides a unit away in a straight line. It can go over an edge. If something
 ## stops it, it takes `dash` damage for every metre it had left to go.
 func push(target: Unit, from: Vector3, distance: float, dash := 0.0) -> void:
+	if target.double_of:
+		return
 	var direction := target.global_position - from
 	direction.y = 0.0
 	direction = direction.normalized()
@@ -102,6 +104,7 @@ func bring_down(destroyed: Array[Piece], at: Vector3, radius: float) -> void:
 		extent = maxf(extent, Vector2(piece.global_position.x - at.x, piece.global_position.z - at.z).length() + piece.reach)
 	var crushed := beneath(destroyed)
 	battle.commons.wreck(destroyed)
+	battle.siege.guns.blow_up(destroyed)
 	# From the top down, and no more in each frame than there is time for, as a house
 	# breaks into a thousand bits.
 	destroyed.sort_custom(func(a: Piece, b: Piece) -> bool: return a.global_position.y > b.global_position.y)

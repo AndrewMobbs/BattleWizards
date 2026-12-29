@@ -12,6 +12,8 @@ const COURT := 13.0
 const WALLS := COURT + Rampart.THICK
 const TOWER_AT := 16.4
 const CAUSEWAY := 2.3
+## How far from the middle of the map those who attack it wait, at most.
+const FIELDS := 30.0
 const POSTERN_Z := -16.5
 
 ## Stone, roofs and whether the towers have pointed caps, by the kind of land.
@@ -42,11 +44,13 @@ var defended := false
 
 
 func _init(of_style := "lowland", held_by := Faction.NOBODY) -> void:
-	chunks = 4
 	main_building = 0
 	style = of_style
 	holder = held_by
 	defended = held_by == Faction.PLAYER
+	# Those who attack it need room for a bombard, out of reach of the walls. The other
+	# two have enough already.
+	chunks = 5 if defended and style not in ["college", "palace"] else 4
 
 
 func _plan_buildings() -> void:
@@ -175,7 +179,8 @@ func enemy_nerve() -> float:
 ## The enemy hold the castle or lay siege to it, but don't do both at once.
 func is_post(p: Vector3) -> bool:
 	if defended:
-		return _past_bank(p) > moat.y - moat.x
+		# They come up to the moat before the battle, and leave the outer fields to the gun.
+		return _past_bank(p) > moat.y - moat.x and maxf(absf(p.x), absf(p.z)) < FIELDS
 	return maxf(absf(p.x - MIDDLE.x), absf(p.z - MIDDLE.z)) < WALLS
 
 

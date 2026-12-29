@@ -156,8 +156,8 @@ func fallen(unit: Unit) -> void:
 
 ## Called when someone dies or runs. Losing half the side shakes the rest.
 func lost(team: Unit.Team) -> void:
-	var side := battle.units.filter(func(u: Unit) -> bool: return u.team == team)
-	var left := battle.living(team)
+	var side := battle.units.filter(func(u: Unit) -> bool: return u.team == team and u.double_of == null)
+	var left := battle.real(team)
 	if side.size() - left.size() == ceili(side.size() / 2.0):
 		for unit in left:
 			if unit.alert:

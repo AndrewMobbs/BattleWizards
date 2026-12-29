@@ -368,7 +368,7 @@ func _spells() -> void:
 			await get_tree().process_frame
 		await _time("Choose a spell, until its range is drawn", battle.choose_ability.bind(id), func() -> bool: return battle.overlays.spell_range.mesh != null)
 		var data := unit.ability(id)
-		var target: Unit = null if Abilities.is_at(data, Abilities.At.GROUND) else battle.units[1 if unit == battle.units[0] else 0] if data["kind"] in ["heal", "hearten"] else unit if data["kind"] == "fly" else foes[1]
+		var target: Unit = null if data["kind"] == "double" or Abilities.is_at(data, Abilities.At.GROUND) else battle.units[1 if unit == battle.units[0] else 0] if data["kind"] in ["heal", "hearten"] else unit if data["kind"] == "fly" else foes[1]
 		var at: Vector3 = target.global_position if target else house * Vector3(9, 0.8, 8.1) if data["kind"] == "break" else wall if data["kind"] == "blast" else house * Vector3(6, 0.1, 11)
 		var end: Vector3 = house * Vector3(10, 0.1, 12) if Abilities.is_kind(data, "line") else Vector3.INF
 		await _measure("spells: %s" % data["name"].to_lower(), _cast.bind(unit, id, at, target, end))
@@ -413,6 +413,8 @@ func _county() -> void:
 	var began := Time.get_ticks_usec()
 	var view: RealmView = load("res://scenes/realm.tscn").instantiate()
 	add_child(view)
+	# The map draws nothing while nothing changes, which would hide what a frame costs.
+	OS.low_processor_usage_mode = "paced" in looks
 	await get_tree().process_frame
 	await get_tree().process_frame
 	_answered("Open the county map", began)

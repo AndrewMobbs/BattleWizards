@@ -22,7 +22,7 @@ const EXCEPTIONS := [
 ## How often the tests themselves use what is private to a script. Most of it is to
 ## read what a screen shows. This may be lowered and never raised: a test that has
 ## to reach inside to set something up needs the script to offer a way.
-const REACHING_TESTS := 86
+const REACHING_TESTS := 85
 ## What the bots look at on the screens, as a player would.
 const SCREENS_FOR_BOTS := ["hud._message", "view.sheet"]
 

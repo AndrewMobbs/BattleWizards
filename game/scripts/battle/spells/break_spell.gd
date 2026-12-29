@@ -36,11 +36,11 @@ func describe(cast: Cast) -> String:
 		most = maxi(most, ceili(float(piece.hp) / cast.data["structure_damage"]))
 	var lines := PackedStringArray(["Breaks through now" if most <= 1 else "Breaks through in %d casts" % most])
 	for unit in _near_splinters(cast):
-		if unit.spotted and unit.team != Unit.Team.COMMONS:
+		if unit.is_at_risk():
 			lines.append(toll(unit, cast.data["damage"]))
 	var crushed := cast.battle.harm.beneath(falling(cast))
 	for unit in crushed:
-		if unit.spotted and unit.team != Unit.Team.COMMONS:
+		if unit.is_at_risk():
 			lines.append(toll(unit, crushed[unit], " from what falls"))
 	return "\n".join(lines)
 
