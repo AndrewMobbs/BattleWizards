@@ -24,7 +24,7 @@ const CHAPTERS := [
 		"Before there were counties there were hills, and in the hills there were people whom it is not lucky to count. The old songs say that they were never driven out. They went in, and shut the door behind them. They wrote down not a word of all they knew, which has been a grief to historians.",
 	], "second": [
 		"After them came the kings of the west, who rowed out to Inishgarve to be crowned, and asked leave of the stones before they sat down. Then the sea raiders came out of the north, with the ice behind them. They burned everything for three generations, and then settled among the ashes and made the best laws we have, there being no crime that they had not already thought of.",
-		"Last came the ploughmen, and the bells. The new faith went up the rivers for as far as the rivers were warm. It reached the wastes late and out of breath, and they still keep a place at table for the old gods there, in case.",
+		"Last came the ploughmen, and the bells. The new faith went up the rivers for as far as the rivers were warm. It reached the wastes late and out of breath, and they still keep a place at table for the old gods there, against their coming home.",
 		"So the land had to be shared, and it was done in this way. People had the day, and the valleys. The others had the night, the deep wood, the moor, and the far side of the water. Milk was left on the step. A corner of the field was left uncut, and nobody asked for whom.",
 		"I will not say that it was a good peace. Children were lost by it. But both sides kept it for a thousand years, and there was not a scrap of parchment to show for it. I draw the reader's attention to this, as there has been no end of parchment since.",
 	]},
@@ -49,7 +49,7 @@ const CHAPTERS := [
 		"It has not. They have been safe ever since. Nobody has left that county, and nobody has asked to. The lord had a hunting lodge there, and it has grown a tower for every year since then, though no one has seen a mason.",
 		"What he made his agreement with I cannot tell you. We say the Foe, because one must say something. No two people agree on its face. I have spoken with nine who heard its voice, and all nine said that it was very reasonable.",
 		"I asked each of them what it wants. Eight did not know, or did not care to. The ninth began to tell me. He said that I would not like it, because it was so nearly right. Then he begged my pardon, and got up, and I am told that he lives in Blackwold now.",
-		"He was not the first to go willingly. I don't mean the poor souls that it drives in front of it with pikes. I mean the learned, and people who had lost what they loved best to the new age. There are some that it trusts above all the others. I was given their names once, by someone who then asked for the page back, and burned it, and moved house.",
+		"He was not the first to go willingly. I don't mean the poor souls that it drives in front of it with pikes. I mean the learned, and people who had lost what they loved best to the new age. There are some that it trusts above all the others. I was given their names once, by someone who then asked for the page back, and burned it, and went to live in another county.",
 	]},
 	{"title": "Of what each of them would have", "picture": "", "first": [
 		"Strangers ask me who is in the right. I begin by telling them who there is, and by then it is usually late.",
@@ -58,7 +58,7 @@ const CHAPTERS := [
 	], "second": [
 		"Between those two is everybody else. A Reeve once told me that the best lord is one who lives a long way off, and in the north the Jarls say the same, with axes. They have been conquered a good many times, and always by somebody who came to help. They are patient about it, for a while. I hear that in Saltmarch people have begun to sing in the evenings, and that the songs are old ones.",
 		"At the college I was shown a map. Somebody had drawn a line across it, in and out among the hills, and rubbed it out and drawn it again, until the paper had worn through. On one side of it was written the word lamps, and on the other nothing, out of politeness. I asked who had agreed to it. No one yet, they said.",
-		"I have told that story to a witchfinder, who called it treason, and to a friend of the Foe, who called it sweet. I never knew the two to laugh at the same thing before.",
+		"I have told that story to a witchfinder, who called it treason, and to a friend of the Foe, who called it a pretty fancy. I never knew the two to laugh at the same thing before.",
 	]},
 ]
 const CAUSE := {"title": "Of the cause of this war", "picture": "march",
@@ -72,7 +72,7 @@ const NOW := {"title": "How the matter stands", "first": [
 	"They have friends in Inishgarve and at home in Caer Luan, and some goodwill in Drummoor. Everyone else will judge them by what they do. In Harrowdene, where four heirs are at law and the roads belong to bandits, they would be thanked for doing anything.",
 	"I asked one of their masters how such a thing ends. With nobody left who answers to Blackwold, I was told, and with certain people dead, whose names the college would be glad to have. I asked how else it might end. The master looked up at the lamp, and then asked if I had far to go.",
 	"It is said that they could take the whole land by force, and so save it. I was clerk to men who saved things in that way. Remember the lord in Blackwold, who only wanted his people to be safe. In my experience a village remembers who drove off the bandits, and remembers for longer who then went home.",
-	"There may be a truce at the end of it: the wild to the wild, and the town to the town, as it used to be, but written down this time. I have cut a pen, in case.",
+	"There may be a truce at the end of it: the wild to the wild, and the town to the town, as it used to be, but written down this time. I have cut a pen against the day.",
 	"Here I must stop, for I have come to the edge of what has happened. The pages after this one are blank. I have left them so on purpose.",
 ]}
 
