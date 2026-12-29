@@ -348,7 +348,7 @@ NEWCOMERS = {
         "leather": (0.120, 0.064, 0.034), "cuff": (0.210, 0.130, 0.072), "horn": (0.260, 0.215, 0.150), "gold": (0.300, 0.190, 0.070),
         "ribbon": (0.050, 0.105, 0.260), "silver": (0.400, 0.410, 0.430),
     }, ("chiton", "border"), {}, {"chiton": "linen", "border": "linen", "cuff": "leather", "horn": "bone", "ribbon": "silk", "silver": "iron"},
-        brows=(0.070, 0.034, 0.018)),
+        brows=(0.070, 0.034, 0.018), woman=0.8, grown=False),
     "fisherman": Look(fisherman, {
         "skin": (0.330, 0.195, 0.145), "hair": (0.200, 0.120, 0.058), "beard": (0.225, 0.125, 0.058), "cloth": (0.036, 0.078, 0.092),
         "apron": (0.215, 0.128, 0.058), "seam": (0.110, 0.060, 0.028), "leather": (0.050, 0.031, 0.021), "sole": (0.022, 0.016, 0.013),

@@ -37,9 +37,10 @@ class Look:
     # How much larger the head is than on everyone else. It grows from the neck.
     head: float = 1.0
     # How much of a man's or a woman's build they have, from 0 to 1: see unbuild() in body.py.
-    # Neither for children, the young, and those whom nobody could be sure of.
+    # Neither for children, and those whom nobody could be sure of. The young have some of it, and aren't grown.
     man: float = 0.0
     woman: float = 0.0
+    grown: bool = True
 
     def face(self, p):
         """Where a point would be on a head of the usual size."""
