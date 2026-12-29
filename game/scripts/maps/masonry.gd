@@ -10,6 +10,8 @@ enum { PLASTER, OAK, RUBBLE, BOARDS, TILES, GRASS, EARTH, ROCK, BARK, LEAVES, FL
 		WEATHERED, OLD_THATCH }
 ## Those with holes in them, which are drawn on cards and never break into lumps.
 const OPENWORK := [LEAVES, PINE, NETTING]
+## The shaders of ice and water, which are see-through and drawn before all else that is.
+const WATERS: Array[String] = ["ice", "sea", "water"]
 
 ## Metres covered by one repeat of a building material.
 const METRES := 2.0
@@ -42,6 +44,10 @@ static func material(kind: String) -> ShaderMaterial:
 		made.shader = load("res://shaders/%s.gdshader" % kind)
 		made.set_shader_parameter("colour_map", load("res://models/scenery/scenery_colour.webp"))
 		made.set_shader_parameter("surface_map", load("res://models/scenery/scenery_surface.webp"))
+		if kind in WATERS:
+			# Godot sorts see-through things by their middles, so a whole pool could be
+			# drawn after a mark in it, and hide it.
+			made.render_priority = -1
 		_materials[kind] = made
 	return _materials[kind]
 

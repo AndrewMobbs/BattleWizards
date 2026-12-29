@@ -108,3 +108,10 @@ func test_damage_from_before_the_rivers() -> void:
 		var is_new: bool = "river" in back.lie and back.kind != Hundred.Kind.CASTLE
 		check(back.ruined.is_empty() or not is_new, "%s forgets its old ruins, which have moved" % back.title)
 		check(not back.ruined.is_empty() or not back.lie.is_empty() and back.kind != Hundred.Kind.CASTLE, "but %s keeps them, because nothing has" % back.title)
+
+
+## Or a pool hides the rings round people who stand in it, seen from some sides.
+func test_marks_are_drawn_over_water() -> void:
+	battle.overlays.mark(battle.units[0], Overlays.ENEMY_COLOUR)
+	for kind in Masonry.WATERS:
+		check(Masonry.material(kind).render_priority < battle.overlays.marks[0].material_override.render_priority, "a mark is drawn after %s" % kind)
