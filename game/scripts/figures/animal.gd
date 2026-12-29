@@ -126,6 +126,7 @@ func _best_way(away: Vector3, far: float) -> Vector3:
 ## How far it could go one way before something is in the way.
 func _clear_along(way: Vector3, far: float) -> float:
 	var clear := 0.0
+	var in_way := _beside(way, far)
 	while clear < far:
 		var p := global_position + way * (clear + LOOK_EVERY)
 		if not _on_map(p):
@@ -133,11 +134,28 @@ func _clear_along(way: Vector3, far: float) -> float:
 		p.y = _map.surface_height(p)
 		if _map.building_at(p) or _map.is_deep(p) or p.y < _map.tide or absf(p.y - _map.surface_height(p - way)) > 1.1:
 			return clear
-		for piece in _map.pieces:
-			if piece.level == Piece.OUTSIDE and piece.position.distance_to(p) < piece.reach + 1.0 and piece.gap_to(p + Vector3.UP * 0.3) < 0.5:
+		for piece in in_way:
+			if piece.position.distance_to(p) < piece.reach + 1.0 and piece.gap_to(p + Vector3.UP * 0.3) < 0.5:
 				return clear
 		clear += LOOK_EVERY
 	return far
+
+
+## The scenery close to a straight line from here. A map has hundreds of pieces, and
+## most of them are nowhere near.
+func _beside(way: Vector3, far: float) -> Array[Piece]:
+	var found: Array[Piece] = []
+	var here := global_position
+	for piece in _map.pieces:
+		if piece.level != Piece.OUTSIDE:
+			continue
+		var x := piece.position.x - here.x
+		var z := piece.position.z - here.z
+		var room := piece.reach + 1.0
+		var along := x * way.x + z * way.z
+		if absf(x * way.z - z * way.x) < room and along > -room and along < far + LOOK_EVERY + room:
+			found.append(piece)
+	return found
 
 
 func _on_map(p: Vector3) -> bool:

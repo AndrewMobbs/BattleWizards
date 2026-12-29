@@ -39,5 +39,8 @@ void fragment() {
 	vec3 colour = mix(vec3(0.035, 0.030, 0.028), vec3(0.125, 0.115, 0.108), thick * (1.0 - 0.55 * UV.y) + age * 0.2);
 	// Lit from below by the fire.
 	ALBEDO = colour + vec3(0.55, 0.13, 0.02) * (1.0 - smoothstep(0.0, 0.16, age)) * UV.y;
+	if (edge <= 0.02) {
+		discard;
+	}
 	ALPHA = edge * mix(0.3, 1.0, thick) * smoothstep(0.0, 0.10, age) * (1.0 - smoothstep(0.5, 1.0, age)) * 0.9 * density * smoothstep(0.0, 0.8, room);
 }

@@ -526,11 +526,16 @@ func _within(centre: Vector3, radius: float, only_cracking: bool) -> Array[Piece
 
 
 func _add_what_stands_on(fallen: Array[Piece]) -> void:
+	# A whole house is a hundred of them, on a map of thousands.
+	var is_down: Dictionary[Piece, bool] = {}
+	for piece in fallen:
+		is_down[piece] = true
 	var changed := not fallen.is_empty()
 	while changed:
 		changed = false
 		for piece in pieces:
-			if piece.support and piece.support in fallen and piece not in fallen:
+			if piece.support and piece.support in is_down and piece not in is_down:
+				is_down[piece] = true
 				fallen.append(piece)
 				changed = true
 

@@ -3,6 +3,9 @@ extends RefCounted
 ## What happens to people who are struck, thrown or dropped, and to walls that
 ## are broken.
 
+## Longest time to spend on rubble in each frame.
+const CRUMBLE_USEC := 6000
+
 var battle: Battle
 ## Whose doing it is when nobody in particular strikes the blow, such as when a
 ## roof comes down. It is the side that last did anything.
@@ -98,10 +101,16 @@ func bring_down(destroyed: Array[Piece], at: Vector3, radius: float) -> void:
 		gone.append(piece.get_rid())
 		extent = maxf(extent, Vector2(piece.global_position.x - at.x, piece.global_position.z - at.z).length() + piece.reach)
 	var crushed := beneath(destroyed)
+	battle.commons.wreck(destroyed)
+	# From the top down, and no more in each frame than there is time for, as a house
+	# breaks into a thousand bits.
+	destroyed.sort_custom(func(a: Piece, b: Piece) -> bool: return a.global_position.y > b.global_position.y)
+	var pacer := Pacer.new(battle.get_tree(), CRUMBLE_USEC)
 	for piece in destroyed:
+		if pacer.is_due():
+			await pacer.rest()
 		battle.fx.rubble.debris(piece, gone)
 		piece.queue_free()
-	battle.commons.wreck(destroyed)
 	for unit in crushed:
 		hurt(unit, crushed[unit])
 	await ground_changed(at, minf(extent, radius + 12.0) + 3.0)
@@ -153,6 +162,7 @@ func ground_changed(at: Vector3, extent: float) -> void:
 	var found := await battle.nav.scan_slowly(battle.get_tree(), cells)
 	await battle.walks.finished()
 	battle.nav.use_scan(cells, found)
+	await battle.fires.feel_ground()
 	battle.lingering.find_hot_ground()
 	battle.lingering.find_mire()
 	await settle()

@@ -52,8 +52,9 @@ var edges := PackedVector3Array()
 var opening := PackedVector3Array()
 ## Where it is solid at the height of its stump, seen from above.
 var section: Array[Rect2] = []
-## Bits of other pieces lying on this one.
-var rubble: Array[MeshInstance3D] = []
+## Bits of other pieces lying on this one. A floor under a fallen house can have a
+## thousand, so they are kept in a way that is quick to look through.
+var rubble: Dictionary[MeshInstance3D, bool] = {}
 ## Everything solid in the piece is within this distance of its origin.
 var reach := 0.0
 
@@ -151,7 +152,7 @@ func burn(black: float, alight: bool) -> void:
 ## Takes in a bit of rubble that lands here, so it's hidden whenever this is.
 func hold(chunk: MeshInstance3D) -> void:
 	chunk.reparent(self)
-	rubble.append(chunk)
+	rubble[chunk] = true
 	if hidden_by_cutaway:
 		_cut(chunk)
 

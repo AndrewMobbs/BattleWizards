@@ -188,7 +188,7 @@ func rest(unit: Unit) -> void:
 func flee(foe: Unit) -> void:
 	var wizards := battle.living(Unit.Team.WIZARDS)
 	var search := Search.new(battle, await battle.routes(foe, 120.0), foe.global_position)
-	var edge := search.all().filter(func(node: int) -> bool: return battle.map.at_edge(search.place(node)))
+	var edge := await search.where(func(node: int) -> bool: return battle.map.at_edge(search.place(node)))
 	var goal := await search.best(edge, func(node: int) -> float: return search.gap(node, wizards, FAR_ENOUGH) - search.cost(node))
 	if goal == Search.NOWHERE:
 		return
@@ -219,7 +219,7 @@ func fall_back(foe: Unit) -> void:
 		return wizards.all(func(wizard: Unit) -> bool: return battle.aim.exposure(wizard.eye(), p) <= 0.0)
 	if not (battle.map.is_post(foe.global_position) and hidden.call(foe.global_position) and battle.lingering.is_safe(foe.global_position)):
 		var search := Search.new(battle, await battle.routes(foe, 60.0), foe.global_position)
-		var within := search.all().filter(func(node: int) -> bool: return battle.map.is_post(search.place(node)))
+		var within := await search.where(func(node: int) -> bool: return battle.map.is_post(search.place(node)))
 		var worth := func(node: int) -> float:
 			var p := search.place(node)
 			return search.gap(node, wizards, QUIET) - search.cost(node) - (0.0 if hidden.call(p) else IN_VIEW) - battle.lingering.dread_at(p)

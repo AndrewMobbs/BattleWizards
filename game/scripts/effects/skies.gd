@@ -4,7 +4,11 @@ extends RefCounted
 ## asks for one takes it away.
 
 ## Smoke is this much thicker to look at than fog, which is lighter.
-const SMOKE_DENSITY := 1.8
+const SMOKE_DENSITY := 2.6
+## Puffs in a bank of fog, and in one of smoke. There may be a dozen fires at once,
+## and every puff is drawn over those behind it, which is hard on the graphics card.
+const FOG_PUFFS := 44
+const SMOKE_PUFFS := 26
 
 
 var fx: Effects
@@ -15,8 +19,8 @@ func _init(effects: Effects) -> void:
 
 
 ## Soft puffs filling a low dome. The caller removes it.
-func fog(at: Vector3, radius: float) -> Node3D:
-	var many := _sprites(preload("res://shaders/fog_bank.gdshader"), 44, Vector2.ONE, Vector3.ZERO)
+func fog(at: Vector3, radius: float, puffs := FOG_PUFFS) -> Node3D:
+	var many := _sprites(preload("res://shaders/fog_bank.gdshader"), puffs, Vector2.ONE, Vector3.ZERO)
 	for i in many.multimesh.instance_count:
 		# Evenly spread over the circle, lower towards the edge.
 		var out := sqrt((i + 0.5) / many.multimesh.instance_count) * 0.85
@@ -30,7 +34,7 @@ func fog(at: Vector3, radius: float) -> Node3D:
 
 ## The same in the colours of smoke.
 func smoke_bank(at: Vector3, radius: float) -> Node3D:
-	var bank := fog(at, radius)
+	var bank := fog(at, radius, SMOKE_PUFFS)
 	var material: ShaderMaterial = bank.material_override
 	material.set_shader_parameter("low_colour", Vector3(0.055, 0.050, 0.047))
 	material.set_shader_parameter("high_colour", Vector3(0.15, 0.14, 0.13))

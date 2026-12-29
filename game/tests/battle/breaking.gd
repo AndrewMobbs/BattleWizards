@@ -36,7 +36,7 @@ func test_rubble_never_floats() -> void:
 			bits.append(child)
 	var indoors := 0
 	for piece in battle.map.pieces:
-		bits.append_array(piece.rubble)
+		bits.append_array(piece.rubble.keys())
 		indoors += piece.rubble.size()
 	check(indoors > 0, "some rubble lies on what is left of the house")
 	var floating := 0

@@ -43,20 +43,26 @@ func thing_of(index: int) -> Object:
 
 # --- Catching ---
 
-func _can_catch(index: int) -> bool:
-	if index in wet or blazes().any(func(blaze: Blaze) -> bool: return index in blaze.alight):
-		return false
-	var middle := kindling.parts[index].middle
-	return not battle.lingering.every().any(func(spell: LastingSpell) -> bool: return spell.soaks(middle))
+## Those of these parts that would catch if fire got to them, in the same order.
+## It is quicker to ask about all of them at once than one by one.
+func _catching(numbers: Array) -> PackedInt32Array:
+	var burning := {}
+	for blaze in blazes():
+		burning.merge(blaze.alight)
+	var soaking := battle.lingering.every().filter(func(spell: LastingSpell) -> bool: return spell.smothers_fire())
+	var found := {}
+	for index: int in numbers:
+		if index in found or index in burning or index in wet or index not in kindling.parts:
+			continue
+		var middle := kindling.parts[index].middle
+		if not soaking.any(func(spell: LastingSpell) -> bool: return spell.soaks(middle)):
+			found[index] = true
+	return PackedInt32Array(found.keys())
 
 
 ## The parts that fire from these points would set alight.
 func would_catch(points: PackedVector3Array, reach: float) -> PackedInt32Array:
-	var found := PackedInt32Array()
-	for index in kindling.near(points, reach):
-		if _can_catch(index):
-			found.append(index)
-	return found
+	return _catching(kindling.near(points, reach))
 
 
 ## Sets light to everything that burns near these points. `by` is the side to
@@ -78,7 +84,7 @@ func _light(caught: PackedInt32Array, by: Unit.Team) -> void:
 		if blaze:
 			blaze.take(spread[thing])
 		else:
-			battle.lingering.add(Blaze.new(battle, thing, spread[thing], by))
+			battle.lingering.add(Blaze.new(battle, thing, spread[thing], by), false)
 			battle.hud.say("The %s is on fire" % on(thing).called)
 	battle.lingering.find_hot_ground()
 	give_warning()
@@ -107,18 +113,18 @@ func burn() -> void:
 		caught.get_or_add(flame.by, PackedInt32Array()).append_array(would_catch(flame.points, Elements.FLAME_WIDTH + LICKS))
 	var falling: Dictionary[Blaze, PackedInt32Array] = {}
 	for blaze in blazes():
+		var beside := {}
 		for index: int in blaze.alight:
-			for other: int in kindling.beside(index):
-				if other in kindling.parts and _can_catch(other):
-					caught.get_or_add(blaze.by, PackedInt32Array()).append(other)
+			beside.merge(kindling.beside(index))
+		var catching := _catching(beside.keys())
+		if not catching.is_empty():
+			caught.get_or_add(blaze.by, PackedInt32Array()).append_array(catching)
 	for blaze in blazes():
 		falling[blaze] = blaze.burn_through()
 	for by: Unit.Team in caught:
-		var fresh := PackedInt32Array()
-		for index in caught[by]:
-			if index not in fresh and _can_catch(index):
-				fresh.append(index)
-		_light(fresh, by)
+		await _feel_round(caught[by])
+		# Those that another side's fire has just got to are left out.
+		_light(_catching(caught[by]), by)
 	for blaze in falling:
 		if not falling[blaze].is_empty() and not battle.over:
 			await _bring_down(blaze, falling[blaze])
@@ -126,6 +132,23 @@ func burn() -> void:
 		blaze.settle()
 	battle.lingering.find_hot_ground()
 	give_warning()
+
+
+## Gets to know the ground round these parts before it is needed, a little in each
+## frame, so that the picture doesn't stop when a whole house catches fire.
+func _feel_round(numbers: PackedInt32Array) -> void:
+	var pacer := Pacer.new(battle.get_tree())
+	for index in numbers:
+		if pacer.is_due():
+			await pacer.rest()
+		if index in kindling.parts:
+			Blaze.feel(kindling.parts[index], battle.nav)
+
+
+## The same round everything that burns, after the ground has changed.
+func feel_ground() -> void:
+	for blaze in blazes().duplicate():
+		await _feel_round(PackedInt32Array(blaze.alight.keys()))
 
 
 func _bring_down(blaze: Blaze, burned: PackedInt32Array) -> void:
@@ -155,15 +178,19 @@ func _bring_down(blaze: Blaze, burned: PackedInt32Array) -> void:
 
 ## Takes away whatever has been destroyed, by fire or anything else.
 func forget(destroyed: Array[Piece]) -> void:
+	var damaged := {}
 	for piece in destroyed:
 		if piece.index not in kindling.parts:
 			continue
+		damaged[thing_of(piece.index)] = true
 		for blaze in blazes():
 			blaze.alight.erase(piece.index)
 		wet.erase(piece.index)
 		kindling.forget(piece.index)
 	for blaze: Blaze in blazes().duplicate():
-		blaze.settle()
+		# The rest burn on as they did.
+		if blaze.thing in damaged:
+			blaze.settle()
 
 
 ## How many turns the building has left, if nothing is done about the fire, or 0
@@ -178,15 +205,24 @@ func turns_left(blaze: Blaze) -> int:
 			health[index] = kindling.parts[index].piece.hp
 			above.get_or_add(kindling.parts[index].support, []).append(index)
 	var alight := blaze.alight.duplicate()
+	# Those with something beside them that hasn't caught yet.
+	var spreading := alight.duplicate()
 	for turn in range(1, FURTHEST + 1):
 		if alight.is_empty():
 			return 0
 		var next := {}
 		var fallen: Array = []
-		for index: int in alight:
+		for index: int in spreading.keys():
+			var is_done := true
 			for other: int in kindling.beside(index):
-				if other in health and other not in alight and wet.get(other, 0) <= turn:
-					next[other] = true
+				if other in health and other not in alight:
+					if wet.get(other, 0) <= turn:
+						next[other] = true
+					else:
+						is_done = false
+			if is_done:
+				spreading.erase(index)
+		for index: int in alight:
 			health[index] -= kindling.parts[index].loss
 			if health[index] <= 0:
 				fallen.append(index)
@@ -195,11 +231,13 @@ func turns_left(blaze: Blaze) -> int:
 			fallen.append_array(above.get(index, []))
 			health.erase(index)
 			alight.erase(index)
+			spreading.erase(index)
 		if 1.0 - float(health.size()) / numbers.size() >= Elements.FIRE_COLLAPSE:
 			return turn
 		for index: int in next:
 			if index in health:
 				alight[index] = true
+				spreading[index] = true
 	return 0
 
 
@@ -271,9 +309,9 @@ func would_drive(blaze: Blaze, path: PackedVector3Array, eye: Vector3) -> Packed
 	for index in blaze.in_wind(path, eye):
 		var from := kindling.parts[index].middle
 		for other in kindling.near(PackedVector3Array([from, from + wind * WIND_CARRIES * 0.5, from + wind * WIND_CARRIES]), 0.8):
-			if other not in found and (kindling.parts[other].middle - from).dot(wind) > 0.0 and _can_catch(other):
+			if other not in found and (kindling.parts[other].middle - from).dot(wind) > 0.0:
 				found[other] = true
-	return PackedInt32Array(found.keys())
+	return _catching(found.keys())
 
 
 func drive(numbers: PackedInt32Array, by: Unit.Team) -> void:

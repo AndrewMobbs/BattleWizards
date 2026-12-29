@@ -11,15 +11,17 @@ extends RefCounted
 const SLICE_USEC := 3000
 
 var _tree: SceneTree
+var _slice: int
 var _began := Time.get_ticks_usec()
 
 
-func _init(tree: SceneTree) -> void:
+func _init(tree: SceneTree, slice := SLICE_USEC) -> void:
 	_tree = tree
+	_slice = slice
 
 
 func is_due() -> bool:
-	return Time.get_ticks_usec() - _began > SLICE_USEC
+	return Time.get_ticks_usec() - _began > _slice
 
 
 func rest() -> void:
