@@ -184,6 +184,7 @@ class Scene:
         s.land = lambda x, z: 8 * fbm(x / 300, z / 300)
         s.woods = 0.5
         s.lights = []
+        s.panes = []
         s.things = []
         s.kept = []
         s.paths = []
@@ -920,10 +921,12 @@ class Scene:
         t = np.maximum(smooth(1.7, 0.8, near), smooth(1.5, 0.7, cast) * (1 - 0.75 * along / long))
         s.img *= (1 - dark * t * (s.depth < 1e8))[..., None]
 
-    def stand(s, seen, mirror=0.0):
+    def stand(s, seen, mirror=0.0, between=(0.0, 1e8), light=('#c98a3e', 13)):
         """Stands a stronghold from strongholds.py in the country. The ground hides
-        whatever is behind it, and still water at the distance `mirror` shows it."""
-        colour, alpha, away, _ = seen
+        whatever is behind it, and still water at the distance `mirror` shows it.
+        `between` leaves out what is nearer or farther. `light` is what shines from its
+        windows: the colour, and how wide."""
+        colour, alpha, away, panes = seen
         near = ndi.minimum_filter(away, 3)
         fog = np.clip(1 - np.exp(-((np.minimum(near, 1e5) / s.reach) ** 0.9)), 0, 0.93)
         colour = colour + (col(s.haze) - colour) * fog[..., None]
@@ -938,7 +941,14 @@ class Scene:
             a = a * s.wet * smooth(0.13, 0.0, down) * (down > 0) * 0.62
             c = np.stack([ndi.map_coordinates(colour[..., i], p, order=1) for i in range(3)], -1)
             s.img += (c * 0.62 - s.img) * a[..., None]
-        s.img += (colour - s.img) * (alpha * (near <= s.depth + 1.0))[..., None]
+        s.img += (colour - s.img) * (alpha * (near <= s.depth + 1.0) * (near > between[0]) * (near <= between[1]))[..., None]
+        for x, y in panes:
+            if between[0] < near[int(y), int(x)] <= between[1]:
+                s.panes.append((x, y, *light, s.img[int(y), int(x)].copy()))
+
+    def kindle(s):
+        """Lets the windows shine that nothing has been painted over since."""
+        s.lights += [(x, y, wide, c) for x, y, c, wide, was in s.panes if np.abs(s.img[int(y), int(x)] - was).max() < 12]
 
     # - People, beasts and things, from cutouts.py -
     def stamp(s, c, name, x, y, scale, flip=False, z=1.0, dim=1.0, hold=None, lean=0.0, shadow=True, colour='#b43a28', sink=0.0):

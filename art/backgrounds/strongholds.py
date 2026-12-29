@@ -1,4 +1,4 @@
-"""Builds the college and the palace in Blender, to stand in a painted country.
+"""Builds the college, the palace and a town in Blender, to stand in a painted country.
 
 They are built where they stand in the scene, and seen through the same eye and
 lit by the same sun. Each comes with how far away every part of it is, so the
@@ -22,10 +22,14 @@ class Stronghold:
     def __init__(s, x, z, turn, ground, size=1.0):
         bpy.ops.wm.read_factory_settings(use_empty=True)
         s.scene = bpy.context.scene
-        s.x, s.z, s.ground, s.size = x, z, ground, size
-        s.ca, s.sa = math.cos(turn), math.sin(turn)
+        s.move(x, z, turn, ground, size)
         s.stuff = {}
         s.panes = []
+
+    def move(s, x, z, turn, ground, size=1.0):
+        """Where the next parts go, and which way they face."""
+        s.x, s.z, s.ground, s.size = x, z, ground, size
+        s.ca, s.sa = math.cos(turn), math.sin(turn)
 
     # - What it is made of -
     def stone(s, name, dark, light, snow=0.0, grain=0.5):
@@ -78,7 +82,7 @@ class Stronghold:
             parts = node('SeparateXYZ')
             t.links.new(node('NewGeometry').outputs['Normal'], parts.inputs[0])
             lies = sums('ADD', parts.outputs[2], sums('MULTIPLY', blotch(grain * 0.8, grain * 0.5), 0.9))
-            c = blend(sums('MULTIPLY_ADD', lies, 4.0, -4.0 * (1.35 - snow)), c, plain('#d9d5c8'))
+            c = blend(sums('MULTIPLY_ADD', lies, 4.0, -4.0 * (1.35 - snow)), c, blend(sums('MULTIPLY_ADD', blotch(grain * 0.5, grain * 1.6), 3.0, -1.0), plain('#b9b6ac'), plain('#e6e2d6')))
         body = node('BsdfDiffuse')
         t.links.new(c, body.inputs[0])
         t.links.new(body.outputs[0], node('OutputMaterial').inputs[0])
@@ -150,6 +154,22 @@ class Stronghold:
         w = wide / 2
         q = [(a + n[1] * k * w, b - n[0] * k * w, up + v) for k, v in ((-1, 0), (1, 0), (1, tall * 0.8), (0, tall), (-1, tall * 0.8))]
         s.mesh(q, [(0, 1, 2, 3, 4)], stuff)
+        if stuff == 'lit':
+            s.panes.append(s.place(a + n[0] * 0.3, b + n[1] * 0.3, up + tall / 2))
+
+    def casement(s, a, b, up, face, wide, tall, stuff):
+        """A square window in a frame, with bars across it, so that a light in it is seen to be a window."""
+        n = (math.sin(face), -math.cos(face))
+
+        def slab(k0, k1, u0, u1, out, what):
+            q = [(a + n[0] * out + n[1] * k, b + n[1] * out - n[0] * k, up + u) for k, u in ((k0, u0), (k1, u0), (k1, u1), (k0, u1))]
+            s.mesh(q, [(0, 1, 2, 3)], what)
+
+        w = wide / 2
+        slab(-w - 0.2, w + 0.2, -0.2, tall + 0.2, 0.10, 'beam')
+        slab(-w, w, 0, tall, 0.14, stuff)
+        slab(-0.08, 0.08, 0, tall, 0.18, 'beam')
+        slab(-w, w, tall * 0.55 - 0.07, tall * 0.55 + 0.07, 0.18, 'beam')
         if stuff == 'lit':
             s.panes.append(s.place(a + n[0] * 0.3, b + n[1] * 0.3, up + tall / 2))
 
@@ -245,7 +265,7 @@ class Stronghold:
         shown = []
         for x, z, up in s.panes:
             px, py = w / 2 + x * f / z, horizon + f * (eye - up) / z
-            if 0 <= px < w and 0 <= py < h and whole[2][int(py), int(px)] > z - 1.5:
+            if 0 <= px < w and 0 <= py < h and whole[2][int(py), int(px)] > z - 0.8:
                 shown.append((px, py))
         return *whole, shown
 
@@ -349,4 +369,71 @@ def palace(x, z, turn, ground):
     s.tower(30, 34, 8.0, low, 80, 36, dark=[(-0.3, 68), (0.3, 56)], lit=[(0.1, 69)])
     s.tower(-52, 24, 6.5, low, 60, 28, dark=[(0.2, 50)])
     s.tower(60, 28, 6.0, low, 36, 22, dark=[(-0.2, 28)])
+    return s
+
+
+def town(houses, church):
+    """The houses by the river, and the church on its other bank. Each of `houses` is
+    where it stands: its x, distance, turn and ground. So is `church`."""
+    s = Stronghold(0, 0, 0, 0)
+    s.stone('lime', '#6f675a', '#a0957f', snow=0.1, grain=0.8)
+    s.stone('daub', '#5f5344', '#8d7c63', snow=0.1, grain=0.8)
+    s.stone('brick', '#4f3e35', '#80685a', snow=0.1, grain=0.9)
+    s.stone('stone', '#4b4841', '#8a8375', snow=0.30, grain=0.5)
+    s.stone('thatch', '#4a3f30', '#75664d', snow=0.60, grain=0.55)
+    s.stone('slate', '#33373a', '#6a6d6b', snow=0.56, grain=0.4)
+    s.stone('beam', '#2a211a', '#43362a')
+    s.stone('iron', '#1d1a18', '#2b2622')
+    s.stone('dark', '#14110f', '#201b18')
+    s.glow('lit', '#e0a04c', 0.9)
+    for i, (x, z, turn, ground) in enumerate(houses):
+        s.move(x, z, turn, ground)
+        L, D, high = 4.8 + i * 3 % 5 * 0.5, 3.2 + i % 3 * 0.45, 3.5
+        ridge = high + D * 1.25
+        wall = ('lime', 'daub', 'brick', 'lime')[i % 4]
+        s.gabled(-L, L, -D, D, -2.5, high, ridge, wall, 'thatch')
+        if wall != 'brick':
+            for a in np.linspace(-L, L, 6):
+                s.box(a - 0.11, a + 0.11, -D - 0.07, -D, 0, high, 'beam')
+            for up in (0.1, 1.0, high - 0.35):
+                s.box(-L, L, -D - 0.07, -D, up, up + 0.2, 'beam')
+            for end in (-1, 1):
+                a0, a1 = sorted((end * L, end * (L + 0.07)))
+                for b in (-D + 0.1, 0, D - 0.1):
+                    s.box(a0, a1, b - 0.11, b + 0.11, 0, high, 'beam')
+                s.box(a0, a1, -D, D, high - 0.1, high + 0.12, 'beam')
+        s.box(-0.55, 0.55, -D - 0.12, -D, 0, 2.1, 'dark')
+        for k, a in enumerate((-L * 0.62, L * 0.62)):
+            s.casement(a, -D, 1.25, 0.0, 1.2, 1.2, 'dark' if (i + k) % 3 == 0 else 'lit')
+        for end in (-1, 1):
+            face = end * math.pi / 2
+            s.casement(end * L, -D * 0.45, 1.25, face, 1.1, 1.2, 'lit' if i % 2 else 'dark')
+            s.casement(end * L, 0, high + 0.6, face, 0.8, 0.9, 'dark' if i % 2 else 'lit')
+        a = L * (0.5 if i % 2 else -0.45)
+        s.box(a - 0.5, a + 0.5, -0.45, 0.45, high, ridge + 1.3, 'brick')
+        s.box(a - 0.62, a + 0.62, -0.57, 0.57, ridge + 1.0, ridge + 1.3, 'stone')
+    s.move(*church)
+    s.gabled(-9, 11, -4.5, 4.5, -4, 7.0, 14.2, 'stone', 'slate')
+    s.gabled(11, 16, -3.2, 3.2, -4, 5.6, 10.6, 'stone', 'slate')
+    s.box(-9.3, 11.3, -4.8, 4.8, -4, 0.8, 'stone')
+    for i in range(5):
+        a = -7.6 + i * 4.4
+        s.box(a - 0.45, a + 0.45, -5.7, -4.5, -4, 4.6, 'stone')
+        s.box(a - 0.45, a + 0.45, -5.1, -4.5, 4.6, 6.2, 'stone')
+        if i < 4:
+            s.window(a + 2.2, -4.5, 2.0, 0.0, 1.3, 3.6, 'lit' if i in (0, 2) else 'dark')
+    s.window(13.5, -3.2, 2.0, 0.0, 1.0, 2.6, 'dark')
+    s.box(-15.2, -9.0, -3.1, 3.1, -4, 16.5, 'stone')
+    for up in (5.4, 11.0, 16.0):
+        s.box(-15.4, -8.8, -3.3, 3.3, up, up + 0.45, 'stone')
+    for a in (-15.2, -9.0):
+        s.box(a - 0.6, a + 0.6, -3.9, -2.4, -4, 9.5, 'stone')
+    s.window(-12.1, -3.1, 0, 0.0, 1.9, 3.4, 'dark')
+    s.window(-12.1, -3.1, 7.2, 0.0, 0.9, 2.0, 'lit')
+    for i in (-1, 1):
+        s.window(-12.1 + i * 1.1, -3.1, 12.2, 0.0, 1.0, 2.6, 'dark')
+        s.window(-15.2, i * 1.1, 12.2, -math.pi / 2, 1.0, 2.6, 'dark')
+    s.spire(-12.1, 0, 7.0, 7.0, 16.45, 30.0, 'slate')
+    s.box(-12.22, -11.98, -0.12, 0.12, 29.5, 32.4, 'iron')
+    s.box(-12.8, -11.4, -0.12, 0.12, 31.2, 31.45, 'iron')
     return s

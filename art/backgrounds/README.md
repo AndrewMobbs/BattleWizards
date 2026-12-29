@@ -6,7 +6,7 @@
 |---|---|
 | `cutouts.py` | Renders the game's own people and animals in Blender, and builds the ships, barrels, bells and stones that the game has no model for. They go to `cutouts/`, which isn't kept |
 | `easel.py` | The tools: the lie of the land, water, trees, houses, fire, and the finish with its brushwork, varnish and cracks |
-| `strongholds.py` | Builds the college and the Foe's palace in Blender for the opening screen, where they stand in the scene, so that they share its eye, sun and ground |
+| `strongholds.py` | Builds the college, the Foe's palace and the town in Blender for the opening screen, where they stand in the scene, so that they share its eye, sun and ground |
 | `scenes.py` | One function for each wizard |
 | `opening.py` | The picture behind the opening screen, and the woodcuts in the book that a new war begins with |
 

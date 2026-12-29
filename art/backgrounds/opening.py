@@ -55,6 +55,15 @@ def crows(s, places, colour='#14110f'):
 # --- The opening screen ---------------------------------------------------
 
 
+def wisp(s, c, x, z):
+    """Smoke from a chimney."""
+    px, py = s.at(x, z, 9.5)
+    q = easel.F / z
+    for i in range(16):
+        t = i / 15
+        c.drawCircle(px + t * 11 * q, py - t * 9 * q, (0.5 + t * 2.2) * q, fill(s.air('#b9b5aa', z), 0.22 * (1 - t), q * 0.6 + 0.5))
+
+
 PALACE = 182.0  # How high the palace's rock is.
 
 
@@ -98,9 +107,18 @@ def opening():
     bx, by = s.at(560, 1350)
     s.smoke(bx, by - 60, 420, 1050, -0.50, ('#0d0b10', '#3a2f38'), 0.96, 0.0, mask=s.depth > 1300)
     s.smoke(bx + 260, by - 40, 380, 900, -0.15, ('#0d0b10', '#33303c'), 0.9, 0.0, mask=s.depth > 1300)
-    village(s, [(0.60, 262), (0.635, 285), (0.665, 270), (0.70, 300), (0.62, 325), (0.74, 285), (0.68, 340)], lit=True)
-    s.church(0.655, 372, 1.0, lit=True)
-    village(s, [(0.40, 360), (0.43, 385), (0.36, 400)], lit=True)
+    # The town, and its church over the river. They are kept clear of trees.
+    places = [(0.60, 262), (0.635, 285), (0.665, 270), (0.70, 300), (0.62, 325), (0.74, 285), (0.68, 340), (0.40, 360), (0.43, 385), (0.36, 400)]
+    houses = []
+    for i, (u, z) in enumerate(places):
+        u = s.dry(u, z)
+        s.kept.append((u, z, 7))
+        houses.append((s.x_at(u, z), z, (0.35, -0.5, 0.8, -0.25, 1.2)[i % 5]))
+        if i % 3 == 0:
+            s.add(z, lambda c, x=houses[-1][0], z=z: wisp(s, c, x, z))
+    u = s.dry(0.688, 372) + 0.024  # So that its tower is on land too.
+    s.kept.append((u, 372, 12))
+    church = s.x_at(u, 372), 372, 0.3
     s.crowd(30, (0.58, 0.76), (190, 300))
     # Those who are coming down the road from there.
     for i in range(90):
@@ -116,9 +134,11 @@ def opening():
     dark = strongholds.palace(560, 1350, 0.22, PALACE).see(sky='#83827f', warm='#ece3d6', power=3.4, **eye)
     home = strongholds.college(48, 470, -0.42)
     college = home.see(sky='#b0a79f', warm='#e0a87c', power=2.0, **eye)
+    ground = [(*h, float(s.height(np.array([h[0]]), np.array([h[1]]))[0]) - 0.3) for h in (*houses, church)]
+    town = strongholds.town(ground[:-1], ground[-1]).see(sky='#b2aca4', warm='#e8d2b8', power=5.0, **eye)
     s.paint_things(1350)
     s.shadow(560, 1350, 95, 48, 180, 0.45)
-    s.stand(dark)
+    s.stand(dark, light=('#7f9440', 11))
     # Firs along the foot of its walls, where they meet the rock.
     shown = (dark[1] > 0.5) & (dark[2] <= s.depth + 1)
     r = np.random.default_rng(12)
@@ -135,7 +155,15 @@ def opening():
     s.paint_things(470)
     s.shadow(48, 470, 26, 16, 60, 0.42)
     s.stand(college, mirror=458)
+    for x, z, _, _ in ground:
+        s.shadow(x, z, *((14, 7, 34, 0.4) if z == 372 else (6.5, 5, 13, 0.4)))
+    # The trees among the houses are painted in turn with them, from far to near.
+    cuts = [470, *range(410, 240, -12)]
+    for far_end, near_end in zip(cuts[:-1], cuts[1:]):
+        s.paint_things(near_end)
+        s.stand(town, between=(near_end, far_end), light=('#c98a3e', 12))
     s.paint_things()
+    s.kindle()
     s.dusk('#d9c6c0', 0.86, 0.88)
     s.foreground(
         [(0, 0.70), (0.18, 0.735), (0.42, 0.80), (0.62, 0.845), (0.82, 0.90), (1, 0.955)],
@@ -157,8 +185,7 @@ def opening():
     near(s, 'fishwife', 0.592, 176, 212, hold='staff', **lit)
     near(s, 'duellist', 0.655, 128, 222, hold='torch', **lit)
     crows(s, [(0.52, 0.17, 62, 0.1), (0.565, 0.225, 44, -0.2), (0.70, 0.13, 52, 0.15), (0.745, 0.19, 36, 0.0), (0.48, 0.255, 34, 0.2), (0.93, 0.1, 40, -0.1)])
-    # Somebody is awake in both, and the college's lamp is lit.
-    s.lights += [(x, y, 11, '#7f9440') for x, y in dark[3]] + [(x, y, 13, '#c98a3e') for x, y in college[3]]
+    # The college's lamp is lit.
     lx, lz, up = home.lamp
     lamp = W / 2 + lx * easel.F / lz, s.hy + easel.F * (s.eye - up) / lz
     s.lights += [(*lamp, 28, '#d9a050'), (*lamp, 80, '#6b4a24')]
