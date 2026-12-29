@@ -312,7 +312,7 @@ static func weigh(battle: Battle, unit: Unit, wizard: Unit, distance: float, exp
 		if unit.mobbed:
 			value *= Rules.CROW_AIM
 		value += kind.gain(ability, unit)
-		if unit.chosen and wizard.title == unit.chosen.grudge:
+		if unit.chosen and wizard.taken_for() == unit.chosen.grudge:
 			value *= Bands.GRUDGE
 		if wizard == battle.morale.pointed_out:
 			value *= Bands.POINTED_OUT

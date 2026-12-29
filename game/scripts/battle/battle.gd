@@ -147,6 +147,11 @@ func living(team: Unit.Team) -> Array[Unit]:
 	return units.filter(func(u: Unit) -> bool: return u.alive and u.team == team)
 
 
+## The same without anyone who is only an illusion.
+func real(team: Unit.Team) -> Array[Unit]:
+	return living(team).filter(func(u: Unit) -> bool: return u.double_of == null)
+
+
 ## Where everyone else stands. With `known`, only those the player can see, so
 ## that nothing on the screen gives away the rest.
 func positions_except(unit: Unit, known := false) -> Array[Vector3]:
@@ -203,6 +208,8 @@ func toggle_reserve(id: String) -> void:
 ## What a wizard can do besides use an ability: help the fallen, leave, or
 ## drink something from their belt.
 func tasks_for(unit: Unit) -> Array[Dictionary]:
+	if unit.double_of:
+		return []
 	var list := fallen.tasks(unit) + siege.tasks(unit)
 	if unit.wizard == null or unit.dragging:
 		return list
@@ -309,7 +316,7 @@ func _show_range(unit: Unit) -> void:
 	overlays.spell_range.mesh = RangeView.draw(map, unit, data)
 	for other in units:
 		var cast := Cast.new(self, unit, ability, other.global_position, other)
-		if not other.alive or not other.spotted or cast.is_at_ground() or cast.problem():
+		if not other.alive or not other.spotted or not cast.is_at_person() or cast.problem():
 			continue
 		if not cast.is_attack():
 			overlays.mark(other, Overlays.FRIEND_COLOUR)
@@ -346,7 +353,7 @@ func order_move(destination: Vector3) -> bool:
 	busy = false
 	check_over()
 	if not unit.alive and not over:
-		select(living(Unit.Team.WIZARDS)[0])
+		select(selected if selected and selected.alive else living(Unit.Team.WIZARDS)[0])
 	else:
 		refresh()
 	return true

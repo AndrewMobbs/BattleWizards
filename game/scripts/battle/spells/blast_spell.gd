@@ -43,7 +43,7 @@ func describe(cast: Cast) -> String:
 	var crushed := cast.battle.harm.beneath(falling(cast))
 	for each: Dictionary[Unit, int] in [caught, crushed]:
 		for unit in each:
-			if unit.spotted and unit.team != Unit.Team.COMMONS:
+			if unit.is_at_risk():
 				lines.append(toll(unit, each[unit], " from what falls" if each == crushed else ""))
 	if cast.data.get("scatter", 0.0) > 0.3:
 		lines.append("May land up to %.1f m away" % cast.data["scatter"])

@@ -46,6 +46,8 @@ func at(point: Vector3, target: Unit) -> String:
 		return "%s is in a coma. Drag them to the edge of the map, or win" % target.title if target.asleep else "%s is dying. Bring another wizard to use the sleep-thorn" % target.title
 	if target and target.team == Unit.Team.COMMONS:
 		return "%s\nLives here, and takes no side" % target.title
+	if target and target.double_of:
+		return "%s\nOnly a likeness, %s" % [target.title, Doppelganger.of(battle, target).left()]
 	if target:
 		return "%s  %d/%d%s" % [target.title, target.hp, target.max_hp, "" if target.alert else "\nUnaware of you"] + ("\n" + battle.lingering.crows_left(target) if target.mobbed else "")
 	var path := battle.walks.route(point)

@@ -183,6 +183,8 @@ func is_safe(p: Vector3) -> bool:
 
 ## Hurts someone who is in a fire or a storm, once for each that isn't in `already`.
 func suffer(unit: Unit, already: Array[Peril] = []) -> void:
+	if unit.double_of:
+		return
 	for crows: CrowMob in of(CrowMob).duplicate():
 		crows.leave_if_they_must()
 	for peril in perils_at(unit.global_position):
