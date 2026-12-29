@@ -266,6 +266,56 @@ func test_castle_tower_stairs() -> void:
 	check(magus.hp < magus.max_hp and magus.global_position.y < 7.0, "and whoever is on the roof")
 
 
+## Those of the enemy who are up on the walls or towers.
+func on_the_walls() -> Array[Unit]:
+	return battle.living(Unit.Team.FOE).filter(func(foe: Unit) -> bool: return foe.on_wall)
+
+
+func test_archers_man_the_walls() -> void:
+	for style: String in ["lowland", "moor"]:
+		var hundred := Hundred.create("Castle", Hundred.Kind.CASTLE)
+		hundred.style = style
+		await go_to(hundred)
+		var guards := on_the_walls().filter(func(foe: Unit) -> bool: return foe.watching != Vector3.INF)
+		check(guards.size() >= 3, "%s: archers hold the battlements, %d of them" % [style, guards.size()])
+		var ways := (battle.map as CastleMap).approach()
+		for foe: Unit in guards:
+			check(foe.class_id == "archer", "%s: nobody goes up there without a bow" % style)
+			var seen := ways.filter(func(at: Vector3) -> bool: return battle.aim.exposure(foe.eye(), at) > 0.5).size()
+			check(seen >= 2, "%s: each covers the causeway, and not %d places on it" % [style, seen])
+			check(guards.all(func(other: Unit) -> bool: return other == foe or other.global_position.distance_to(foe.global_position) > 1.0), "%s: each has a gap of their own" % style)
+			check(battle.aim.exposure(ways[0] + Vector3.UP * Senses.EYE, foe.global_position) < 0.5, "%s: and stands behind the battlements" % style)
+	check((battle.map as CastleMap).approach().size() > 0, "the way in is known")
+	await go_to_palace()
+	check((battle.map as CastleMap).approach().is_empty(), "the palace has lookouts of its own instead")
+
+
+func test_fog_in_the_gate_is_no_way_past_the_walls() -> void:
+	await go_to(Hundred.create("Castle", Hundred.Kind.CASTLE))
+	var archer: Unit = on_the_walls()[0]
+	for foe in battle.living(Unit.Team.FOE):
+		if foe != archer and foe not in on_the_walls().slice(0, 4):
+			foe.alive = false
+			foe.collision_layer = 0
+	var magus := wizard("magus")
+	alone(magus)
+	await cast_at("fog", Vector3(0, 0, 11.5))
+	await place(magus, Vector3(0, 0, 22.5))
+	magus.hp = magus.max_hp * 20
+	for foe in on_the_walls():
+		foe.nerve.fill(1000.0)
+	for i in 4:
+		await battle.end_turn()
+		for foe in on_the_walls():
+			check(battle.warband.is_on_wall(foe.global_position), "they stay up there on turn %d" % battle.turn)
+	check(magus.hp < magus.max_hp * 20, "and shoot at whoever crosses the causeway")
+	for foe in on_the_walls():
+		check(battle.warband.keeps_to_wall(foe), "as they mean to")
+	for foe in on_the_walls().slice(1):
+		foe.alive = false
+	check(not battle.warband.keeps_to_wall(archer), "until most of the enemy are gone")
+
+
 func test_castle_towers_open_alone() -> void:
 	await go_to(Hundred.create("Castle", Hundred.Kind.CASTLE))
 	var towers := castle_towers()

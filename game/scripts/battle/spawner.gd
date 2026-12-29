@@ -106,6 +106,9 @@ func _enemies(squad: Array[Vector3], count: int) -> Array[Dictionary]:
 	if battle.setup.is_rehearsal() and battle.setup.hundred == null:
 		return battle.map.foes()
 	var muster := _muster(squad)
+	if battle.map is CastleMap:
+		muster.look_out(battle.aim, (battle.map as CastleMap).approach())
+		battle.warband.gaps = muster.gaps
 	var watching := battle.map.lookouts().slice(0, count - 2)
 	var posts := muster.arrange(count - watching.size(), battle.setup.plan_before())
 	for at in watching:
@@ -126,6 +129,7 @@ func spawn(id: String, team: Unit.Team, at: Vector3, exact_height := false, look
 	if team == Unit.Team.FOE and not unit.is_creature:
 		unit.temper = _temper(id)
 		unit.post = unit.global_position
+		unit.on_wall = battle.warband.is_on_wall(unit.post)
 	if team == Unit.Team.FOE and battle.setup.hiding:
 		unit.alert = false
 		unit.spotted = false

@@ -31,6 +31,10 @@ func all() -> Array[int]:
 	return found
 
 
+func has(node: int) -> bool:
+	return _reach.cost.has(node)
+
+
 ## Everywhere that will do, in the same order. It takes as many frames as it needs,
 ## as there can be more than ten thousand places.
 func where(will_do: Callable) -> Array[int]:

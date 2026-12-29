@@ -34,6 +34,8 @@ var battle: Battle
 var bands: Array[Company] = []
 ## Where those who came to attack the squad expect to find it, or INF.
 var objective := Vector3.INF
+## Gaps in the battlements that look out over the way in. See Muster.look_out.
+var gaps: Array[Vector3] = []
 ## For how many turns each of them has put off attacking, and for how many more
 ## they are set on it, whatever the odds.
 var _waited := {}
@@ -82,6 +84,17 @@ func is_guarding() -> bool:
 	if battle.map.enemy_nerve() > 1.0:
 		return true
 	return battle.setup.hundred != null and battle.setup.hundred.kind == Hundred.Kind.TOWN and not (battle.setup.mission and battle.setup.mission.defending)
+
+
+## Whether somebody stays up on the battlements, whatever the rest of their band do.
+## They come down once most of the enemy are gone, or if their wall does.
+func keeps_to_wall(man: Unit) -> bool:
+	return man.on_wall and is_on_wall(man.global_position) and not man.ability(man.usual_attack()).get("melee", false) and not _are_few()
+
+
+func is_on_wall(at: Vector3) -> bool:
+	var building := battle.map.building_at(at)
+	return building != null and building.is_wall_walk() and building.level_at(at) == building.top()
 
 
 ## Whether the enemy came here to attack the squad, and not the other way round.
