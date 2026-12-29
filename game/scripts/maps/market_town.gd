@@ -74,7 +74,7 @@ func _plan_buildings() -> void:
 	var luck := RandomNumberGenerator.new()
 	luck.seed = hash([_seed, "water"])
 	if "river" in lie:
-		river = Watercourse.new(lie["river"], Vector2.ZERO, TO_RIVER, half_size, luck)
+		river = Watercourse.new(lie["river"], Vector2.ZERO, TO_RIVER, half_size, luck, Watercourse.BEYOND_TOWN)
 		river.level = -BELOW
 		tide = river.level
 		deepest = river.level - Watercourse.WADING
@@ -82,8 +82,8 @@ func _plan_buildings() -> void:
 	if river:
 		var is_open := func(_p: Vector2) -> bool: return true
 		for street in plan.streets:
-			river.bridge_for(street.path, street.half * 2.0 - 0.6, true, is_open)
-		river.finish_crossings(Vector2.ZERO, is_open, luck)
+			street.path = river.bridge_for(street.path, street.half * 2.0 - 0.6, true, is_open)
+		river.finish_crossings(Vector2.ZERO, is_open, true)
 	var fronts := plan.frontages()
 	_place_church(fronts)
 	if _shape != "street":
@@ -327,7 +327,7 @@ func _fill_behind(most: int) -> void:
 
 ## See BattleMap.layout. This one is for every other town.
 static func layout() -> int:
-	return 1
+	return 2
 
 
 func squad_start() -> Array[Vector3]:
@@ -382,7 +382,7 @@ func _ground_cover(p: Vector3, _normal: Vector3) -> Color:
 
 func _scatter_props() -> void:
 	if river:
-		Watercourse.pour(self, func(p: Vector3) -> float: return river.out(Vector2(p.x, p.z)), river.level, false, true, river.flow * 0.55)
+		river.flood(self, func(p: Vector3) -> float: return river.out(Vector2(p.x, p.z)))
 		river.build_bridges(self)
 		var luck := RandomNumberGenerator.new()
 		luck.seed = _seed

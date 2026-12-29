@@ -36,6 +36,8 @@ var lie := {}
 var river: Watercourse
 ## The roads to other places, from where they leave the track to the map's edge.
 var roads: Array[PackedVector2Array] = []
+## The way in from the south, if it turns aside to cross a river.
+var _track := PackedVector2Array()
 ## A lake or pond.
 var _pool := Vector3.ZERO
 var _pool_size := 0.0
@@ -56,7 +58,7 @@ func _init(from_seed: int, is_wild: bool, of_country := "lowland", of_lie := {})
 
 ## See BattleMap.layout. This one is for the farms and wild land of the tamer counties.
 static func layout() -> int:
-	return 1
+	return 2
 
 
 func heart() -> Vector3:
@@ -256,6 +258,8 @@ func _lay_water(shift: float, gap: float, south: float) -> void:
 			_heart.z = maxf(_heart.z, gap + Watercourse.half_of(here) * 2.0 + Watercourse.BEYOND - half_size)
 		river = Watercourse.new(here, Vector2(_heart.x, _heart.z), south if side.y > 0.0 else gap, half_size, _luck)
 		river.frozen = country in FROZEN
+		if _pool_size:
+			_pool = river.place_for_pool(_pool, _pool_size, _heart, how_far_inland)
 	if river or _pool_size:
 		tide = 0.0
 		deepest = -Watercourse.WADING
@@ -270,12 +274,14 @@ func _lay_water(shift: float, gap: float, south: float) -> void:
 		return
 	var is_road := ways.any(func(way: Vector2) -> bool: return way.y >= SOUTHWARD)
 	var stone := country not in OutlandMap.LANDS
-	for road in roads:
-		river.bridge_for(road, 3.6, stone, is_open)
-	# People on foot go round by any other bridge that isn't far.
-	river.bridge_for(in_from_south, 3.6 if is_road else 2.2, is_road and stone, is_open, 7.0 if is_road else 14.0)
+	for i in roads.size():
+		roads[i] = river.bridge_for(roads[i], 3.6, stone, is_open)
+	# People on foot go round by any other crossing that isn't far.
+	var track := river.bridge_for(in_from_south, 3.6, stone, is_open) if is_road else river.path_for(in_from_south, is_open)
+	if track != in_from_south:
+		_track = track
 	# South of the houses, which may stand close to the bank.
-	river.finish_crossings(Vector2(_heart.x, _heart.z + 9.0), is_open, _luck)
+	river.finish_crossings(Vector2(_heart.x, _heart.z + 9.0), is_open)
 
 
 ## The river as Lie has it.
@@ -320,8 +326,7 @@ func _from_roads(p: Vector3) -> float:
 	var nearest := INF
 	var at := Vector2(p.x, p.z)
 	for road in roads:
-		for i in range(1, road.size()):
-			nearest = minf(nearest, Geometry2D.get_closest_point_to_segment(at, road[i - 1], road[i]).distance_to(at))
+		nearest = minf(nearest, Paths.metres_from(at, road))
 	return nearest
 
 
@@ -348,7 +353,9 @@ func _with_river(p: Vector3, height: float) -> float:
 ## The way in from the south, to the heart of the place.
 func metres_from_track(p: Vector3) -> float:
 	var road := _from_roads(p) if roads else INF
-	return road if p.z < _heart.z else minf(road, absf(p.x - _track_at(p.z).x))
+	if p.z < _heart.z:
+		return road
+	return minf(road, Paths.metres_from(Vector2(p.x, p.z), _track) if _track else absf(p.x - _track_at(p.z).x))
 
 
 ## Where the track is, that far south.
@@ -388,7 +395,7 @@ func _flood(placed: Array[Vector3]) -> void:
 	if _pool_size:
 		Watercourse.pour(self, how_far_inland, 0.0, false, true)
 	if river:
-		Watercourse.pour(self, func(p: Vector3) -> float: return river.out(Vector2(p.x, p.z)) if how_far_inland(p) > -0.5 else INF, river.level, river.frozen, true, river.flow * 0.55)
+		river.flood(self, func(p: Vector3) -> float: return river.out(Vector2(p.x, p.z)) if how_far_inland(p) > -0.5 else INF)
 		river.build_bridges(self)
 		if not river.frozen:
 			river.grow_reeds(self, _luck)

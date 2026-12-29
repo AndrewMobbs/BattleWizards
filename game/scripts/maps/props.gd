@@ -204,6 +204,17 @@ func _draw_wheel(m: Masonry, at: Vector3, radius: float) -> void:
 	m.limb(at - Vector3(0, 0, 0.13), at + Vector3(0, 0, 0.13), 0.11, 0.11, 8, Masonry.OAK)
 
 
+## Leaves between the camera and any of these points keep only their shadow.
+func clear_leaves(from: Vector3, along: Array[Vector3]) -> void:
+	for crown in crowns:
+		if not is_instance_valid(crown):
+			continue
+		var middle := crown.global_position + Vector3.UP * 3.7
+		var blocks := along.any(func(to: Vector3) -> bool: return Geometry3D.get_closest_point_to_segment(middle, from, to).distance_to(middle) < 2.6)
+		crown.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY if blocks \
+				else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+
+
 func barrel(at: Vector3) -> void:
 	var piece := add(at, at.x, 10)
 	piece.called = "barrel"
