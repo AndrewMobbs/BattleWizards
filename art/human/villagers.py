@@ -46,7 +46,7 @@ def husbandman(p, across):
 
 def goodwife(p, across):
     """A woman in a laced kirtle and an apron, with her hair pinned up."""
-    b = body(p, girth=-0.004, shoulders=-0.008, hips=0.016, bust=0.012, jaw=-0.008, nose=-0.001, brow=-0.002)
+    b = body(p, girth=-0.004, shoulders=-0.008, hips=0.016, bust=0.006, jaw=-0.008, nose=-0.001, brow=-0.002)
     x, y, z = p[..., 0], p[..., 1], p[..., 2]
     signed, angle = with_x(p, across), np.arctan2(y - 0.01, across)
     # The kirtle is laced to the waist, and full to the ankle.
@@ -107,8 +107,8 @@ DYES = {"cloth": 0, "hose": 1, "hair": 2, "skin": 3}
 BROWS = (0.130, 0.080, 0.050)
 
 VILLAGERS = {
-    "husbandman": Look(husbandman, COLOURS, ("cloth",), brows=BROWS, dyes=DYES),
-    "goodwife": Look(goodwife, COLOURS, ("cloth", "hose"), brows=BROWS, dyes=DYES),
+    "husbandman": Look(husbandman, COLOURS, ("cloth",), brows=BROWS, dyes=DYES, man=1.0),
+    "goodwife": Look(goodwife, COLOURS, ("cloth", "hose"), brows=BROWS, dyes=DYES, woman=0.8),
     "child": Look(child, COLOURS, ("cloth",), brows=BROWS, dyes=DYES, head=CHILD_HEAD),
 }
 

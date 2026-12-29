@@ -317,6 +317,23 @@ def beast(name):
     shot(name, 2.6 if f == 'horse' else 2.1, 0.25, 1.2, 420)
 
 
+def hound(name):
+    """The game has no dogs, so this is a wolf in a white coat with liver patches."""
+    from PIL import Image
+
+    BEASTS['wolf_' + name] = ('animals', 'wolf', *{'hound': ('walk-loop', 0.3, 80), 'hound2': ('idle-loop', 0.4, 50)}[name])
+    beast('wolf_' + name)
+    whole = np.array(Image.open(f'{OUT}/wolf_{name}.png').convert('RGBA')).astype(float)
+    grey = whole[..., :3].mean(2) / max(whole[..., :3][whole[..., 3] > 200].mean(), 1)
+    y, x = np.mgrid[0 : grey.shape[0], 0 : grey.shape[1]]
+    patch = np.clip((np.sin(x / 31.0 + 1) + np.sin(y / 23.0 + x / 47.0)) * 2.5 - 1.2, 0, 1)[..., None]
+    coat = np.array([205, 194, 172]) * (1 - patch) + np.array([88, 66, 50]) * patch
+    whole[..., :3] = np.clip(coat * (0.45 + 0.55 * grey[..., None]), 0, 255)
+    Image.fromarray(whole.astype(np.uint8)).save(f'{OUT}/{name}.png')
+    os.replace(f'{OUT}/wolf_{name}.json', f'{OUT}/{name}.json')
+    os.remove(f'{OUT}/wolf_{name}.png')
+
+
 def rider(name):
     bring('horse/riding', 'horse/riding', 80, 'idle-loop', 0.3)
 
@@ -974,6 +991,8 @@ THINGS = {
     'cart': cart,
     'seal': seal,
     'rider': rider,
+    'hound': hound,
+    'hound2': hound,
 }
 
 
@@ -983,7 +1002,7 @@ def wizard(name):
     shot(name, 2.3, 0.16, 1.0, 1000, 3)
 
 
-WIZARDS = {'as_' + m: wizard for m in ('lady', 'mercenary', 'herdsman', 'hillwoman', 'fishwife', 'falconer', 'seeress', 'scholar', 'masker')}
+WIZARDS = {'as_' + m: wizard for m in ('lady', 'mercenary', 'herdsman', 'hillwoman', 'fishwife', 'falconer', 'seeress', 'huntress', 'scholar', 'masker')}
 ALL = {**WIZARDS, **{n: person for n in PEOPLE}, **{n: cast for n in CAST}, **{n: beast for n in BEASTS}, **THINGS}
 if __name__ == '__main__':
     os.makedirs(OUT, exist_ok=True)

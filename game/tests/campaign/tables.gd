@@ -101,14 +101,12 @@ func test_everyone_has_abilities() -> void:
 
 
 func test_classes_are_everywhere() -> void:
-	for id: String in Wizard.LOOKS:
+	for id: String in Wizard.NAMES:
 		check(id in Beings.CLASSES, "%s is a class" % id)
 		check(id in Reports.RISEN, "%s has words for reaching a level" % id)
-		check(id in Wizard.NAMES and Wizard.NAMES[id].size() > 0, "%s has names" % id)
-		for name: String in Wizard.NAMES.get(id, []):
-			check(name in Wizard.PEOPLE, "%s is somebody" % name)
-		for look: String in Wizard.LOOKS[id]:
-			check(look in Figure.LOOKS, "%s can be drawn as %s" % [id, look])
+		check(Wizard.NAMES[id].size() > 0, "%s has names" % id)
+		for name: String in Wizard.NAMES[id]:
+			check(name in Wizard.PEOPLE and Wizard.PEOPLE[name]["look"] in Figure.LOOKS, "%s is somebody, and can be drawn" % name)
 		check(Beings.CLASSES[id]["melee"] in Beings.CLASSES[id]["abilities"] and Beings.ability_of(Beings.CLASSES[id]["ranged"], id)["bolt"] in Bolts.KINDS, "%s has a ranged attack of its own" % id)
 	for title: String in Chosen.FIVE:
 		check(Chosen.FIVE[title]["class"] in Reports.SIGNS and Chosen.FIVE[title]["look"] in Figure.LOOKS, "%s leaves signs, and can be drawn" % title)

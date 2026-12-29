@@ -193,17 +193,17 @@ WITCHFINDERS = {
         "skin": (0.350, 0.240, 0.190), "hair": (0.095, 0.078, 0.062), "cloth": (0.021, 0.019, 0.019), "cape": (0.014, 0.013, 0.014),
         "lining": (0.210, 0.052, 0.022), "hose": (0.030, 0.026, 0.024), "linen": (0.500, 0.480, 0.430), "hat": (0.014, 0.012, 0.012),
         "band": (0.060, 0.032, 0.020), "leather": (0.052, 0.030, 0.020), "metal": (0.240, 0.245, 0.250), "paper": (0.420, 0.370, 0.270),
-    }, ("cloth", "cape", "lining"), {}, {"cape": "wool", "lining": "silk", "band": "leather", "hose": "wool"}, brows=(0.050, 0.040, 0.032)),
+    }, ("cloth", "cape", "lining"), {}, {"cape": "wool", "lining": "silk", "band": "leather", "hose": "wool"}, brows=(0.050, 0.040, 0.032), man=1.0),
     "gunner": Look(gunner, {
         "skin": (0.300, 0.180, 0.125), "hair": (0.110, 0.058, 0.030), "jerkin": (0.150, 0.105, 0.062), "seam": (0.050, 0.033, 0.022),
         "cloth": (0.085, 0.100, 0.110), "breeches": (0.230, 0.055, 0.022), "ribbon": (0.330, 0.250, 0.130), "hose": (0.120, 0.110, 0.095),
         "linen": (0.480, 0.455, 0.400), "metal": (0.200, 0.205, 0.215), "gold": (0.280, 0.180, 0.070), "leather": (0.056, 0.032, 0.020),
         "wood": (0.210, 0.110, 0.050), "match": (0.330, 0.285, 0.200),
     }, (), {}, {"jerkin": "leather", "breeches": "wool", "ribbon": "silk", "wood": "leather", "match": "rope", "hose": "wool"},
-        brows=(0.075, 0.038, 0.020)),
+        brows=(0.075, 0.038, 0.020), man=1.0),
     "zealot": Look(zealot, {
         "skin": (0.310, 0.200, 0.150), "stubble": (0.262, 0.170, 0.130), "hair": (0.070, 0.050, 0.038), "buff": (0.300, 0.205, 0.105),
         "seam": (0.090, 0.058, 0.032), "cloth": (0.120, 0.115, 0.105), "sash": (0.230, 0.050, 0.020), "linen": (0.420, 0.395, 0.345),
         "metal": (0.200, 0.205, 0.215), "leather": (0.050, 0.030, 0.020), "hose": (0.045, 0.040, 0.036),
-    }, ("buff", "seam"), {}, {"buff": "suede", "stubble": "skin", "hair": "felt", "seam": "leather", "sash": "wool"}, brows=(0.050, 0.034, 0.026)),
+    }, ("buff", "seam"), {}, {"buff": "suede", "stubble": "skin", "hair": "felt", "seam": "leather", "sash": "wool"}, brows=(0.050, 0.034, 0.026), man=1.0),
 }

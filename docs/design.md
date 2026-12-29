@@ -467,7 +467,7 @@ The legend of the Cueva de Salamanca is that the devil taught black magic to sev
 - Colour and light follow the setting: warm and solid in the towns, colder, mistier and stranger towards the edges.
 - Menus, maps and spell pages look like woodcuts and early printed books. Items are the exception: their pictures are sculpted and painted like the people who carry them.
 - A budget of about 20,000 triangles for each character, including clothes and equipment, thinned automatically with distance.
-- One humanoid skeleton and animation set shared by all humanoid characters, with swappable gear. Squad members have their own bodies and clothes, and differ in height and build.
+- One humanoid skeleton and animation set shared by all humanoid characters, with swappable gear. Squad members have their own bodies and clothes, and differ in height and build. Men and women can be told apart by their outline at the distance of a battle: men by broader shoulders and a straight waist, women by narrower shoulders, a waist, hips and a modest bust. Women are dressed and shaped as people of the time, never to be looked at, and children and the young have the plain build.
 - Robes animated with a few extra bones instead of cloth simulation.
 
 ## Camera
@@ -528,6 +528,12 @@ The legend of the Cueva de Salamanca is that the devil taught black magic to sev
 | Druid | A barefoot hillwoman | Saffron shirt, laced green gown, spotted fallow deer hide, long red plaits | A rowan sapling, still in leaf |
 | Augur | A blind Norse seeress | Blue mantle, black lambskin hood lined with white catskin, glass beads, a raven on her shoulder | A brass-knobbed staff |
 | Warlock | A gentlewoman nobody has seen unmasked | Pale, mouthless travelling mask of old kid leather, deep black hood, ruff, violet and black gown | A black mirror |
+
+- A third augur, asked for by Andrew: an athletic girl in her teens, after Artemis the huntress. Playing Diana in a Reeve's masque explains why someone of the 16th century wears a chiton.
+
+| Class | Who they are | Outline | Weapon |
+|---|---|---|---|
+| Augur | Delia, who walked out of a masque with the Reeve's hounds | White chiton to the knee, bloused over a leather belt, with a blue hem. Laced boots, bracers, a hunting horn, hair bound up under a silver crescent | A stiletto |
 
 - The witchfinders have a look of their own. **Proposed**: a leader in a tall hat and falling collar with a pricking staff, gunners in morions with arquebuses, and shaven zealots in buff coats with hammers. They carry only a little iron each: a horseshoe, or a nail on a cord. For now they fight by the bandits' rules.
 - **The Foe's wizards** share black cloth and a cold green mark, and otherwise look like people with a former life. **Proposed**: hooded acolytes with veiled mouths, sworn blades in blackened armour, and a shaven adept with a silver circlet. Lady Rohese wears red velvet with a burning hem, Brother Fenn a habit grown over with moss and ivy, the Widow Carrow a widow's barbe and a wrecker's lantern, Piers Gaunt a star-strewn blue mantle, and Master Crake the fur-trimmed gown and spectacles of a scholar.

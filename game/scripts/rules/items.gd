@@ -27,6 +27,8 @@ const KINDS := {
 			"melee": {"damage": 34, "mp": 3.0, "range": 1.9}, "boons": {"blow_aim": 0.08, "parry": 0.04}},
 	"poniard": {"name": "Poniard", "kind": "weapon", "model": "dagger", "price": 20, "about": "Easily hidden in a sleeve.",
 			"melee": {"damage": 28, "mp": 3.0, "range": 1.5}, "boons": {"blow_aim": 0.05}},
+	"stiletto": {"name": "Stiletto", "kind": "weapon", "model": "stiletto", "price": 30, "about": "All point and no edge. It goes in where the armour doesn't meet.",
+			"melee": {"damage": 26, "mp": 3.0, "range": 1.5}, "boons": {"blow_aim": 0.10}},
 	"shillelagh": {"name": "Shillelagh", "kind": "weapon", "model": "shillelagh", "price": 30, "about": "Blackthorn, cured in the chimney for two winters.",
 			"melee": {"damage": 42, "mp": 4.0, "range": 1.7}},
 	"boathook": {"name": "Boathook", "kind": "weapon", "model": "boathook", "price": 25, "about": "Keeps trouble at a distance.",

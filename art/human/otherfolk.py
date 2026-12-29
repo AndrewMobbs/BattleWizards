@@ -345,7 +345,7 @@ OTHERFOLK = {
         "skin": (0.040, 0.058, 0.085), "hair": (0.300, 0.290, 0.250), "cloth": (0.055, 0.040, 0.030), "cloak": (0.075, 0.022, 0.018), "mail": (0.1, 0.1, 0.1), "hose": (0.050, 0.044, 0.036),
         "helm": (0.120, 0.115, 0.110), "gold": (0.300, 0.190, 0.070), "leather": (0.035, 0.024, 0.017), "nail": (0.030, 0.026, 0.022), "teeth": (0.260, 0.200, 0.110),
     }, ("cloth", "cloak", "mail"), {"cloth": (0.80, 0.50, (0.022, 0.017, 0.012)), "cloak": (0.95, 0.45, (0.024, 0.018, 0.012))}, {
-        "skin": "corpse", "eye": "corpse_light", "iris": "corpse_light", "mail": "mail", "helm": "rusted", "cloak": "wool", "nail": "fang", "teeth": "fang"}),
+        "skin": "corpse", "eye": "corpse_light", "iris": "corpse_light", "mail": "mail", "helm": "rusted", "cloak": "wool", "nail": "fang", "teeth": "fang"}, man=1.0),
     "cailleach": Look(cailleach, {
         "skin": (0.085, 0.125, 0.185), "teeth": (0.230, 0.050, 0.022), "hair": (0.460, 0.480, 0.490), "gown": (0.060, 0.066, 0.076), "plaid": (0.120, 0.125, 0.130), "apron": (0.180, 0.175, 0.160),
         "creel": (0.140, 0.095, 0.055), "stone": (0.150, 0.152, 0.158), "leather": (0.050, 0.036, 0.028), "ice": (0.420, 0.540, 0.600),
@@ -356,11 +356,11 @@ OTHERFOLK = {
         "skin": (0.235, 0.240, 0.205), "hair": (0.090, 0.092, 0.080), "gown": (0.020, 0.042, 0.026), "linen": (0.200, 0.200, 0.165), "foot": (0.260, 0.034, 0.018), "tooth": (0.360, 0.290, 0.150),
         "shirt": (0.360, 0.335, 0.285), "blood": (0.140, 0.006, 0.006), "rope": (0.120, 0.090, 0.055),
     }, ("gown", "linen"), {}, {"gown": "soaked", "linen": "soaked", "foot": "webbing", "tooth": "fang", "shirt": "bloodied", "blood": "gore", "rope": "rope", "hair": "pelt"},
-        brows=(0.110, 0.105, 0.090), held={"shirt": "hand_l", "blood": "hand_l"}),
+        brows=(0.110, 0.105, 0.090), held={"shirt": "hand_l", "blood": "hand_l"}, woman=0.4),
     "huldra": Look(huldra, {
         "skin": (0.390, 0.270, 0.205), "hair": (0.360, 0.240, 0.100), "linen": (0.430, 0.410, 0.360), "bodice": (0.200, 0.028, 0.022), "border": (0.250, 0.165, 0.050), "panel": (0.045, 0.075, 0.045), "gold": (0.330, 0.310, 0.280),
         "cloth": (0.034, 0.044, 0.052), "leather": (0.062, 0.036, 0.022), "leaf": (0.050, 0.085, 0.024), "flower": (0.420, 0.390, 0.330), "bark": (0.085, 0.064, 0.046), "hollow": (0.006, 0.005, 0.004), "fungus": (0.260, 0.180, 0.100),
         "tail": (0.180, 0.095, 0.045), "tuft": (0.060, 0.034, 0.020),
     }, ("cloth", "border"), {}, {"bodice": "wool", "border": "wool", "panel": "wool", "leaf": "leafy", "flower": "linen", "bark": "wood", "hollow": "void", "fungus": "bone", "tail": "fur", "tuft": "pelt"},
-        brows=(0.200, 0.130, 0.060), held={"tail": "hips", "tuft": "hips", "bark": "chest", "hollow": "chest", "fungus": "chest"}),
+        brows=(0.200, 0.130, 0.060), held={"tail": "hips", "tuft": "hips", "bark": "chest", "hollow": "chest", "fungus": "chest"}, woman=1.0),
 }

@@ -21,7 +21,7 @@ extends RefCounted
 ## a new file, because they refuse it.
 const VERSION := 2
 ## How many of the steps in _make_modern a game that is written now has had.
-const WRITTEN := 2
+const WRITTEN := 3
 ## What has been in every game since the first, and its type.
 const ALWAYS := {"rng": TYPE_ARRAY, "week": TYPE_INT, "riches": TYPE_INT, "hundreds": TYPE_ARRAY, "counties": TYPE_ARRAY, "wizards": TYPE_ARRAY, "bands": TYPE_ARRAY}
 ## Where a hundred has the plan that its damage was done to.
@@ -130,7 +130,7 @@ static func _read_data(path: String) -> Dictionary:
 ## ones at the end and raise WRITTEN. From there on `written` says which a game has
 ## had. Before that, only what is missing from it does.
 static func _make_modern(data: Dictionary) -> void:
-	var steps: Array[Callable] = [_since_several_bands, _since_the_college_is_a_castle]
+	var steps: Array[Callable] = [_since_several_bands, _since_the_college_is_a_castle, _since_rafe]
 	for i in range(clampi(data.get("written", 0), 0, steps.size()), steps.size()):
 		steps[i].call(data)
 
@@ -170,6 +170,25 @@ static func _since_the_college_is_a_castle(data: Dictionary) -> void:
 		for attack: Dictionary in data[list]:
 			if attack["at"] == NANT_GWYLLT:
 				attack["at"] = CAER_LUAN
+
+
+## One of the augurs had another name, and spied for kings, whom nobody has now. The
+## name is in the lists of who is known and in the news, so it is changed wherever it is.
+static func _since_rafe(data: Dictionary) -> void:
+	for what: String in data:
+		data[what] = _with_rafe(data[what])
+
+
+static func _with_rafe(saved: Variant) -> Variant:
+	if saved is String:
+		return Wizard.PEOPLE["Rafe"]["story"] if saved == "A spy for two kings at once, until the rooks told each about the other." else saved.replace("Corbin", "Rafe")
+	if saved is Array:
+		for i: int in saved.size():
+			saved[i] = _with_rafe(saved[i])
+	elif saved is Dictionary:
+		for key: Variant in saved:
+			saved[key] = _with_rafe(saved[key])
+	return saved
 
 
 ## The first thing that every game has, and this one doesn't, or nothing.

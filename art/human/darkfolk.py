@@ -220,7 +220,7 @@ def iter_pairs(end):
 
 def wrecker(p, across):
     """The Widow Carrow, sea witch: in the black she has worn for a great many sailors."""
-    b = body(p, girth=0.002, shoulders=-0.012, hips=0.016, bust=0.010, jaw=-0.008, nose=0.010, brow=0.001)
+    b = body(p, girth=0.002, shoulders=-0.012, hips=0.016, bust=0.002, jaw=-0.008, nose=0.010, brow=0.001)
     x, y, z = p[..., 0], p[..., 1], p[..., 2]
     signed, angle = with_x(p, across), np.arctan2(y - 0.01, across)
     gown = blend([b.torso - 0.009, skirt(p, 1.07, 0.04, 0.132, 0.265, 0.060)], 0.035)
@@ -296,25 +296,25 @@ DARKFOLK = {
     "adept": Look(adept, {
         "skin": (0.290, 0.200, 0.155), "hair": (0.170, 0.120, 0.095), "cloth": (0.030, 0.022, 0.036), "gown": (0.022, 0.020, 0.024), "fur": (0.075, 0.066, 0.062), "collar": (0.036, 0.026, 0.044),
         "metal": (0.170, 0.165, 0.160), "glow": GLOW, "leather": (0.036, 0.024, 0.020),
-    }, ("cloth", "gown", "fur"), {}, {"fur": "fur", "collar": "wool", "cloth": "wool", "glow": "glass"}, brows=(0.040, 0.034, 0.032)),
+    }, ("cloth", "gown", "fur"), {}, {"fur": "fur", "collar": "wool", "cloth": "wool", "glow": "glass"}, brows=(0.040, 0.034, 0.032), man=1.0),
     "pyre_lady": Look(pyre_lady, {
         "skin": (0.380, 0.255, 0.205), "lips": (0.260, 0.080, 0.070), "hair": (0.210, 0.070, 0.026), "velvet": (0.120, 0.014, 0.012), "silk": (0.080, 0.074, 0.072), "gold": (0.260, 0.165, 0.065),
         "ember": (0.900, 0.220, 0.030), "linen": (0.300, 0.285, 0.270), "leather": (0.022, 0.016, 0.016),
-    }, ("velvet", "silk", "ember", "gold"), {"velvet": (0.80, 0.30, (0.012, 0.010, 0.010)), "silk": (0.55, 0.15, (0.014, 0.012, 0.012))}, {}, brows=(0.150, 0.055, 0.024)),
+    }, ("velvet", "silk", "ember", "gold"), {"velvet": (0.80, 0.30, (0.012, 0.010, 0.010)), "silk": (0.55, 0.15, (0.014, 0.012, 0.012))}, {}, brows=(0.150, 0.055, 0.024), woman=1.0),
     "dean": Look(dean, {
         "skin": (0.310, 0.205, 0.155), "hair": (0.360, 0.350, 0.330), "gown": (0.050, 0.018, 0.022), "cloth": (0.018, 0.016, 0.020), "fur": (0.034, 0.030, 0.030), "hat": (0.016, 0.014, 0.017),
         "rims": (0.070, 0.045, 0.026), "metal": (0.210, 0.180, 0.110), "leather": (0.050, 0.028, 0.020), "paper": (0.380, 0.330, 0.230),
-    }, ("cloth", "gown", "fur"), {}, {"fur": "fur", "rims": "bone"}, brows=(0.300, 0.290, 0.270)),
+    }, ("cloth", "gown", "fur"), {}, {"fur": "fur", "rims": "bone"}, brows=(0.300, 0.290, 0.270), man=0.6),
     "gardener": Look(gardener, {
         "skin": (0.270, 0.205, 0.140), "hair": (0.070, 0.058, 0.038), "cloth": (0.055, 0.044, 0.030), "scapular": (0.040, 0.034, 0.026), "moss": (0.046, 0.060, 0.020), "vine": (0.090, 0.062, 0.036),
         "leaf": (0.022, 0.044, 0.016), "rope": (0.200, 0.160, 0.095), "metal": (0.150, 0.110, 0.085), "hose": (0.060, 0.050, 0.036),
-    }, ("cloth", "scapular", "vine", "rope"), {"cloth": (0.60, 0.12, (0.040, 0.034, 0.022))}, {"moss": "shaggy", "vine": "wood", "leaf": "leather", "rope": "rope"}, brows=(0.080, 0.075, 0.045)),
+    }, ("cloth", "scapular", "vine", "rope"), {"cloth": (0.60, 0.12, (0.040, 0.034, 0.022))}, {"moss": "shaggy", "vine": "wood", "leaf": "leather", "rope": "rope"}, brows=(0.080, 0.075, 0.045), man=1.0),
     "wrecker": Look(wrecker, {
         "skin": (0.290, 0.215, 0.175), "hair": (0.330, 0.330, 0.315), "gown": (0.022, 0.026, 0.028), "cloth": (0.012, 0.016, 0.018), "weed": (0.036, 0.046, 0.018), "linen": (0.270, 0.262, 0.235),
         "hood": (0.012, 0.014, 0.016), "metal": (0.120, 0.090, 0.060), "ember": (0.850, 0.420, 0.110), "gold": (0.300, 0.200, 0.080), "leather": (0.026, 0.022, 0.020),
-    }, ("cloth", "gown", "weed", "metal", "ember"), {"gown": (0.45, 0.05, (0.050, 0.054, 0.048))}, {"weed": "leather", "cloth": "silk", "hood": "wool"}, brows=(0.200, 0.195, 0.180)),
+    }, ("cloth", "gown", "weed", "metal", "ember"), {"gown": (0.45, 0.05, (0.050, 0.054, 0.048))}, {"weed": "leather", "cloth": "silk", "hood": "wool"}, brows=(0.200, 0.195, 0.180), woman=0.7),
     "astrologer": Look(astrologer, {
         "skin": (0.330, 0.245, 0.205), "hair": (0.460, 0.440, 0.380), "gown": (0.030, 0.030, 0.040), "cloth": (0.014, 0.022, 0.060), "stars": (0.420, 0.440, 0.470), "border": (0.200, 0.150, 0.070),
         "gold": (0.300, 0.200, 0.080), "hat": (0.014, 0.014, 0.022), "leather": (0.040, 0.028, 0.022), "paper": (0.400, 0.350, 0.250),
-    }, ("cloth", "gown", "stars", "border"), {}, {"cloth": "velvet", "border": "gold", "stars": "silk"}, brows=(0.330, 0.310, 0.260)),
+    }, ("cloth", "gown", "stars", "border"), {}, {"cloth": "velvet", "border": "gold", "stars": "silk"}, brows=(0.330, 0.310, 0.260), man=0.6),
 }

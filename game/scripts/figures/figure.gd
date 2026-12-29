@@ -21,6 +21,7 @@ const LOOKS := {
 	"scholar": {"weapon": "dagger", "height": 1.02, "shadow": false},
 	"hillwoman": {"weapon": "rowan", "height": 0.99, "seems": "female"},
 	"seeress": {"weapon": "seeing_staff", "height": 1.03, "seems": "female"},
+	"huntress": {"weapon": "stiletto", "height": 0.95, "seems": "female"},
 	"masker": {"weapon": "mirror", "height": 0.99, "seems": "female", "shadow": false},
 	"witchfinder": {"weapon": "pricker", "height": 1.05, "seems": "male"},
 	"gunner": {"weapon": "arquebus", "height": 1.0, "seems": "male"},
@@ -68,6 +69,7 @@ static var WEAPONS := {
 	"dyrnwyn": [_sword.bind(1.04, 0.050, 0.26, 0.22, false, Color("ffe3ae")), Vector3(0, 0.40, 1), 0.10],
 	"rapier": [_sword.bind(1.05, 0.020, 0.15, 0.13, true), Vector3(0, 0.25, 1), 0.05],
 	"dagger": [_sword.bind(0.34, 0.030, 0.12, 0.11), Vector3(0, 0.45, 1), 0.04],
+	"stiletto": [_sword.bind(0.31, 0.015, 0.09, 0.10), Vector3(0, 0.45, 1), 0.04],
 	"axe": [_axe, Vector3(0, 0.6, 1), 0.18],
 	"bill": [_bill, Vector3(-0.08, 1, 0.10), 0.12],
 	"headsman": [_headsman, Vector3(-0.1, -0.55, 1), 0.06],
@@ -282,6 +284,12 @@ static func _part(mesh: PrimitiveMesh, colour: Color, metal := false) -> MeshIns
 	return node
 
 
+static func _box(size: Vector3) -> BoxMesh:
+	var mesh := BoxMesh.new()
+	mesh.size = size
+	return mesh
+
+
 ## Joins the parts of an item into one mesh, so that it is drawn in one go.
 ## Everyone carrying the same item shares the mesh.
 static func _joined(item: String, build: Callable) -> MeshInstance3D:
@@ -402,12 +410,8 @@ static func _rod(radius: float, length: float, colour: Color) -> Node3D:
 
 
 static func _blade() -> Node3D:
-	var mesh := BoxMesh.new()
-	mesh.size = Vector3(0.045, 0.8, 0.012)
-	var sword := _part(mesh, Color("aeb4ba"), true)
-	var guard := BoxMesh.new()
-	guard.size = Vector3(0.2, 0.03, 0.035)
-	var cross := _part(guard, Color("4a3a28"))
+	var sword := _part(_box(Vector3(0.045, 0.8, 0.012)), Color("aeb4ba"), true)
+	var cross := _part(_box(Vector3(0.2, 0.03, 0.035)), Color("4a3a28"))
 	cross.position.y = -0.36
 	sword.add_child(cross)
 	return sword
@@ -421,9 +425,7 @@ static func _sword(length: float, width: float, guard: float, grip: float, baske
 	var tip := _part(mesh, steel, true)
 	tip.position.y = length * 0.94
 	sword.add_child(tip)
-	var flat := BoxMesh.new()
-	flat.size = Vector3(width, length * 0.88, 0.010)
-	var blade := _part(flat, steel, true)
+	var blade := _part(_box(Vector3(width, length * 0.88, 0.010)), steel, true)
 	blade.position.y = length * 0.44
 	sword.add_child(blade)
 	_span(sword, Vector3(-guard / 2, 0, 0), Vector3(guard / 2, 0, 0), 0.010, Color("6d6a64"))
@@ -442,14 +444,10 @@ static func _sword(length: float, width: float, guard: float, grip: float, baske
 static func _headsman() -> Node3D:
 	var steel := Color("8f9498")
 	var sword := Node3D.new()
-	var mesh := BoxMesh.new()
-	mesh.size = Vector3(0.066, 0.84, 0.010)
-	var blade := _part(mesh, steel, true)
+	var blade := _part(_box(Vector3(0.066, 0.84, 0.010)), steel, true)
 	blade.position.y = 0.42
 	sword.add_child(blade)
-	var groove := BoxMesh.new()
-	groove.size = Vector3(0.016, 0.50, 0.013)
-	var fuller := _part(groove, Color("5a5e62"), true)
+	var fuller := _part(_box(Vector3(0.016, 0.50, 0.013)), Color("5a5e62"), true)
 	fuller.position.y = 0.27
 	sword.add_child(fuller)
 	_span(sword, Vector3(-0.10, 0, 0), Vector3(0.10, 0, 0), 0.012, Color("4c4a46"))
@@ -477,9 +475,7 @@ static func _bill() -> Node3D:
 	var bill := Node3D.new()
 	var steel := Color("8d9296")
 	_span(bill, Vector3(0, -0.95, 0), Vector3(0, 0.90, 0), 0.016, Color("6b4a2c"))
-	var mesh := BoxMesh.new()
-	mesh.size = Vector3(0.012, 0.30, 0.075)
-	var blade := _part(mesh, steel, true)
+	var blade := _part(_box(Vector3(0.012, 0.30, 0.075)), steel, true)
 	blade.position = Vector3(0, 1.02, 0.02)
 	bill.add_child(blade)
 	_span(bill, Vector3(0, 1.15, 0.05), Vector3(0, 1.17, 0.13), 0.013, steel)
@@ -657,14 +653,10 @@ static func _war_hammer() -> Node3D:
 	_span(hammer, Vector3(0, -0.36, 0), Vector3(0, 0.44, 0), 0.0155, Color("4a321f"))
 	for y: float in [-0.34, 0.26, 0.33]:
 		_span(hammer, Vector3(0, y - 0.012, 0), Vector3(0, y + 0.012, 0), 0.019, iron)
-	var mesh := BoxMesh.new()
-	mesh.size = Vector3(0.050, 0.056, 0.085)
-	var head := _part(mesh, iron, true)
+	var head := _part(_box(Vector3(0.050, 0.056, 0.085)), iron, true)
 	head.position = Vector3(0, 0.45, 0.055)
 	hammer.add_child(head)
-	var face := BoxMesh.new()
-	face.size = Vector3(0.064, 0.070, 0.022)
-	var front := _part(face, Color("8d9296"), true)
+	var front := _part(_box(Vector3(0.064, 0.070, 0.022)), Color("8d9296"), true)
 	front.position = Vector3(0, 0.45, 0.106)
 	hammer.add_child(front)
 	_span(hammer, Vector3(0, 0.45, 0.02), Vector3(0, 0.45, -0.07), 0.017, iron)
@@ -680,9 +672,7 @@ static func _arquebus() -> Node3D:
 	var wood := Color("5a3820")
 	var iron := Color("5d6064")
 	var block := func(size: Vector3, at: Vector3, colour: Color, metal: bool, turn := 0.0) -> void:
-		var mesh := BoxMesh.new()
-		mesh.size = size
-		var part := _part(mesh, colour, metal)
+		var part := _part(_box(size), colour, metal)
 		part.position = at
 		part.rotation.x = turn
 		gun.add_child(part)
