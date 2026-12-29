@@ -122,6 +122,18 @@ static func outland_of(hundred: int) -> String:
 	return land if land in OutlandMap.LANDS else ""
 
 
+## What a hundred is like to fight over.
+static func kind_of(hundred: int) -> Hundred.Kind:
+	if is_castle(hundred):
+		return Hundred.Kind.CASTLE
+	if hundred % HUNDREDS == 1 and COUNTIES[county_of(hundred)]["people"] >= 3:
+		return Hundred.Kind.TOWN
+	if outland_of(hundred):
+		return Hundred.Kind.WILD if name_of(hundred) in LAIRS else Hundred.Kind.FARM
+	var farms: int = {"lowland": 4, "forest": 1}.get(COUNTIES[county_of(hundred)]["land"], 1)
+	return Hundred.Kind.FARM if hundred % HUNDREDS <= farms else Hundred.Kind.WILD
+
+
 ## Whether any of its edge is on the sea.
 static func is_coastal(hundred: int) -> bool:
 	return _coastal[hundred]

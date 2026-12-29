@@ -3,9 +3,6 @@ extends Control
 ## The strategic screen: the map, a panel about the chosen hundred, the squad
 ## and the week's news. The rules themselves are in Realm.
 
-const AUTOSAVE := "user://autosave.realm"
-const SAVE := "user://saved.realm"
-const UNSAVED := "The game can't be saved. Is the disk full?"
 const PANEL_WIDTH := 400.0
 ## How long after one week ends before the next can, in seconds, so that a
 ## double press doesn't skip one.
@@ -13,10 +10,7 @@ const WEEK_PAUSE := 1.0
 ## The new week's number and news start in this light, and settle.
 const FRESH := Color(1.6, 1.5, 1.3)
 
-var _to_load := "Load the saved game (%s)" % Keys.written(Keys.COUNTY_MAP["load"])
 var realm: Realm
-## Whether the last attempt to keep the campaign failed.
-var _unsaved := false
 var map := CountyMap.new()
 var _heading := Label.new()
 var _about := Label.new()
@@ -37,6 +31,7 @@ var sheet := CharacterSheet.new()
 var county_sheet := CountySheet.new()
 var events_page := EventsPage.new()
 var _treaty := TreatyPage.new()
+var menu := GameMenu.new()
 ## Whether the player has put the treaty away to look at the map.
 var _treaty_read := false
 
@@ -65,10 +60,18 @@ func _ready() -> void:
 	events_page.pointed_at.connect(select)
 	events_page.asked_about.connect(show_sheet)
 	add_child(_treaty)
+	add_child(menu)
+	menu.begun.connect(_begin)
+	menu.returned.connect(refresh)
+	menu.left.connect(_forget)
+	menu.asked.connect(_ask)
+	menu.told.connect(func(text: String) -> void: _news.text = text)
+	# Questions can come up over any of them.
+	move_child(_dialog, -1)
 	if Realm.current:
 		_begin(Realm.current)
 	else:
-		_show_menu()
+		menu.show_opening()
 
 
 func _build_panel() -> void:
@@ -101,14 +104,7 @@ func _build_panel() -> void:
 	_squad.size_flags_horizontal = SIZE_EXPAND_FILL
 	scroll.add_child(_squad)
 	column.add_child(scroll)
-	_end.custom_minimum_size.y = 48
-	_end.focus_mode = FOCUS_NONE
-	_end.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_end.add_theme_font_override("font", Fonts.capitals)
-	_end.add_theme_font_size_override("font_size", 23)
-	_end.pressed.connect(end_week)
-	_rim = Trim.rim(_end)
-	column.add_child(_end)
+	_build_end(column)
 	add_child(_news)
 	_news.set_anchors_and_offsets_preset(PRESET_BOTTOM_LEFT)
 	_news.grow_vertical = GROW_DIRECTION_BEGIN
@@ -120,6 +116,22 @@ func _build_panel() -> void:
 	_news.add_theme_color_override("font_outline_color", Color("2a2420"))
 	_news.add_theme_constant_override("outline_size", 7)
 	_news.mouse_filter = MOUSE_FILTER_IGNORE
+
+
+## The button that ends the week, and the one for what isn't playing.
+func _build_end(column: Container) -> void:
+	_end.custom_minimum_size.y = 48
+	_end.focus_mode = FOCUS_NONE
+	_end.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_end.add_theme_font_override("font", Fonts.capitals)
+	_end.add_theme_font_size_override("font_size", 23)
+	_end.pressed.connect(end_week)
+	_rim = Trim.rim(_end)
+	column.add_child(_end)
+	var more := _button(column, "Save, load or leave (%s)" % Keys.written(Keys.COUNTY_MAP["menu"]), func() -> void:
+		if realm and not _is_reading():
+			menu.show_menu())
+	more.add_theme_font_size_override("font_size", 16)
 
 
 func _build_dialog() -> void:
@@ -138,33 +150,9 @@ func _build_dialog() -> void:
 
 # --- Starting ---
 
-func _show_menu() -> void:
-	var choices := {}
-	if FileAccess.file_exists(AUTOSAVE):
-		choices["Continue"] = func() -> void: _begin_saved(AUTOSAVE)
-	choices["New game"] = func() -> void: _begin(Realm.create(randi() % 1000000))
-	choices["Test game, with all %d wizards" % College.everyone()] = func() -> void: _begin(Realm.create(randi() % 1000000, true))
-	choices["A single battle"] = func() -> void: get_tree().change_scene_to_file("res://scenes/main.tscn")
-	var edition := SavedGame.edition()
-	_ask("Battle Wizards" + ("\nVersion of %s" % edition if edition else ""), choices)
-
-
-func _begin_saved(path: String) -> void:
-	var saved := Realm.load_from(path)
-	if saved:
-		_begin(saved)
-		return
-	var choices := {}
-	var spare := SavedGame.read_spare(path)
-	if spare:
-		choices["Go back to an earlier save, in week %d" % spare.week] = _begin.bind(spare)
-	choices["New game"] = _start_again
-	_ask(SavedGame.trouble, choices)
-
-
-## Keeps the campaign as it is now. Everything that changes it for good ends here.
-func _autosave() -> void:
-	_unsaved = not realm.save(AUTOSAVE, SavedGame.SPARES)
+func _forget() -> void:
+	realm = null
+	Realm.current = null
 
 
 func _begin(with: Realm) -> void:
@@ -172,6 +160,10 @@ func _begin(with: Realm) -> void:
 	Realm.current = with
 	map.realm = with
 	_treaty_read = false
+	menu.play(with)
+	_dialog.visible = false
+	events_page.visible = false
+	_treaty.close()
 	_settle()
 	select(realm.groups.squad_at)
 
@@ -220,7 +212,7 @@ func show_events() -> void:
 
 ## Whether something is open in front of the map.
 func _is_reading() -> bool:
-	return _dialog.visible or sheet.visible or county_sheet.visible or events_page.visible or _treaty.visible
+	return _dialog.visible or sheet.visible or county_sheet.visible or events_page.visible or _treaty.visible or menu.is_open()
 
 
 ## Shows how the war was won, and what became of the land.
@@ -228,12 +220,8 @@ func show_treaty() -> void:
 	_treaty_read = true
 	_treaty.open(Treaty.of(realm), {
 		"Look at the map": refresh,
-		"New game": _start_again,
-		_to_load: _begin_saved.bind(SAVE) if FileAccess.file_exists(SAVE) else Callable()})
-
-
-func _start_again() -> void:
-	_begin(Realm.create(randi() % 1000000))
+		"New game": menu.start_again,
+		GameMenu.TO_LOAD: menu.show_saved_games})
 
 
 ## Ends the week, or turns to whoever has to fight first. Once the war is won,
@@ -250,7 +238,7 @@ func end_week() -> void:
 		elif realm.groups.must_form_band():
 			_form_group()
 		return
-	_autosave()
+	menu.autosave()
 	_pass_week()
 	refresh()
 
@@ -296,7 +284,7 @@ func _form_group() -> void:
 func refresh() -> void:
 	map.queue_redraw()
 	_heading.text = "Week %d    Riches %d (%+d a week)" % [realm.week, realm.riches, realm.income()]
-	_news.text = "\n".join(realm.news.slice(maxi(0, realm.news.size() - 8)) + PackedStringArray([UNSAVED] if _unsaved else []))
+	_news.text = "\n".join(realm.news.slice(maxi(0, realm.news.size() - 8)) + PackedStringArray([GameMenu.UNSAVED] if menu.unsaved else []))
 	_describe(map.selected)
 	_list_squad()
 	_show_end()
@@ -304,7 +292,7 @@ func refresh() -> void:
 		if not _treaty_read:
 			show_treaty()
 	elif realm.ending:
-		_ask(realm.ending, {"New game": _start_again, _to_load: func() -> void: _begin_saved(SAVE)})
+		_ask(realm.ending, {"New game": menu.start_again, GameMenu.TO_LOAD: menu.show_saved_games, "Leave for the opening screen": menu.put_away})
 	elif not realm.questions.is_empty():
 		_put_question(realm.questions[0])
 
@@ -496,22 +484,22 @@ func _put_question(question: Dictionary) -> void:
 
 func _answer(act: Callable) -> void:
 	act.call()
-	_autosave()
+	menu.autosave()
 	refresh()
 
 
 ## Goes to the battle. How it ends can't be kept either if this can't, so it asks.
 func fight(about: Mission) -> void:
-	_autosave()
-	if _unsaved:
-		_ask(UNSAVED, {"Try again": fight.bind(about), "Fight without saving": _go_to_battle.bind(about)})
+	menu.autosave()
+	if menu.unsaved:
+		_ask(GameMenu.UNSAVED, {"Try again": fight.bind(about), "Fight without saving": _go_to_battle.bind(about)})
 	else:
 		_go_to_battle(about)
 
 
 func _settle_battle(about: Mission) -> void:
 	realm.settle_battle(about)
-	_autosave()
+	menu.autosave()
 	refresh()
 
 
@@ -533,19 +521,20 @@ func _unhandled_key_input(event: InputEvent) -> void:
 				events_page.close()
 			else:
 				show_events()
-		"close":
+		"menu":
 			if events_page.visible:
 				events_page.close()
+			elif not _is_reading():
+				menu.show_menu()
 		"end_week":
 			end_week()
 		"save":
-			_news.text = "Game saved" if realm.save(SAVE, SavedGame.SPARES) else UNSAVED
+			if not _is_reading():
+				menu.save()
 		"load":
-			if FileAccess.file_exists(SAVE):
+			if not (sheet.visible or county_sheet.visible or menu.is_open()):
 				_dialog.visible = false
-				events_page.visible = false
-				_treaty.close()
-				_begin_saved(SAVE)
+				menu.show_saved_games()
 
 
 # --- Pieces of the screen ---

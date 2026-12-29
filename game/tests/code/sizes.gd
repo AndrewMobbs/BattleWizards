@@ -11,7 +11,7 @@ const WIDTH := 200
 const WIDE_LINES := 91
 const LARGE_SCRIPTS := {
 	"battle/battle.gd": 609,
-	"campaign/realm.gd": 703,
+	"campaign/realm.gd": 695,
 	"figures/figure.gd": 732,
 	"interface/character_sheet.gd": 765,
 	"maps/buildings/building.gd": 802,

@@ -15,6 +15,7 @@ func test_no_table_has_a_stray_entry() -> void:
 	faults.append_array(Shape.faults("Bolts.KINDS", Bolts.KINDS, Bolts.SHAPE))
 	faults.append_array(Shape.faults("Items.KINDS", Items.KINDS, Items.SHAPE))
 	faults.append_array(Shape.faults("Talents.ALL", Talents.ALL, Talents.SHAPE))
+	faults.append_array(Shape.faults("War.CAUSES", War.CAUSES, War.SHAPE))
 	faults.append_array(Shape.faults("Figure.LOOKS", Figure.LOOKS, Figure.LOOK_SHAPE))
 	for screen: String in Keys.SCREENS:
 		faults.append_array(Shape.faults("Keys, %s" % screen, Keys.SCREENS[screen], Keys.SHAPE))

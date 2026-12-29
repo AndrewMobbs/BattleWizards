@@ -22,8 +22,6 @@ extends RefCounted
 const VERSION := 2
 ## How many of the steps in _make_modern a game that is written now has had.
 const WRITTEN := 2
-## How many games before the last can be kept beside it.
-const SPARES := 2
 ## What has been in every game since the first, and its type.
 const ALWAYS := {"rng": TYPE_ARRAY, "week": TYPE_INT, "riches": TYPE_INT, "hundreds": TYPE_ARRAY, "counties": TYPE_ARRAY, "wizards": TYPE_ARRAY, "bands": TYPE_ARRAY}
 ## Where a hundred has the plan that its damage was done to.
@@ -31,7 +29,7 @@ const PLAN := "plan"
 
 ## The variables of a Realm that are saved as they are. Bands and the rest below
 ## need more care.
-const FIELDS := ["week", "riches", "threats", "plots", "questions", "news", "ending", "won", "events", "unread", "keys_hidden", "chronicle", "annals", "home"]
+const FIELDS := ["war", "week", "riches", "threats", "plots", "questions", "news", "ending", "won", "events", "unread", "keys_hidden", "chronicle", "annals", "home"]
 ## And of its College.
 const COLLEGE_FIELDS := ["recruited", "store", "found", "known"]
 const LISTS := ["hundreds", "counties", "wizards", "chosen"]
@@ -54,9 +52,9 @@ static var trouble := ""
 
 
 ## Writes beside the old file and then replaces it, so that a crash halfway
-## leaves the last good one. The games that were there before are kept beside it,
-## as many as `spares`.
-static func write(realm: Realm, path: String, spares := 0) -> bool:
+## leaves the last good one. With `keep_as`, the game that was there before is kept
+## under that name, unless nothing has changed since.
+static func write(realm: Realm, path: String, keep_as := "") -> bool:
 	var data := {"version": VERSION, "written": WRITTEN, "edition": edition(), "rng": [realm.rng.seed, realm.rng.state], "band": realm.groups.all.find(realm.groups.band),
 			"bands": realm.groups.all.map(func(band: Band) -> Dictionary: return {"at": band.at, "steps": band.steps, "wizards": band.wizards.map(func(wizard: Wizard) -> int: return realm.wizards.find(wizard))})}
 	for what: String in FIELDS:
@@ -73,16 +71,9 @@ static func write(realm: Realm, path: String, spares := 0) -> bool:
 	file.close()
 	if not whole:
 		return false
-	for i in range(spares, 0, -1):
-		var older := path if i == 1 else spare(path, i - 1)
-		if FileAccess.file_exists(older):
-			DirAccess.copy_absolute(older, spare(path, i))
+	if keep_as and FileAccess.file_exists(path) and FileAccess.get_md5(path) != FileAccess.get_md5(unfinished):
+		DirAccess.rename_absolute(path, keep_as)
 	return DirAccess.rename_absolute(unfinished, path) == OK
-
-
-## Where the game before the one at `path` is kept, the one before that, and so on.
-static func spare(path: String, back: int) -> String:
-	return "%s.%d" % [path, back]
 
 
 ## Which version of Battle Wizards this is, as play.cmd noted it, or nothing.
@@ -92,35 +83,44 @@ static func edition() -> String:
 
 ## Reads a game, or returns null and puts the reason in `trouble`.
 static func read(path: String) -> Realm:
+	var data := _read_data(path)
+	return null if data.is_empty() else _make(data)
+
+
+## What a list of saved games says about one, which is much quicker than reading all
+## of it: its war, and the seed that tells it from another of the same name, the
+## week, riches, wizards and who holds each hundred. Empty if it can't be read, with
+## the reason in `trouble`.
+static func glance(path: String) -> Dictionary:
+	var data := _read_data(path)
+	if data.is_empty():
+		return {}
+	return {"war": data["war"], "seed": data["rng"][0], "week": data["week"], "riches": data["riches"], "wizards": data["wizards"].size(),
+			"holders": data["hundreds"].map(func(hundred: Dictionary) -> int: return hundred.get("holder", Faction.NOBODY)), "won": data.get("won", false), "ending": data.get("ending", "")}
+
+
+## All that a file holds, brought up to date and checked, or nothing.
+static func _read_data(path: String) -> Dictionary:
 	trouble = "That game can't be read."
 	var file := FileAccess.open(path, FileAccess.READ)
 	if file == null:
-		return null
+		return {}
 	var data: Variant = file.get_var()
 	if not data is Dictionary or not data.get("version") is int:
-		return null
+		return {}
 	if data["version"] > VERSION:
 		trouble = "That game was saved by a newer version. Update Battle Wizards to play it."
-		return null
+		return {}
 	_make_modern(data)
 	var missing := _missing(data)
 	if missing:
 		trouble = "That game is damaged: its %s can't be read." % missing
-		return null
-	var realm := _make(data)
+		return {}
+	if data.get("war", "") == "":
+		# From before wars had names.
+		data["war"] = War.of_old(data["rng"][0])
 	trouble = ""
-	return realm
-
-
-## The newest of the spare games beside `path` that can be read, or null.
-static func read_spare(path: String) -> Realm:
-	var why := trouble
-	var found: Realm
-	for i in range(1, SPARES + 1):
-		if found == null and FileAccess.file_exists(spare(path, i)):
-			found = read(spare(path, i))
-	trouble = why
-	return found
+	return data
 
 
 # --- Older games ---

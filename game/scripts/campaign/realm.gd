@@ -72,6 +72,8 @@ const WORTH_OF_SPELL := 0.06
 static var current: Realm
 
 
+## What this war is called. See War.
+var war := ""
 var week := 1
 var riches := START_RICHES
 var hundreds: Array[Hundred] = []
@@ -109,7 +111,8 @@ var prowess := 1.7
 var rng := RandomNumberGenerator.new()
 
 
-static func create(from_seed: int, with_everyone := false) -> Realm:
+## `other_wars` are names that this one should be told apart from.
+static func create(from_seed: int, with_everyone := false, other_wars: Array = []) -> Realm:
 	Atlas.survey()
 	var realm := Realm.new()
 	realm.rng.seed = from_seed
@@ -137,14 +140,15 @@ static func create(from_seed: int, with_everyone := false) -> Realm:
 	realm.groups.form_band()
 	Attacks.plan(realm)
 	Reports.gather(realm)
-	realm.tell("The Foe is stirring in Blackwold. Hold back the dark.")
+	realm.war = War.begun(realm, other_wars)
+	realm.tell("%s has begun. Hold back the dark." % realm.war)
 	return realm
 
 
 ## A hundred as it is when the war begins.
 static func _first_hundred(i: int, from_seed: int) -> Hundred:
 	var row: Dictionary = Atlas.COUNTIES[Atlas.county_of(i)]
-	var hundred := Hundred.create(Atlas.name_of(i), _kind_of(i), from_seed * 100 + i)
+	var hundred := Hundred.create(Atlas.name_of(i), Atlas.kind_of(i), from_seed * 100 + i)
 	hundred.style = row.get("castle", row["land"]) if Atlas.is_castle(i) else row["land"]
 	hundred.support = Allegiance.at_first(i)
 	hundred.coastal = Atlas.is_coastal(i)
@@ -154,18 +158,6 @@ static func _first_hundred(i: int, from_seed: int) -> Hundred:
 		hundred.land = Atlas.outland_of(i)
 		hundred.lair = Atlas.LAIRS.get(Atlas.name_of(i), "")
 	return hundred
-
-
-## What a hundred is like to fight over.
-static func _kind_of(hundred: int) -> Hundred.Kind:
-	if Atlas.is_castle(hundred):
-		return Hundred.Kind.CASTLE
-	if hundred % Atlas.HUNDREDS == 1 and Atlas.COUNTIES[Atlas.county_of(hundred)]["people"] >= 3:
-		return Hundred.Kind.TOWN
-	if Atlas.outland_of(hundred):
-		return Hundred.Kind.WILD if Atlas.name_of(hundred) in Atlas.LAIRS else Hundred.Kind.FARM
-	var farms: int = {"lowland": 4, "forest": 1}.get(Atlas.COUNTIES[Atlas.county_of(hundred)]["land"], 1)
-	return Hundred.Kind.FARM if hundred % Atlas.HUNDREDS <= farms else Hundred.Kind.WILD
 
 
 # --- Asking about the world ---
@@ -693,8 +685,8 @@ func remember_keys(hidden: bool) -> void:
 
 # --- Saving ---
 
-func save(path: String, spares := 0) -> bool:
-	return SavedGame.write(self, path, spares)
+func save(path: String, keep_as := "") -> bool:
+	return SavedGame.write(self, path, keep_as)
 
 
 ## Null if there is no such game, or it can't be read. See SavedGame.trouble.
