@@ -467,7 +467,7 @@ The legend of the Cueva de Salamanca is that the devil taught black magic to sev
 - Colour and light follow the setting: warm and solid in the towns, colder, mistier and stranger towards the edges.
 - Menus, maps and spell pages look like woodcuts and early printed books. Items are the exception: their pictures are sculpted and painted like the people who carry them.
 - A budget of about 20,000 triangles for each character, including clothes and equipment, thinned automatically with distance.
-- One humanoid skeleton and animation set shared by all humanoid characters, with swappable gear. Squad members have their own bodies and clothes, and differ in height and build. Men and women can be told apart by their outline at the distance of a battle: men by broader shoulders and a straight waist, women by narrower shoulders, a waist, hips and a modest bust. Women are dressed and shaped as people of the time, never to be looked at, and children and the young have the plain build.
+- One humanoid skeleton and animation set shared by all humanoid characters, with swappable gear. Squad members have their own bodies and clothes, and differ in height and build. Men and women can be told apart by their outline at the distance of a battle: men by broader shoulders and a straight waist, women by narrower shoulders, a waist, hips and a modest bust. Women are dressed and shaped as people of the time, never to be looked at, children have the plain build, and Delia, who is in her teens, is slight and athletic, with some of a woman's outline but not the bust.
 - Robes animated with a few extra bones instead of cloth simulation.
 
 ## Camera

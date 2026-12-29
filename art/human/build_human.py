@@ -86,7 +86,7 @@ def shapes(p, outfit):
     p = np.concatenate([np.abs(across)[..., None], p[..., 1:]], -1)
     if outfit in SQUAD:
         look = SQUAD[outfit]
-        q = unbuild(np.concatenate([across[..., None], p[..., 1:]], -1), look.man, look.woman)
+        q = unbuild(np.concatenate([across[..., None], p[..., 1:]], -1), look.man, look.woman, look.grown)
         region = look.shapes(np.concatenate([np.abs(q[..., :1]), q[..., 1:]], -1), q[..., 0])
         if not SQUAD[outfit].two_eyes:
             return region
