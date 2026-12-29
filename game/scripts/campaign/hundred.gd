@@ -59,9 +59,6 @@ var swamps: Array[Dictionary] = []
 var scorches: Array[Dictionary] = []
 ## Repairs that have been done, but not yet to any particular piece.
 var labour := 0.0
-## How many pieces the last visit found mended, and still broken.
-var mended := 0
-var broken := 0
 ## The numbers of the people who lived here and were killed. See Households.
 var mourned: Array[int] = []
 ## How the enemy were placed last time. See Muster.Plan.
@@ -194,7 +191,6 @@ func restore_land(map: BattleMap) -> void:
 				piece.burn(burnt[piece.id], false)
 	_find_ruins(map, gone)
 	map.remove(gone)
-	broken = gone.size()
 	for mound in mounds:
 		map.raise_ground(mound["at"], mound["radius"], mound["height"] * (1.0 - mound["days"] / MOUND_DAYS))
 	# Raising them again made a second list of the same mounds.
@@ -212,7 +208,6 @@ func _find_ruins(map: BattleMap, gone: Array[Piece]) -> void:
 
 ## Builds from the bottom up: nothing goes back before what it stands on.
 func _mend(map: BattleMap) -> void:
-	var before := ruined.size()
 	for piece in map.pieces:
 		if piece.kept_up:
 			for marks in _damage():
@@ -225,7 +220,6 @@ func _mend(map: BattleMap) -> void:
 		elif labour >= 1.0 and (piece.support == null or piece.support.id not in ruined):
 			ruined.erase(piece.id)
 			labour -= 1.0
-	mended = before - ruined.size()
 	if labour >= 1.0:
 		worn.clear()
 		blows.clear()
@@ -271,17 +265,6 @@ func remember(map: BattleMap, all_swamps: Array[Dictionary]) -> void:
 	for swamp in all_swamps:
 		var known := before.filter(func(old: Dictionary) -> bool: return old["at"] == swamp["at"])
 		swamps.append(known[0] if known else {"at": swamp["at"], "radius": swamp["radius"], "days": 0.0})
-
-
-func describe() -> String:
-	if mended + broken == 0:
-		return title
-	var parts := PackedStringArray()
-	if mended:
-		parts.append("%d repaired" % mended)
-	if broken:
-		parts.append("%d still in ruins" % broken)
-	return "%s: %s" % [title, ", ".join(parts)]
 
 
 ## Everyone who lives here and hasn't been killed. Nobody does in the wild or in a

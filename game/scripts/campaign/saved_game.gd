@@ -37,7 +37,7 @@ const LISTS := ["hundreds", "counties", "wizards", "chosen"]
 ## What variables of each class were called in older games: {"old": "new"}, or
 ## {"old": ""} for one that has gone.
 const RENAMED := {
-	"hundreds": {"layout": "", PLAN: ""},
+	"hundreds": {"layout": "", PLAN: "", "mended": "", "broken": ""},
 	"counties": {"consent": ""},
 	"wizards": {},
 	"chosen": {},

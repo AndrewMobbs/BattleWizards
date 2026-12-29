@@ -123,7 +123,7 @@ func test_repairs_go_upwards() -> void:
 	for visit in 3:
 		hundred.pass_days(80)
 		await go_to(hundred)
-		check(hundred.mended == 20 and hundred.ruined.size() == last - 20, "eighty days mend twenty pieces")
+		check(hundred.ruined.size() == last - 20, "eighty days mend twenty pieces")
 		last = hundred.ruined.size()
 		var floating := battle.map.pieces.filter(func(piece: Piece) -> bool: return is_instance_valid(piece.support) and piece.support.id in hundred.ruined)
 		check(floating.is_empty(), "and nothing is put back before what holds it up")

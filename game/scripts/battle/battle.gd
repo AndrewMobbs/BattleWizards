@@ -97,7 +97,7 @@ func _ready() -> void:
 	select(units[0])
 	if setup.hundred:
 		_restore_marks()
-	hud.say("Drive them off" if setup.hundred == null else setup.hundred.describe())
+	hud.say("Drive them off" if setup.hundred == null else setup.hundred.title)
 
 
 ## Brings back what earlier battles here did to the ground.
