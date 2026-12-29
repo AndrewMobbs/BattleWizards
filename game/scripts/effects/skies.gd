@@ -49,10 +49,12 @@ func _thicken(bank: Node3D, from: float, to: float, seconds: float) -> Tween:
 	return tween
 
 
-## Thins out a bank of smoke, and takes it away.
+## Thins out a bank of fog or smoke, and takes it away.
 func disperse(bank: Node3D) -> void:
 	if bank.is_inside_tree():
-		_thicken(bank, SMOKE_DENSITY, 0.0, 1.6).tween_callback(bank.queue_free)
+		# Fog never sets this, and is as thick as the shader makes it.
+		var density: Variant = bank.material_override.get_shader_parameter("density")
+		_thicken(bank, 1.0 if density == null else density, 0.0, 1.6).tween_callback(bank.queue_free)
 	else:
 		bank.queue_free()
 

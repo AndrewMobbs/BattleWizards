@@ -61,8 +61,9 @@ func describe(p: Vector3) -> String:
 	return "Smoke: nobody can see through it" if covers(p) else ""
 
 
-func vanish() -> void:
-	battle.fx.skies.disperse(view)
+## The fire would only make more of it.
+func is_scattered_by(_blast: Vector3) -> bool:
+	return false
 
 
 ## Nobody can see through it, so it is looked for wherever fog is.

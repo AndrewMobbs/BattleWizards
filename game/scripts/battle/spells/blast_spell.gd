@@ -1,6 +1,7 @@
 class_name BlastSpell
 extends GroundSpell
-## Explodes where it lands, which hurts everyone near and breaks what stands there.
+## Explodes where it lands, which hurts everyone near, breaks what stands there and
+## blows away any fog that it bursts in.
 
 
 ## The first thing that it meets on the way.
@@ -22,10 +23,17 @@ func happen(cast: Cast) -> void:
 	var caught := victims(battle, at, data)
 	for unit in caught:
 		battle.harm.strike(cast.unit, unit, caught[unit])
+	# Noted first, because steam from a swamp that it dries should stay.
+	var fog := battle.lingering.scattered_by(at)
 	battle.lingering.heat(PackedVector3Array([at]), data["radius"] * 0.5, false)
 	var destroyed := battle.map.blast(at, data["radius"], data["structure_damage"])
 	await battle.harm.bring_down(destroyed, at, data["radius"])
 	battle.fires.ignite(PackedVector3Array([at]), data["radius"], cast.unit.team)
+	# Only now, because what the fog has soaked doesn't catch.
+	for bank: FogBank in fog:
+		battle.lingering.remove(bank)
+	if not fog.is_empty():
+		battle.hud.say("The blast scatters the fog")
 	await battle.get_tree().create_timer(0.5).timeout
 
 
@@ -41,6 +49,8 @@ func describe(cast: Cast) -> String:
 		lines.append("May land up to %.1f m away" % cast.data["scatter"])
 	if lines.is_empty():
 		lines.append("Hits no enemy")
+	if not cast.battle.lingering.scattered_by(landing(cast)).is_empty():
+		lines.append("Clears the fog")
 	return "\n".join(lines + on_fire(cast.battle, kindling(cast)))
 
 

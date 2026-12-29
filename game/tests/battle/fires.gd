@@ -304,6 +304,8 @@ func test_smoke_hides() -> void:
 	var smoke := barn.smoke
 	var side := Vector3.RIGHT * (smoke.radius + 2.0) + Vector3.UP
 	check(battle.lingering.hides(smoke.at - side + Vector3.UP * 2.0, smoke.at + side), "nobody sees through the smoke")
+	await cast_at("fireball", smoke.at)
+	check(smoke in battle.lingering.of(FogBank), "a fireball doesn't clear it, as it does fog")
 	var early := smoke.radius
 	battle.fires.put_out(PackedInt32Array(barn.alight.keys()))
 	check(smoke.radius < early, "it shrinks once the fire is out")
