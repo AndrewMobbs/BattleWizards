@@ -422,10 +422,10 @@ The legend of the Cueva de Salamanca is that the devil taught black magic to sev
 - Models are created in Blender.
 - The low end of the hardware target is the reference machine, a laptop with a GTX 1650 Ti. No extra margin is needed beyond what it can manage.
 - Rendering uses Vulkan on the graphics card from the start of development. The project does not fall back to another renderer, so a problem shows up at once.
+- The performance target is 60 frames per second on that machine. Slower is acceptable now and then, but 30 is a hard floor. The 3D scene is never drawn at less than 67% of the size.
 
 **Proposed**
 
-- The performance target is a steady 60 frames per second at 1920 x 1080 on that machine.
 - Use Godot's Forward+ renderer, which handles many small lights well. Leave costly features such as SDFGI and volumetric fog off.
 
 ## Visual approach

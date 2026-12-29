@@ -1,8 +1,8 @@
 # Performance lessons
 
-What the optimization pass of 26 and 27 December 2026 found, as a reminder for future work. The results are in the Performance section of the [design document](design.md), and the way to measure is in [Timing the game on the reference machine](timing-rounds.md).
+What the optimization passes of 26 to 29 December 2026 found, as a reminder for future work. The results are in the Performance section of the [design document](design.md), and the way to measure is in [Timing the game on the reference machine](timing-rounds.md).
 
-The reference machine is a laptop with a GTX 1650 Ti and a 3840-wide screen. A frame has 16.7 ms.
+The reference machine is a laptop with a GTX 1650 Ti and a 3840-wide screen. A frame has 16.7 ms. The target is 60 frames a second. Slower is acceptable now and then, but never below 30, so no frame should take over 33 ms. A pause is fine where it doesn't interrupt the flow of the game, such as before the enemy moves. It never is while somebody moves.
 
 ## Ask of every new feature
 
@@ -11,6 +11,7 @@ The reference machine is a laptop with a GTX 1650 Ti and a 3840-wide screen. A f
 3. Does it cover the whole screen, or cost something for every dot on it?
 4. Does its first use load, build or compile anything?
 5. Does it do its work while the player waits, on the thread that draws?
+6. What happens when there are fourteen of them at once? One fire was quick. A street of them wasn't.
 
 ## The kinds of problem
 
@@ -69,6 +70,10 @@ The card slows down from about 74 °C. A frame that only just fits when cool won
 
 ## Traps in measuring
 
+- **Quiet scenes prove little.** Everything new since the last round ran at about 60 while nothing happened. The freezes came when a fire spread, a house fell or somebody fled, so have the bots play whole battles (run G).
+- **One try isn't a measurement.** The county map opened in 830, 1,625 and 719 ms in three runs. Loading varies as much, so repeat it before calling anything slower.
+- **The profiler counts work on other threads too.** Hundreds of ms in `NavField.flood` or `_add_ways` may never have held up a frame. Check against the "Slow frame in" table of a run without it.
+- **A run can stop without a word.** At a script error the profiled game waits for ever, which once cost three hours of a night. Give every long run a time limit, and stop it at `SCRIPT ERROR`.
 - **Averages hide pauses.** Look at the worst frame and the slowest 1%, and at how long the game takes to answer.
 - **The bot can be the problem.** One gave wizards 50 movement points, which made searches far larger than in play. Another spent a tenth of a second choosing where to walk, and it looked like a fault in the game.
 - **Check that a setting did something.** Turning off shadows and glow first changed the character sheet's light, not the battlefield's. If no number moves at all, suspect the switch.
@@ -82,6 +87,6 @@ The card slows down from about 74 °C. A frame that only just fits when cool won
 ## Still worth doing
 
 - **The glow** now uses plain upscaling, which saved about 1.5 ms on the varg moor and looks the same. It's still among the largest costs at full size.
-- **A great fire** still runs at 42 to 46 frames a second when the whole inn burns.
+- **A great fire** still runs at 42 to 46 frames a second when the whole inn burns. Drawing the scene coarser than 67% was considered and turned down, so it has to come from cheaper smoke, flames or walls.
 - **The field, low and close**: the slowest 1% of frames took 49 ms at full size. The cause isn't known.
 - **Watch for shimmer** on grass and battlements while the camera turns at 67%. Only still pictures have been compared.
