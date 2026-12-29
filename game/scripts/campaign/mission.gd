@@ -4,6 +4,10 @@ extends RefCounted
 ## makes one, and the battle takes it from there. An aim other than beating
 ## everyone would be told to the battle here.
 
+## How many times as many people it takes to storm a stronghold as to attack a town or
+## farm. Whoever comes against one knows it, and brings them.
+const TO_STORM := 2
+
 var hundred: Hundred
 ## The group that is there. Nobody's in a battle outside a campaign.
 var band: Band
@@ -26,3 +30,14 @@ var initiates := 0.0
 var cornered := false
 ## Whether the group is too big for the light it carries. See Realm.light_at.
 var strained := false
+
+
+## How many times as many attackers come because of the walls.
+func for_the_walls() -> int:
+	return TO_STORM if defending and hundred.kind == Hundred.Kind.CASTLE else 1
+
+
+## How many the enemies are worth in the open, besides the Foe's five. A battle that is
+## settled without being fought goes by this, so that the walls count for something there.
+func without_walls() -> float:
+	return float(count - chosen.size()) / for_the_walls()

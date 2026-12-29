@@ -490,7 +490,7 @@ func mission(hunt := false, who := groups.band) -> Mission:
 		for threat in threats:
 			if threat["at"] == at:
 				about.enemy = threat["by"]
-		about.count = clampi(5 + week / 20, 5, 9)
+		about.count = clampi(5 + week / 20, 5, 9) * about.for_the_walls()
 		if about.enemy == Faction.FOE and ChosenPlans.leader_against(self, at):
 			about.chosen = [ChosenPlans.leader_against(self, at)]
 	else:
@@ -519,7 +519,7 @@ func odds(about: Mission) -> float:
 	for wizard in about.party:
 		strength += prowess * (1.0 + (wizard.level - 1) * WORTH_OF_LEVEL + wizard.memorised.size() * WORTH_OF_SPELL)
 	var ours := pow(strength, 2.0)
-	var theirs: float = (about.count - about.chosen.size()) * (1.0 + 0.2 * about.initiates)
+	var theirs: float = about.without_walls() * (1.0 + 0.2 * about.initiates)
 	for who in about.chosen:
 		theirs += who.might()
 	return ours / (ours + pow(theirs, 2.0))
@@ -540,7 +540,7 @@ func settle_battle(about: Mission) -> void:
 		elif left > 0.7:
 			health[wizard] = 1.0
 			fates[wizard] = Fate.UNHURT
-	var each: float = Beings.worth("brute") * about.count + (0.0 if about.creature else Beings.worth("chief") - Beings.worth("brute"))
+	var each: float = Beings.worth("brute") * (about.without_walls() + about.chosen.size()) + (0.0 if about.creature else Beings.worth("chief") - Beings.worth("brute"))
 	var servants := {}
 	for who in about.chosen:
 		servants[who] = Outcome.Parting.of(victory and (about.cornered or rng.randf() < 0.3), rng.randf_range(0.2, 0.5) if victory else rng.randf_range(0.6, 1.0))
