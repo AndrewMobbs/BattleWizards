@@ -539,6 +539,7 @@ The legend of the Cueva de Salamanca is that the devil taught black magic to sev
 - Wizards are individuals, with attributes, belongings and experience, and all of these change how they fight.
 - They can gain artefacts.
 - A new wizard knows only the standard attack of their class. A new spell takes three weeks of study at the college.
+- Skilled wizards who will join the fight are scarce. Each one found costs 50 riches more than the last, from 150.
 - A wizard has at most five kinds of spell ready for a battle, from level 5. If they know more, the player chooses which to keep memorised.
 - The second level comes quickly, the third takes much longer, and each after that longer still. Wizards should grow powerful enough to take the Black Palace, but not soon.
 

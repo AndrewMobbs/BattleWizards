@@ -439,10 +439,10 @@ func _list_squad() -> void:
 		_note(_squad, "At the college")
 		for wizard in idle:
 			_wizard_button(wizard, false, changing and wizard.is_fit() and realm.groups.party.size() < Groups.MOST_IN_PARTY)
-	var recruit := _button(_squad, "Find another wizard: %d riches" % College.RECRUIT_COST, func() -> void:
+	var recruit := _button(_squad, "Find another wizard: %d riches" % realm.college.recruit_cost(), func() -> void:
 		realm.college.recruit()
 		refresh())
-	recruit.disabled = realm.riches < College.RECRUIT_COST
+	recruit.disabled = realm.riches < realm.college.recruit_cost()
 
 
 func _troubles(hurt: int, carried: int) -> String:

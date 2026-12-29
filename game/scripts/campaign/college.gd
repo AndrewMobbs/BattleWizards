@@ -3,7 +3,10 @@ extends RefCounted
 ## What goes on at the college itself: who joins it, what they study and make there,
 ## and what is in its store.
 
-const RECRUIT_COST := 150
+## What it costs to find the first wizard, and how much more each one costs than
+## the one before: few are skilled, and fewer still will join the fight.
+const FIRST_RECRUIT := 150
+const DEARER_BY := 50
 
 
 ## The names of everyone who has ever joined, so that nobody comes twice.
@@ -151,8 +154,13 @@ func welcome_everyone() -> void:
 				join(Wizard.create(id, i))
 
 
+## What it costs to find the next wizard.
+func recruit_cost() -> int:
+	return FIRST_RECRUIT + DEARER_BY * recruited
+
+
 func recruit() -> bool:
-	if realm.ending or not realm.spend(RECRUIT_COST):
+	if realm.ending or not realm.spend(recruit_cost()):
 		return false
 	var id: String = Wizard.NAMES.keys()[realm.rng.randi() % Wizard.NAMES.size()]
 	recruited += 1
