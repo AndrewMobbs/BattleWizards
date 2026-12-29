@@ -165,6 +165,19 @@ func test_falling_house() -> void:
 	check("killed by the enemy" in battle.commons.report(), "and the news says so")
 
 
+func test_whole_house_falls() -> void:
+	var villager: Unit = await _bystander()
+	var home := battle.commons.people[0].home
+	await place(villager, battle.nav.ground_below(home.place * Vector3(3, 0.4, 2.0)))
+	battle.commons.people[0].hidden = true
+	var all := battle.map.pieces.filter(func(piece: Piece) -> bool: return piece.building == home) as Array[Piece]
+	battle.map.fell(all)
+	# This takes more than one frame, and the pieces are gone before the end.
+	await battle.harm.bring_down(all, home.place.origin, 6.0)
+	check(not battle.commons.people[0].hidden, "nobody goes on hiding in it")
+	check(battle.map.pieces.all(func(piece: Piece) -> bool: return piece.building != home), "and nothing is left of it")
+
+
 func test_villagers_take_shelter() -> void:
 	await go_to(_farm())
 	for foe in battle.living(Unit.Team.FOE):

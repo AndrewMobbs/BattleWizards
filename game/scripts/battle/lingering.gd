@@ -23,8 +23,9 @@ func _init(for_battle: Battle) -> void:
 	battle = for_battle
 
 
-## Puts something new on the map, and lets everything there answer it.
-func add(spell: LastingSpell) -> void:
+## Puts something new on the map, and lets everything there answer it. Whoever adds
+## several at once can leave the ground until the end, and see to it themselves.
+func add(spell: LastingSpell, changes_ground := true) -> void:
 	_all.append(spell)
 	of(spell.kind()).append(spell)
 	if spell is Peril:
@@ -34,7 +35,8 @@ func add(spell: LastingSpell) -> void:
 	for other in every():
 		if other != spell:
 			other.meet(spell)
-	spell.change_ground()
+	if changes_ground:
+		spell.change_ground()
 
 
 ## Takes something away for good.

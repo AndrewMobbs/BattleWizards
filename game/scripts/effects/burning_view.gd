@@ -8,8 +8,11 @@ extends Node3D
 ## Flames on each part, for every square metre of its face.
 const FLAMES := 1.5
 const MOST_FLAMES := 420
-const MOST_SMOKE := 80
+const MOST_SMOKE := 44
 const MOST_LIGHTS := 3
+## Lights for all the fires together. More would run into each other, and each one
+## makes every wall and stone near it slower to draw.
+const MOST_LIGHTS_OF_ALL := 6
 ## How high the smoke rises, in metres.
 const COLUMN := 9.0
 
@@ -19,6 +22,8 @@ var _embers: GPUParticles3D
 var _lights: Array[OmniLight3D] = []
 ## The parts that are drawn now, so that nothing is done again for the same ones.
 var _shown: Array[Vector3] = []
+## How many lights there are in every fire.
+static var _lit := 0
 var _is_out := false
 var _began := 0.0
 
@@ -73,7 +78,7 @@ func show_parts(parts: Array[Kindling.Part]) -> void:
 		_flames.multimesh.set_instance_custom_data(i, Color(fposmod(at.origin.x * 3.7 + at.origin.z * 5.3 + at.origin.y, 1.0), 0, 0))
 	_flames.custom_aabb = bounds.grow(1.5)
 	random.seed = 11
-	var puffs := clampi(parts.size() * 4, 14, MOST_SMOKE)
+	var puffs := clampi(parts.size() * 3, 10, MOST_SMOKE)
 	_smoke.multimesh.instance_count = puffs
 	for i in puffs:
 		var from: Vector3 = places[(i * 7) % places.size()] + Vector3(random.randf_range(-0.7, 0.7), 0.6, random.randf_range(-0.7, 0.7))
@@ -110,7 +115,8 @@ func _cover(part: Kindling.Part, random: RandomNumberGenerator, flames: Array[Tr
 
 func _light(places: Array[Vector3]) -> void:
 	var wanted := clampi(ceili(places.size() / 8.0), 1, MOST_LIGHTS)
-	while _lights.size() < wanted:
+	while _lights.size() < wanted and _lit < MOST_LIGHTS_OF_ALL:
+		_lit += 1
 		var light := OmniLight3D.new()
 		light.light_color = Color(1.0, 0.55, 0.22)
 		light.omni_range = 9.0
@@ -137,6 +143,11 @@ func _scatter_embers(bounds: AABB) -> void:
 	_embers.position = bounds.get_center()
 	_embers.visibility_aabb = AABB(-bounds.size / 2.0, bounds.size).grow(6.0)
 	add_child(_embers)
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE:
+		_lit -= _lights.size()
 
 
 func _process(delta: float) -> void:

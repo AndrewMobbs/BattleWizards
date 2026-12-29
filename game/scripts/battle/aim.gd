@@ -3,10 +3,13 @@ extends RefCounted
 ## Works out what can be seen and hit from where.
 
 var battle: Battle
+## Used for every line that is traced, as there can be a thousand for one step.
+var _ray := PhysicsRayQueryParameters3D.new()
 
 
 func _init(for_battle: Battle) -> void:
 	battle = for_battle
+	_ray.collision_mask = 1
 
 
 ## Share of a unit's body visible from a point, 0 to 1, from nine traced lines.
@@ -22,7 +25,17 @@ func exposure(from: Vector3, feet: Vector3, through_fog := false, tall := 1.0, w
 	return seen / 9.0
 
 
-## The same for somebody where they stand.
+## Whether any of that body can be seen from there, which is quicker to find out
+## than how much of it can.
+func shows(from: Vector3, feet: Vector3, through_fog := false, tall := 1.0, wide := Unit.RADIUS) -> bool:
+	var is_foggy := not through_fog and not battle.lingering.of(FogBank).is_empty()
+	for to in _body(from, feet, tall, wide):
+		if not (is_foggy and battle.lingering.hides(from, to)) and is_clear(from, to):
+			return true
+	return false
+
+
+## The same share for somebody where they stand.
 func exposure_of(from: Vector3, unit: Unit, through_fog := false) -> float:
 	return exposure(from, unit.global_position, through_fog, unit.stature, unit.girth)
 
@@ -52,7 +65,9 @@ func _body(from: Vector3, feet: Vector3, tall: float, wide: float) -> PackedVect
 
 ## Whether nothing solid lies between two points.
 func is_clear(from: Vector3, to: Vector3) -> bool:
-	return battle.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(from, to, 1)).is_empty()
+	_ray.from = from
+	_ray.to = to
+	return battle.get_world_3d().direct_space_state.intersect_ray(_ray).is_empty()
 
 
 ## How likely an ability is to hit someone from here, from 0 to 1.

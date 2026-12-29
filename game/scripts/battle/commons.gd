@@ -105,12 +105,13 @@ func settle_in() -> void:
 ## Somewhere out of doors that far from a point, or INF.
 func _outside(near: Vector3, far: Vector2) -> Vector3:
 	var squad := battle.living(Unit.Team.WIZARDS)
+	var taken := _taken()
 	for i in TRIES:
 		var at := near + Vector3(_rng.randf_range(far.x, far.y), 0, 0).rotated(Vector3.UP, _rng.randf() * TAU)
 		if maxf(absf(at.x), absf(at.z)) > battle.map.half_size - 3.0:
 			continue
 		at.y = battle.map.surface_height(at)
-		if battle.map.building_at(at) == null and battle.map.is_post(at) and _is_room(at) and squad.all(func(wizard: Unit) -> bool: return wizard.global_position.distance_to(at) > FROM_SQUAD):
+		if battle.map.building_at(at) == null and battle.map.is_post(at) and _is_room(at, taken) and squad.all(func(wizard: Unit) -> bool: return wizard.global_position.distance_to(at) > FROM_SQUAD):
 			return battle.nav.ground_below(at)
 	return Vector3.INF
 
@@ -119,9 +120,10 @@ func _outside(near: Vector3, far: Vector2) -> Vector3:
 ## well away from the walls, unless they `may_stand_anywhere`.
 func _inside(home: Building, may_stand_anywhere := false) -> Vector3:
 	var best := Vector3.INF
+	var taken := _taken()
 	for i in TRIES:
 		var at := battle.nav.ground_below(home.place * Vector3(_rng.randf_range(0.7, home.size().x - 0.7), 0.4, _rng.randf_range(0.7, home.size().y - 0.7)), 0.6)
-		if home.level_at(at) != 0 or not _is_room(at):
+		if home.level_at(at) != 0 or not _is_room(at, taken):
 			continue
 		if may_stand_anywhere:
 			return at
@@ -130,9 +132,15 @@ func _inside(home: Building, may_stand_anywhere := false) -> Vector3:
 	return best
 
 
-func _is_room(at: Vector3) -> bool:
+## Where somebody is already in the way. It takes a while to work out, so it is done
+## once for each place that is wanted, and not for each try.
+func _taken() -> Dictionary:
+	return battle.nav.blocked_by(battle.positions_except(null))
+
+
+func _is_room(at: Vector3, taken: Dictionary) -> bool:
 	var id := battle.nav.node_at(at)
-	return id >= 0 and not battle.nav.blocked_by(battle.positions_except(null)).has(id)
+	return id >= 0 and not taken.has(id)
 
 
 # --- Taking fright ---
@@ -222,7 +230,7 @@ func _is_fought_over(home: Building) -> bool:
 func _to_edge(unit: Unit, reach: NavField.Reach) -> PackedVector3Array:
 	var fighters := battle.units.filter(func(other: Unit) -> bool: return other.alive and other.team != Unit.Team.COMMONS)
 	var search := Search.new(battle, reach, unit.global_position)
-	var edge := search.all().filter(func(node: int) -> bool: return not reach.blocked.has(node) and battle.map.at_edge(search.place(node)))
+	var edge := await search.where(func(node: int) -> bool: return not reach.blocked.has(node) and battle.map.at_edge(search.place(node)))
 	return search.way(await search.best(edge, func(node: int) -> float: return CLEAR_OF_FIGHTING * search.gap(node, fighters, FAR_FROM_FIGHTING) - search.cost(node)))
 
 

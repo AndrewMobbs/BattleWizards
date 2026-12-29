@@ -31,6 +31,19 @@ func all() -> Array[int]:
 	return found
 
 
+## Everywhere that will do, in the same order. It takes as many frames as it needs,
+## as there can be more than ten thousand places.
+func where(will_do: Callable) -> Array[int]:
+	var found: Array[int] = []
+	var pacer := Pacer.new(_battle.get_tree())
+	for node: int in _reach.cost:
+		if pacer.is_due():
+			await pacer.rest()
+		if will_do.call(node):
+			found.append(node)
+	return found
+
+
 ## Staying put, and up to so many other places.
 func here_or_some(most: int) -> Array[int]:
 	var found: Array[int] = [HERE]

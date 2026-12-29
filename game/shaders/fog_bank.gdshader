@@ -35,6 +35,9 @@ void fragment() {
 	vec4 behind = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, texture(depth_texture, SCREEN_UV).r, 1.0);
 	float room = VERTEX.z - behind.z / behind.w;
 	float edge = 1.0 - smoothstep(0.25, 1.0, length(UV - 0.5) * 2.0);
+	if (edge <= 0.02) {
+		discard;
+	}
 	vec2 cloud = UV * 3.0 + vec2(TIME * 0.05 + seed, seed * 1.7);
 	float thick = noise(cloud) * 0.6 + noise(cloud * 2.3) * 0.4;
 	ALBEDO = mix(low_colour, high_colour, 0.35 + 0.65 * (1.0 - UV.y));

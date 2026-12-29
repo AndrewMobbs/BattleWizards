@@ -15,9 +15,16 @@ var smoke: SmokeBank
 ## How far nodes of the walkable area that are near enough to matter are from the
 ## fire, in metres.
 var _heat: Dictionary[int, float] = {}
+## The version of the walkable area that this is true for, or -1 if other parts burn now.
+var _heat_version := -1
 var _fires: Fires
 ## Turns until it comes down, once worked out, or -1.
 var _left := -1
+## The burning parts and the middle of them, kept until others burn.
+var _burning: Array[Kindling.Part] = []
+var _middle := Vector3.ZERO
+## What Piece.cutaways was when the flames were last shown or hidden.
+var _shown_at := -1
 
 
 func _init(in_battle: Battle, what: Object, first: PackedInt32Array, side: Unit.Team) -> void:
@@ -40,10 +47,14 @@ func take(caught: PackedInt32Array) -> void:
 
 
 func _parts() -> Array[Kindling.Part]:
-	var found: Array[Kindling.Part] = []
-	for index in alight:
-		found.append(_fires.kindling.parts[index])
-	return found
+	if _burning.size() != alight.size():
+		_burning = []
+		_middle = Vector3.ZERO
+		for index in alight:
+			var part := _fires.kindling.parts[index]
+			_burning.append(part)
+			_middle += part.middle / alight.size()
+	return _burning
 
 
 ## The pieces of the map that are on fire.
@@ -55,10 +66,7 @@ func burning() -> Array[Piece]:
 
 
 func middle() -> Vector3:
-	var sum := Vector3.ZERO
-	for part in _parts():
-		sum += part.middle / alight.size()
-	return sum
+	return Vector3.ZERO if _parts().is_empty() else _middle
 
 
 # --- Burning ---
@@ -74,16 +82,16 @@ func burn_through() -> PackedInt32Array:
 			gone.append(index)
 	var numbers := _fires.kindling.things[thing]
 	var standing := {}
+	var above := {}
 	for index in numbers:
 		if index in _fires.kindling.parts:
 			standing[index] = true
+			above.get_or_add(_fires.kindling.parts[index].support, []).append(index)
 	var falling := Array(gone)
 	while not falling.is_empty():
 		var index: int = falling.pop_back()
 		if standing.erase(index):
-			for other: int in standing:
-				if _fires.kindling.parts[other].support == index:
-					falling.append(other)
+			falling.append_array(above.get(index, []))
 	is_collapsing = not gone.is_empty() and 1.0 - float(standing.size()) / numbers.size() >= Elements.FIRE_COLLAPSE
 	if is_collapsing:
 		gone.append_array(PackedInt32Array(standing.keys()))
@@ -101,11 +109,14 @@ func settle() -> void:
 ## Shows what is on fire now, with smoke to match.
 func redraw() -> void:
 	_left = -1
+	_heat_version = -1
+	_burning = []
+	_shown_at = -1
 	for index in _fires.kindling.things[thing]:
 		var part: Kindling.Part = _fires.kindling.parts.get(index)
 		if part and (index in alight or part.piece.charred > 0.0):
 			part.piece.burn((1.0 - clampf(float(part.piece.hp) / part.piece.whole, 0.0, 1.0)) * 0.75 + 0.25 if index in alight else 0.0, index in alight)
-	(view as BurningView).show_parts(_parts().filter(func(part: Kindling.Part) -> bool: return not part.piece.hidden_by_cutaway))
+	show_on_floor()
 	if smoke:
 		smoke.follow(self)
 	battle.previews.forget()
@@ -143,28 +154,39 @@ func dread_at(p: Vector3) -> float:
 
 
 func find_nodes(found: Dictionary) -> void:
-	_heat.clear()
+	if _heat_version != battle.nav.version:
+		_heat_version = battle.nav.version
+		_heat.clear()
+		for part in _parts():
+			feel(part, battle.nav)
+			for id in part.heat:
+				if part.heat[id] < _heat.get(id, INF):
+					_heat[id] = part.heat[id]
+	found.merge(_heat)
+
+
+## Works out how far the ground round a part is from it, unless that is known already.
+static func feel(part: Kindling.Part, nav: NavField) -> void:
+	var is_known := part.heat_version >= 0 and not nav.has_changed(part.heated, part.heat_version)
+	part.heat_version = nav.version
+	if is_known:
+		return
 	const WIDE := Elements.FIRE_HEAT + Lingering.BERTH
-	for part in _parts():
-		var around := part.piece.global_transform * part.box
-		var from := around.position - Vector3(WIDE, 0, WIDE)
-		var to := around.end + Vector3(WIDE, 0, WIDE)
-		for z in range(floori(from.z / NavField.CELL), ceili(to.z / NavField.CELL) + 1):
-			for x in range(floori(from.x / NavField.CELL), ceili(to.x / NavField.CELL) + 1):
-				for id in battle.nav.nodes_over(Vector3(x, 0, z) * NavField.CELL):
-					var chest := battle.nav.position_of(id) + Vector3.UP * 0.9
-					if chest.y < from.y - WIDE or chest.y > to.y + WIDE:
-						continue
-					var gap := part.gap_to(chest)
-					if gap < WIDE and gap < _heat.get(id, INF):
-						_heat[id] = gap
-	for id in _heat:
-		found[id] = true
+	const CHEST := Vector3.UP * 0.9
+	var around := (part.piece.global_transform * part.box).grow(WIDE)
+	part.heated = nav.square(around.get_center(), maxf(around.size.x, around.size.z) / 2.0 + NavField.CELL)
+	part.heat.clear()
+	for id in nav.nodes_within(around.position - CHEST, around.end - CHEST):
+		var gap := part.gap_to(nav.position_of(id) + CHEST)
+		if gap < WIDE:
+			part.heat[id] = gap
 
 
 # --- What others do to it ---
 
 func meet(other: LastingSpell) -> void:
+	if not other.smothers_fire():
+		return
 	var soaked := PackedInt32Array()
 	for index in alight:
 		if other.soaks(_fires.kindling.parts[index].middle):
@@ -225,6 +247,9 @@ func deed() -> String:
 
 
 func show_on_floor() -> void:
+	if _shown_at == Piece.cutaways:
+		return
+	_shown_at = Piece.cutaways
 	(view as BurningView).show_parts(_parts().filter(func(part: Kindling.Part) -> bool: return not part.piece.hidden_by_cutaway))
 
 

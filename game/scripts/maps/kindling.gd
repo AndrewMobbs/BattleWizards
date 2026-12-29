@@ -31,6 +31,11 @@ class Part:
 	var support := -1
 	## Health that it loses in each turn that it burns.
 	var loss := 0
+	## How far nodes of the walkable area round it are from it, in metres, for which
+	## part of the grid, and the version of the walkable area that it is true for.
+	var heat: Dictionary[int, float] = {}
+	var heated := Rect2i()
+	var heat_version := -1
 
 
 	## Metres from a point to the nearest of it.

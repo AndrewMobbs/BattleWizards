@@ -29,6 +29,8 @@ At 3840 x 2160 there are four times as many dots as at 1920 x 1080. The glow too
 - Time at the size that is played, not only at 1920 x 1080.
 - `Fineness` draws the 3D scene smaller when the card falls behind. Never do that to the interface.
 - In a shader, look up only the materials whose share is above 0. Work out the texture positions before the `if`. `textureGrad` lost the sharpness close to the camera here, which only a comparison of pictures showed.
+- Smoke and fog cost by how many puffs lie over each other. Fewer and denser ones look the same.
+- Every lamp makes each wall near it dearer to draw. All the fires together have six.
 - Any new effect over the whole screen, such as mist, blur or a second glow, has to earn its milliseconds.
 
 ### 3. Work that grows with the map
@@ -38,6 +40,10 @@ Finding routes held up the picture whenever a wizard was chosen, and in enemy tu
 - Work out what stays the same once, and keep it. `NavField.Ways` holds the steps between places, and searches take a quarter of the time.
 - Divide the map into squares for questions such as "which building is here?". Asking each building in turn is cheap once and dear a hundred thousand times. See `BattleMap._buildings_near`.
 - Put long work on another thread with `WorkerThreadPool`, or spread it over frames with `Pacer`. Physics queries have to stay on the main thread, so those are spread. Swap the result in all at once when it's finished, so that nobody reads half of it.
+- When something is asked about many things, work out what they share before the loop. The round of 28 December found one list of who is in the way made 40 times over, and the ground round every fire measured again for each new fire. A street that caught fire stopped the picture for 4.4 seconds.
+- After an `await`, anything freed in an earlier frame is gone. Finish with the pieces of a fallen house before the first pause.
+- Waiting for another thread on the main one is still waiting. Look whether it's done in each frame, as `NavField.ways_found` does.
+- `x in some_array` reads the whole array. Use a dictionary for anything that is asked often.
 
 ### 4. First use
 
@@ -75,6 +81,7 @@ The card slows down from about 74 °C. A frame that only just fits when cool won
 
 ## Still worth doing
 
-- **The glow** is the largest cost left at full size. A cheaper one of the same look would help every scene.
+- **The glow** now uses plain upscaling, which saved about 1.5 ms on the varg moor and looks the same. It's still among the largest costs at full size.
+- **A great fire** still runs at 42 to 46 frames a second when the whole inn burns.
 - **The field, low and close**: the slowest 1% of frames took 49 ms at full size. The cause isn't known.
 - **Watch for shimmer** on grass and battlements while the camera turns at 67%. Only still pictures have been compared.

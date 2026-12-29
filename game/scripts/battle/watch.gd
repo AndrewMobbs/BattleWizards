@@ -32,7 +32,7 @@ func _found(foe: Unit, wizards: Array[Unit]) -> bool:
 
 
 func sees_point(watcher: Unit, feet: Vector3, tall := 1.0, wide := Unit.RADIUS) -> bool:
-	return _could_see(watcher, feet, Senses.SIGHT if watcher.alert else Senses.UNAWARE_SIGHT) and battle.aim.exposure(watcher.eye(), feet, false, tall, wide) > 0.0
+	return _could_see(watcher, feet, Senses.SIGHT if watcher.alert else Senses.UNAWARE_SIGHT) and battle.aim.shows(watcher.eye(), feet, false, tall, wide)
 
 
 ## Whether a place is near enough, and in front of someone who isn't on guard.

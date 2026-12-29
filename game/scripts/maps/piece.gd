@@ -42,6 +42,9 @@ var building: Building
 ## The piece this one stands on. It falls if that piece is destroyed.
 var support: Piece
 var hidden_by_cutaway := false
+## How many times any piece has been cut away or put back, so that others can tell
+## whether they must look again.
+static var cutaways := 0
 ## The way that an outside wall faces, or nothing for anything else.
 var outwards := Vector3.ZERO
 ## Whether it is a floor, stair or furnishing, which leaves no trace when hidden.
@@ -52,8 +55,9 @@ var edges := PackedVector3Array()
 var opening := PackedVector3Array()
 ## Where it is solid at the height of its stump, seen from above.
 var section: Array[Rect2] = []
-## Bits of other pieces lying on this one.
-var rubble: Array[MeshInstance3D] = []
+## Bits of other pieces lying on this one. A floor under a fallen house can have a
+## thousand, so they are kept in a way that is quick to look through.
+var rubble: Dictionary[MeshInstance3D, bool] = {}
 ## Everything solid in the piece is within this distance of its origin.
 var reach := 0.0
 
@@ -151,7 +155,7 @@ func burn(black: float, alight: bool) -> void:
 ## Takes in a bit of rubble that lands here, so it's hidden whenever this is.
 func hold(chunk: MeshInstance3D) -> void:
 	chunk.reparent(self)
-	rubble.append(chunk)
+	rubble[chunk] = true
 	if hidden_by_cutaway:
 		_cut(chunk)
 
@@ -166,6 +170,7 @@ func set_cutaway(hide_piece: bool, keep_shadow := false, stump := false) -> void
 	if hide_piece == hidden_by_cutaway and keep_shadow == _keeps_shadow and stump == _stump:
 		return
 	hidden_by_cutaway = hide_piece
+	cutaways += 1
 	_keeps_shadow = keep_shadow
 	_stump = stump
 	visible = not hide_piece or keep_shadow or not indoors

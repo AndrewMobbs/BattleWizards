@@ -29,6 +29,8 @@ var count: int
 var last_rebuild_ms := 0.0
 ## Goes up whenever the ground has changed.
 var version := 0
+## Which part of the grid changed each time.
+var _changes: Array[Rect2i] = []
 ## Searches at work on other threads, and whether they should give up.
 var _tasks: Array[int] = []
 var _closing := false
@@ -128,6 +130,14 @@ func square(centre: Vector3, extent: float) -> Rect2i:
 	return Rect2i(from, to - from + Vector2i.ONE).intersection(Rect2i(0, 0, count, count))
 
 
+## Whether anything in a part of the grid is not as it was at some `version`.
+func has_changed(cells: Rect2i, since: int) -> bool:
+	for i in range(since, version):
+		if _changes[i].intersects(cells):
+			return true
+	return false
+
+
 func _scan_cell(cells: Rect2i, i: int) -> PackedFloat32Array:
 	return _scan_column(cells.position.x + i % cells.size.x, cells.position.y + i / cells.size.x)
 
@@ -135,6 +145,7 @@ func _scan_cell(cells: Rect2i, i: int) -> PackedFloat32Array:
 func use_scan(cells: Rect2i, found: Array[PackedFloat32Array]) -> void:
 	finish_ways()
 	version += 1
+	_changes.append(cells)
 	for i in found.size():
 		_columns[(cells.position.y + i / cells.size.x) * count + cells.position.x + i % cells.size.x] = found[i]
 	# Steps into the square from outside it have changed too.
@@ -179,6 +190,12 @@ func _begin_ways(cells: Rect2i) -> void:
 			_add_ways(x, cells.position.y + row, found)
 		rows[row] = found
 	_ways_task = WorkerThreadPool.add_group_task(work, rows.size())
+
+
+## Waits for that without stopping the picture.
+func ways_found(tree: SceneTree) -> void:
+	while _ways_task >= 0 and not WorkerThreadPool.is_group_task_completed(_ways_task):
+		await tree.process_frame
 
 
 func finish_ways() -> void:
@@ -255,6 +272,20 @@ func nodes_over(p: Vector3) -> PackedInt32Array:
 		var column := c.y * count + c.x
 		for i in _columns[column].size():
 			found.append(column * LAYERS + i)
+	return found
+
+
+## Every node in a box, between two of its corners.
+func nodes_within(from: Vector3, to: Vector3) -> PackedInt32Array:
+	var found := PackedInt32Array()
+	var cells := Rect2i(_cell_of(from), Vector2i.ZERO).expand(_cell_of(to)).grow_individual(0, 0, 1, 1).intersection(Rect2i(0, 0, count, count))
+	for z in range(cells.position.y, cells.end.y):
+		for column in range(z * count + cells.position.x, z * count + cells.end.x):
+			var layer := 0
+			for y in _columns[column]:
+				if y >= from.y and y <= to.y:
+					found.append(column * LAYERS + layer)
+				layer += 1
 	return found
 
 
@@ -402,8 +433,7 @@ func flood(start: Vector3, max_distance: float, others: Array[Vector3], hot := {
 ## As flood, but on another thread, so the picture keeps moving. The world must
 ## not be rebuilt until it returns.
 func flood_in_background(tree: SceneTree, start: Vector3, max_distance: float, others: Array[Vector3], hot := {}, dread := INF, exact := false) -> Reach:
-	while _ways_task >= 0 and not WorkerThreadPool.is_group_task_completed(_ways_task):
-		await tree.process_frame
+	await ways_found(tree)
 	# Only the main thread may do this, before others search.
 	finish_ways()
 	var result: Array[Reach] = [null]
@@ -456,10 +486,20 @@ func _line_is_clear(a: Vector3, b: Vector3, reach: Reach) -> bool:
 	var steps := ceili(a.distance_to(b) / 0.2)
 	var y := a.y
 	var wading := is_mired(a)
+	var last := -1
 	for i in range(1, steps + 1):
 		var p := a.lerp(b, float(i) / steps)
-		p.y = y
-		var id := node_at(p, 0.45)
+		# Worked out here, and only once for each column, because a long walk asks
+		# this thousands of times.
+		var x := roundi((p.x + half_size) / CELL) - 1
+		var z := roundi((p.z + half_size) / CELL) - 1
+		if x < 0 or z < 0 or x >= count or z >= count:
+			return false
+		var column := z * count + x
+		if column == last:
+			continue
+		last = column
+		var id := layer_near(column, y, 0.45)
 		# A route that goes round a swamp mustn't be straightened through it.
 		if id < 0 or reach.blocked.has(id) or reach.hot.has(id) or mire.has(id) != wading:
 			return false

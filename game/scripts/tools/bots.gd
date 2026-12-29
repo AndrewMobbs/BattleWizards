@@ -11,6 +11,11 @@ extends Node
 ## With Listener at the other end it also shows which functions are slow.
 
 const LATE := 1000.0 / 60.0
+## Frames slower than this, in milliseconds, are listed one by one, up to so many
+## in each scene. Below 30 a second, a move no longer looks smooth.
+const SLOW := 25.0
+const STUTTER := 1000.0 / 30.0
+const MOST_SLOW := 6
 ## The scenes that are a walk round one place, and which of Hundred.examples()
 ## it is.
 const PLACES := {"field": 0, "town": 1, "wild": 3, "castle": 6, "palace": 7, "mountain": 10}
@@ -21,6 +26,7 @@ var LOOKS := {
 	"two_splits": func() -> void: _sun().directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS,
 	"no_msaa": func() -> void: get_viewport().msaa_3d = Viewport.MSAA_DISABLED,
 	"no_glow": func() -> void: _air().glow_enabled = false,
+	"plain_glow": func() -> void: RenderingServer.environment_glow_set_use_bicubic_upscale(false),
 	"no_reflections": func() -> void: _air().reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED,
 	"no_foliage": func() -> void: _hide(func(look: GeometryInstance3D) -> bool: return look.material_override == Masonry.material("foliage")),
 	"no_figures": func() -> void:
@@ -61,6 +67,9 @@ var _frames := PackedFloat32Array()
 var _gpu := PackedFloat32Array()
 var _cpu := PackedFloat32Array()
 var _most := {}
+## The slowest frames of this scene, the worst first, and when it began.
+var _slow: Array[Dictionary] = []
+var _began := 0
 var _turning := 0.0
 
 
@@ -84,6 +93,12 @@ func _ready() -> void:
 	DisplayServer.window_set_size(size)
 	_view = get_viewport().get_viewport_rid()
 	RenderingServer.viewport_set_measure_render_time(_view, true)
+	await _play()
+	_report()
+	get_tree().quit()
+
+
+func _play() -> void:
 	for place: String in PLACES:
 		if _wants(place):
 			await _walk_round(place)
@@ -93,8 +108,6 @@ func _ready() -> void:
 		await _enemy()
 	if _wants("county"):
 		await _county()
-	_report()
-	get_tree().quit()
 
 
 func _wants(scene: String) -> bool:
@@ -105,7 +118,9 @@ func _process(delta: float) -> void:
 	if is_instance_valid(battle) and _turning != 0.0:
 		battle.rig.yaw += _turning * delta
 	var now := Time.get_ticks_usec()
-	if _recording:
+	var doing := _doing()
+	if _recording and _counts(doing):
+		_note((now - _last) / 1000.0, doing)
 		_frames.append((now - _last) / 1000.0)
 		_gpu.append(RenderingServer.viewport_get_measured_render_time_gpu(_view))
 		_cpu.append(RenderingServer.viewport_get_measured_render_time_cpu(_view) + RenderingServer.get_frame_setup_time_cpu())
@@ -113,6 +128,32 @@ func _process(delta: float) -> void:
 			var kind: RenderingServer.RenderingInfo = {"draws": RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME, "objects": RenderingServer.RENDERING_INFO_TOTAL_OBJECTS_IN_FRAME, "triangles": RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME}[what]
 			_most[what] = maxi(_most.get(what, 0), RenderingServer.get_rendering_info(kind))
 	_last = now
+
+
+## What is going on, to say when each slow frame was.
+func _doing() -> String:
+	if not is_instance_valid(battle) or battle.over:
+		return "nothing"
+	var moving := battle.units.any(func(unit: Unit) -> bool: return unit.moving)
+	if battle.player_turn:
+		return "a wizard walks" if moving else "a wizard acts" if battle.busy else "choosing"
+	return "somebody walks" if moving else "the enemy's turn"
+
+
+## Whether frames like this one are part of the scene, and not the bot's own work.
+func _counts(_doing_what: String) -> bool:
+	return true
+
+
+## Remembers the slowest frames, with what went on in them. The time that scripts
+## took is for the frame before, as the engine only knows it afterwards.
+func _note(took: float, doing: String) -> void:
+	if took <= SLOW or _slow.size() >= MOST_SLOW and took <= _slow[-1]["ms"]:
+		return
+	_slow.append({"ms": took, "at": (Time.get_ticks_usec() - _began) / 1000000.0, "doing": doing, "scripts": Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0,
+			"physics": Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0, "gpu": RenderingServer.viewport_get_measured_render_time_gpu(_view)})
+	_slow.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["ms"] > b["ms"])
+	_slow.resize(mini(_slow.size(), MOST_SLOW))
 
 
 # --- Setting out ---
@@ -407,9 +448,11 @@ func _measure(title: String, action: Callable) -> void:
 	_gpu.clear()
 	_cpu.clear()
 	_most.clear()
+	_slow.clear()
 	if EngineDebugger.is_active():
 		EngineDebugger.send_message("bots:scene", [title])
 	_last = Time.get_ticks_usec()
+	_began = _last
 	_recording = true
 	await action.call()
 	_recording = false
@@ -418,13 +461,17 @@ func _measure(title: String, action: Callable) -> void:
 	if pictures:
 		await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_png(out.path_join(title.replace(": ", "_").replace(" ", "_") + ".png"))
+	if _frames.is_empty():
+		# Over before a single frame was drawn.
+		return
 	var frames := _frames.duplicate()
 	frames.sort()
 	var count := frames.size()
 	results.append({"scene": title, "frames": count, "fps": 1000.0 / maxf(_mean(frames), 0.001), "typical": frames[count / 2], "slow": frames[int((count - 1) * 0.99)], "worst": frames[count - 1],
-			"late": Array(frames).filter(func(ms: float) -> bool: return ms > LATE).size(), "gpu": _mean(_gpu), "cpu": _mean(_cpu), "scale": get_viewport().scaling_3d_scale})
+			"late": Array(frames).filter(func(ms: float) -> bool: return ms > LATE).size(), "gpu": _mean(_gpu), "cpu": _mean(_cpu), "scale": get_viewport().scaling_3d_scale,
+			"stutters": Array(frames).filter(func(ms: float) -> bool: return ms > STUTTER).size(), "slowest": _slow.duplicate()})
 	results[-1].merge(_most)
-	print("%s: %.0f fps, worst %.0f ms" % [title, results[-1]["fps"], results[-1]["worst"]])
+	print("%s: %.0f fps, worst %.0f ms, %d stutters" % [title, results[-1]["fps"], results[-1]["worst"], results[-1]["stutters"]])
 
 
 func _mean(of: PackedFloat32Array) -> float:
@@ -437,13 +484,17 @@ func _mean(of: PackedFloat32Array) -> float:
 func _report() -> void:
 	var lines := PackedStringArray(["# What the bots measured", "",
 			"%s, %s, %d x %d%s" % [RenderingServer.get_video_adapter_name(), OS.get_processor_name(), get_window().size.x, get_window().size.y, ", " + ", ".join(looks) if looks else ""], "",
-			"| Scene | Frames a second | Typical ms | Slowest 1% ms | Worst ms | Late frames | Graphics card ms | Processor drawing ms | Draw calls | Objects | Triangles | 3D size |", "|---|---|---|---|---|---|---|---|---|---|---|---|"])
+			"| Scene | Frames a second | Typical ms | Slowest 1% ms | Worst ms | Late frames | Below 30 a second | Graphics card ms | Processor drawing ms | Draw calls | Objects | Triangles | 3D size |", "|---|---|---|---|---|---|---|---|---|---|---|---|---|"])
 	for r in results:
-		lines.append("| %s | %.0f | %.1f | %.1f | %.1f | %d of %d | %.1f | %.1f | %d | %d | %d | %.2f |" % [r["scene"], r["fps"], r["typical"], r["slow"], r["worst"], r["late"], r["frames"], r["gpu"], r["cpu"], r["draws"], r["objects"], r["triangles"], r["scale"]])
+		lines.append("| %s | %.0f | %.1f | %.1f | %.1f | %d of %d | %d | %.1f | %.1f | %d | %d | %d | %.2f |" % [r["scene"], r["fps"], r["typical"], r["slow"], r["worst"], r["late"], r["frames"], r["stutters"], r["gpu"], r["cpu"], r["draws"], r["objects"], r["triangles"], r["scale"]])
 	lines.append_array(["", "| Answer | Times | Average ms | Longest ms |", "|---|---|---|---|"])
 	for what: String in answers:
 		var took := PackedFloat32Array(answers[what])
 		lines.append("| %s | %d | %.0f | %.0f |" % [what, took.size(), _mean(took), Array(took).max()])
+	lines.append_array(["", "| Slow frame in | ms | At, seconds | While | Scripts ms | Physics ms | Graphics card ms |", "|---|---|---|---|---|---|---|"])
+	for r in results:
+		for slow: Dictionary in r["slowest"]:
+			lines.append("| %s | %.0f | %.1f | %s | %.0f | %.0f | %.1f |" % [r["scene"], slow["ms"], slow["at"], slow["doing"], slow["scripts"], slow["physics"], slow["gpu"]])
 	var file := FileAccess.open(out.path_join("bots.md"), FileAccess.WRITE)
 	file.store_string("\n".join(lines) + "\n")
 	print("\n".join(lines))
