@@ -528,11 +528,11 @@ The legend of the Cueva de Salamanca is that the devil taught black magic to sev
 | Augur | A blind Norse seeress | Blue mantle, black lambskin hood lined with white catskin, glass beads, a raven on her shoulder | A brass-knobbed staff |
 | Warlock | A gentlewoman nobody has seen unmasked | Pale, mouthless travelling mask of old kid leather, deep black hood, ruff, violet and black gown | A black mirror |
 
-- A third augur, asked for by Andrew: an athletic girl in her teens, after Artemis the huntress. Playing Diana in a court masque explains why someone of the 16th century wears a chiton.
+- A third augur, asked for by Andrew: an athletic girl in her teens, after Artemis the huntress. Playing Diana in a Reeve's masque explains why someone of the 16th century wears a chiton.
 
 | Class | Who they are | Outline | Weapon |
 |---|---|---|---|
-| Augur | Delia, who walked out of a masque with the king's hounds | White chiton to the knee, bloused over a leather belt, with a blue hem. Laced boots, bracers, a hunting horn, hair bound up under a silver crescent | A stiletto |
+| Augur | Delia, who walked out of a masque with the Reeve's hounds | White chiton to the knee, bloused over a leather belt, with a blue hem. Laced boots, bracers, a hunting horn, hair bound up under a silver crescent | A stiletto |
 
 - The witchfinders have a look of their own. **Proposed**: a leader in a tall hat and falling collar with a pricking staff, gunners in morions with arquebuses, and shaven zealots in buff coats with hammers. They carry only a little iron each: a horseshoe, or a nail on a cord. For now they fight by the bandits' rules.
 - **The Foe's wizards** share black cloth and a cold green mark, and otherwise look like people with a former life. **Proposed**: hooded acolytes with veiled mouths, sworn blades in blackened armour, and a shaven adept with a silver circlet. Lady Rohese wears red velvet with a burning hem, Brother Fenn a habit grown over with moss and ivy, the Widow Carrow a widow's barbe and a wrecker's lantern, Piers Gaunt a star-strewn blue mantle, and Master Crake the fur-trimmed gown and spectacles of a scholar.

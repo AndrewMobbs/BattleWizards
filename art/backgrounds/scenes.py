@@ -681,12 +681,12 @@ def faolan():  # Raised by a falconer, and by the falcons. Sees best from above.
     return s.finish()
 
 
-def delia():  # Played Diana in a masque, and walked out into the forest. The king's hounds went too.
+def delia():  # Played Diana in a masque, and walked out into the forest. The Reeve's hounds went too.
     def land(x, z):
         h = river(roll(x, z, 10, 280), x, z, -6 - 0.15 * z, 9 + z * 0.02)
         return h + crag(x, z, 420, 1100, 330, 300, 120, 0.4) + far(x, z, 700, 4600, seed=1.7)
 
-    def deep(x, z, h):  # The forest is all on one side, and the court on the other.
+    def deep(x, z, h):  # The forest is all on one side, and the Reeve's house on the other.
         return x > -0.03 * z
 
     s = Scene(

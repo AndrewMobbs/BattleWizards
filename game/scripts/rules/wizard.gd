@@ -28,7 +28,7 @@ const PEOPLE := {
 	"Senara": {"look": "fishwife", "made": [3, 4, 8, 4, 7, 6], "gear": {"weapon": "boathook", "boots": "riding_boots"}, "story": "Came ashore in a barrel as a child, and has never explained it."},
 	"Old Nell": {"look": "fishwife", "made": [3, 6, 2, 5, 8, 8], "gear": {"weapon": "boathook", "ring": "silver_ring"}, "story": "Sold winds to sailors, tied up in a knotted cord. Kept the third knot for herself."},
 	"Faolan": {"look": "falconer", "made": [4, 8, 8, 4, 4, 4], "gear": {"weapon": "rapier"}, "story": "Raised by a falconer, and by the falcons. Sees best from above."},
-	"Delia": {"look": "huntress", "made": [4, 6, 9, 5, 4, 4], "gear": {"weapon": "stiletto"}, "story": "Played Diana in a masque at court, and walked out into the forest before it ended. The king's hounds went too."},
+	"Delia": {"look": "huntress", "made": [4, 6, 9, 5, 4, 4], "gear": {"weapon": "stiletto"}, "story": "Played Diana in a masque for the Reeve of Averel. Walked out into the forest before it ended, and the hounds went too."},
 	"Sibyl": {"look": "seeress", "made": [2, 3, 4, 4, 10, 9], "gear": {"weapon": "seeing_staff"}, "story": "Blind from birth, and has read every book in the college. The raven turns the pages."},
 	"Corbin": {"look": "falconer", "made": [5, 7, 6, 5, 5, 4], "gear": {"weapon": "rapier", "belt_1": "cordial"}, "story": "A spy for two kings at once, until the rooks told each about the other."},
 	"Tamsin": {"look": "seeress", "made": [4, 4, 6, 5, 7, 6], "gear": {"weapon": "seeing_staff"}, "story": "Foretold a hanging, and was asked how. Left town the day before it."},
