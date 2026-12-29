@@ -32,7 +32,9 @@ func _found(foe: Unit, wizards: Array[Unit]) -> bool:
 
 
 func sees_point(watcher: Unit, feet: Vector3, tall := 1.0, wide := Unit.RADIUS) -> bool:
-	return _could_see(watcher, feet, Senses.SIGHT if watcher.alert else Senses.UNAWARE_SIGHT) and battle.aim.shows(watcher.eye(), feet, false, tall, wide)
+	# Sentries on a wall look out for just this, and miss nothing that comes along the way.
+	var keen := watcher.alert or watcher.on_wall and watcher.watching != Vector3.INF
+	return _could_see(watcher, feet, Senses.SIGHT if keen else Senses.UNAWARE_SIGHT) and battle.aim.shows(watcher.eye(), feet, false, tall, wide)
 
 
 ## Whether a place is near enough, and in front of someone who isn't on guard.

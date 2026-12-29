@@ -647,6 +647,7 @@ The legend of the Cueva de Salamanca is that the devil taught black magic to sev
 | Witchfinders | 0.6 | 0.6 | 0.25 |
 
 - Those who hold a town or a castle stand against odds nearly twice as bad, wait two turns longer, and keep within 7 m of their posts until they attack.
+- A castle's garrison has more archers than other bands, and most of them are on the battlements over the way in. They keep to the walls whatever the rest of their band does, so that fog in the open gateway no longer takes away most of what a castle is good for.
 - When the enemy attack somewhere that the squad holds, they know why they came. They set out for the squad from the first turn, keeping together on the way, and storm a castle through its gates. If they find nobody where they expected, they search the place. The squad never has to come out to them.
 
 ## Hidden enemies

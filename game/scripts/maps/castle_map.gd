@@ -158,6 +158,16 @@ func foes() -> Array[Dictionary]:
 	return posts
 
 
+## Places along the causeway to the gate, for archers on the battlements to cover.
+## The palace has lookouts of its own instead, and the college has no battlements.
+func approach() -> Array[Vector3]:
+	var places: Array[Vector3] = []
+	if not defended and lookouts().is_empty() and buildings.any(func(building: Building) -> bool: return building is Rampart):
+		for z: float in [27.0, 24.0, 21.0, 18.0, 15.0]:
+			places.append(Vector3(0, 0, z))
+	return places
+
+
 func enemy_nerve() -> float:
 	return 1.0 if defended else Nerve.CASTLE_NERVE
 

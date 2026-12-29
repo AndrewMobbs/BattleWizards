@@ -20,6 +20,14 @@ const MOST_UPSTAIRS := 3
 const MOST_INSIDE := 3
 ## The share of archers among the chief's men.
 const ARCHERS := Vector2(0.4, 0.7)
+## And in a castle, where there are walls for them to shoot from.
+const CASTLE_ARCHERS := Vector2(0.55, 0.75)
+## The share of a castle's archers who are on the walls over the way in, and how much
+## of it, from 0 to 1, somebody has to see to be of use there.
+const ON_WALLS := Vector2(0.7, 1.0)
+const COVERS := 0.4
+## Room between two of those. They can be closer than others, as there are few gaps.
+const SHOULDER_TO_SHOULDER := 1.5
 ## How often a place is drawn before settling for the last.
 const TRIES := 60
 
@@ -33,6 +41,8 @@ var _inside: Array[Vector3] = []
 var _upstairs: Array[Vector3] = []
 ## Those of them that are on the walls of a castle.
 var _walls: Array[Vector3] = []
+## Gaps in the battlements from which archers can shoot at whoever is on the way in.
+var gaps: Array[Vector3] = []
 var _posts: Array[Dictionary] = []
 
 
@@ -61,14 +71,27 @@ func _init(map: BattleMap, nav: NavField, squad: Array[Vector3], rng: RandomNumb
 			_upstairs.append(p)
 
 
+## Finds the gaps in the battlements, by what can be seen from everywhere on the walls.
+func look_out(aim: Aim, approach: Array[Vector3]) -> void:
+	for p in _walls:
+		var seen := 0.0
+		for at in approach:
+			seen += aim.exposure(p + Vector3.UP * Senses.EYE, at) / approach.size()
+		if seen >= COVERS:
+			gaps.append(p)
+
+
 ## Returns the class and place of each enemy, the chief first. `last` is the
 ## plan used here the time before, which isn't used twice running.
 func arrange(count: int, last := -1) -> Array[Dictionary]:
 	var plans := Plan.values().filter(func(p: int) -> bool: return p != last and (p != Plan.GARRISON or not _inside.is_empty()))
 	plan = plans[_rng.randi() % plans.size()]
 	_posts.clear()
-	var archers := roundi((count - 1) * _rng.randf_range(ARCHERS.x, ARCHERS.y))
+	var share := ARCHERS if gaps.is_empty() else CASTLE_ARCHERS
+	var archers := roundi((count - 1) * _rng.randf_range(share.x, share.y))
 	var brutes := count - 1 - archers
+	var guards := 0 if gaps.is_empty() else roundi(archers * _rng.randf_range(ON_WALLS.x, ON_WALLS.y))
+	archers -= guards
 	var middle := _pick(_outside)
 	match plan:
 		Plan.CAMP:
@@ -99,10 +122,24 @@ func arrange(count: int, last := -1) -> Array[Dictionary]:
 			_band(door, 12.0, brutes - within, archers - above)
 		Plan.PICKETS:
 			_post("chief", _near(middle, 3.0))
-			for i in count - 1:
+			for i in brutes + archers:
 				var at_window := i < archers and not _upstairs.is_empty() and _rng.randf() < 0.25
 				_post("archer" if i < archers else "brute", _pick(_upstairs) if at_window else _far_out(6.0))
+	_man_the_walls(guards)
 	return _posts
+
+
+## Posts archers at the gaps in the battlements, to watch the way in. They spread
+## out along the walls, so that one fire doesn't take them all.
+func _man_the_walls(guards: int) -> void:
+	for i in guards:
+		var at := _pick(gaps, SHOULDER_TO_SHOULDER)
+		for again in 3:
+			var other := _pick(gaps, SHOULDER_TO_SHOULDER)
+			at = other if _gap(other) > _gap(at) else at
+		# When every gap is taken, the rest are elsewhere on the walls.
+		_post("archer", at if _gap(at) >= SHOULDER_TO_SHOULDER else _pick(_walls))
+		_posts[-1]["watching"] = _squad[_squad.size() / 2]
 
 
 ## Where creatures are: most often at their lair, but sometimes roaming. A pack
@@ -134,11 +171,11 @@ func _share(total: int, shares: int, which: int) -> int:
 
 
 ## One of the places at random, with room around it if there is any.
-func _pick(places: Array) -> Vector3:
+func _pick(places: Array, apart := APART) -> Vector3:
 	var at: Vector3
 	for i in TRIES:
 		at = places[_rng.randi() % places.size()]
-		if _gap(at) >= APART:
+		if _gap(at) >= apart:
 			break
 	return at
 

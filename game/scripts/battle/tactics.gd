@@ -42,6 +42,8 @@ const HIDING_EFFORT := 0.05
 ## nearest on foot to the wizard they are after.
 static func places(battle: Battle, unit: Unit, band: Warband.Company, reach: NavField.Reach) -> Array[int]:
 	var search := Search.new(battle, reach, unit.global_position)
+	if battle.warband.keeps_to_wall(unit):
+		return _up_there(battle, search)
 	var ids := search.all()
 	var found := search.some(SAMPLES)
 	if ids.is_empty():
@@ -55,6 +57,17 @@ static func places(battle: Battle, unit: Unit, band: Warband.Company, reach: Nav
 				var id := battle.nav.node_at(wizard.global_position + Vector3(blow["range"] - 0.45, 0, 0).rotated(Vector3.UP, i * TAU / 12.0), 1.2)
 				if id not in found and reach.cost.has(id) and battle.nav.position_of(id).distance_to(wizard.global_position) < blow["range"] - 0.1:
 					found.append(id)
+	return found
+
+
+## Places on the battlements, with every gap that looks out over the way in.
+static func _up_there(battle: Battle, search: Search) -> Array[int]:
+	var found: Array[int] = []
+	for at in battle.warband.gaps:
+		var id := battle.nav.node_at(at)
+		if id >= 0 and search.has(id):
+			found.append(id)
+	found.append_array(search.some(SAMPLES * 2).filter(func(id: int) -> bool: return battle.warband.is_on_wall(search.place(id))))
 	return found
 
 
@@ -76,8 +89,9 @@ static func _foremost(band: Warband.Company, ids: Array[int]) -> Array[int]:
 static func plan(battle: Battle, unit: Unit) -> FoeAi.Plan:
 	var band: Warband.Company = await battle.warband.band_of(unit)
 	var best := FoeAi.Plan.new()
+	var up := battle.warband.keeps_to_wall(unit)
 	if battle.watch.known.is_empty() and band.way == null:
-		if band.mood != Warband.Mood.HOLD:
+		if band.mood != Warband.Mood.HOLD and not up:
 			best.path = await FoeAi.look_for_someone(battle, unit)
 		elif unit.suspicion != Vector3.INF:
 			unit.face(unit.suspicion)
@@ -86,11 +100,11 @@ static func plan(battle: Battle, unit: Unit) -> FoeAi.Plan:
 	var reach: NavField.Reach = await battle.routes(unit, unit.mp)
 	# The others have moved since these were chosen, and may be in the way.
 	var nodes: Array[int] = band.places.get(unit, [] as Array[int]).filter(func(id: int) -> bool: return reach.cost.has(id))
-	if nodes.size() < SAMPLES / 2:
+	if nodes.size() < (1 if up else SAMPLES / 2):
 		nodes.append_array(places(battle, unit, band, reach))
 	var search := Search.new(battle, reach, unit.global_position)
 	nodes.push_front(Search.HERE)
-	var worth := func(node: int, out := FoeAi.Plan.new()) -> float: return _score(battle, unit, band, node, search.cost(node), out)
+	var worth := func(node: int, out := FoeAi.Plan.new()) -> float: return _score(battle, unit, band, node, search.cost(node), up, out)
 	var goal := await search.best(nodes, worth)
 	best.path = search.way(goal)
 	worth.call(goal if not best.path.is_empty() else Search.HERE, best)
@@ -98,8 +112,9 @@ static func plan(battle: Battle, unit: Unit) -> FoeAi.Plan:
 
 
 ## How good it would be to stand somewhere. Whoever could best be attacked from
-## there is put in `out`.
-static func _score(battle: Battle, unit: Unit, band: Warband.Company, node: int, cost: float, out: FoeAi.Plan) -> float:
+## there is put in `out`. Those who keep to the wall are `up` there, and only want
+## to be in range, wherever the rest of the band is going.
+static func _score(battle: Battle, unit: Unit, band: Warband.Company, node: int, cost: float, up: bool, out: FoeAi.Plan) -> float:
 	var melee: bool = unit.ability(unit.usual_attack()).get("melee", false)
 	var at := unit.global_position if node == Search.HERE else battle.nav.position_of(node)
 	var temper: Dictionary = Bands.TEMPERS[unit.temper]
@@ -116,9 +131,8 @@ static func _score(battle: Battle, unit: Unit, band: Warband.Company, node: int,
 		danger += (battle.aim.exposure(place + Vector3.UP * wizard.eye_height(), at) if node == Search.HERE else battle.sightlines.shown(node, wizard)) * clampf(2.0 - gap / Bands.DANGER_REACH, 0.2, 1.0)
 		if wizard not in targets:
 			continue
-		if gap > FoeAi.ARMS_REACH and unit.global_position.distance_to(place) <= FoeAi.ARMS_REACH:
-			# Turning their back on somebody within reach.
-			score -= FoeAi.BREAKING_AWAY
+		# Turning their back on somebody within reach.
+		score -= FoeAi.BREAKING_AWAY * float(gap > FoeAi.ARMS_REACH and unit.global_position.distance_to(place) <= FoeAi.ARMS_REACH)
 		if not ready.is_empty():
 			most = FoeAi.weigh(battle, unit, wizard, gap, battle.aim.exposure_of(unit.eye(), wizard) if node == Search.HERE else battle.sightlines.seen(node, wizard), ready, most, out)
 	var fearful: float = temper["care"] * (SHAKEN if unit.nerve.is_shaken() else 1.0)
@@ -127,14 +141,15 @@ static func _score(battle: Battle, unit: Unit, band: Warband.Company, node: int,
 		fearful *= CHARGING
 	elif not melee and out.target and band.leader:
 		fearful *= STEPS_BACK
-	score += most * HARM - danger * IN_VIEW * fearful
-	score -= battle.lingering.dread_at(at)
+	score += most * HARM - danger * IN_VIEW * fearful - battle.lingering.dread_at(at)
 	for other in band.men:
 		if other != unit and other.alive:
 			# One fireball shouldn't catch them all.
 			score -= CROWDED * float(at.distance_to(other.global_position) < Bands.PACK_ROOM)
 	if not melee and nearest < ARMS_LENGTH:
 		score -= maxf(0.0, ARMS_LENGTH - nearest) * TOO_NEAR
+	if up:
+		return score - COMING_UP * maxf(0.0, nearest - unit.ability(unit.usual_attack())["range"] * SURE_RANGE)
 	var to_go := band.distance(battle.nav.node_at(at, 1.2) if node == Search.HERE else node)
 	if battle.watch.known.is_empty():
 		return score - CLOSING * to_go - RUNNING_AHEAD * maxf(0.0, band.front - to_go)
@@ -165,7 +180,8 @@ static func step_back(battle: Battle, unit: Unit) -> void:
 		return
 	var search := Search.new(battle, await battle.routes(unit, unit.mp), unit.global_position)
 	var worth := func(node: int) -> float: return -_in_view(battle, node) - search.cost(node) * HIDING_EFFORT if battle.lingering.is_safe(search.place(node)) else -INF
-	var path := search.way(await search.best(search.some(SAMPLES), worth, WORTH_HIDING - _in_view(battle, here)))
+	var nodes := _up_there(battle, search) if battle.warband.keeps_to_wall(unit) else search.some(SAMPLES)
+	var path := search.way(await search.best(nodes, worth, WORTH_HIDING - _in_view(battle, here)))
 	if not path.is_empty():
 		await battle.walking.along(unit, path)
 

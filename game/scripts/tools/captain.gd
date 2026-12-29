@@ -70,15 +70,17 @@ func play_turn() -> void:
 		done[best.who] = true
 	if battle.over:
 		return
-	if fought or _is_noticed():
-		_waited = 0
+	var pinned := not fought and _is_noticed()
+	if fought or pinned and _waited < PATIENCE:
+		# Out of reach of archers on a wall, they would wait there for ever.
+		_waited = _waited + 1 if pinned else 0
 		for wizard in battle.living(Unit.Team.WIZARDS):
 			if not battle.over and wizard.alive:
 				await _back_away(wizard)
 	elif _waited < (PATIENCE_AT_HOME if stays else PATIENCE) and battle.living(Unit.Team.FOE).any(func(foe: Unit) -> bool: return foe.alert):
 		_waited += 1
 	else:
-		await _advance()
+		await _advance(pinned)
 
 
 func _spotted() -> Array[Unit]:
@@ -134,6 +136,9 @@ func _consider(wizard: Unit) -> Choice:
 	var nodes := search.here_or_some(PLACES)
 	var found: Dictionary[int, Choice] = {}
 	var worth := func(node: int) -> float:
+		if found.get(node):
+			# The same place can be drawn twice.
+			return found[node].score
 		var at := search.place(node)
 		var trial := _attack_from(wizard, at, search.cost(node), foes)
 		var spell := _spell_from(wizard, at, search.cost(node), foes) if node != Search.HERE and found.size() <= VANTAGES else null
@@ -255,8 +260,9 @@ func _apart(wizard: Unit, at: Vector3) -> float:
 	return sum
 
 
-## Goes looking for the nearest enemy, with everyone keeping together.
-func _advance() -> void:
+## Goes looking for the nearest enemy, with everyone keeping together. They stop when
+## they are noticed, unless they are `storming` the place.
+func _advance(storming := false) -> void:
 	var squad := battle.living(Unit.Team.WIZARDS)
 	var foes := battle.living(Unit.Team.FOE)
 	var middle := Vector3.ZERO
@@ -267,7 +273,7 @@ func _advance() -> void:
 	squad.sort_custom(func(a: Unit, b: Unit) -> bool: return a.global_position.distance_to(places[0]) < b.global_position.distance_to(places[0]))
 	var front := INF
 	for wizard in squad:
-		if battle.over or not wizard.alive or _is_noticed():
+		if battle.over or not wizard.alive or _is_noticed() and not storming:
 			return
 		var path := await FoeAi.go_to(battle, wizard, func(p: Vector3) -> bool: return p.distance_to(places[0]) < 3.0, wizard.mp - KEPT)
 		if front == INF:

@@ -117,6 +117,8 @@ var temper := ""
 var post := Vector3.INF
 ## Where a lookout keeps their eyes until something happens, or INF.
 var watching := Vector3.INF
+## Whether they were posted on the battlements, which they keep to.
+var on_wall := false
 var moving := false
 ## Whether the name is shown with the health. Off for most, to avoid clutter.
 var named := false:
