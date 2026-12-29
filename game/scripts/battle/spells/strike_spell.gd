@@ -50,9 +50,11 @@ func strike(cast: Cast, aim_factor := 1.0) -> void:
 	if target.team == Unit.Team.FOE:
 		battle.watch.alarm(target, target.global_position if unseen else unit.global_position)
 	var luck := battle.rng.randf()
-	var hit := luck < likely
+	# Whatever is loosed at an illusion goes through it.
+	var is_real := target.double_of == null
+	var hit: bool = luck < likely and (is_real or cast.data.get("melee", false))
 	# It would have hit someone who parries no better than most.
-	var parried := not hit and luck < Abilities.hit_chance(cast.data, distance, showing) * steady
+	var parried: bool = is_real and not hit and luck < Abilities.hit_chance(cast.data, distance, showing) * steady
 	var struck: Unit = null
 	if not cast.data.get("melee", false):
 		var to := battle.aim.mark(unit.eye(), target)
@@ -72,18 +74,32 @@ func strike(cast: Cast, aim_factor := 1.0) -> void:
 			battle.fx.bolts.dark_cloud(to, Bolts.SPIRIT)
 		else:
 			await loose(cast, to, hit)
-	if hit:
+	if hit and not is_real:
+		_shatter(cast)
+	elif hit:
 		await landed(cast)
 	elif struck:
-		var damage := roundi(cast.data["damage"])
-		battle.hud.say(_attempt(cast) + "missed, and hit %s for %d" % [struck.title if struck.class_id != "child" else "a child", damage])
-		battle.fx.bolts.blood(chest(struck))
-		battle.harm.strike(unit, struck, damage)
+		_hit_instead(cast, struck)
 	elif parried:
 		await _turn_aside(cast)
 	else:
 		battle.hud.say(_attempt(cast) + "missed")
 		battle.fx.floating_text(target.eye(), "Miss", Color("dddddd"))
+
+
+## A blow lands on somebody's double, and that is the end of it.
+func _shatter(cast: Cast) -> void:
+	cast.battle.hud.say(_attempt(cast) + "nobody was there")
+	cast.battle.fx.floating_text(cast.target.eye(), "Shattered", Color("bfe3ff"))
+	Doppelganger.dispel(cast.battle, cast.target)
+
+
+## A shot that missed its mark hurts whoever it met.
+func _hit_instead(cast: Cast, struck: Unit) -> void:
+	var damage := roundi(cast.data["damage"])
+	cast.battle.hud.say(_attempt(cast) + "missed, and hit %s for %d" % [struck.title if struck.class_id != "child" else "a child", damage])
+	cast.battle.fx.bolts.blood(chest(struck))
+	cast.battle.harm.strike(cast.unit, struck, damage)
 
 
 ## Shows that the target's own skill saved them.

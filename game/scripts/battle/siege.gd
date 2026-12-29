@@ -249,7 +249,7 @@ func _choose_door() -> void:
 ## nobody left who could break a door, or no door to get to.
 func _take_stock() -> void:
 	var doors_left := shut_doors().reduce(func(sum: int, door: Door) -> int: return sum + door.hp, 0) as int
-	var squad := battle.living(Unit.Team.WIZARDS).reduce(func(sum: int, wizard: Unit) -> int: return sum + wizard.hp, 0) as int
+	var squad := battle.real(Unit.Team.WIZARDS).reduce(func(sum: int, wizard: Unit) -> int: return sum + wizard.hp, 0) as int
 	var is_better := doors_left < _state.x or squad < _state.y
 	_state = Vector2i(doors_left, squad)
 	_wasted = 0 if is_better else _wasted + 1

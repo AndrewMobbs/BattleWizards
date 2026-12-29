@@ -121,6 +121,21 @@ static func ghost() -> StandardMaterial3D:
 	return _ghost
 
 
+## Makes it a pale shape for good, that what is behind it shows through.
+## Unlike those seen by the birds, it is hidden by whatever stands in front.
+func turn_to_mist() -> void:
+	var mist := StandardMaterial3D.new()
+	# Bluer than the other, because daylight falls on this one and brings out its folds.
+	mist.albedo_color = Color(0.5, 0.68, 1.0, 0.6)
+	mist.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	# Or the far side of a sleeve would show through the near one.
+	mist.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_ALWAYS
+	mist.emission_enabled = true
+	mist.emission = Color(0.07, 0.085, 0.1)
+	for part: MeshInstance3D in find_children("*", "MeshInstance3D", true, false):
+		part.material_override = mist
+
+
 ## Draws that shape over the figure, or stops.
 func show_through(on: bool) -> void:
 	for part: MeshInstance3D in find_children("*", "MeshInstance3D", true, false):

@@ -29,7 +29,7 @@ func show(cast: Cast, refused: bool) -> void:
 func describe(cast: Cast) -> String:
 	var lines := PackedStringArray(["Strikes everyone in it for %d, now and in each of %d turns" % [cast.data["damage"], cast.data["turns"]]])
 	for unit in _caught(cast):
-		if unit.spotted and unit.team != Unit.Team.COMMONS:
+		if unit.is_at_risk():
 			lines.append(toll(unit, cast.data["damage"], " now"))
 	if cast.battle.fires.within_ring(cast.point, cast.data["radius"]):
 		lines.append("Puts out the fire under it")

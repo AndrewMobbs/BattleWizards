@@ -10,6 +10,10 @@ func unfit(cast: Cast) -> String:
 ## Nobody can tell who sent them.
 func happen(cast: Cast) -> void:
 	var battle := cast.battle
+	if cast.target.double_of:
+		battle.hud.say("Crows fly straight through %s" % cast.target.title)
+		await battle.attack_shown()
+		return
 	battle.lingering.mob(cast.unit, cast.target, cast.data)
 	battle.watch.alarm(cast.target, cast.target.global_position)
 	battle.hud.say("Crows mob %s" % cast.target.title)

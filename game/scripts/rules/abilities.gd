@@ -16,7 +16,7 @@ const FAINTEST := 0.03
 const SCATTER := 3.0
 
 ## What an ability is aimed at.
-enum At { ENEMY, FRIEND, GROUND }
+enum At { ENEMY, FRIEND, GROUND, SELF }
 
 ## What the rules need to know about each kind of ability. What they do is in
 ## battle/spells, a class for each. Those that are `loud` can be heard. Someone
@@ -40,6 +40,7 @@ const KINDS := {
 	"fog": {"at": At.GROUND, "shrinks": true},
 	"scry": {"at": At.GROUND, "shrinks": true},
 	"swamp": {"at": At.GROUND, "shrinks": true},
+	"double": {"at": At.SELF},
 }
 const KIND_SHAPE := {"at": TYPE_INT, "loud?": TYPE_BOOL, "quick?": TYPE_BOOL, "heals?": TYPE_BOOL, "line?": TYPE_BOOL, "shrinks?": TYPE_BOOL, "far?": TYPE_DICTIONARY}
 
@@ -69,6 +70,7 @@ const ALL := {
 	"unsettle": {"name": "Unsettle", "kind": "fright", "mp": 4.0, "energy": 2.0, "cooldown": 0, "range": 16.0, "damage": 0, "fright": 5.0, "guided": true, "past_cover": true, "bolt": "dread"},
 	"hearten": {"name": "Steady", "kind": "hearten", "mp": 4.0, "energy": 2.0, "cooldown": 0, "range": 12.0, "damage": 0, "heart": 6.0},
 	"fly": {"name": "Fly", "kind": "fly", "touch": true, "mp": 4.0, "energy": 4.0, "cooldown": 5, "range": 1.7, "damage": 0, "turns": 2},
+	"doppelganger": {"name": "Doppelgänger", "kind": "double", "touch": true, "mp": 4.0, "energy": 4.0, "cooldown": 3, "range": 1.7, "damage": 0, "turns": 2},
 	"sword": {"name": "Strike", "kind": "attack", "melee": true, "mp": 4.0, "energy": 0.0, "cooldown": 0, "range": 1.7, "damage": 40},
 	"great_axe": {"name": "Great axe", "kind": "attack", "melee": true, "mp": 5.0, "energy": 0.0, "cooldown": 0, "range": 1.9, "damage": 55},
 	"bite": {"name": "Bite", "kind": "attack", "melee": true, "mp": 4.0, "energy": 0.0, "cooldown": 0, "range": 1.8, "damage": 34},

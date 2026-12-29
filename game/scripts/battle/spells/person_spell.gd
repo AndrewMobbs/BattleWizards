@@ -9,6 +9,8 @@ func problem(cast: Cast) -> String:
 		return "Choose a target"
 	if cast.target.team == Unit.Team.COMMONS:
 		return "%s has no part in this" % cast.target.title
+	if friendly and cast.target.double_of:
+		return "There is nobody there, only a likeness"
 	if (cast.target.team == cast.unit.team) != friendly:
 		return "Choose an ally" if friendly else "Choose an enemy"
 	if cast.strength() <= 0.0:
