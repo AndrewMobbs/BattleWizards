@@ -175,6 +175,17 @@ def poniard():
         lathe([(0, -0.52), (0.07, -0.51), (0.11, -0.45), (0.08, -0.39), (0, -0.38)], iron("56524e"))
 
 
+def stiletto():
+    # Nothing but a point: three-sided, with no edge at all.
+    with aslant((-0.36, -0.36, 0)):
+        blade(1.36, 0.070, steel("b4bbc0"), 0.0, thick=0.085, taper=0.35, tip=0.25)
+        tube([(-0.22, 0.0), (0.22, 0.0)], [0.050, 0.030, 0.042, 0.030, 0.050], steel("8f959b"))
+        for side in (-1, 1):
+            ball((side * 0.23, 0, 0), 0.050, steel("8f959b"))
+        grip(-0.38, -0.03, 0.054, hide("26406e"), silver())
+        ball((0, -0.45, 0), 0.075, silver())
+
+
 def silver_knife():
     with aslant((-0.38, -0.38, 0)):
         blade(1.32, 0.165, silver(), 0.0, thick=0.045, taper=0.9, tip=0.75, bend=-0.10, single=True)
@@ -838,7 +849,7 @@ def aqua_vitae():
         tube(curve([(-0.52, 0.28, 0.04), (-0.62, 0.62, -0.05), (-0.36, 0.94, -0.1), (0.10, 0.98, -0.12), (0.50, 0.80, -0.1), (0.52, 0.28, 0.04)]), 0.034, strap)
 
 
-ITEMS = [longsword, rapier, poniard, shillelagh, boathook, rowan_staff, seeing_staff, black_mirror, silver_knife, moonlit_rapier, runed_sword,
+ITEMS = [longsword, rapier, poniard, stiletto, shillelagh, boathook, rowan_staff, seeing_staff, black_mirror, silver_knife, moonlit_rapier, runed_sword,
          buckler, chained_book, buff_coat, mail_shirt, warded_coat, warded_mail, riding_boots, silver_ring, hagstone, ember_pomander,
          healing_draught, cordial, aqua_vitae,
          tyrfing, dyrnwyn, andvaranaut, cauldron_shard, hound_collar, kelpie_bridle, twrch_comb, nuckelavee_gall, lindworm_coat, troll_heart, redcap_boots, barrow_torc, wolf_fetter]

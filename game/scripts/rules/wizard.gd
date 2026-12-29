@@ -7,34 +7,35 @@ const NAMES := {
 	"magus": ["Isolde", "Ruy", "Leonor", "Anselm"],
 	"druid": ["Bran", "Oonagh", "Cormac", "Maeve"],
 	"sea_witch": ["Muirne", "Gudrun", "Senara", "Old Nell"],
-	"augur": ["Faolan", "Sibyl", "Corbin", "Tamsin"],
+	"augur": ["Faolan", "Delia", "Sibyl", "Corbin", "Tamsin"],
 	"warlock": ["Doctor Vane", "Hester", "Crispin", "Mother Shade"],
 }
-const LOOKS := {"magus": ["lady", "mercenary"], "druid": ["herdsman", "hillwoman"], "sea_witch": ["fishwife"], "augur": ["falconer", "seeress"], "warlock": ["scholar", "masker"]}
 
-## Who each of them is when they come to the college. Attributes are in the
+## Who each of them is when they come to the college. `look` is one of
+## Figure.LOOKS, and a namesake shares it. Attributes are in the
 ## order of Growth.ATTRIBUTES, and everyone's add up to the same.
 const PEOPLE := {
-	"Isolde": {"made": [3, 3, 5, 4, 9, 8], "gear": {"neck": "ember_pomander", "boots": "riding_boots"}, "story": "Used to being obeyed. Left a great house by night, and it burned the same evening."},
-	"Ruy": {"made": [6, 8, 5, 5, 4, 4], "gear": {"weapon": "longsword", "body": "buff_coat"}, "story": "A captain of mercenaries, until the company found out why the enemy's powder always caught."},
-	"Leonor": {"made": [4, 7, 6, 4, 6, 5], "gear": {"weapon": "rapier"}, "story": "Fought eleven duels over an insult nobody else remembers. Lost the last one on purpose."},
-	"Anselm": {"made": [7, 5, 3, 8, 5, 4], "gear": {"weapon": "longsword"}, "story": "Tended the bell furnace of an abbey, and heard something answer from the fire."},
-	"Bran": {"made": [8, 4, 4, 8, 4, 4], "gear": {"weapon": "shillelagh"}, "story": "Speaks to cattle more than to people. Once carried a bull calf off the hill in a blizzard."},
-	"Oonagh": {"made": [4, 4, 8, 5, 7, 4], "gear": {"weapon": "rowan_staff"}, "story": "Has never owned shoes, and has never been caught."},
-	"Cormac": {"made": [6, 6, 6, 6, 4, 4], "gear": {"weapon": "shillelagh", "belt_1": "aqua_vitae"}, "story": "Drove stolen cattle over three counties, and can find every ford in the dark."},
-	"Maeve": {"made": [3, 3, 5, 6, 8, 7], "gear": {"weapon": "rowan_staff"}, "story": "Slept a night on a fairy hill for a bet, and woke up seven years later."},
-	"Muirne": {"made": [4, 3, 3, 5, 9, 8], "gear": {"weapon": "boathook", "belt_1": "healing_draught"}, "story": "Has buried three husbands at sea, and still talks to them when the tide is right."},
-	"Gudrun": {"made": [7, 5, 4, 8, 4, 4], "gear": {"weapon": "boathook"}, "story": "Rowed out for the drowned when nobody else would. Brought some back."},
-	"Senara": {"made": [3, 4, 8, 4, 7, 6], "gear": {"weapon": "boathook", "boots": "riding_boots"}, "story": "Came ashore in a barrel as a child, and has never explained it."},
-	"Old Nell": {"made": [3, 6, 2, 5, 8, 8], "gear": {"weapon": "boathook", "ring": "silver_ring"}, "story": "Sold winds to sailors, tied up in a knotted cord. Kept the third knot for herself."},
-	"Faolan": {"made": [4, 8, 8, 4, 4, 4], "gear": {"weapon": "rapier"}, "story": "Raised by a falconer, and by the falcons. Sees best from above."},
-	"Sibyl": {"made": [2, 3, 4, 4, 10, 9], "gear": {"weapon": "seeing_staff"}, "story": "Blind from birth, and has read every book in the college. The raven turns the pages."},
-	"Corbin": {"made": [5, 7, 6, 5, 5, 4], "gear": {"weapon": "rapier", "belt_1": "cordial"}, "story": "A spy for two kings at once, until the rooks told each about the other."},
-	"Tamsin": {"made": [4, 4, 6, 5, 7, 6], "gear": {"weapon": "seeing_staff"}, "story": "Foretold a hanging, and was asked how. Left town the day before it."},
-	"Doctor Vane": {"made": [3, 4, 3, 3, 10, 9], "gear": {"weapon": "poniard", "offhand": "chained_book"}, "story": "Finished the college's last course. Has not cast a shadow since, and does not discuss it."},
-	"Hester": {"made": [4, 5, 6, 4, 6, 7], "gear": {"weapon": "black_mirror"}, "story": "Nobody at the college has seen what is under the mask, and one of them asked."},
-	"Crispin": {"made": [5, 7, 6, 4, 6, 4], "gear": {"weapon": "poniard", "belt_1": "aqua_vitae"}, "story": "Cheated at cards with a stranger at a crossroads, and won. The stranger was very polite about it."},
-	"Mother Shade": {"made": [3, 3, 3, 5, 9, 9], "gear": {"weapon": "black_mirror"}, "story": "Ran a foundling hospital. The children were never afraid of the dark there."},
+	"Isolde": {"look": "lady", "made": [3, 3, 5, 4, 9, 8], "gear": {"neck": "ember_pomander", "boots": "riding_boots"}, "story": "Used to being obeyed. Left a great house by night, and it burned the same evening."},
+	"Ruy": {"look": "mercenary", "made": [6, 8, 5, 5, 4, 4], "gear": {"weapon": "longsword", "body": "buff_coat"}, "story": "A captain of mercenaries, until the company found out why the enemy's powder always caught."},
+	"Leonor": {"look": "lady", "made": [4, 7, 6, 4, 6, 5], "gear": {"weapon": "rapier"}, "story": "Fought eleven duels over an insult nobody else remembers. Lost the last one on purpose."},
+	"Anselm": {"look": "mercenary", "made": [7, 5, 3, 8, 5, 4], "gear": {"weapon": "longsword"}, "story": "Tended the bell furnace of an abbey, and heard something answer from the fire."},
+	"Bran": {"look": "herdsman", "made": [8, 4, 4, 8, 4, 4], "gear": {"weapon": "shillelagh"}, "story": "Speaks to cattle more than to people. Once carried a bull calf off the hill in a blizzard."},
+	"Oonagh": {"look": "hillwoman", "made": [4, 4, 8, 5, 7, 4], "gear": {"weapon": "rowan_staff"}, "story": "Has never owned shoes, and has never been caught."},
+	"Cormac": {"look": "herdsman", "made": [6, 6, 6, 6, 4, 4], "gear": {"weapon": "shillelagh", "belt_1": "aqua_vitae"}, "story": "Drove stolen cattle over three counties, and can find every ford in the dark."},
+	"Maeve": {"look": "hillwoman", "made": [3, 3, 5, 6, 8, 7], "gear": {"weapon": "rowan_staff"}, "story": "Slept a night on a fairy hill for a bet, and woke up seven years later."},
+	"Muirne": {"look": "fishwife", "made": [4, 3, 3, 5, 9, 8], "gear": {"weapon": "boathook", "belt_1": "healing_draught"}, "story": "Has buried three husbands at sea, and still talks to them when the tide is right."},
+	"Gudrun": {"look": "fishwife", "made": [7, 5, 4, 8, 4, 4], "gear": {"weapon": "boathook"}, "story": "Rowed out for the drowned when nobody else would. Brought some back."},
+	"Senara": {"look": "fishwife", "made": [3, 4, 8, 4, 7, 6], "gear": {"weapon": "boathook", "boots": "riding_boots"}, "story": "Came ashore in a barrel as a child, and has never explained it."},
+	"Old Nell": {"look": "fishwife", "made": [3, 6, 2, 5, 8, 8], "gear": {"weapon": "boathook", "ring": "silver_ring"}, "story": "Sold winds to sailors, tied up in a knotted cord. Kept the third knot for herself."},
+	"Faolan": {"look": "falconer", "made": [4, 8, 8, 4, 4, 4], "gear": {"weapon": "rapier"}, "story": "Raised by a falconer, and by the falcons. Sees best from above."},
+	"Delia": {"look": "huntress", "made": [4, 6, 9, 5, 4, 4], "gear": {"weapon": "stiletto"}, "story": "Played Diana in a masque at court, and walked out into the forest before it ended. The king's hounds went too."},
+	"Sibyl": {"look": "seeress", "made": [2, 3, 4, 4, 10, 9], "gear": {"weapon": "seeing_staff"}, "story": "Blind from birth, and has read every book in the college. The raven turns the pages."},
+	"Corbin": {"look": "falconer", "made": [5, 7, 6, 5, 5, 4], "gear": {"weapon": "rapier", "belt_1": "cordial"}, "story": "A spy for two kings at once, until the rooks told each about the other."},
+	"Tamsin": {"look": "seeress", "made": [4, 4, 6, 5, 7, 6], "gear": {"weapon": "seeing_staff"}, "story": "Foretold a hanging, and was asked how. Left town the day before it."},
+	"Doctor Vane": {"look": "scholar", "made": [3, 4, 3, 3, 10, 9], "gear": {"weapon": "poniard", "offhand": "chained_book"}, "story": "Finished the college's last course. Has not cast a shadow since, and does not discuss it."},
+	"Hester": {"look": "masker", "made": [4, 5, 6, 4, 6, 7], "gear": {"weapon": "black_mirror"}, "story": "Nobody at the college has seen what is under the mask, and one of them asked."},
+	"Crispin": {"look": "scholar", "made": [5, 7, 6, 4, 6, 4], "gear": {"weapon": "poniard", "belt_1": "aqua_vitae"}, "story": "Cheated at cards with a stranger at a crossroads, and won. The stranger was very polite about it."},
+	"Mother Shade": {"look": "masker", "made": [3, 3, 3, 5, 9, 9], "gear": {"weapon": "black_mirror"}, "story": "Ran a foundling hospital. The children were never afraid of the dark there."},
 }
 
 const COMA := "in a coma"
@@ -82,7 +83,7 @@ static func create(id: String, index: int) -> Wizard:
 	wizard.title = NAMES[id][index % NAMES[id].size()]
 	if index >= NAMES[id].size():
 		wizard.title += " the Younger"
-	wizard.look = LOOKS[id][index % LOOKS[id].size()]
+	wizard.look = PEOPLE[wizard.namesake()]["look"]
 	wizard.become_someone(index)
 	return wizard
 
@@ -90,7 +91,8 @@ static func create(id: String, index: int) -> Wizard:
 ## The first of a class who looks like this, already with every spell, for a
 ## battle outside the strategic game.
 static func looking(id: String, like: String) -> Wizard:
-	var wizard := create(id, LOOKS[id].find(like))
+	var first: int = NAMES[id].find_custom(func(name: String) -> bool: return PEOPLE[name]["look"] == like)
+	var wizard := create(id, first)
 	wizard.level = Growth.MOST_SPELLS
 	wizard.know_everything()
 	return wizard

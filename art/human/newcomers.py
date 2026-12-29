@@ -1,4 +1,4 @@
-"""A second look for the Druid, the Augur and the Warlock. See squad.py for how these work."""
+"""More looks for the Druid, the Augur and the Warlock. See squad.py for how these work."""
 
 import numpy as np
 
@@ -132,6 +132,56 @@ def seeress(p, across):
     }
 
 
+def huntress(p, across):
+    """Augur: a girl who played Diana in a masque, and still wears what she wore for it."""
+    b = body(p, girth=-0.013, shoulders=-0.020, hips=-0.004, bust=-0.010, jaw=-0.014, nose=-0.008, brow=-0.0055)
+    x, y, z = p[..., 0], p[..., 1], p[..., 2]
+    signed, angle = with_x(p, across), np.arctan2(y - 0.01, across)
+    # One length of white linen, pinned at the shoulders, bloused over the belt and cut to the knee to run in.
+    pleats = 0.0035 * np.sin(38 * angle + 2 * np.sin(7 * z))
+    skirts = skirt(p, 1.06, 0.50, 0.130, 0.200, 0.060) + pleats * np.clip((1.04 - z) * 6, 0, 1)
+    blouse = ellipsoid(p, (0, 0.006, 1.098), (0.164, 0.128, 0.056)) + pleats
+    top = b.torso - 0.011 + 0.0022 * np.sin(95 * x + 14 * z) * np.clip((1.42 - z) * 6, 0, 1)
+    chiton = blend([top, skirts, blouse], 0.025)
+    neckline = np.where(y < 0.02, 1.402, 1.420) + 2.6 * np.minimum(x, 0.128) ** 2 - 0.9 * np.maximum(x - 0.128, 0)
+    armhole = x - 0.152 - 0.9 * np.clip(1.34 - z, 0, 1)
+    hem = 0.515 + 0.008 * np.sin(9 * angle)
+    chiton = within(chiton, z - neckline, armhole, hem - z)
+    border = within(chiton - 0.003, np.abs(z - hem - 0.026) - 0.008)
+    pins = ellipsoid(p, (0.122, -0.034, 1.440), (0.015, 0.014, 0.015))
+    belt = within(chiton - 0.012, np.abs(z - 1.036) - 0.017)
+    buckle = ellipsoid(signed, (0, -0.142, 1.036), (0.020, 0.012, 0.020))
+    # A hunting horn on a strap from the right shoulder.
+    strap = within(chiton - 0.007, np.abs(across * 0.80 + (z - 1.22) * 0.60) - 0.012, 1.05 - z)
+    horn = blend([limb(signed, (0.205, 0.020, 0.985), (0.222, -0.050, 0.905), 0.012, 0.018),
+                  limb(signed, (0.222, -0.050, 0.905), (0.220, -0.135, 0.925), 0.018, 0.030)], 0.012)
+    bands = union(*[within(horn - 0.003, np.abs(y - at) - 0.005) for at in (0.005, -0.060, -0.140)])
+    # Soft boots, laced up the front to the calf.
+    boot = blend([b.boot - 0.001, within(b.legs - 0.010, z - 0.385)], 0.015)
+    cuff = within(b.legs - 0.017, np.abs(z - 0.372) - 0.016)
+    weave = np.minimum(np.abs(np.sin(34 * z + 26 * (x - 0.107))), np.abs(np.sin(34 * z - 26 * (x - 0.107))))
+    laces = within(boot - 0.004, weave * 0.03 - 0.006, y + 0.012, np.abs(x - 0.107) - 0.030, 0.11 - z, z - 0.350)
+    arm = blend([b.upper_arm + 0.005, b.forearm + 0.001], 0.03)
+    bracer = within(b.forearm - 0.007, (p - (WRIST - ARM * 0.030)) @ ARM, (WRIST - ARM * 0.150 - p) @ ARM)
+    lips = union(ellipsoid(p, (0, -0.0945, 1.583), (0.019, 0.0095, 0.0054)), ellipsoid(p, (0, -0.0925, 1.573), (0.015, 0.0095, 0.0056)))
+    # Hair bound up out of the way, with the moon she wore on the stage.
+    strands = 0.0024 * np.sin(140 * x + 50 * z)
+    knot = blend([ellipsoid(p, (0, 0.108, 1.738), (0.044, 0.042, 0.042)), limb(p, (0, 0.060, 1.735), (0, 0.10, 1.738), 0.034, 0.026)], 0.012)
+    wisps = limb(p, (0.076, -0.026, 1.672), (0.079, -0.024, 1.612), 0.0060, 0.0025)
+    hair = union(blend([b.hair, knot], 0.014) + strands, wisps)
+    level = z - 1.733 - 0.25 * (y + 0.05)
+    fillet = union(within(b.hair - 0.0045, np.abs(level) - 0.0050), within(knot - 0.003, np.abs(y - 0.082) - 0.006))
+    q = signed - np.array([0, -0.070, 1.754], np.float32)
+    disc = np.hypot(across, q[..., 2]) - 0.026
+    bite = 0.0225 - np.hypot(across, q[..., 2] - 0.011)
+    moon = within(disc, bite, np.abs(q[..., 1]) - 0.005)
+    return {
+        "skin": union(b.head, b.hand, arm, within(b.torso, 1.25 - z), b.legs), "lips": lips, "eye": b.eye, "hair": hair,
+        "chiton": chiton, "border": border, "leather": union(belt, strap, boot, bracer), "cuff": union(cuff, laces),
+        "horn": horn, "gold": union(pins, buckle, bands), "ribbon": fillet, "silver": moon,
+    }
+
+
 def masker(p, across):
     """Warlock: a gentlewoman who has not been seen without her travelling mask in years."""
     b = noblewoman(p)
@@ -213,6 +263,12 @@ NEWCOMERS = {
     }, ("gown", "cloth", "border", "stones"), {}, {
         "eye": "blind", "iris": "blind", "gown": "wool", "stones": "glass", "border": "gold", "lamb": "fur", "cat": "fur", "calf": "fur",
         "raven": "feather", "beak": "bone"}, brows=(0.300, 0.260, 0.190)),
+    "huntress": Look(huntress, {
+        "skin": (0.330, 0.210, 0.152), "lips": (0.290, 0.120, 0.090), "hair": (0.105, 0.048, 0.022), "chiton": (0.440, 0.425, 0.385), "border": (0.050, 0.105, 0.260),
+        "leather": (0.120, 0.064, 0.034), "cuff": (0.210, 0.130, 0.072), "horn": (0.260, 0.215, 0.150), "gold": (0.300, 0.190, 0.070),
+        "ribbon": (0.050, 0.105, 0.260), "silver": (0.400, 0.410, 0.430),
+    }, ("chiton", "border"), {}, {"chiton": "linen", "border": "linen", "cuff": "leather", "horn": "bone", "ribbon": "silk", "silver": "iron"},
+        brows=(0.070, 0.034, 0.018)),
     "masker": Look(masker, {
         "skin": (0.360, 0.275, 0.235), "mask": (0.330, 0.305, 0.270), "hair": (0.030, 0.017, 0.012), "cloth": (0.018, 0.015, 0.023),
         "border": (0.100, 0.032, 0.140), "lining": (0.150, 0.050, 0.205), "velvet": (0.050, 0.014, 0.075), "silk": (0.075, 0.066, 0.090),

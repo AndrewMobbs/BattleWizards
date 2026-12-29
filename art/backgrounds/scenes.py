@@ -681,6 +681,56 @@ def faolan():  # Raised by a falconer, and by the falcons. Sees best from above.
     return s.finish()
 
 
+def delia():  # Played Diana in a masque, and walked out into the forest. The king's hounds went too.
+    def land(x, z):
+        h = river(roll(x, z, 10, 280), x, z, -6 - 0.15 * z, 9 + z * 0.02)
+        return h + crag(x, z, 420, 1100, 330, 300, 120, 0.4) + far(x, z, 700, 4600, seed=1.7)
+
+    def deep(x, z, h):  # The forest is all on one side, and the court on the other.
+        return x > -0.03 * z
+
+    s = Scene(
+        232,
+        land=land,
+        horizon=0.34,
+        woods=0.95,
+        farmland=0.3,
+        **{**SUMMER, 'sky': ['#2f5060', '#7f9c94', '#eccf94'], 'cloud': ['#4d6468', '#e0b888'], 'cover': 0.34, 'haze': '#8fa59c', 'sun': [-0.8, 0.45, 0.1]},
+    )
+    s.paths = [([(0.10, 55), (0.13, 110), (0.10, 150), (0.12, 200)], 3)]
+    s.paint_sky()
+    s.paint_land()
+    s.house(0.10, 215, 44, 13, 13, 0.12, '#b8a07c', '#5a5458', '', 'tile', True, True, pitch=1.1)
+    s.tower(0.005, 212, 9, 27, 11, '#b09874', '#50565a', 0.12, lit=True)
+    s.tower(0.205, 222, 9, 27, 11, '#b09874', '#50565a', 0.12, lit=True)
+    s.crowd(26, (0.02, 0.25), (135, 190), ['redhat', 'duellist', 'fairy1', 'goodwife4', 'goodwife7'], 1.6)
+    for i in range(7):  # They have come out with torches to look.
+        s.put(0.05 + i * 0.03, 150 - i * 6, ['husbandman1', 'husbandman5', 'husbandman8'][i % 3], 1.6, hold='torch')
+    for u, z, k in ((0.68, 122, 'hind'), (0.75, 128, 'hind_graze')):
+        s.put(u, z, k, 1.6)
+    s.plant(9000, 140, 3500, ['leafy', 'leafy', 'fir'], where=deep, tall=(11, 21))
+    s.plant(900, 150, 3500, ['leafy', 'bush'], tall=(6, 12))
+    s.paint_things()
+    s.dusk('#b4c8d4', 0.90, 0.75)
+
+    def new_moon(c):
+        x, y, r = 400, 190, 46
+        c.drawCircle(x, y, r * 2.6, fill('#dfe2c4', 0.16, 40))
+        whole, bite = skia.Path(), skia.Path()
+        whole.addCircle(x, y, r)
+        bite.addCircle(x + 17, y - 13, r * 0.93)
+        c.drawPath(skia.Op(whole, bite, skia.kDifference_PathOp), fill('#f1e9c6'))
+
+    s.layer(new_moon, s.depth > 1e8)
+    s.foreground([(0, 0.76), (0.3, 0.80), (0.65, 0.80), (1, 0.73)], near='#26291c', far='#5d6238', grass=('#2c3a20', '#76804a'), light=0.85, tufts=1.4)
+    trunk(s, 1545, 1330, 1250, -0.04, bark='#241d17', leaves=('#1f2c1a', '#66733c', 5))
+    s.near('hound', 0.745, 80, 140, dim=0.92, flip=True)
+    s.near('hound2', 0.90, 185, 155, dim=0.88, flip=True)
+    s.near('hound', 0.20, 130, 150, dim=0.92)
+    s.shine(0.85)
+    return s.finish(warm='#eee8d4', mute=0.12)
+
+
 def sibyl():  # Blind from birth, and has read every book in the college.
     def land(x, z):
         return (
@@ -1054,6 +1104,7 @@ EVERYONE = {
     'senara': senara,
     'old_nell': nell,
     'faolan': faolan,
+    'delia': delia,
     'sibyl': sibyl,
     'corbin': corbin,
     'tamsin': tamsin,
