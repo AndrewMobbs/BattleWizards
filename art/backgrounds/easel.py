@@ -426,10 +426,14 @@ class Scene:
                 ),
             )
 
-    def paint_things(s):
+    def paint_things(s, beyond=0.0):
+        """Paints whatever is farther than `beyond`, and leaves the rest for later."""
+        later = [t for t in s.things if t[0] <= beyond]
+        s.things = [t for t in s.things if t[0] > beyond]
         s.things.sort(key=lambda t: -t[0])
         n = len(s.things)
         if not n:
+            s.things = later
             return
         zs = np.array([t[0] for t in s.things])
         i = 0
@@ -445,6 +449,7 @@ class Scene:
             surf.flushAndSubmit()
             s.lay(buf, s.depth >= zs[j - 1] * 0.985)
             i = j
+        s.things = later
 
     def lay(s, buf, mask=None):
         a = buf[..., 3]
@@ -900,6 +905,40 @@ class Scene:
             )
 
         s.add(z, draw)
+
+    def ground(s):
+        """How far to the side the ground is, at every point of the picture. `depth` is how far away."""
+        return (np.arange(W, dtype=np.float32)[None] - W / 2) * np.minimum(s.depth, 1e6) / F
+
+    def shadow(s, x, z, wide, deep, long, dark=0.5):
+        """Darkens the ground about something large, and on the side away from the sun."""
+        gx, gz = s.ground() - x, np.minimum(s.depth, 1e6) - z
+        away = -s.sun[[0, 2]] / np.hypot(*s.sun[[0, 2]])
+        along = np.clip(gx * away[0] + gz * away[1], 0, long)
+        near = np.hypot(gx / wide, gz / deep)
+        cast = np.hypot((gx - along * away[0]) / wide, (gz - along * away[1]) / deep)
+        t = np.maximum(smooth(1.7, 0.8, near), smooth(1.5, 0.7, cast) * (1 - 0.75 * along / long))
+        s.img *= (1 - dark * t * (s.depth < 1e8))[..., None]
+
+    def stand(s, seen, mirror=0.0):
+        """Stands a stronghold from strongholds.py in the country. The ground hides
+        whatever is behind it, and still water at the distance `mirror` shows it."""
+        colour, alpha, away, _ = seen
+        near = ndi.minimum_filter(away, 3)
+        fog = np.clip(1 - np.exp(-((np.minimum(near, 1e5) / s.reach) ** 0.9)), 0, 0.93)
+        colour = colour + (col(s.haze) - colour) * fog[..., None]
+        if mirror:
+            yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
+            line = s.hy + F * (s.eye - s.water) / mirror
+            down = (yy - line) / H
+            # Ripples break it up, and more so nearer to us.
+            sway = (fbm(xx / 60, yy / 5, 3) - 0.5) * (6 + 260 * np.clip(down, 0, 1))
+            p = [2 * line - yy + (fbm(xx / 40, yy / 3, 2) - 0.5) * 16, xx + sway]
+            a = ndi.gaussian_filter(ndi.map_coordinates(alpha * (away > mirror - 25), p, order=1), (3, 1))
+            a = a * s.wet * smooth(0.13, 0.0, down) * (down > 0) * 0.62
+            c = np.stack([ndi.map_coordinates(colour[..., i], p, order=1) for i in range(3)], -1)
+            s.img += (c * 0.62 - s.img) * a[..., None]
+        s.img += (colour - s.img) * (alpha * (near <= s.depth + 1.0))[..., None]
 
     # - People, beasts and things, from cutouts.py -
     def stamp(s, c, name, x, y, scale, flip=False, z=1.0, dim=1.0, hold=None, lean=0.0, shadow=True, colour='#b43a28', sink=0.0):
