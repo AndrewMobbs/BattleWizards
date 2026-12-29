@@ -18,10 +18,10 @@ const MAKES := {
 }
 ## Those with walls of boards on a timber frame.
 const WOODEN := ["plank", "barn"]
-## Those of the frozen north, where no window is left open to the weather, and how
-## far their shutters are propped out from the wall, in radians.
+## Those of the frozen north, where every window can be closed against the weather,
+## and how far their shutters are swung open, in radians.
 const SHUTTERED := ["turf", "plank"]
-const PROPPED := 0.50
+const AJAR := 1.95
 ## Weathered boards are damp and mossy at the foot, bleached by the sun, and
 ## still brown under the eaves.
 const DAMP := Color(0.55, 0.58, 0.47)
@@ -218,24 +218,25 @@ func _draw_window(m: Masonry, out: float) -> void:
 	for x: float in [-0.38, 0.38]:
 		m.beam(Vector3(x, 1.03, face), Vector3(x, 1.72, face), 0.07, 0.10)
 	if make in SHUTTERED:
-		_draw_heavy_shutter(m, face, out)
+		_draw_heavy_shutters(m, face, out)
 
 
-## Thick planks hung from the lintel and propped a little open, so that snow
-## stays out and whoever is inside can still see and shoot under them.
-func _draw_heavy_shutter(m: Masonry, face: float, out: float) -> void:
-	var hinge := Vector3(0, 1.80, face + out * 0.16)
-	var hang := Vector3(0, -cos(PROPPED), out * sin(PROPPED))
-	var outer := Vector3(0, sin(PROPPED), out * cos(PROPPED))
-	for i in 4:
-		var x := (i - 1.5) * 0.235
-		m.beam(hinge + Vector3(x, 0, 0), hinge + Vector3(x, 0, 0) + hang * (0.84 + m.random(-0.02, 0.02)), 0.225, 0.06, Masonry.OAK, outer)
-	for down: float in [0.16, 0.66]:
-		var middle := hinge + hang * down + outer * 0.05
-		m.beam(middle - Vector3(0.45, 0, 0), middle + Vector3(0.45, 0, 0), 0.10, 0.05, Masonry.OAK, outer)
-	# The pole that it hangs from, and the stick that holds it out.
-	m.limb(hinge - Vector3(0.52, 0, 0), hinge + Vector3(0.52, 0, 0), 0.045, 0.045, 6, Masonry.OAK)
-	m.limb(Vector3(0.30, 1.05, face), hinge + Vector3(0.30, 0, 0) + hang * 0.80, 0.022, 0.018, 5, Masonry.OAK)
+## A pair of thick shutters. They stand open in a battle, so that the player can
+## see that people shoot through here.
+func _draw_heavy_shutters(m: Masonry, face: float, out: float) -> void:
+	for side: float in [-1.0, 1.0]:
+		var hinge := Vector3(side * 0.44, 1.375, face + out * 0.16)
+		var leaf := Vector3(-side * cos(AJAR), 0, out * sin(AJAR))
+		var outer := Vector3(side * sin(AJAR), 0, out * cos(AJAR))
+		for i in 2:
+			var plank := hinge + leaf * (0.11 + i * 0.215)
+			m.beam(plank - Vector3(0, 0.39 + m.random(-0.02, 0.02), 0), plank + Vector3(0, 0.39, 0), 0.205, 0.06, Masonry.OAK, outer)
+		for y: float in [-0.25, 0.25]:
+			var batten := hinge + Vector3(0, y, 0)
+			for of_face: float in [-0.05, 0.05]:
+				m.beam(batten + outer * of_face, batten + outer * of_face + leaf * 0.42, 0.10, 0.045, Masonry.OAK, outer)
+		# The post that it hangs from.
+		m.beam(hinge - Vector3(0, 0.42, 0), hinge + Vector3(0, 0.42, 0), 0.08, 0.10)
 
 
 ## Upright boards, tarred, with a sill and a plate.
