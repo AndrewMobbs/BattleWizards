@@ -166,7 +166,7 @@ func test_school_of_the_foe() -> void:
 	for foe in foes.slice(2):
 		battle.harm.hurt(foe, 999)
 	battle.check_over()
-	battle.ending.fight_again()
+	battle.ending.leave()
 	check(first.dead and ChosenPlans.living(realm).size() == 4, "one who falls is dead for good")
 	check(not second.dead and second.at == -1 and not second.is_fit(), "one who gets away is hurt, and hides")
 	check(second.grudge == realm.wizards[0].title and second.met and second.greeting([second.grudge]).contains(second.grudge), "and remembers who did it")

@@ -6,7 +6,8 @@ extends RefCounted
 ## The "keys" are any of those that will do, "shift" is for one that needs Shift as
 ## well, and "does" is how the help puts it. It writes the first of the keys, unless
 ## the row says how it is "shown". Whatever has no "does" goes without saying, and
-## whatever has no "keys" is done with the mouse.
+## whatever has no "keys" is done with the mouse. A row for "debug" is only there in
+## DebugMode.
 
 const BATTLE := {
 	"click": {"shown": "Left click", "does": "select, move or cast"},
@@ -26,11 +27,12 @@ const BATTLE := {
 	"zoom": {"shown": "Wheel", "does": "zoom"},
 	"floor_down": {"keys": [KEY_BRACKETLEFT], "shown": "[ and ]", "does": "hide or show floors"},
 	"floor_up": {"keys": [KEY_BRACKETRIGHT]},
-	"crowd": {"keys": [KEY_P], "does": "crowd test"},
-	"travel": {"keys": [KEY_M], "does": "go to the next hundred"},
-	"restart": {"keys": [KEY_R], "does": "restart"},
+	"crowd": {"keys": [KEY_P], "does": "crowd test", "debug": true},
+	"travel": {"keys": [KEY_M], "does": "go to the next hundred", "debug": true},
+	"restart": {"keys": [KEY_R], "does": "restart", "debug": true},
 	"sheet": {"keys": [KEY_C], "does": "character sheet"},
 	"help": {"keys": [KEY_H], "does": "hide this"},
+	"leave": {"keys": [KEY_ENTER, KEY_KP_ENTER]},
 }
 const COUNTY_MAP := {
 	"sheet": {"keys": [KEY_C]},
@@ -69,7 +71,7 @@ const SAVED_GAMES := {
 	"load": {"keys": [KEY_ENTER, KEY_KP_ENTER]},
 }
 const SCREENS := {"battle": BATTLE, "county map": COUNTY_MAP, "character sheet": CHARACTER_SHEET, "county sheet": COUNTY_SHEET, "history": HISTORY, "dealing": DEALING, "saved games": SAVED_GAMES}
-const SHAPE := {"keys?": TYPE_ARRAY, "shift?": TYPE_BOOL, "shown?": TYPE_STRING, "does?": TYPE_STRING, "new_line?": TYPE_BOOL}
+const SHAPE := {"keys?": TYPE_ARRAY, "shift?": TYPE_BOOL, "shown?": TYPE_STRING, "does?": TYPE_STRING, "new_line?": TYPE_BOOL, "debug?": TYPE_BOOL}
 ## Keys whose own names are longer than people need.
 const SHORT := {KEY_ESCAPE: "Esc"}
 
@@ -83,12 +85,16 @@ static func pressed(event: InputEvent, screen: Dictionary) -> String:
 		return ""
 	var plain := ""
 	for id: String in screen:
-		if press.keycode in screen[id].get("keys", []):
+		if press.keycode in screen[id].get("keys", []) and _is_there(screen[id]):
 			if not screen[id].get("shift", false):
 				plain = id
 			elif press.shift_pressed:
 				return id
 	return plain
+
+
+static func _is_there(row: Dictionary) -> bool:
+	return DebugMode.on or not row.get("debug", false)
 
 
 ## Whether any key of this row is down now.
@@ -109,7 +115,7 @@ static func written(row: Dictionary) -> String:
 static func help(screen: Dictionary) -> String:
 	var text := ""
 	for row: Dictionary in screen.values():
-		if "does" in row:
+		if "does" in row and _is_there(row):
 			if text:
 				text += "\n" if row.get("new_line", false) else "    "
 			text += "%s: %s" % [written(row), row["does"]]

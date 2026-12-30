@@ -1,5 +1,6 @@
 @echo off
 rem Gets the latest version of the game, prepares it and starts it.
+rem "play.cmd --debug" starts it with what is only there for testing.
 setlocal
 cd /d "%~dp0"
 set "ENGINE=Godot_v4.8-stable_win64_console.exe"
@@ -24,6 +25,6 @@ rem In one block, so that an update to this file cannot upset it while it runs.
   %ENGINE% --headless --path game --import >"%LOG%" 2>&1
   if errorlevel 1 echo Preparing reported a problem. See "%LOG%"
   echo Starting...
-  %ENGINE% --path game
+  %ENGINE% --path game -- %*
   exit /b
 )

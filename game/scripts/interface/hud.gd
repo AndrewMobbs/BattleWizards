@@ -7,18 +7,21 @@ signal reserve_pressed(id: String)
 signal end_turn_pressed
 signal task_pressed(index: int)
 signal sprint_toggled
+signal leave_pressed
 
 const SPACE := 14.0
 ## The width of the small button that reserves an ability.
 const PIN := 22.0
 
 var _turn := Label.new()
-var _stats := Label.new()
+## Only there in debug mode.
+var _stats: Label
 var _message := Label.new()
 var _unit := Label.new()
 var _tooltip := Label.new()
 var _banner := Label.new()
 var _report := Label.new()
+var _way_out := Trim.choice("", leave_pressed.emit)
 var _help := Label.new()
 ## Whether the list of keys was put away, in battles outside a campaign.
 static var _keys_hidden := false
@@ -60,10 +63,8 @@ func _ready() -> void:
 	top.add_child(_help)
 	_top = _panel(root, top, Control.PRESET_TOP_LEFT)
 
-	_stats.add_theme_font_size_override("font_size", 14)
-	_stats.add_theme_color_override("font_color", Trim.DIM)
-	_stats.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_panel(root, _stats, Control.PRESET_TOP_RIGHT)
+	if DebugMode.on:
+		_show_stats(root)
 
 	_scrap(root, _message, 20)
 
@@ -99,6 +100,8 @@ func _ready() -> void:
 	for label: Label in [_banner, _report]:
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		ending.add_child(label)
+	_way_out.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	ending.add_child(_way_out)
 	_outcome = _panel(root, ending, Control.PRESET_CENTER)
 	_outcome.theme = Trim.parchment()
 	_outcome.visible = false
@@ -121,6 +124,15 @@ func _ready() -> void:
 	text.text = "Preparing the battle"
 	text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_loading.add_child(text)
+
+
+## How well the game runs, for testing.
+func _show_stats(root: Control) -> void:
+	_stats = Label.new()
+	_stats.add_theme_font_size_override("font_size", 14)
+	_stats.add_theme_color_override("font_color", Trim.DIM)
+	_stats.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_panel(root, _stats, Control.PRESET_TOP_RIGHT)
 
 
 func _panel(root: Control, inside: Control, preset: Control.LayoutPreset) -> PanelContainer:
@@ -165,7 +177,8 @@ func set_turn(text: String, player_can_act: bool, squad_done := false) -> void:
 
 
 func set_stats(text: String) -> void:
-	_stats.text = text
+	if _stats:
+		_stats.text = text
 
 
 func say(text: String) -> void:
@@ -175,10 +188,13 @@ func say(text: String) -> void:
 	_message.position = Vector2(roundf((_message.get_viewport_rect().size.x - _message.size.x) / 2), 122)
 
 
-func set_banner(text: String, details := "") -> void:
+## `way_out` is what the button for leaving says. Without it there is none.
+func set_banner(text: String, details := "", way_out := "") -> void:
 	_banner.text = text
 	_report.text = details
 	_report.visible = details != ""
+	_way_out.text = way_out
+	_way_out.visible = way_out != ""
 	_outcome.visible = text != ""
 	_outcome.reset_size()
 
