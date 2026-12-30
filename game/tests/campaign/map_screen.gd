@@ -152,3 +152,12 @@ func test_everything_on_the_land_can_be_drawn() -> void:
 	for what: String in drawn:
 		check(chart.has_method(what), "the map can draw a %s" % what)
 	check(drawn.has("castle") and drawn.has("college") and drawn.has("peak"), "with castles, the college and mountains")
+
+
+func test_sheets_open_without_a_group() -> void:
+	while realm.groups.band:
+		realm.groups.disband()
+	view.refresh()
+	check(realm.groups.all.is_empty() and realm.groups.at_college().size() == realm.wizards.size(), "everybody is at the college")
+	view.show_sheet()
+	check(view.sheet.visible and view.sheet.wizards.size() == realm.wizards.size(), "and all of their sheets can be read")
