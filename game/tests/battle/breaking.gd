@@ -56,6 +56,19 @@ func test_rubble_never_floats() -> void:
 	check(left_showing == 0, "rubble is hidden along with the floor it lies on")
 
 
+func test_rubble_is_irregular() -> void:
+	for layer: int in [Masonry.RUBBLE, Masonry.THATCH, Masonry.OAK, Masonry.BRICK]:
+		var shapes := {}
+		for which in Masonry.CHIPS:
+			var corners: PackedVector3Array = Masonry.chip(layer, which).surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+			shapes[corners] = true
+			var different := {}
+			for corner in corners:
+				different[corner] = true
+			check(different.size() > 8, "a bit of material %d has more corners than a box" % layer)
+		check(shapes.size() == Masonry.CHIPS, "every shape of material %d is its own" % layer)
+
+
 func test_upper_wall_falls() -> void:
 	var before := battle.map.pieces.size()
 	var ground_wall: Piece
