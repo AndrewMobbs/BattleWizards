@@ -6,7 +6,7 @@ extends RefCounted
 const NAMES := {
 	"magus": ["Isolde", "Ruy", "Leonor", "Anselm"],
 	"druid": ["Bran", "Oonagh", "Cormac", "Maeve"],
-	"sea_witch": ["Muirne", "Ronat", "Eyvind", "Gudrun", "Senara", "Old Nell"],
+	"sea_witch": ["Muirne", "Ronat", "Eyvind", "Gunnar", "Senara", "Old Nell"],
 	"augur": ["Faolan", "Delia", "Sibyl", "Rafe", "Tamsin"],
 	"warlock": ["Doctor Vane", "Hester", "Crispin", "Mother Shade"],
 }
@@ -26,8 +26,8 @@ const PEOPLE := {
 	"Muirne": {"look": "fishwife", "made": [4, 3, 3, 5, 9, 8], "gear": {"weapon": "boathook", "belt_1": "healing_draught"}, "story": "Has buried three husbands at sea, and still talks to them when the tide is right."},
 	"Ronat": {"look": "selkie", "made": [3, 5, 7, 5, 7, 5], "gear": {"weapon": "eel_spear"}, "story": "Came ashore to dance, and a man hid her sealskin so that she would stay. She found it. Nobody has found him."},
 	"Eyvind": {"look": "fisherman", "made": [7, 4, 3, 7, 6, 5], "gear": {"weapon": "boathook", "belt_1": "aqua_vitae"}, "story": "Raised a fog to hide his boat from the tax collector. It followed him home, and he has been called a witch ever since."},
-	"Gudrun": {"look": "fishwife", "made": [7, 5, 4, 8, 4, 4], "gear": {"weapon": "boathook"}, "story": "Rowed out for the drowned when nobody else would. Brought some back."},
-	"Senara": {"look": "fishwife", "made": [3, 4, 8, 4, 7, 6], "gear": {"weapon": "boathook", "boots": "riding_boots"}, "story": "Came ashore in a barrel as a child, and has never explained it."},
+	"Gunnar": {"look": "fisherman", "made": [7, 5, 4, 8, 4, 4], "gear": {"weapon": "boathook"}, "story": "Rowed out for the drowned when nobody else would. Brought some back."},
+	"Senara": {"look": "selkie", "made": [3, 4, 8, 4, 7, 6], "gear": {"weapon": "boathook", "boots": "riding_boots"}, "story": "Came ashore in a barrel as a child, wrapped in a sealskin. Has never explained the barrel."},
 	"Old Nell": {"look": "fishwife", "made": [3, 6, 2, 5, 8, 8], "gear": {"weapon": "boathook", "ring": "silver_ring"}, "story": "Sold winds to sailors, tied up in a knotted cord. Kept the third knot for herself."},
 	"Faolan": {"look": "falconer", "made": [4, 8, 8, 4, 4, 4], "gear": {"weapon": "rapier"}, "story": "Raised by a falconer, and by the falcons. Sees best from above."},
 	"Delia": {"look": "huntress", "made": [4, 6, 9, 5, 4, 4], "gear": {"weapon": "stiletto"}, "story": "Played Diana in a masque for the Reeve of Averel. Walked out into the forest before it ended, and the hounds went too."},

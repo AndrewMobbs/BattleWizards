@@ -30,7 +30,7 @@
 		],
 		"holders": "[1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 2, 2, 2, 2, 2, 0, 0, 0, 0, 0, 0, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3]",
 		"keys_hidden": false,
-		"known": "[\"Isolde\", \"Ruy\", \"Bran\", \"Oonagh\", \"Muirne\", \"Gudrun\", \"Faolan\", \"Sibyl\", \"Doctor Vane\", \"Hester\", \"Leonor\", \"Senara\", \"Rafe\"]",
+		"known": "[\"Isolde\", \"Ruy\", \"Bran\", \"Oonagh\", \"Muirne\", \"Gunnar\", \"Faolan\", \"Sibyl\", \"Doctor Vane\", \"Hester\", \"Leonor\", \"Senara\", \"Rafe\"]",
 		"luck": "-3817480101034827565",
 		"news": "[\"Tregarrow holds against the witchfinders\"]",
 		"places": "2ce127a014e6ad04e2d81fb9d12a2a3724506fad95abc22f560a92a9c001b16d",
@@ -48,13 +48,13 @@
 			"Bran, druid, herdsman: level 1, 0 experience, 0 and 0 to spend, knows [], ready [], studying  {  }, talents [], { \"might\": 8, \"skill\": 4, \"speed\": 4, \"vigour\": 8, \"craft\": 4, \"will\": 4 }, wearing { \"weapon\": \"shillelagh\" }, 5.4 days , 0 battles, 0 kills",
 			"Oonagh, druid, herdsman: level 1, 0 experience, 0 and 0 to spend, knows [], ready [], studying  {  }, talents [], { \"might\": 4, \"skill\": 4, \"speed\": 8, \"vigour\": 5, \"craft\": 7, \"will\": 4 }, wearing { \"weapon\": \"rowan_staff\" }, 0.0 days , 0 battles, 0 kills",
 			"Muirne, sea_witch, fishwife: level 1, 0 experience, 0 and 0 to spend, knows [], ready [], studying  {  }, talents [], { \"might\": 4, \"skill\": 3, \"speed\": 3, \"vigour\": 5, \"craft\": 9, \"will\": 8 }, wearing { \"weapon\": \"boathook\", \"belt_1\": \"healing_draught\" }, 3.7 days , 0 battles, 0 kills",
-			"Gudrun, sea_witch, fishwife: level 1, 0 experience, 0 and 0 to spend, knows [], ready [], studying  {  }, talents [], { \"might\": 7, \"skill\": 5, \"speed\": 4, \"vigour\": 8, \"craft\": 4, \"will\": 4 }, wearing { \"weapon\": \"boathook\" }, 0.0 days , 0 battles, 0 kills",
+			"Gunnar, sea_witch, fisherman: level 1, 0 experience, 0 and 0 to spend, knows [], ready [], studying  {  }, talents [], { \"might\": 7, \"skill\": 5, \"speed\": 4, \"vigour\": 8, \"craft\": 4, \"will\": 4 }, wearing { \"weapon\": \"boathook\" }, 0.0 days , 0 battles, 0 kills",
 			"Faolan, augur, falconer: level 1, 0 experience, 0 and 0 to spend, knows [], ready [], studying  {  }, talents [], { \"might\": 4, \"skill\": 8, \"speed\": 8, \"vigour\": 4, \"craft\": 4, \"will\": 4 }, wearing { \"weapon\": \"rapier\" }, 0.0 days , 0 battles, 0 kills",
 			"Sibyl, augur, falconer: level 1, 0 experience, 0 and 0 to spend, knows [], ready [], studying  {  }, talents [], { \"might\": 2, \"skill\": 3, \"speed\": 4, \"vigour\": 4, \"craft\": 10, \"will\": 9 }, wearing { \"weapon\": \"seeing_staff\" }, 0.0 days , 0 battles, 0 kills",
 			"Doctor Vane, warlock, scholar: level 1, 0 experience, 0 and 0 to spend, knows [], ready [], studying  {  }, talents [], { \"might\": 3, \"skill\": 4, \"speed\": 3, \"vigour\": 3, \"craft\": 10, \"will\": 9 }, wearing { \"weapon\": \"poniard\", \"offhand\": \"chained_book\" }, 0.0 days , 0 battles, 0 kills",
 			"Hester, warlock, scholar: level 1, 0 experience, 0 and 0 to spend, knows [], ready [], studying  {  }, talents [], { \"might\": 4, \"skill\": 5, \"speed\": 6, \"vigour\": 4, \"craft\": 6, \"will\": 7 }, wearing { \"weapon\": \"black_mirror\" }, 0.0 days , 0 battles, 0 kills",
 			"Leonor, magus, lady: level 1, 0 experience, 0 and 0 to spend, knows [], ready [], studying  {  }, talents [], { \"might\": 4, \"skill\": 7, \"speed\": 6, \"vigour\": 4, \"craft\": 6, \"will\": 5 }, wearing { \"weapon\": \"rapier\" }, 0.0 days , 0 battles, 0 kills",
-			"Senara, sea_witch, fishwife: level 1, 0 experience, 0 and 0 to spend, knows [], ready [], studying  {  }, talents [], { \"might\": 3, \"skill\": 4, \"speed\": 8, \"vigour\": 4, \"craft\": 7, \"will\": 6 }, wearing { \"weapon\": \"boathook\", \"boots\": \"riding_boots\" }, 0.0 days , 0 battles, 0 kills",
+			"Senara, sea_witch, selkie: level 1, 0 experience, 0 and 0 to spend, knows [], ready [], studying  {  }, talents [], { \"might\": 3, \"skill\": 4, \"speed\": 8, \"vigour\": 4, \"craft\": 7, \"will\": 6 }, wearing { \"weapon\": \"boathook\", \"boots\": \"riding_boots\" }, 0.0 days , 0 battles, 0 kills",
 			"Rafe, augur, falconer: level 1, 0 experience, 0 and 0 to spend, knows [], ready [], studying  {  }, talents [], { \"might\": 5, \"skill\": 7, \"speed\": 6, \"vigour\": 5, \"craft\": 5, \"will\": 4 }, wearing { \"weapon\": \"rapier\", \"belt_1\": \"cordial\" }, 0.0 days , 0 battles, 0 kills"
 		]
 	},
@@ -89,7 +89,7 @@
 		],
 		"holders": "[1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0, 2, 0, 0, 0, 2, 2, 2, 2, 2, 2, 0, 0, 0, 0, 0, 0, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3]",
 		"keys_hidden": false,
-		"known": "[\"Isolde\", \"Ruy\", \"Bran\", \"Oonagh\", \"Muirne\", \"Gudrun\", \"Faolan\", \"Sibyl\", \"Doctor Vane\", \"Hester\", \"Leonor\", \"Senara\", \"Tamsin\"]",
+		"known": "[\"Isolde\", \"Ruy\", \"Bran\", \"Oonagh\", \"Muirne\", \"Gunnar\", \"Faolan\", \"Sibyl\", \"Doctor Vane\", \"Hester\", \"Leonor\", \"Senara\", \"Tamsin\"]",
 		"luck": "-6814424350482323162",
 		"news": "[\"Sealstrand holds against the witchfinders\"]",
 		"places": "f2577add460251923eec7b61cf50558d1dc240764a7fa32a119055031f5c3b54",
@@ -107,13 +107,13 @@
 			"Bran, druid, herdsman: level 1, 0 experience, 0 and 0 to spend, knows [], ready [], studying  {  }, talents [], { \"might\": 8, \"skill\": 4, \"speed\": 4, \"vigour\": 8, \"craft\": 4, \"will\": 4 }, wearing { \"weapon\": \"shillelagh\" }, 19.4 days , 0 battles, 0 kills",
 			"Oonagh, druid, hillwoman: level 1, 0 experience, 0 and 0 to spend, knows [], ready [], studying  {  }, talents [], { \"might\": 4, \"skill\": 4, \"speed\": 8, \"vigour\": 5, \"craft\": 7, \"will\": 4 }, wearing { \"weapon\": \"rowan_staff\" }, 0.0 days , 0 battles, 0 kills",
 			"Muirne, sea_witch, fishwife: level 1, 0 experience, 0 and 0 to spend, knows [], ready [], studying  {  }, talents [], { \"might\": 4, \"skill\": 3, \"speed\": 3, \"vigour\": 5, \"craft\": 9, \"will\": 8 }, wearing { \"weapon\": \"boathook\", \"belt_1\": \"healing_draught\" }, 0.0 days , 0 battles, 0 kills",
-			"Gudrun, sea_witch, fishwife: level 1, 0 experience, 0 and 0 to spend, knows [], ready [], studying  {  }, talents [], { \"might\": 7, \"skill\": 5, \"speed\": 4, \"vigour\": 8, \"craft\": 4, \"will\": 4 }, wearing { \"weapon\": \"boathook\" }, 0.0 days , 0 battles, 0 kills",
+			"Gunnar, sea_witch, fisherman: level 1, 0 experience, 0 and 0 to spend, knows [], ready [], studying  {  }, talents [], { \"might\": 7, \"skill\": 5, \"speed\": 4, \"vigour\": 8, \"craft\": 4, \"will\": 4 }, wearing { \"weapon\": \"boathook\" }, 0.0 days , 0 battles, 0 kills",
 			"Faolan, augur, falconer: level 1, 0 experience, 0 and 0 to spend, knows [], ready [], studying  {  }, talents [], { \"might\": 4, \"skill\": 8, \"speed\": 8, \"vigour\": 4, \"craft\": 4, \"will\": 4 }, wearing { \"weapon\": \"rapier\" }, 7.0 days , 0 battles, 0 kills",
 			"Sibyl, augur, seeress: level 1, 0 experience, 0 and 0 to spend, knows [], ready [], studying  {  }, talents [], { \"might\": 2, \"skill\": 3, \"speed\": 4, \"vigour\": 4, \"craft\": 10, \"will\": 9 }, wearing { \"weapon\": \"seeing_staff\" }, 0.0 days , 0 battles, 0 kills",
 			"Doctor Vane, warlock, scholar: level 1, 0 experience, 0 and 0 to spend, knows [], ready [], studying  {  }, talents [], { \"might\": 3, \"skill\": 4, \"speed\": 3, \"vigour\": 3, \"craft\": 10, \"will\": 9 }, wearing { \"weapon\": \"poniard\", \"offhand\": \"chained_book\" }, 0.0 days , 0 battles, 0 kills",
 			"Hester, warlock, masker: level 1, 0 experience, 0 and 0 to spend, knows [], ready [], studying  {  }, talents [], { \"might\": 4, \"skill\": 5, \"speed\": 6, \"vigour\": 4, \"craft\": 6, \"will\": 7 }, wearing { \"weapon\": \"black_mirror\" }, 0.0 days , 0 battles, 0 kills",
 			"Leonor, magus, lady: level 1, 0 experience, 0 and 0 to spend, knows [], ready [], studying  {  }, talents [], { \"might\": 4, \"skill\": 7, \"speed\": 6, \"vigour\": 4, \"craft\": 6, \"will\": 5 }, wearing { \"weapon\": \"rapier\" }, 0.0 days , 0 battles, 0 kills",
-			"Senara, sea_witch, fishwife: level 1, 0 experience, 0 and 0 to spend, knows [], ready [], studying  {  }, talents [], { \"might\": 3, \"skill\": 4, \"speed\": 8, \"vigour\": 4, \"craft\": 7, \"will\": 6 }, wearing { \"weapon\": \"boathook\", \"boots\": \"riding_boots\" }, 0.0 days , 0 battles, 0 kills",
+			"Senara, sea_witch, selkie: level 1, 0 experience, 0 and 0 to spend, knows [], ready [], studying  {  }, talents [], { \"might\": 3, \"skill\": 4, \"speed\": 8, \"vigour\": 4, \"craft\": 7, \"will\": 6 }, wearing { \"weapon\": \"boathook\", \"boots\": \"riding_boots\" }, 0.0 days , 0 battles, 0 kills",
 			"Tamsin, augur, seeress: level 1, 0 experience, 0 and 0 to spend, knows [], ready [], studying  {  }, talents [], { \"might\": 4, \"skill\": 4, \"speed\": 6, \"vigour\": 5, \"craft\": 7, \"will\": 6 }, wearing { \"weapon\": \"seeing_staff\" }, 0.0 days , 0 battles, 0 kills"
 		]
 	},
@@ -144,11 +144,11 @@
 		"events": 0,
 		"found": "[\"lindworm_coat\"]",
 		"groups": [
-			"0 3 [\"Oonagh\", \"Gudrun\", \"Faolan\", \"Leonor\", \"Sibyl\"]"
+			"0 3 [\"Oonagh\", \"Gunnar\", \"Faolan\", \"Leonor\", \"Sibyl\"]"
 		],
 		"holders": "[1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 2, 2, 0, 0, 2, 2, 2, 2, 2, 2, 0, 0, 0, 0, 0, 0, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3]",
 		"keys_hidden": false,
-		"known": "[\"Isolde\", \"Ruy\", \"Bran\", \"Oonagh\", \"Muirne\", \"Gudrun\", \"Faolan\", \"Sibyl\", \"Doctor Vane\", \"Leonor\", \"Senara\", \"Tamsin\"]",
+		"known": "[\"Isolde\", \"Ruy\", \"Bran\", \"Oonagh\", \"Muirne\", \"Gunnar\", \"Faolan\", \"Sibyl\", \"Doctor Vane\", \"Leonor\", \"Senara\", \"Tamsin\"]",
 		"luck": "-6828802676289282970",
 		"news": "[]",
 		"places": "f2577add460251923eec7b61cf50558d1dc240764a7fa32a119055031f5c3b54",
@@ -166,12 +166,12 @@
 			"Bran, druid, herdsman: level 1, 50 experience, 0 and 0 to spend, knows [], ready [], studying  {  }, talents [], { \"might\": 8, \"skill\": 4, \"speed\": 4, \"vigour\": 8, \"craft\": 4, \"will\": 4 }, wearing { \"weapon\": \"shillelagh\" }, 0.0 days , 2 battles, 0 kills",
 			"Oonagh, druid, hillwoman: level 1, 26 experience, 0 and 0 to spend, knows [], ready [], studying  {  }, talents [], { \"might\": 4, \"skill\": 4, \"speed\": 8, \"vigour\": 5, \"craft\": 7, \"will\": 4 }, wearing { \"weapon\": \"rowan_staff\" }, 6.4 days , 1 battles, 0 kills",
 			"Muirne, sea_witch, fishwife: level 2, 9 experience, 1 and 1 to spend, knows [\"mend\", \"fog\", \"raise_storm\"], ready [\"mend\"], studying  {  }, talents [], { \"might\": 4, \"skill\": 3, \"speed\": 3, \"vigour\": 5, \"craft\": 9, \"will\": 8 }, wearing { \"weapon\": \"boathook\", \"belt_1\": \"healing_draught\" }, 0.6 days , 3 battles, 0 kills",
-			"Gudrun, sea_witch, fishwife: level 1, 26 experience, 0 and 0 to spend, knows [], ready [], studying  {  }, talents [], { \"might\": 7, \"skill\": 5, \"speed\": 4, \"vigour\": 8, \"craft\": 4, \"will\": 4 }, wearing { \"weapon\": \"boathook\" }, 6.7 days , 1 battles, 0 kills",
+			"Gunnar, sea_witch, fisherman: level 1, 26 experience, 0 and 0 to spend, knows [], ready [], studying  {  }, talents [], { \"might\": 7, \"skill\": 5, \"speed\": 4, \"vigour\": 8, \"craft\": 4, \"will\": 4 }, wearing { \"weapon\": \"boathook\" }, 6.7 days , 1 battles, 0 kills",
 			"Faolan, augur, falconer: level 2, 16 experience, 1 and 1 to spend, knows [\"gust\", \"scry\", \"fly\"], ready [\"gust\"], studying  {  }, talents [], { \"might\": 4, \"skill\": 8, \"speed\": 8, \"vigour\": 4, \"craft\": 4, \"will\": 4 }, wearing { \"weapon\": \"rapier\" }, 11.5 days , 3 battles, 0 kills",
 			"Sibyl, augur, seeress: level 1, 26 experience, 0 and 0 to spend, knows [], ready [], studying  {  }, talents [], { \"might\": 2, \"skill\": 3, \"speed\": 4, \"vigour\": 4, \"craft\": 10, \"will\": 9 }, wearing { \"weapon\": \"seeing_staff\" }, 7.8 days , 1 battles, 0 kills",
 			"Doctor Vane, warlock, scholar: level 2, 9 experience, 1 and 1 to spend, knows [\"drain\", \"unsettle\", \"hearten\"], ready [\"drain\"], studying  {  }, talents [], { \"might\": 3, \"skill\": 4, \"speed\": 3, \"vigour\": 3, \"craft\": 10, \"will\": 9 }, wearing { \"weapon\": \"poniard\", \"offhand\": \"chained_book\" }, 0.0 days , 3 battles, 0 kills",
 			"Leonor, magus, lady: level 1, 26 experience, 0 and 0 to spend, knows [], ready [], studying  {  }, talents [], { \"might\": 4, \"skill\": 7, \"speed\": 6, \"vigour\": 4, \"craft\": 6, \"will\": 5 }, wearing { \"weapon\": \"rapier\" }, 0.0 days , 1 battles, 0 kills",
-			"Senara, sea_witch, fishwife: level 1, 0 experience, 0 and 0 to spend, knows [], ready [], studying  {  }, talents [], { \"might\": 3, \"skill\": 4, \"speed\": 8, \"vigour\": 4, \"craft\": 7, \"will\": 6 }, wearing { \"weapon\": \"boathook\", \"boots\": \"riding_boots\" }, 0.0 days , 0 battles, 0 kills",
+			"Senara, sea_witch, selkie: level 1, 0 experience, 0 and 0 to spend, knows [], ready [], studying  {  }, talents [], { \"might\": 3, \"skill\": 4, \"speed\": 8, \"vigour\": 4, \"craft\": 7, \"will\": 6 }, wearing { \"weapon\": \"boathook\", \"boots\": \"riding_boots\" }, 0.0 days , 0 battles, 0 kills",
 			"Tamsin, augur, seeress: level 1, 0 experience, 0 and 0 to spend, knows [], ready [], studying  {  }, talents [], { \"might\": 4, \"skill\": 4, \"speed\": 6, \"vigour\": 5, \"craft\": 7, \"will\": 6 }, wearing { \"weapon\": \"seeing_staff\" }, 0.0 days , 0 battles, 0 kills"
 		]
 	},
@@ -204,11 +204,11 @@
 		"groups": [
 			"15 3 [\"Isolde\", \"Bran\", \"Muirne\", \"Faolan\", \"Doctor Vane\", \"Ruy\"]",
 			"23 3 [\"Senara\"]",
-			"6 3 [\"Gudrun\", \"Old Nell\"]"
+			"6 3 [\"Gunnar\", \"Old Nell\"]"
 		],
 		"holders": "[1, 1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 2, 0, 2, 0, 0, 0, 0, 0, 0, 2, 0, 0, 2, 2, 2, 2, 2, 2, 2, 2, 2, 0, 0, 0, 0, 0, 0, 3, 3, 3, 2, 3, 3, 3, 3, 3, 3, 3, 3]",
 		"keys_hidden": false,
-		"known": "[\"Isolde\", \"Bran\", \"Muirne\", \"Faolan\", \"Doctor Vane\", \"Ruy\", \"Gudrun\", \"Senara\", \"Old Nell\"]",
+		"known": "[\"Isolde\", \"Bran\", \"Muirne\", \"Faolan\", \"Doctor Vane\", \"Ruy\", \"Gunnar\", \"Senara\", \"Old Nell\"]",
 		"luck": "2154580463618247708",
 		"news": "[]",
 		"places": "f2577add460251923eec7b61cf50558d1dc240764a7fa32a119055031f5c3b54",
@@ -227,8 +227,8 @@
 			"Faolan, augur, falconer: level 2, 15 experience, 1 and 1 to spend, knows [\"gust\", \"scry\", \"fly\"], ready [\"gust\"], studying  {  }, talents [], { \"might\": 4, \"skill\": 8, \"speed\": 8, \"vigour\": 4, \"craft\": 4, \"will\": 4 }, wearing { \"weapon\": \"rapier\" }, 0.0 days , 2 battles, 0 kills",
 			"Doctor Vane, warlock, scholar: level 2, 54 experience, 1 and 1 to spend, knows [\"drain\", \"unsettle\", \"hearten\"], ready [\"drain\"], studying  {  }, talents [], { \"might\": 3, \"skill\": 4, \"speed\": 3, \"vigour\": 3, \"craft\": 10, \"will\": 9 }, wearing { \"weapon\": \"poniard\", \"offhand\": \"chained_book\" }, 0.0 days , 3 battles, 0 kills",
 			"Ruy, magus, mercenary: level 2, 15 experience, 1 and 1 to spend, knows [\"fireball\", \"wall_of_flame\"], ready [\"fireball\"], studying  {  }, talents [], { \"might\": 6, \"skill\": 8, \"speed\": 5, \"vigour\": 5, \"craft\": 4, \"will\": 4 }, wearing { \"weapon\": \"longsword\", \"body\": \"buff_coat\" }, 0.0 days , 2 battles, 0 kills",
-			"Gudrun, sea_witch, fishwife: level 1, 53 experience, 0 and 0 to spend, knows [], ready [], studying  {  }, talents [], { \"might\": 7, \"skill\": 5, \"speed\": 4, \"vigour\": 8, \"craft\": 4, \"will\": 4 }, wearing { \"weapon\": \"boathook\" }, 0.0 days in a coma, 1 battles, 0 kills",
-			"Senara, sea_witch, fishwife: level 1, 38 experience, 0 and 0 to spend, knows [], ready [], studying  {  }, talents [], { \"might\": 3, \"skill\": 4, \"speed\": 8, \"vigour\": 4, \"craft\": 7, \"will\": 6 }, wearing { \"weapon\": \"boathook\", \"boots\": \"riding_boots\" }, 0.0 days , 1 battles, 0 kills",
+			"Gunnar, sea_witch, fisherman: level 1, 53 experience, 0 and 0 to spend, knows [], ready [], studying  {  }, talents [], { \"might\": 7, \"skill\": 5, \"speed\": 4, \"vigour\": 8, \"craft\": 4, \"will\": 4 }, wearing { \"weapon\": \"boathook\" }, 0.0 days in a coma, 1 battles, 0 kills",
+			"Senara, sea_witch, selkie: level 1, 38 experience, 0 and 0 to spend, knows [], ready [], studying  {  }, talents [], { \"might\": 3, \"skill\": 4, \"speed\": 8, \"vigour\": 4, \"craft\": 7, \"will\": 6 }, wearing { \"weapon\": \"boathook\", \"boots\": \"riding_boots\" }, 0.0 days , 1 battles, 0 kills",
 			"Old Nell, sea_witch, fishwife: level 1, 0 experience, 0 and 0 to spend, knows [], ready [], studying  {  }, talents [], { \"might\": 3, \"skill\": 6, \"speed\": 2, \"vigour\": 5, \"craft\": 8, \"will\": 8 }, wearing { \"weapon\": \"boathook\", \"ring\": \"silver_ring\" }, 0.0 days , 0 battles, 0 kills"
 		]
 	},
@@ -260,13 +260,13 @@
 		"found": "[\"redcap_boots\", \"hound_collar\"]",
 		"groups": [
 			"1 3 [\"Isolde\", \"Bran\", \"Muirne\", \"Faolan\", \"Doctor Vane\", \"Ruy\"]",
-			"25 3 [\"Gudrun\"]",
+			"25 3 [\"Gunnar\"]",
 			"18 3 [\"Sibyl\"]",
 			"0 3 [\"Senara\"]"
 		],
 		"holders": "[1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 2, 2, 0, 2, 2, 2, 2, 2, 2, 2, 2, 2, 0, 0, 0, 2, 0, 0, 2, 2, 0, 0, 2, 2, 2, 2, 2, 2, 2, 2, 0, 0, 0, 0, 0, 0, 3, 3, 3, 3, 2, 3, 3, 3, 3, 3, 3, 3]",
 		"keys_hidden": false,
-		"known": "[\"Isolde\", \"Bran\", \"Muirne\", \"Faolan\", \"Doctor Vane\", \"Ruy\", \"Gudrun\", \"Leonor\", \"Sibyl\", \"Senara\"]",
+		"known": "[\"Isolde\", \"Bran\", \"Muirne\", \"Faolan\", \"Doctor Vane\", \"Ruy\", \"Gunnar\", \"Leonor\", \"Sibyl\", \"Senara\"]",
 		"luck": "7244758566694659611",
 		"news": "[\"Morfa Ddu holds against the witchfinders\", \"One of the Foe\\'s wizards has turned part of Saltmarch, and will raise it for the Foe\"]",
 		"places": "f2577add460251923eec7b61cf50558d1dc240764a7fa32a119055031f5c3b54",
@@ -285,9 +285,9 @@
 			"Faolan, augur, falconer: level 1, 40 experience, 0 and 0 to spend, knows [], ready [], studying  {  }, talents [], { \"might\": 4, \"skill\": 8, \"speed\": 8, \"vigour\": 4, \"craft\": 4, \"will\": 4 }, wearing { \"weapon\": \"rapier\" }, 0.0 days , 1 battles, 0 kills",
 			"Doctor Vane, warlock, scholar: level 1, 40 experience, 0 and 0 to spend, knows [], ready [], studying  {  }, talents [], { \"might\": 3, \"skill\": 4, \"speed\": 3, \"vigour\": 3, \"craft\": 10, \"will\": 9 }, wearing { \"weapon\": \"poniard\", \"offhand\": \"chained_book\" }, 0.0 days , 1 battles, 0 kills",
 			"Ruy, magus, mercenary: level 1, 40 experience, 0 and 0 to spend, knows [], ready [], studying  {  }, talents [], { \"might\": 6, \"skill\": 8, \"speed\": 5, \"vigour\": 5, \"craft\": 4, \"will\": 4 }, wearing { \"weapon\": \"longsword\", \"body\": \"buff_coat\" }, 0.0 days , 1 battles, 0 kills",
-			"Gudrun, sea_witch, fishwife: level 2, 171 experience, 1 and 1 to spend, knows [], ready [], studying  {  }, talents [], { \"might\": 7, \"skill\": 5, \"speed\": 4, \"vigour\": 8, \"craft\": 4, \"will\": 4 }, wearing { \"weapon\": \"boathook\" }, 4.3 days , 3 battles, 0 kills",
+			"Gunnar, sea_witch, fisherman: level 2, 171 experience, 1 and 1 to spend, knows [], ready [], studying  {  }, talents [], { \"might\": 7, \"skill\": 5, \"speed\": 4, \"vigour\": 8, \"craft\": 4, \"will\": 4 }, wearing { \"weapon\": \"boathook\" }, 4.3 days , 3 battles, 0 kills",
 			"Sibyl, augur, seeress: level 2, 99 experience, 1 and 1 to spend, knows [], ready [], studying  {  }, talents [], { \"might\": 2, \"skill\": 3, \"speed\": 4, \"vigour\": 4, \"craft\": 10, \"will\": 9 }, wearing { \"weapon\": \"seeing_staff\" }, 0.0 days , 2 battles, 0 kills",
-			"Senara, sea_witch, fishwife: level 1, 0 experience, 0 and 0 to spend, knows [], ready [], studying  {  }, talents [], { \"might\": 3, \"skill\": 4, \"speed\": 8, \"vigour\": 4, \"craft\": 7, \"will\": 6 }, wearing { \"weapon\": \"boathook\", \"boots\": \"riding_boots\" }, 0.0 days , 0 battles, 0 kills"
+			"Senara, sea_witch, selkie: level 1, 0 experience, 0 and 0 to spend, knows [], ready [], studying  {  }, talents [], { \"might\": 3, \"skill\": 4, \"speed\": 8, \"vigour\": 4, \"craft\": 7, \"will\": 6 }, wearing { \"weapon\": \"boathook\", \"boots\": \"riding_boots\" }, 0.0 days , 0 battles, 0 kills"
 		]
 	},
 	"pr20_start": {
@@ -600,6 +600,87 @@
 			"Faolan, augur, falconer: level 1, 0 experience, 0 and 0 to spend, knows [], ready [], studying  {  }, talents [], { \"might\": 4, \"skill\": 8, \"speed\": 8, \"vigour\": 4, \"craft\": 4, \"will\": 4 }, wearing { \"weapon\": \"rapier\" }, 0.0 days , 0 battles, 0 kills",
 			"Doctor Vane, warlock, scholar: level 1, 0 experience, 0 and 0 to spend, knows [], ready [], studying  {  }, talents [], { \"might\": 3, \"skill\": 4, \"speed\": 3, \"vigour\": 3, \"craft\": 10, \"will\": 9 }, wearing { \"weapon\": \"poniard\", \"offhand\": \"chained_book\" }, 0.0 days , 0 battles, 0 kills",
 			"Ruy, magus, mercenary: level 1, 0 experience, 0 and 0 to spend, knows [], ready [], studying  {  }, talents [], { \"might\": 6, \"skill\": 8, \"speed\": 5, \"vigour\": 5, \"craft\": 4, \"will\": 4 }, wearing { \"weapon\": \"longsword\", \"body\": \"buff_coat\" }, 0.0 days , 0 battles, 0 kills"
+		]
+	},
+	"pr88": {
+		"chosen": [
+			"Lady Rohese, level 3, at 48, doing 0, dead false, met false, seen -1, hates , 0.0 days",
+			"Brother Fenn, level 3, at 47, doing 1, dead false, met false, seen -1, hates , 0.0 days",
+			"The Widow Carrow, level 3, at 39, doing 2, dead false, met false, seen -1, hates , 0.0 days",
+			"Piers Gaunt, level 3, at 63, doing 2, dead false, met false, seen 63, hates , 0.0 days",
+			"Master Crake, level 3, at 49, doing 0, dead false, met false, seen -1, hates , 0.0 days"
+		],
+		"counties": [
+			"1 65.95 0.00 0 0",
+			"1 91.40 0.00 0 0",
+			"0 43.00 0.00 0 0",
+			"0 34.00 0.00 0 0",
+			"0 30.00 0.00 0 0",
+			"0 18.63 0.00 0 0",
+			"0 12.55 4.50 0 0",
+			"0 14.13 0.00 0 0",
+			"2 0.80 100.00 0 0",
+			"0 13.55 0.00 0 0",
+			"3 1.79 4.50 0 0",
+			"3 5.42 0.00 0 0"
+		],
+		"damage": "[]",
+		"ending": "",
+		"events": 8,
+		"found": "[]",
+		"groups": [
+			"6 3 [\"Muirne\", \"Gunnar\", \"Senara\"]"
+		],
+		"holders": "[1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 2, 2, 2, 2, 2, 2, 0, 0, 0, 0, 0, 0, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3]",
+		"keys_hidden": false,
+		"known": "[\"Isolde\", \"Bran\", \"Muirne\", \"Faolan\", \"Doctor Vane\", \"Ruy\", \"Oonagh\", \"Hester\", \"Ronat\", \"Delia\", \"Leonor\", \"Sibyl\", \"Rafe\", \"Crispin\", \"Tamsin\", \"Anselm\", \"Cormac\", \"Maeve\", \"Mother Shade\", \"Leonor the Younger\", \"Faolan the Younger\", \"Isolde the Younger\", \"Hester the Younger\", \"Eyvind\", \"Mother Shade the Younger\", \"Isolde the Younger\", \"Hester the Younger\", \"Sibyl the Younger\", \"Mother Shade the Younger\", \"Bran the Younger\", \"Faolan the Younger\", \"Gunnar\", \"Maeve the Younger\", \"Bran the Younger\", \"Senara\"]",
+		"luck": "8426797729336985305",
+		"news": "[]",
+		"places": "5a623ae09ea77de425bb66e292e73ec7e180f2d0fad45f13e14a9779caef0028",
+		"plots": "[{ \"by\": 2, \"at\": 45 }]",
+		"recruited": 29,
+		"riches": 60,
+		"store": "[\"healing_draught\", \"healing_draught\", \"cordial\", \"aqua_vitae\", \"buff_coat\", \"buckler\", \"riding_boots\"]",
+		"threats": "[{ \"by\": 2, \"at\": 47 }]",
+		"unread": 8,
+		"war": "The War of the Reeve's Shadow",
+		"week": 5,
+		"wizards": [
+			"Isolde, magus, lady: level 1, 0 experience, 0 and 0 to spend, knows [], ready [], studying  {  }, talents [], { \"might\": 3, \"skill\": 3, \"speed\": 5, \"vigour\": 4, \"craft\": 9, \"will\": 8 }, wearing { \"neck\": \"ember_pomander\", \"boots\": \"riding_boots\" }, 0.0 days , 0 battles, 0 kills",
+			"Bran, druid, herdsman: level 1, 0 experience, 0 and 0 to spend, knows [], ready [], studying  {  }, talents [], { \"might\": 8, \"skill\": 4, \"speed\": 4, \"vigour\": 8, \"craft\": 4, \"will\": 4 }, wearing { \"weapon\": \"shillelagh\" }, 0.0 days , 0 battles, 0 kills",
+			"Muirne, sea_witch, fishwife: level 1, 0 experience, 0 and 0 to spend, knows [], ready [], studying  {  }, talents [], { \"might\": 4, \"skill\": 3, \"speed\": 3, \"vigour\": 5, \"craft\": 9, \"will\": 8 }, wearing { \"weapon\": \"boathook\", \"belt_1\": \"healing_draught\" }, 0.0 days , 0 battles, 0 kills",
+			"Faolan, augur, falconer: level 1, 0 experience, 0 and 0 to spend, knows [], ready [], studying  {  }, talents [], { \"might\": 4, \"skill\": 8, \"speed\": 8, \"vigour\": 4, \"craft\": 4, \"will\": 4 }, wearing { \"weapon\": \"rapier\" }, 0.0 days , 0 battles, 0 kills",
+			"Doctor Vane, warlock, scholar: level 1, 0 experience, 0 and 0 to spend, knows [], ready [], studying  {  }, talents [], { \"might\": 3, \"skill\": 4, \"speed\": 3, \"vigour\": 3, \"craft\": 10, \"will\": 9 }, wearing { \"weapon\": \"poniard\", \"offhand\": \"chained_book\" }, 0.0 days , 0 battles, 0 kills",
+			"Ruy, magus, mercenary: level 1, 0 experience, 0 and 0 to spend, knows [], ready [], studying  {  }, talents [], { \"might\": 6, \"skill\": 8, \"speed\": 5, \"vigour\": 5, \"craft\": 4, \"will\": 4 }, wearing { \"weapon\": \"longsword\", \"body\": \"buff_coat\" }, 0.0 days , 0 battles, 0 kills",
+			"Oonagh, druid, hillwoman: level 1, 0 experience, 0 and 0 to spend, knows [], ready [], studying  {  }, talents [], { \"might\": 4, \"skill\": 4, \"speed\": 8, \"vigour\": 5, \"craft\": 7, \"will\": 4 }, wearing { \"weapon\": \"rowan_staff\" }, 0.0 days , 0 battles, 0 kills",
+			"Hester, warlock, masker: level 1, 0 experience, 0 and 0 to spend, knows [], ready [], studying  {  }, talents [], { \"might\": 4, \"skill\": 5, \"speed\": 6, \"vigour\": 4, \"craft\": 6, \"will\": 7 }, wearing { \"weapon\": \"black_mirror\" }, 0.0 days , 0 battles, 0 kills",
+			"Ronat, sea_witch, selkie: level 1, 0 experience, 0 and 0 to spend, knows [], ready [], studying  {  }, talents [], { \"might\": 3, \"skill\": 5, \"speed\": 7, \"vigour\": 5, \"craft\": 7, \"will\": 5 }, wearing { \"weapon\": \"boathook\" }, 0.0 days , 0 battles, 0 kills",
+			"Delia, augur, huntress: level 1, 0 experience, 0 and 0 to spend, knows [], ready [], studying  {  }, talents [], { \"might\": 4, \"skill\": 6, \"speed\": 9, \"vigour\": 5, \"craft\": 4, \"will\": 4 }, wearing { \"weapon\": \"stiletto\" }, 0.0 days , 0 battles, 0 kills",
+			"Leonor, magus, lady: level 1, 0 experience, 0 and 0 to spend, knows [], ready [], studying  {  }, talents [], { \"might\": 4, \"skill\": 7, \"speed\": 6, \"vigour\": 4, \"craft\": 6, \"will\": 5 }, wearing { \"weapon\": \"rapier\" }, 0.0 days , 0 battles, 0 kills",
+			"Sibyl, augur, seeress: level 1, 0 experience, 0 and 0 to spend, knows [], ready [], studying  {  }, talents [], { \"might\": 2, \"skill\": 3, \"speed\": 4, \"vigour\": 4, \"craft\": 10, \"will\": 9 }, wearing { \"weapon\": \"seeing_staff\" }, 0.0 days , 0 battles, 0 kills",
+			"Rafe, augur, falconer: level 1, 0 experience, 0 and 0 to spend, knows [], ready [], studying  {  }, talents [], { \"might\": 5, \"skill\": 7, \"speed\": 6, \"vigour\": 5, \"craft\": 5, \"will\": 4 }, wearing { \"weapon\": \"rapier\", \"belt_1\": \"cordial\" }, 0.0 days , 0 battles, 0 kills",
+			"Crispin, warlock, scholar: level 1, 0 experience, 0 and 0 to spend, knows [], ready [], studying  {  }, talents [], { \"might\": 5, \"skill\": 7, \"speed\": 6, \"vigour\": 4, \"craft\": 6, \"will\": 4 }, wearing { \"weapon\": \"poniard\", \"belt_1\": \"aqua_vitae\" }, 0.0 days , 0 battles, 0 kills",
+			"Tamsin, augur, seeress: level 1, 0 experience, 0 and 0 to spend, knows [], ready [], studying  {  }, talents [], { \"might\": 4, \"skill\": 4, \"speed\": 6, \"vigour\": 5, \"craft\": 7, \"will\": 6 }, wearing { \"weapon\": \"seeing_staff\" }, 0.0 days , 0 battles, 0 kills",
+			"Anselm, magus, mercenary: level 1, 0 experience, 0 and 0 to spend, knows [], ready [], studying  {  }, talents [], { \"might\": 7, \"skill\": 5, \"speed\": 3, \"vigour\": 8, \"craft\": 5, \"will\": 4 }, wearing { \"weapon\": \"longsword\" }, 0.0 days , 0 battles, 0 kills",
+			"Cormac, druid, herdsman: level 1, 0 experience, 0 and 0 to spend, knows [], ready [], studying  {  }, talents [], { \"might\": 6, \"skill\": 6, \"speed\": 6, \"vigour\": 6, \"craft\": 4, \"will\": 4 }, wearing { \"weapon\": \"shillelagh\", \"belt_1\": \"aqua_vitae\" }, 0.0 days , 0 battles, 0 kills",
+			"Maeve, druid, hillwoman: level 1, 0 experience, 0 and 0 to spend, knows [], ready [], studying  {  }, talents [], { \"might\": 3, \"skill\": 3, \"speed\": 5, \"vigour\": 6, \"craft\": 8, \"will\": 7 }, wearing { \"weapon\": \"rowan_staff\" }, 0.0 days , 0 battles, 0 kills",
+			"Mother Shade, warlock, masker: level 1, 0 experience, 0 and 0 to spend, knows [], ready [], studying  {  }, talents [], { \"might\": 3, \"skill\": 3, \"speed\": 3, \"vigour\": 5, \"craft\": 9, \"will\": 9 }, wearing { \"weapon\": \"black_mirror\" }, 0.0 days , 0 battles, 0 kills",
+			"Leonor the Younger, magus, lady: level 1, 0 experience, 0 and 0 to spend, knows [], ready [], studying  {  }, talents [], { \"might\": 4, \"skill\": 8, \"speed\": 6, \"vigour\": 3, \"craft\": 5, \"will\": 6 }, wearing { \"weapon\": \"rapier\" }, 0.0 days , 0 battles, 0 kills",
+			"Faolan the Younger, augur, falconer: level 1, 0 experience, 0 and 0 to spend, knows [], ready [], studying  {  }, talents [], { \"might\": 4, \"skill\": 7, \"speed\": 9, \"vigour\": 3, \"craft\": 4, \"will\": 5 }, wearing { \"weapon\": \"rapier\" }, 0.0 days , 0 battles, 0 kills",
+			"Isolde the Younger, magus, lady: level 1, 0 experience, 0 and 0 to spend, knows [], ready [], studying  {  }, talents [], { \"might\": 4, \"skill\": 4, \"speed\": 5, \"vigour\": 3, \"craft\": 8, \"will\": 8 }, wearing { \"neck\": \"ember_pomander\", \"boots\": \"riding_boots\" }, 0.0 days , 0 battles, 0 kills",
+			"Hester the Younger, warlock, masker: level 1, 0 experience, 0 and 0 to spend, knows [], ready [], studying  {  }, talents [], { \"might\": 2, \"skill\": 7, \"speed\": 6, \"vigour\": 3, \"craft\": 7, \"will\": 7 }, wearing { \"weapon\": \"black_mirror\" }, 0.0 days , 0 battles, 0 kills",
+			"Eyvind, sea_witch, fisherman: level 1, 0 experience, 0 and 0 to spend, knows [], ready [], studying  {  }, talents [], { \"might\": 7, \"skill\": 4, \"speed\": 3, \"vigour\": 7, \"craft\": 6, \"will\": 5 }, wearing { \"weapon\": \"boathook\", \"belt_1\": \"aqua_vitae\" }, 0.0 days , 0 battles, 0 kills",
+			"Mother Shade the Younger, warlock, masker: level 1, 0 experience, 0 and 0 to spend, knows [], ready [], studying  {  }, talents [], { \"might\": 4, \"skill\": 3, \"speed\": 3, \"vigour\": 4, \"craft\": 9, \"will\": 9 }, wearing { \"weapon\": \"black_mirror\" }, 0.0 days , 0 battles, 0 kills",
+			"Isolde the Younger, magus, lady: level 1, 0 experience, 0 and 0 to spend, knows [], ready [], studying  {  }, talents [], { \"might\": 2, \"skill\": 2, \"speed\": 5, \"vigour\": 5, \"craft\": 9, \"will\": 9 }, wearing { \"neck\": \"ember_pomander\", \"boots\": \"riding_boots\" }, 0.0 days , 0 battles, 0 kills",
+			"Hester the Younger, warlock, masker: level 1, 0 experience, 0 and 0 to spend, knows [], ready [], studying  {  }, talents [], { \"might\": 4, \"skill\": 5, \"speed\": 7, \"vigour\": 3, \"craft\": 5, \"will\": 8 }, wearing { \"weapon\": \"black_mirror\" }, 0.0 days , 0 battles, 0 kills",
+			"Sibyl the Younger, augur, seeress: level 1, 0 experience, 0 and 0 to spend, knows [], ready [], studying  {  }, talents [], { \"might\": 2, \"skill\": 4, \"speed\": 3, \"vigour\": 4, \"craft\": 10, \"will\": 9 }, wearing { \"weapon\": \"seeing_staff\" }, 0.0 days , 0 battles, 0 kills",
+			"Mother Shade the Younger, warlock, masker: level 1, 0 experience, 0 and 0 to spend, knows [], ready [], studying  {  }, talents [], { \"might\": 2, \"skill\": 4, \"speed\": 3, \"vigour\": 6, \"craft\": 9, \"will\": 8 }, wearing { \"weapon\": \"black_mirror\" }, 0.0 days , 0 battles, 0 kills",
+			"Bran the Younger, druid, herdsman: level 1, 0 experience, 0 and 0 to spend, knows [], ready [], studying  {  }, talents [], { \"might\": 9, \"skill\": 2, \"speed\": 5, \"vigour\": 8, \"craft\": 3, \"will\": 5 }, wearing { \"weapon\": \"shillelagh\" }, 0.0 days , 0 battles, 0 kills",
+			"Faolan the Younger, augur, falconer: level 1, 0 experience, 0 and 0 to spend, knows [], ready [], studying  {  }, talents [], { \"might\": 7, \"skill\": 6, \"speed\": 7, \"vigour\": 4, \"craft\": 4, \"will\": 4 }, wearing { \"weapon\": \"rapier\" }, 0.0 days , 0 battles, 0 kills",
+			"Gunnar, sea_witch, fisherman: level 1, 0 experience, 0 and 0 to spend, knows [], ready [], studying  {  }, talents [], { \"might\": 7, \"skill\": 5, \"speed\": 4, \"vigour\": 8, \"craft\": 4, \"will\": 4 }, wearing { \"weapon\": \"boathook\" }, 0.0 days , 0 battles, 0 kills",
+			"Maeve the Younger, druid, hillwoman: level 1, 0 experience, 0 and 0 to spend, knows [], ready [], studying  {  }, talents [], { \"might\": 4, \"skill\": 3, \"speed\": 4, \"vigour\": 5, \"craft\": 8, \"will\": 8 }, wearing { \"weapon\": \"rowan_staff\" }, 0.0 days , 0 battles, 0 kills",
+			"Bran the Younger, druid, herdsman: level 1, 0 experience, 0 and 0 to spend, knows [], ready [], studying  {  }, talents [], { \"might\": 8, \"skill\": 4, \"speed\": 4, \"vigour\": 8, \"craft\": 4, \"will\": 4 }, wearing { \"weapon\": \"shillelagh\" }, 0.0 days , 0 battles, 0 kills",
+			"Senara, sea_witch, selkie: level 1, 0 experience, 0 and 0 to spend, knows [], ready [], studying  {  }, talents [], { \"might\": 3, \"skill\": 4, \"speed\": 8, \"vigour\": 4, \"craft\": 7, \"will\": 6 }, wearing { \"weapon\": \"boathook\", \"boots\": \"riding_boots\" }, 0.0 days , 0 battles, 0 kills"
 		]
 	}
 }

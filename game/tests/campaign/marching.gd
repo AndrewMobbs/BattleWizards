@@ -100,7 +100,7 @@ func test_recruits() -> void:
 	for i in 30:
 		realm.college.recruit()
 	var titles := realm.wizards.map(func(wizard: Wizard) -> String: return wizard.title)
-	check(realm.wizards.size() == 36 and "Oonagh" in titles and "Gudrun" in titles, "those who didn't start can be found")
+	check(realm.wizards.size() == 36 and "Oonagh" in titles and "Gunnar" in titles, "those who didn't start can be found")
 	for name: String in Wizard.PEOPLE:
 		check(titles.count(name) <= 1, "%s only once" % name)
 
