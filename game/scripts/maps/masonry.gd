@@ -15,6 +15,8 @@ const WATERS: Array[String] = ["ice", "sea", "water"]
 
 ## Metres covered by one repeat of a building material.
 const METRES := 2.0
+## How many shapes of rubble there are of each material.
+const CHIPS := 5
 
 static var _meshes := {}
 static var _materials := {}
@@ -83,18 +85,22 @@ func _finish() -> ArrayMesh:
 	return mesh
 
 
-## A piece of rubble: a splinter if the material is wood, or else a lump.
-static func chip(layer: int) -> ArrayMesh:
-	return shape("chip %d" % layer, func(m: Masonry) -> void:
-		var size := Vector3(0.36, 0.22, 0.30)
+## A piece of rubble: a splinter if the material is wood, or else a lump. No two of
+## the `CHIPS` shapes of each material are alike.
+static func chip(layer: int, which := 0) -> ArrayMesh:
+	return shape("chip %d %d" % [layer, which], func(m: Masonry) -> void:
+		var size := Vector3(0.47, 0.27, 0.39)
 		match layer:
 			OAK: size = Vector3(0.85, 0.13, 0.13)
 			BARK: size = Vector3(0.60, 0.13, 0.13)
 			BOARDS, WEATHERED: size = Vector3(0.70, 0.04, 0.22)
-			TILES: size = Vector3(0.26, 0.03, 0.20)
+			TILES: size = Vector3(0.30, 0.03, 0.24)
 			PLASTER: size = Vector3(0.38, 0.06, 0.30)
-			BRICK: size = Vector3(0.24, 0.08, 0.12)
-		m.block(size, Transform3D(), layer))
+			BRICK: size = Vector3(0.28, 0.10, 0.16)
+		if layer in [OAK, BARK, BOARDS, WEATHERED]:
+			m.splinter(size, layer)
+		else:
+			m.shard(size, layer))
 
 
 func random(from: float, to: float) -> float:
@@ -449,6 +455,78 @@ func boulder(size: Vector3, at: Vector3, layer: int, tint := Color.WHITE) -> voi
 			var p := points[k]
 			var uv := Vector2(p.z, -p.y) if axis == 0 else (Vector2(p.x, p.z) if axis == 1 else Vector2(p.x, -p.y))
 			add_corner(p, smooth[k].normalized(), uv / METRES, layer, tint)
+
+
+## A broken lump that nearly fills a box of this size, with sharp edges and a
+## crooked outline.
+func shard(size: Vector3, layer: int) -> void:
+	const SIDES := 7
+	var outline := PackedVector2Array()
+	for i in SIDES:
+		outline.append(Vector2.from_angle((i + random(-0.32, 0.32)) * TAU / SIDES) * random(0.72, 1.12))
+	var rings := []
+	# Each layer up is narrower or wider than the last, and slides to one side.
+	for level: Vector2 in [Vector2(-1.0, 0.68), Vector2(-0.35, 1.0), Vector2(0.4, 0.92), Vector2(1.0, 0.55)]:
+		var ring: Array[Vector3] = []
+		var slide := Vector2(random(-0.12, 0.12), random(-0.12, 0.12))
+		for p in outline:
+			var out := p * level.y * random(0.86, 1.12) + slide
+			ring.append(Vector3(out.x, level.x + random(-0.22, 0.22), out.y) * size / 2.0)
+		rings.append(ring)
+	_facets(rings, layer)
+
+
+## A length of wood torn from a longer one along x: uneven, a little bent, and
+## with ragged ends.
+func splinter(size: Vector3, layer: int) -> void:
+	const CORNERS: Array[Vector2] = [Vector2(-1, -1), Vector2(0.1, -1), Vector2(1, -0.9), Vector2(1, 0.9), Vector2(-0.1, 1), Vector2(-1, 1)]
+	var rings := []
+	var bend := Vector2(random(-0.25, 0.25), random(-0.25, 0.25))
+	for t: float in [-1.0, -0.62, 0.05, 0.6, 1.0]:
+		var ring: Array[Vector3] = []
+		var is_end := absf(t) == 1.0
+		var thick := random(0.55, 0.8) if is_end else random(0.85, 1.05)
+		for corner in CORNERS:
+			var out := (corner * random(0.82, 1.08) * thick + bend * (1.0 - t * t)) * Vector2(size.z, size.y) / 2.0
+			var along := t * size.x / 2.0
+			if is_end:
+				along *= random(0.72, 1.08)
+			ring.append(Vector3(along, out.y, out.x))
+		rings.append(ring)
+	_facets(rings, layer)
+
+
+## A solid through rings of points, all of the same number, closed at both ends.
+## Every facet is flat, as if it had been split off.
+func _facets(rings: Array, layer: int) -> void:
+	var shift := Vector2(random(0, 1), random(0, 1))
+	var middles: Array[Vector3] = []
+	for ring: Array[Vector3] in rings:
+		var sum := Vector3.ZERO
+		for p in ring:
+			sum += p
+		middles.append(sum / ring.size())
+	var sides: int = rings[0].size()
+	for i in sides:
+		var j := (i + 1) % sides
+		for r in rings.size() - 1:
+			var inside := (middles[r] + middles[r + 1]) / 2.0
+			_facet([rings[r][i], rings[r][j], rings[r + 1][j]], inside, shift, layer)
+			_facet([rings[r][i], rings[r + 1][j], rings[r + 1][i]], inside, shift, layer)
+		_facet([rings[0][i], rings[0][j], middles[0]], middles[1], shift, layer)
+		_facet([rings[-1][i], rings[-1][j], middles[-1]], middles[-2], shift, layer)
+
+
+## One flat triangle that faces away from `inside`.
+func _facet(corners: Array[Vector3], inside: Vector3, shift: Vector2, layer: int) -> void:
+	var normal := (corners[1] - corners[0]).cross(corners[2] - corners[0]).normalized()
+	if normal.dot(corners[0] + corners[1] + corners[2] - inside * 3.0) < 0.0:
+		normal = -normal
+	var axis := normal.abs().max_axis_index()
+	var uvs: Array[Vector2] = []
+	for p in corners:
+		uvs.append((Vector2(p.z, -p.y) if axis == 0 else Vector2(p.x, p.z) if axis == 1 else Vector2(p.x, -p.y)) / METRES + shift)
+	face(corners, uvs, normal, layer)
 
 
 ## A small smooth ball, such as an apple. `squash` flattens it.

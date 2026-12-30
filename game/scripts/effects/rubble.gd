@@ -54,7 +54,7 @@ func _breakable(piece: Piece) -> MeshInstance3D:
 func _chunk(look: MeshInstance3D, size := 1.0) -> MeshInstance3D:
 	var broken: PackedInt32Array = look.mesh.get_meta("broken")
 	var chunk := MeshInstance3D.new()
-	chunk.mesh = Masonry.chip(broken[randi() % broken.size()])
+	chunk.mesh = Masonry.chip(broken[randi() % broken.size()], randi() % Masonry.CHIPS)
 	chunk.material_override = Masonry.material("scenery")
 	for named: String in ["wash", "timber", "roofing", "stonework", "burnt"]:
 		var shade: Variant = look.get_instance_shader_parameter(named)
