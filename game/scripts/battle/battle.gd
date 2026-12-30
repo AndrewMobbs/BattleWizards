@@ -91,7 +91,7 @@ func _ready() -> void:
 	hud.end_turn_pressed.connect(end_turn)
 	hud.sprint_toggled.connect(toggle_sprint)
 	await physics_settled()
-	await _prepare_effects()
+	await FirstUse.prepare(self)
 	if not setup.is_rehearsal():
 		add_child(Fineness.new())
 	watch.look()
@@ -127,20 +127,6 @@ func _exit_tree() -> void:
 func physics_settled() -> void:
 	await get_tree().physics_frame
 	await get_tree().physics_frame
-
-
-## Shows every kind of effect once behind a loading screen. The graphics driver
-## prepares each on first use, which would otherwise freeze the first fireball.
-func _prepare_effects() -> void:
-	hud.set_loading(true)
-	rig.look_at_point(units[0].global_position)
-	await get_tree().process_frame
-	var rehearsal := Effects.new()
-	add_child(rehearsal)
-	fx.kept_ready = rehearsal.rehearse(units[0].global_position + Vector3.UP)
-	await get_tree().create_timer(0.3).timeout
-	rehearsal.queue_free()
-	hud.set_loading(false)
 
 
 func living(team: Unit.Team) -> Array[Unit]:
