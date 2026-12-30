@@ -12,6 +12,8 @@ const RESOLVE := 0.75
 const LEADERSHIP := 0.15
 ## How much less likely it is to succeed for each point of hatred there.
 const HATRED := 0.003
+## And for each time that the college has paid for soldiers there.
+const SOLDIERS := 0.12
 ## Chance that one of the chosen learns something from taking a hundred.
 const CHANCE_TO_RISE := 0.25
 
@@ -70,15 +72,15 @@ static func chance_to_fall(realm: Realm, at: int, to: Faction.Side) -> float:
 	chance -= county.hatred.get(to, 0.0) * HATRED
 	if Atlas.is_castle(at) or at == realm.home:
 		chance -= 0.15
-	return clampf(chance - county.guard * 0.12, 0.05, 0.9)
+	return clampf(chance - county.guard * SOLDIERS * Dominion.share(realm), 0.05, 0.9)
 
 
 ## Each side picks its targets for the coming week, and word gets out.
 static func plan(realm: Realm) -> void:
-	_choose(realm, Faction.FOE, 1 + realm.ruled_by(Faction.FOE).size() / 4)
+	_choose(realm, Faction.FOE, 1 + realm.ruled_by(Faction.FOE).size() / 4 + Dominion.provoked(realm))
 	ChosenPlans.plan(realm)
 	if realm.week >= GRACE:
-		_choose(realm, Faction.WITCHFINDERS, 1 + (realm.ruled_by(Faction.NOBODY).size() + realm.ruled_by(Faction.WITCHFINDERS).size()) / 6)
+		_choose(realm, Faction.WITCHFINDERS, 1 + (realm.ruled_by(Faction.NOBODY).size() + realm.ruled_by(Faction.WITCHFINDERS).size()) / 6 + Dominion.provoked(realm))
 	realm.plots.clear()
 	for side: Faction.Side in [Faction.FOE, Faction.WITCHFINDERS]:
 		var at := _pick_target(realm, side) if side == Faction.FOE or realm.week + 1 >= GRACE else -1

@@ -30,6 +30,7 @@ On the map:
 - **Hostile country** has half as many enemies again, and takes two steps to enter instead of one: land held by the Foe or the witchfinders, or where few people support the college.
 - **Taking a county** needs its castle and two more of its six hundreds. Then you choose to rule it, for riches, or set it free, for its people's trust.
 - **Allegiance** is whom the people of a hundred would sooner live under: themselves, the college, the witchfinders or the Foe. The panel says it in words for the hundred, and the county's page for all of it. You win support by protecting people, clearing bandits and sending gifts, and lose it by conquest and by ruling counties that dislike magic. Hundreds that like you well enough join without a fight.
+- **Ruling too much** makes every county harder to keep. Four trouble nobody. From the fifth on, each one costs you support in all that you rule, spreads your soldiers and people's thanks thinner, lets corruption grow wherever they would sooner have somebody else, and brings more attacks. The county's page says how people see it, and you are warned before you take one too many.
 - **Oppression** is how the Foe and the witchfinders win support. An independent-minded county resists for some months, but the longer they hold it, the weaker its movement for independence gets, and failed risings weaken it more.
 - **Risings** can happen in any county where another cause has more support than whoever rules it, and sooner where order is low. Afterwards there is no law for four weeks, and then the county goes over to whoever its people want, which may be you. If one rises against you, you can let it go, pay or use force, which brings it closer to the Foe. Setting a county free before it rises keeps the peace and earns its thanks.
 - **Crossed swords** mark where an attack will fall this week. Put a group there to meet it. A group caught by an attack can defend, or retreat to the next friendly or neutral hundred and leave the garrison to hold on alone. Nobody can retreat from the college.
@@ -128,6 +129,16 @@ godot --headless --fixed-fps 60 --path game --script res://scripts/tools/trials.
 ```
 
 `--lair` is a creature, `people` for a northern village, or `farm`, `town`, `castle` or `college` with `--side=witchfinders`, `foe` or `outlaws`. `--leader=no` takes away their commander, and `--defend=yes` has them attack the squad there. The captain isn't as good as a person, so compare one kind of battle with another. `--talent=hardy` gives everyone that talent, to compare it with another. The top of the script lists the rest.
+
+## Measure which ways of winning the war work
+
+This plays whole campaigns by itself, without fighting the battles, and says how many counties the college ruled as time went by and how it lost them:
+
+```
+godot --headless --path game --script res://scripts/tools/campaigns.gd -- --plan=hold --games=32
+```
+
+`--plan=hold` takes one county after another and rules them all, and `--plan=free` rules only those that like magic. `--prowess=8` makes the wizards much better than they are otherwise, to see what a player who wins nearly every battle can do. It isn't clever at finishing off the Foe, so compare one plan, or one version of the rules, with another. The top of the script lists the rest.
 
 ## Not in it yet
 

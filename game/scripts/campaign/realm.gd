@@ -196,14 +196,14 @@ func consent(county: int) -> float:
 	return Allegiance.of_county(self, county)[Faction.PLAYER]
 
 
-## Wins or loses the college support all over a county.
+## Wins or loses the college support all over a county. See Dominion for how much is won.
 func please(county: int, amount: float) -> void:
-	Allegiance.sway_county(self, county, Faction.PLAYER, amount)
+	Allegiance.sway_county(self, county, Faction.PLAYER, amount * (Dominion.share(self) if amount > 0.0 else 1.0))
 
 
 ## Change in that support each week under the college's rule.
 func drift(county: int) -> float:
-	return (Atlas.COUNTIES[county]["welcome"] - 50.0) * 0.07 - counties[county].corruption * 0.02
+	return (Atlas.COUNTIES[county]["welcome"] - 50.0) * 0.07 - counties[county].corruption * 0.02 - Dominion.RESENTMENT * Dominion.excess(self)
 
 
 static func stage(corruption: float) -> String:
@@ -385,7 +385,7 @@ func settle_county(county: int, rule: bool) -> void:
 	record("ruled" if rule else "set_free", Atlas.castle_of(county), {"by": Faction.PLAYER})
 	if rule:
 		hand_over(county, Faction.PLAYER)
-		tell("The college now rules %s" % where)
+		tell(("The college now rules %s. %s" % [where, Dominion.describe(self)]).strip_edges())
 	else:
 		hand_over(county, Faction.NOBODY)
 		please(county, GRATITUDE)
@@ -523,6 +523,11 @@ func odds(about: Mission) -> float:
 	return ours / (ours + pow(theirs, 2.0))
 
 
+## Changes what a wizard is worth in such a battle.
+func rate_wizards(worth: float) -> void:
+	prowess = worth
+
+
 ## Settles it by those odds.
 func settle_battle(about: Mission) -> void:
 	var chance := odds(about)
@@ -588,7 +593,7 @@ func change_county(i: int) -> void:
 	if county.ruler == Faction.FOE:
 		county.darken(DARKENING)
 	else:
-		county.darken(-FADING)
+		county.darken(Dominion.shadow(self, i) - FADING)
 
 
 func check_ending() -> void:
@@ -604,7 +609,7 @@ func check_ending() -> void:
 				hundred.holder = Faction.NOBODY
 	if ChosenPlans.living(self).is_empty() and not hundreds.any(func(hundred: Hundred) -> bool: return hundred.holder == Faction.FOE):
 		won = true
-		ending = "The Foe is driven from the land. " + _truce()
+		ending = "The Foe is driven from the land. " + Treaty.in_short(self)
 
 
 ## Whether a hundred is near a group, or in a county where the college holds land.
@@ -612,16 +617,6 @@ func is_near(hundred: int) -> bool:
 	if held_by(Faction.PLAYER, Atlas.county_of(hundred)) > 0:
 		return true
 	return not groups.all.is_empty() and far_from(groups.all.map(func(each: Band) -> int: return each.at))[hundred] <= ChosenPlans.ALARM
-
-
-## The land's future depends on how it is divided.
-func _truce() -> String:
-	match Treaty.peace_of(self):
-		Treaty.Peace.RULED:
-			return "But magic rules nearly everywhere, and people wonder what has changed."
-		Treaty.Peace.FADED:
-			return "But little is left of magic, and before long there will be none."
-	return "The land is divided between magic and science, and the truce holds."
 
 
 func tell(what: String) -> void:

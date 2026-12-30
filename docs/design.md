@@ -289,6 +289,11 @@ These creatures are older than the Foe and owe it nothing. Some could become all
 - A county that would sooner have somebody else may rebel. The player can let it go, spend riches to win it back, or send wizards to crush the rebels.
 - Force works at once, but corrupts. Each use moves the county a step towards the Foe, until it goes over to them. The Foe uses force freely, because corruption is what they want.
 - So the whole map can't be held by force. What holds is wild lands ruled by consent and cities left free, which is the divided land the player is fighting for.
+- **Decided:** taking one county after another and garrisoning each must not be a way to win. The more of the map the college rules, the more of it falls to the Foe or to anarchy, even with large garrisons.
+- **Proposed.** Four counties trouble nobody. Each one beyond that takes 0.4 support a week from the college in every county it rules, and adds half a point of corruption a week where people would sooner have somebody else. Garrisons and goodwill count for less: four fifths at five counties, and under half at nine. Every second one brings another attack a week from the Foe and another from the witchfinders.
+  - Simulated with wizards who win nearly every battle, over 200 weeks: before this the college ended up with about 11 of the 12 counties and most were content. Now it never keeps nine, and settles at about six. While it rules seven or eight, more than a quarter of its counties are lost every ten weeks, against 3% before, although they are well garrisoned.
+  - Most of those lost are won back within ten weeks by such a player. The Foe has about two in each game that are not, and three go free.
+  - Ruling only the five counties that like magic goes nearly as well as it did.
 
 ### Order and allegiance
 
