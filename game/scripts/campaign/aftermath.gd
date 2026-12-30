@@ -113,6 +113,8 @@ func _come_round() -> void:
 
 func _meet_their_fates() -> void:
 	for wizard: Wizard in outcome.fates:
+		if outcome.fates[wizard] in [Fate.WOUNDED, Fate.COMA]:
+			wizard.hurt_in = realm.week
 		match outcome.fates[wizard]:
 			Fate.WOUNDED:
 				wizard.recovery = WOUND_DAYS * (1.0 - outcome.health[wizard])
