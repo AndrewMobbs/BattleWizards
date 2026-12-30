@@ -1,6 +1,6 @@
 # Scenery materials
 
-`paint_scenery.py` paints 26 materials that repeat without a visible join: lime plaster, oak, rubble stone, floorboards, clay tiles, grass, earth, rock, bark, oak leaves, flagstones, dry grass, cobbles, brick, dressed limestone, canvas, turf, thatch, snow, sand, shingle, pine needles, heather, netting, weathered oak and old thatch. It needs numpy, scipy and Pillow, and takes about 15 seconds:
+`paint_scenery.py` paints 27 materials that repeat without a visible join: lime plaster, oak, rubble stone, floorboards, clay tiles, grass, earth, rock, bark, oak leaves, flagstones, dry grass, cobbles, brick, dressed limestone, canvas, turf, thatch, snow, sand, shingle, pine needles, heather, netting, weathered oak, old thatch and dry sand. It needs numpy, scipy and Pillow, and takes about 15 seconds:
 
 ```
 python art/scenery/paint_scenery.py
