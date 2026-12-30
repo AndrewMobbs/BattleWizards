@@ -22,7 +22,6 @@ func happen(cast: Cast) -> void:
 		return
 	battle.lingering.add(Doppelganger.new(battle, cast.unit, at, cast.data))
 	battle.hud.say("%s is in two places at once" % cast.unit.title)
-	await battle.get_tree().create_timer(0.6).timeout
 
 
 func show(cast: Cast, refused: bool) -> void:

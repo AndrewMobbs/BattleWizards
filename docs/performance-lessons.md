@@ -52,6 +52,7 @@ Finding routes held up the picture whenever a wizard was chosen, and in enemy tu
 The first Stoop waited about 0.7 seconds in a test here, while the driver prepared its feathers.
 
 - Everything a new spell or effect draws belongs in `Effects.rehearse()` or `Bolts.rehearse()`, including what appears only when it lands. Those run behind the loading screen, and the materials have to be kept afterwards.
+- A new material on people counts too, since the driver prepares it afresh for each shape of model. The first Doppelgänger in a battle stopped the picture that way. `FirstUse` shows one while the battle loads. To check a new effect, see whether `RenderingServer.get_rendering_info` counts more pipeline compilations after it than before. That holds on a computer without a graphics card too, where the times themselves mean little.
 
 ### 5. How frames reach the screen
 

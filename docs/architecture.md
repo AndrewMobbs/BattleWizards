@@ -25,7 +25,7 @@ The campaign hands a battle a `Mission` and gets an `Outcome` back. Neither side
 | `spells/` | What each kind of ability does, in a class of its own. A `Cast` is one use of one |
 | `lasting/`, `lingering.gd` | Fire, storms, fog, swamps, birds and crows that stay for a while, and how they answer each other |
 | `fires.gd`, `lasting/blaze.gd` | What catches fire, how that spreads, when it brings a building down and what puts it out. `maps/kindling.gd` knows what burns |
-| `setup.gd`, `ending.gd` | What a battle is told before it starts, and how it is wound up |
+| `setup.gd`, `first_use.gd`, `ending.gd` | What a battle is told before it starts, what is drawn behind the loading screen so that nothing stalls later, and how it is wound up |
 | `aim.gd`, `harm.gd` | Who can be seen and hit, and what happens to those who are struck, thrown or dropped |
 | `watch.gd`, `morale.gd`, `fallen.gd` | Who has seen whom, nerve and panic, and the dying |
 | `foe_ai.gd`, `foe_turn.gd` | What enemies choose, and how they carry it out |

@@ -22,6 +22,7 @@ var _faded := 0.0
 
 static var _painted := {}
 static var _ghost: StandardMaterial3D
+static var _mist: StandardMaterial3D
 
 
 ## Puts a model in place. They all face +z, and the game treats -z as forward.
@@ -126,19 +127,26 @@ static func ghost() -> StandardMaterial3D:
 	return _ghost
 
 
-## Makes it a pale shape for good, that what is behind it shows through.
-## Unlike those seen by the birds, it is hidden by whatever stands in front.
+## A pale shape that what is behind it shows through. Unlike those seen by the
+## birds, it is hidden by whatever stands in front. There is only one, since the
+## graphics card takes most of a second to get ready for it.
+static func mist() -> StandardMaterial3D:
+	if _mist == null:
+		_mist = StandardMaterial3D.new()
+		# Bluer than the other, because daylight falls on this one and brings out its folds.
+		_mist.albedo_color = Color(0.5, 0.68, 1.0, 0.6)
+		_mist.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		# Or the far side of a sleeve would show through the near one.
+		_mist.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_ALWAYS
+		_mist.emission_enabled = true
+		_mist.emission = Color(0.07, 0.085, 0.1)
+	return _mist
+
+
+## Turns the whole of it into that, for good.
 func turn_to_mist() -> void:
-	var mist := StandardMaterial3D.new()
-	# Bluer than the other, because daylight falls on this one and brings out its folds.
-	mist.albedo_color = Color(0.5, 0.68, 1.0, 0.6)
-	mist.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	# Or the far side of a sleeve would show through the near one.
-	mist.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_ALWAYS
-	mist.emission_enabled = true
-	mist.emission = Color(0.07, 0.085, 0.1)
 	for part: MeshInstance3D in find_children("*", "MeshInstance3D", true, false):
-		part.material_override = mist
+		part.material_override = mist()
 
 
 ## Draws that shape over the figure, or stops.
