@@ -1024,7 +1024,7 @@ def wizard(name):
     shot(name, 2.3, 0.16, 1.0, 1000, 3)
 
 
-WIZARDS = {'as_' + m: wizard for m in ('lady', 'mercenary', 'herdsman', 'hillwoman', 'fishwife', 'fisherman', 'selkie', 'falconer', 'seeress', 'huntress', 'scholar', 'masker')}
+WIZARDS = {'as_' + m: wizard for m in ('lady', 'mercenary', 'burner', 'herdsman', 'forester', 'hillwoman', 'fishwife', 'fisherman', 'selkie', 'falconer', 'seeress', 'huntress', 'scholar', 'novice', 'masker')}
 ALL = {**WIZARDS, **{n: person for n in PEOPLE}, **{n: cast for n in CAST}, **{n: beast for n in BEASTS}, **THINGS}
 if __name__ == '__main__':
     os.makedirs(OUT, exist_ok=True)

@@ -108,7 +108,7 @@ static func _plate(spear: Node3D, outline: Array[Vector2], thick: float, colour:
 static func _add(spear: Node3D, mesh: Mesh, colour: Color, metal := true) -> MeshInstance3D:
 	var part := MeshInstance3D.new()
 	part.mesh = mesh
-	# Read when Figure joins the parts into one mesh.
+	# Read when Armoury joins the parts into one mesh.
 	part.set_meta("paint", Color(colour, 1.0 if metal else 0.0))
 	spear.add_child(part)
 	return part

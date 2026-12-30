@@ -166,6 +166,75 @@ def ruy():  # A captain of mercenaries: the enemy's powder always caught.
     return s.finish()
 
 
+def hob():  # Sat up with a charcoal burner's heaps, and they never broke into flame if he asked them not to.
+    def land(x, z):
+        return roll(x, z, 13, 260) + 3 + crag(x, z, -1500, 2700, 800, 600, 330, 0.5) + far(x, z, 700, 5200, seed=8.4)
+
+    misty = dict(sky=['#6b7672', '#a5a893', '#dfcf9f'], cloud=['#69706c', '#d4c8a4'], cover=0.60, haze='#a7aa98')
+    s = Scene(141, land=land, horizon=0.29, woods=0.85, **{**AUTUMN, **misty, 'farmland': 0.0, 'grass': ['#7c6b3c', '#4c4128']})
+    s.paint_sky()
+    s.paint_land()
+    # The burners' hut, no more than a turf roof on the ground, and the wood they have still to burn.
+    s.house(0.285, 128, 9, 7, 1.0, 0.5, '#5c4c34', '#6b6636', '', 'thatch', False, False, pitch=1.6)
+    for u, z in ((0.70, 150), (0.76, 154), (0.35, 138)):
+        s.haycock(u, z, 2.3, '#8a6f4c')
+    far_heaps = [(0.11, 138, 5.0), (0.665, 122, 4.6), (0.885, 146, 5.4), (0.54, 176, 4.8)]
+    for u, z, k, f in ((0.155, 118, 'husbandman3', False), (0.72, 112, 'husbandman0', True), (0.33, 118, 'goodwife3', True), (0.86, 124, 'husbandman8', False)):
+        s.put(u, z, k, 1.5, flip=f, hold='staff' if k == 'husbandman3' else None)
+    s.plant(8000, 178, 4200, ['autumn', 'autumn', 'bare', 'leafy'], tall=(8, 17))
+    s.paint_things()
+    r = s.rng
+
+    def heap(c, x, y, wide, high):
+        """A stack of wood under turf and earth, with small holes round it to let in as much air as it needs."""
+        dome = curve([(x - wide, y), (x - wide * 0.80, y - high * 0.52), (x - wide * 0.36, y - high * 0.93), (x, y - high), (x + wide * 0.38, y - high * 0.92),
+                      (x + wide * 0.82, y - high * 0.50), (x + wide, y), (x, y + high * 0.16)])
+        c.drawOval(skia.Rect(x - wide * 0.9, y - high * 0.14, x + wide * 1.7, y + high * 0.26), fill('#17130d', 0.45, wide * 0.05))
+        c.drawPath(dome, fill('#57472f'))
+        c.save()
+        c.clipPath(dome, True)
+        c.drawOval(skia.Rect(x - wide * 1.25, y - high * 1.15, x + wide * 0.35, y + high * 0.1), fill('#9a8252', 0.55, wide * 0.18))
+        c.drawOval(skia.Rect(x + wide * 0.25, y - high * 0.9, x + wide * 1.5, y + high * 0.5), fill('#1f1911', 0.62, wide * 0.18))
+        for _ in range(int(wide * 7)):
+            a, b = r.uniform(-1, 1) * wide, r.uniform(0, 1.05) * high
+            k = r.uniform(0.012, 0.040) * wide
+            c.drawOval(skia.Rect.MakeXYWH(x + a, y - b, k * 1.7, k), fill(mix('#2c2417', '#93804f', r.random() * (1 - 0.35 * a / wide)), 0.5))
+        c.restore()
+        for i in range(5):
+            a = -0.70 + i * 0.33
+            hx, hy = x + a * wide, y - high * (0.16 + 0.05 * (i % 2))
+            c.drawOval(skia.Rect(hx - wide * 0.040, hy - high * 0.040, hx + wide * 0.040, hy + high * 0.040), fill('#0f0b08'))
+            c.drawOval(skia.Rect(hx - wide * 0.024, hy - high * 0.010, hx + wide * 0.024, hy + high * 0.034), fill('#e0641c', 0.9, wide * 0.008))
+
+    for u, z, tall in far_heaps:
+        x, y = s.at(s.x_at(u, z), z)
+        k = F / z * tall
+        s.layer(lambda c, x=x, y=y, k=k: heap(c, x, y, k * 0.95, k))
+        s.smoke(x, y - k * 0.95, k * 0.25, 330, 0.45, ('#6f757a', '#c3c4b6'), 0.42)
+    s.foreground([(0, 0.76), (0.3, 0.80), (0.65, 0.81), (1, 0.755)], near='#2c2418', far='#6e5b38', grass=('#40361f', '#8c7746'), tufts=0.7, leaves=170)
+    bx, by = on_hill(s, 0.875, 150)
+    s.layer(lambda c: heap(c, bx, by, 215, 245))
+    s.smoke(bx, by - 236, 46, 640, 0.30, ('#666d73', '#cfcec0'), 0.55)
+    # Cordwood, cut to length and stacked.
+    wx, wy = on_hill(s, 0.105, 130)
+
+    def cordwood(c):
+        for row in range(6):
+            for i in range(9 - row // 2):
+                x, y, k = wx - 128 + i * 31 + 15 * (row % 2) + r.normal(0, 2), wy - row * 27 + r.normal(0, 2), r.uniform(13, 17)
+                c.drawOval(skia.Rect(x - k, y - k, x + k, y + k), fill('#2a1d12'))
+                c.drawOval(skia.Rect(x - k * 0.84, y - k * 0.84, x + k * 0.84, y + k * 0.84), fill(mix('#8f6c40', '#c7a368', r.random())))
+                for q in (0.55, 0.28):
+                    c.drawOval(skia.Rect(x - k * q, y - k * q, x + k * q, y + k * q), pen('#6b4a2a', 1.6, 0.6))
+
+    s.layer(cordwood)
+    trunk(s, 20, 1290, 800, 0.0, bark='#2a2018', leaves=('#6a3b1c', '#b87c34', 4))
+    s.near('raven', 0.235, 60, 130)
+    s.lights.append((bx - 40, by - 30, 170, '#a8541c'))
+    s.shine(0.5)
+    return s.finish(mute=0.14)
+
+
 def leonor():  # Fought eleven duels, and lost the last one on purpose.
     def land(x, z):
         return (
@@ -271,6 +340,58 @@ def bran():  # Once carried a bull calf off the hill in a blizzard.
             c.drawLine(x, y, x - k * 2.2, y + k * 1.5, pen('#eeeade', k, 0.55))
 
     s.layer(flakes)
+    return s.finish()
+
+
+def wilkin():  # The hazel he cut for a verderer took root again: in the yard, in the cart, and in the bed.
+    def land(x, z):
+        return roll(x, z, 14, 300) + 2 + crag(x, z, 700, 1700, 420, 380, 150, 0.4) + far(x, z, 420, 4200, seed=5.1)
+
+    s = Scene(77, land=land, horizon=0.30, woods=0.75, **{**SPRING, 'sky': ['#6d97a6', '#b4cbbb', '#eee2b8'], 'cover': 0.42, 'farmland': 0.55})
+    s.paths = [([(0.52, 55), (0.40, 105), (0.27, 128), (0.20, 150)], 3.0)]
+    s.paint_sky()
+    s.paint_land()
+    # The verderer's house, with a hazel up through the thatch, and the others keeping their distance.
+    s.house(0.155, 134, 15, 9, 5.2, 0.35, '#c2ab80', '#7a6238', 'timber', 'thatch', False, True)
+    village(s, [(0.80, 250), (0.88, 275), (0.73, 290)])
+    s.church(0.94, 330, 0.9)
+    s.fence([(0.02, 112), (0.12, 110), (0.24, 114), (0.31, 122)])
+    for u, z, k, f in ((0.285, 114, 'husbandman5', True), (0.315, 116, 'goodwife3', True), (0.34, 122, 'child2', True), (0.70, 118, 'husbandman0', False), (0.665, 128, 'husbandman8', False)):
+        s.put(u, z, k, 1.45, flip=f)
+    s.plant(5200, 165, 3800, ['leafy', 'leafy', 'bush', 'leafy'], tall=(7, 15))
+    s.paint_things()
+    hx, hy = s.at(s.x_at(0.155, 134), 134)
+    r = s.rng
+
+    def shoots(c, x, y, count, tall, spread, thick):
+        """Hazel as it grows from a cut stool: straight rods from one place, in new leaf."""
+        for i in range(count):
+            a = (i / max(1, count - 1) - 0.5) * spread + r.normal(0, 0.04)
+            long = tall * r.uniform(0.65, 1.0)
+            tip = (x + math.sin(a) * long, y - math.cos(a) * long)
+            mid = ((x + tip[0]) / 2 - math.sin(a) * long * 0.08, (y + tip[1]) / 2)
+            c.drawPath(curve([(x + a * thick * 4, y), mid, tip], False), pen(mix('#4a3a26', '#8d7a54', r.random()), thick * r.uniform(0.7, 1.1)))
+            for k in range(int(9 + long / 16)):
+                f = r.uniform(0.25, 1.04)
+                px, py = x + (tip[0] - x) * f + r.normal(0, 3 + long * 0.035), y + (tip[1] - y) * f + r.normal(0, 3 + long * 0.02)
+                w = r.uniform(0.8, 1.5) * (3 + long * 0.020)
+                c.save()
+                c.translate(px, py)
+                c.rotate(r.uniform(-70, 70))
+                c.drawOval(skia.Rect(-w, -w * 0.62, w, w * 0.62), fill(mix('#5f7a2c', '#b3c25e', r.random()), 0.96))
+                c.restore()
+
+    s.layer(lambda c: shoots(c, hx + 8, hy - 78, 9, 125, 1.3, 3))
+    s.layer(lambda c: shoots(c, hx - 62, hy - 14, 6, 70, 1.2, 2))
+    s.foreground([(0, 0.75), (0.3, 0.80), (0.65, 0.80), (1, 0.74)], near='#38351c', far='#767a3c', grass=('#44521f', '#98a052'), tufts=1.3)
+    # The cart that he was asked to take away, and stools that have been cut and come again.
+    s.near('cart', 0.835, 95, 92, flip=True)
+    cx, cy = on_hill(s, 0.835, 95)
+    s.layer(lambda c: shoots(c, cx - 10, cy - 98, 15, 330, 1.25, 6))
+    for u, d, n, tall in ((0.055, 110, 13, 470), (0.985, 170, 11, 420), (0.215, 175, 9, 210)):
+        x, y = on_hill(s, u, d)
+        s.layer(lambda c, x=x, y=y, n=n, tall=tall: (c.drawOval(skia.Rect(x - 46, y - 24, x + 46, y + 20), fill('#4b3a25')), shoots(c, x, y - 8, n, tall, 0.95, 8)))
+    s.near('hind', 0.30, 45, 92)
     return s.finish()
 
 
@@ -1001,6 +1122,62 @@ def vane():  # Finished the college's last course. Has not cast a shadow since.
     return s.finish(warm='#ece6d4', mute=0.1)
 
 
+def sidony():  # Left a convent by the window, with the one book she had been told not to open.
+    def land(x, z):  # A fen, with the convent on the only dry ground in it, and a causeway out.
+        isle = 13 * np.exp(-(((x - 58) / 62) ** 2) - ((z - 235) / 48) ** 2)
+        bank = 3.6 * smooth(9, 4, np.abs(x - (40 - 0.62 * (235 - z)) - 5 * np.sin(z / 18))) * smooth(245, 215, z)
+        islets = 3.4 * smooth(0.50, 0.62, fbm(x / 46 + 4, z / 30, 4)) * smooth(80, 110, z)
+        shore = 9 * smooth(700, 1500, z + 160 * (fbm(x / 300, z / 200, 3) - 0.5))
+        return -2.2 + isle + np.maximum(bank, islets) + shore + smooth(3000, 9000, z) * 60 * fbm(x / 3000, z / 3000, 3)
+
+    dawn = dict(sky=['#4d5a72', '#93919b', '#e2b98e'], cloud=['#565b6c', '#d9b29a'], cover=0.46, haze='#a39ca0', sun=[0.7, 0.35, 0.3])
+    s = Scene(211, land=land, horizon=0.38, **{**dawn, 'grass': ['#7d7650', '#4f4f36'], 'sea': ['#b3a3a0', '#4b5364'], 'farmland': 0.0, 'woods': 0.3, 'leaf': ['#343626', '#7a7650']})
+    s.paint_sky()
+    s.paint_land()
+    # The church, the long range beside it with every window lit, and the gate.
+    s.house(0.775, 232, 34, 10, 9, 0.12, '#a59a86', '#5a5560', '', 'tile', True, True, pitch=1.2)
+    s.church(0.665, 240, 1.5, 0.2, '#a79c88', '#55525e', lit=True)
+    s.house(0.865, 226, 12, 8, 6, 1.2, '#9a8d76', '#6a5648', '', 'tile', True, True)
+    # They have found the window open.
+    for i in range(11):
+        z = 206 - i * 9.5
+        x = 40 - 0.62 * (235 - z) + 5 * math.sin(z / 18)
+        s.put(0.5 + x * F / (z * W), z, ['monk1', 'monk2'][i % 2], 1.75, hold='torch' if i % 2 == 0 else None, flip=True)
+    s.plant(900, 140, 3500, ['bush', 'bare', 'bush', 'leafy'], tall=(3, 8))
+    s.paint_things()
+    r = s.rng
+
+    def mist(c):
+        for _ in range(130):
+            x, y = r.uniform(-0.05, 1.05) * W, s.hy + r.uniform(8, 250) ** 1.0
+            k = r.uniform(30, 90)
+            c.drawOval(skia.Rect(x - k * 3, y - k * 0.22, x + k * 3, y + k * 0.22), fill(mix('#b9aeb2', '#ecd9c4', r.random()), 0.06, 9))
+
+    s.layer(mist)
+    s.dusk('#d6cbd8', 0.92, 0.8)
+    s.foreground([(0, 0.76), (0.3, 0.80), (0.65, 0.81), (1, 0.76)], near='#2b2a26', far='#6b664c', grass=('#3a3b28', '#8a8258'), tufts=1.1, light=0.85)
+
+    def reeds(c):  # Taller than a person, which is why she isn't caught.
+        for u0, u1, n in ((-0.02, 0.20, 150), (0.86, 1.02, 110)):
+            for _ in range(n):
+                u = r.uniform(u0, u1)
+                x, y = float(np.clip(u, 0, 0.999)) * W, s.edge[int(np.clip(u, 0, 0.999) * W)] + r.uniform(40, 190)
+                tall, lean = r.uniform(230, 480), r.normal(30, 26)
+                shade = mix('#3b3a24', '#a4925c', r.random())
+                c.drawPath(curve([(x, y), (x + lean * 0.3, y - tall * 0.55), (x + lean, y - tall)], False), pen(shade, r.uniform(2, 4.5)))
+                if r.random() < 0.45:
+                    c.save()
+                    c.translate(x + lean, y - tall)
+                    c.rotate(math.degrees(math.atan2(lean * 0.7, tall * 0.45)))
+                    c.drawOval(skia.Rect(-6, -34, 6, 34), fill(mix('#3a2416', '#6f4a2a', r.random())))
+                    c.restore()
+
+    s.layer(reeds)
+    s.near('raven', 0.245, 70, 150, shadow=False)
+    s.shine(0.8)
+    return s.finish(warm='#f2e2d2', mute=0.12)
+
+
 def hester():  # Nobody has seen what is under the mask, and one of them asked.
     def land(x, z):
         return roll(x, z, 4, 300) + far(x, z, 700, 4000)
@@ -1184,9 +1361,11 @@ def shade():  # Ran a foundling hospital. The children never feared the dark.
 EVERYONE = {
     'isolde': isolde,
     'ruy': ruy,
+    'hob': hob,
     'leonor': leonor,
     'anselm': anselm,
     'bran': bran,
+    'wilkin': wilkin,
     'oonagh': oonagh,
     'cormac': cormac,
     'maeve': maeve,
@@ -1202,6 +1381,7 @@ EVERYONE = {
     'rafe': rafe,
     'tamsin': tamsin,
     'doctor_vane': vane,
+    'sidony': sidony,
     'hester': hester,
     'crispin': crispin,
     'mother_shade': shade,

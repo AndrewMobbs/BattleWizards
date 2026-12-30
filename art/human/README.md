@@ -6,7 +6,7 @@
 |---|---|
 | `body.py` | Measurements, rounded shapes, and the parts of a body with adjustable build. `unbuild` gives a whole figure, clothes and all, a man's or a woman's outline, by as much as its `Look` says in `man` or `woman` |
 | `squad.py` | The six squad members: clothes, hair, colours and materials, at 20k triangles |
-| `newcomers.py` | The second druid, sea witch, augur and warlock, and the third sea witch and augur |
+| `newcomers.py` | The second druid, sea witch, augur and warlock, the third sea witch and augur, and the younger druid, warlock and magus |
 | `witchfinders.py` | The witchfinder, his gunners and his zealots |
 | `darkfolk.py` | The Foe's wizards: acolyte, sworn blade, adept, and the five named ones |
 | `otherfolk.py` | Creatures shaped like people: the draugr, the Cailleach, the washer at the ford and the huldra (see [art/beasts](../beasts/README.md)) |

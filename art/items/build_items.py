@@ -186,6 +186,30 @@ def stiletto():
         ball((0, -0.45, 0), 0.075, silver())
 
 
+def penknife():
+    # A handle of horn as long as the blade, and a quill it has just cut.
+    with placed((0.20, -0.08, -0.06), (0, 0, 18)):
+        white = paint("ece6d6", rough=0.6, mottle=0.15, bump=0.1)
+        tube(curve([(-0.10, -0.86, 0), (0.0, -0.40, 0), (0.06, 0.10, 0), (0.02, 0.82, 0)]), [0.016, 0.030, 0.026, 0.008], white)
+        plate([(0.05, -0.28), (0.20, -0.06), (0.24, 0.30), (0.16, 0.66), (0.02, 0.86), (-0.02, 0.60), (-0.10, 0.30), (-0.06, -0.02)], -0.012, 0.012, white, 0.01)
+        ball((-0.10, -0.88, 0), 0.030, paint("17131c", rough=0.2, coat=1))
+    with placed((-0.20, 0.02, 0.10)), aslant((-0.02, -0.10, 0)):
+        blade(0.62, 0.115, steel("b4bbc0"), 0.0, thick=0.045, taper=0.95, tip=0.6, bend=0.05, single=True)
+        lathe([(0, -0.07), (0.080, -0.06), (0.084, 0.02), (0, 0.03)], brass())
+        lathe([(0, -0.72), (0.070, -0.70), (0.088, -0.52), (0.076, -0.28), (0.080, -0.06), (0, -0.05)], paint("c9ab72", rough=0.35, mottle=0.35, grain=6, stretch=(4, 0.6, 4), coat=0.5))
+
+
+def billhook():
+    with aslant((-0.42, -0.42, 0)):
+        lathe([(0, -0.58), (0.095, -0.57), (0.105, -0.48), (0.078, -0.34), (0.088, -0.12), (0.080, 0.05), (0, 0.06)], wood("9a6c3c"))
+        lathe([(0.082, -0.02), (0.100, -0.02), (0.100, 0.11), (0.05, 0.14)], iron("6a6866"))
+        edge = curve([(0.10, 0.14), (0.17, 0.42), (0.19, 0.74), (0.27, 0.96), (0.44, 1.04), (0.60, 0.95)])
+        back = curve([(0.62, 1.02), (0.50, 1.22), (0.24, 1.30), (0.00, 1.18), (-0.10, 0.86), (-0.09, 0.50), (-0.06, 0.14)])
+        plate([(p.x, p.y) for p in list(edge) + list(back)], -0.030, 0.030, iron("8b9196"), 0.018)
+        bright = curve([(0.62, 1.00), (0.44, 1.10), (0.22, 1.02), (0.135, 0.76), (0.115, 0.42), (0.065, 0.16)])
+        plate([(p.x, p.y) for p in list(edge) + list(bright)], -0.036, 0.036, steel("c3c9cd"), 0.008)
+
+
 def silver_knife():
     with aslant((-0.38, -0.38, 0)):
         blade(1.32, 0.165, silver(), 0.0, thick=0.045, taper=0.9, tip=0.75, bend=-0.10, single=True)
@@ -225,6 +249,22 @@ def boathook():
         tube(curve([(0, 0.52), (0.12, 0.70), (0.31, 0.76), (0.44, 0.62), (0.43, 0.40), (0.36, 0.27)]), [0.055, 0.058, 0.055, 0.050, 0.035, 0.006], dark)
         for y in (0.19, 0.32):
             ball((0.0, y, 0.09), 0.022, steel())
+
+
+def charcoal_rake():
+    with aslant((-0.10, -0.10, 0)):
+        lathe([(0, -1.25), (0.066, -1.24), (0.070, 0.42), (0, 0.43)], wood("9a7448"))
+        black = paint("2c2320", rough=0.85, mottle=0.5, grain=7, bump=0.5)
+        lathe([(0.071, 0.30), (0.073, 0.36), (0.070, 1.02), (0, 1.03)], black)
+        box((1.24, 0.15, 0.15), (0, 1.00, 0), black, 0.03)
+        for side in (-1, 1):
+            tube([(0, 0.52, 0.02), (side * 0.36, 0.96, 0.02)], 0.030, black)
+        for i in range(6):
+            x = -0.53 + i * 0.212
+            tube(curve([(x, 0.96, 0.05), (x, 0.80, 0.16), (x, 0.62, 0.16), (x, 0.50, 0.10)]), [0.046, 0.044, 0.034, 0.012], black)
+        # Something in the grain hasn't noticed that the fire is over.
+        for x, y in ((-0.30, 1.03), (0.12, 0.99), (0.42, 1.03)):
+            ball((x, y, 0.070), 0.030, light("ff7a26", 1.6))
 
 
 def eel_spear():
@@ -365,6 +405,30 @@ def chained_book():
             tube([(x, -0.05, 0.235), (x + dx, -0.13, 0.235)], 0.015, brass(), sides=8)
         chain(curve([(-0.72, 0.44, 0.24), (-0.2, 0.30, 0.31), (0.25, 0.33, 0.31), (0.60, 0.42, 0.25)]), iron("8a8c90"), 0.095, 0.027)
         chain(curve([(-0.72, -0.30, 0.24), (-0.2, -0.40, 0.31), (0.25, -0.38, 0.31), (0.60, -0.28, 0.25)]), iron("8a8c90"), 0.095, 0.027)
+
+
+def unchained_book():
+    """The novice's book, fallen open. The chain still has a piece of the library desk on it."""
+    with placed((0.0, 0.10, 0), (-38, 0, -8)):
+        black, vellum, letters = paint("4a231c", rough=0.5, mottle=0.35, grain=6, bump=0.35, wear=0.4), paint("e2d2a6", rough=0.85, mottle=0.25, bump=0.2), paint("2a1c24", bump=0)
+        for side in (-1, 1):
+            with placed((0, 0, 0), (0, side * -11, 0)):
+                box((0.84, 1.16, 0.06), (side * 0.44, 0, 0), black, 0.02)
+                box((0.77, 1.06, 0.15), (side * 0.405, 0, 0.10), vellum, 0.03)
+                for row in range(8):
+                    if side == 1 and row in (2, 3, 4):
+                        continue
+                    box((0.56, 0.030, 0.006), (side * 0.42, 0.40 - 0.112 * row, 0.180), letters, 0.002)
+                for y in (-0.55, 0.55):
+                    box((0.17, 0.15, 0.09), (side * 0.80, y, 0.0), brass(), 0.02)
+                if side == 1:
+                    # The page nobody wants, looking up.
+                    plate([(0.42 + 0.21 * cos(a), 0.06 + 0.12 * sin(a)) for a in np.linspace(0, 2 * pi, 28, endpoint=False)], 0.178, 0.186, light("8d5fd0", 0.9), 0)
+                    plate([(0.42 + 0.045 * cos(a), 0.06 + 0.115 * sin(a)) for a in np.linspace(0, 2 * pi, 20, endpoint=False)], 0.186, 0.194, letters, 0)
+        tube(curve([(0.02, 0.56, 0.16), (0.01, 0.0, 0.17), (0.0, -0.56, 0.16), (0.05, -0.80, 0.02)]), 0.024, paint("7a4aa8", rough=0.5))
+    chain(curve([(-0.76, -0.34, 0.10), (-0.70, -0.62, 0.16), (-0.36, -0.80, 0.18), (0.10, -0.84, 0.18), (0.46, -0.78, 0.18)]), iron("8a8c90"), 0.10, 0.029)
+    with placed((0.62, -0.76, 0.12), (0, 0, 14)):
+        plate([(-0.14, -0.12), (0.10, -0.11), (0.30, -0.02), (0.16, 0.00), (0.26, 0.08), (0.05, 0.12), (-0.14, 0.11)], -0.06, 0.06, wood("8a6038"), 0.012)
 
 
 def twrch_comb():
@@ -877,8 +941,8 @@ def aqua_vitae():
         tube(curve([(-0.52, 0.28, 0.04), (-0.62, 0.62, -0.05), (-0.36, 0.94, -0.1), (0.10, 0.98, -0.12), (0.50, 0.80, -0.1), (0.52, 0.28, 0.04)]), 0.034, strap)
 
 
-ITEMS = [longsword, rapier, poniard, stiletto, shillelagh, boathook, eel_spear, rowan_staff, seeing_staff, black_mirror, silver_knife, moonlit_rapier, runed_sword,
-         buckler, chained_book, buff_coat, mail_shirt, warded_coat, warded_mail, riding_boots, silver_ring, hagstone, ember_pomander,
+ITEMS = [longsword, rapier, poniard, stiletto, penknife, billhook, shillelagh, boathook, eel_spear, charcoal_rake, rowan_staff, seeing_staff, black_mirror, silver_knife, moonlit_rapier, runed_sword,
+         buckler, chained_book, unchained_book, buff_coat, mail_shirt, warded_coat, warded_mail, riding_boots, silver_ring, hagstone, ember_pomander,
          healing_draught, cordial, aqua_vitae,
          tyrfing, dyrnwyn, andvaranaut, cauldron_shard, hound_collar, kelpie_bridle, twrch_comb, nuckelavee_gall, lindworm_coat, troll_heart, redcap_boots, barrow_torc, wolf_fetter]
 
