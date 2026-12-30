@@ -69,6 +69,16 @@ static func peace_of(realm: Realm) -> Peace:
 	return Peace.RULED if magical >= TOO_MANY else Peace.FADED if magical <= TOO_FEW else Peace.SHARED
 
 
+## The land's future depends on how it is divided.
+static func in_short(realm: Realm) -> String:
+	match peace_of(realm):
+		Peace.RULED:
+			return "But magic rules nearly everywhere, and people wonder what has changed."
+		Peace.FADED:
+			return "But little is left of magic, and before long there will be none."
+	return "The land is divided between magic and science, and the truce holds."
+
+
 ## Whether something that has happened belongs in the chronicle that the treaty is
 ## written from.
 static func is_worth_telling(what: String, details: Dictionary) -> bool:

@@ -25,12 +25,12 @@ static func text(realm: Realm, question: Dictionary) -> String:
 		"rule":
 			var support := Allegiance.of_county(realm, county)
 			var mood := "They would resent it, and sooner or later they would rise" if Allegiance.strongest(support) != Faction.PLAYER else "They would welcome you" if realm.drift(county) >= 0.0 else "They would welcome you, but it wouldn't last"
-			return "%s is yours. You hold its castle and enough of its hundreds.\n\nRule it, and it brings in %d riches a week and opens its castle to your wizards. But the Foe can reach it more easily, and the witchfinders will come for it. %s.\n\nOr set it free, and it will trust you and resist the Foe by itself." % [where, realm.taxes(county), mood]
+			return "%s is yours. You hold its castle and enough of its hundreds.\n\nRule it, and it brings in %d riches a week and opens its castle to your wizards. But the Foe can reach it more easily, and the witchfinders will come for it. %s.%s\n\nOr set it free, and it will trust you and resist the Foe by itself." % [where, realm.taxes(county), mood, Dominion.warning(realm)]
 		"rebels":
 			var brink := realm.counties[county].corruption + Realm.STAIN_OF_FORCE >= Realm.LOST_TO_DARKNESS
 			return "%s has risen against you.\n\nLet it go, and there will be no law there for some weeks. Then it will go over to whoever its people want.\n\nForce lets the dark in. %s." % [where, "The county is so far gone that it would go over to the Foe" if brink else "Use it too often, and the county will go over to the Foe"]
 		"joins":
-			return "%s has no ruler since the rising, and its people have sent to the college. They would have you, and nobody else.\n\nRule it, and it brings in %d riches a week and opens its castle to your wizards.\n\nOr leave it to its own Reeve, with your blessing." % [where, realm.taxes(county)]
+			return "%s has no ruler since the rising, and its people have sent to the college. They would have you, and nobody else.\n\nRule it, and it brings in %d riches a week and opens its castle to your wizards.%s\n\nOr leave it to its own Reeve, with your blessing." % [where, realm.taxes(county), Dominion.warning(realm)]
 		"cleared":
 			return "The bandits are gone from %s, and its people are asking who keeps the law now.\n\nKeep it, and it is the college's to defend. The Foe and the witchfinders will both have their eyes on it, and it counts towards ruling %s.\n\nOr hand it back to its own Reeve. You gain no land, but all of %s will think better of you." % [Atlas.name_of(question["at"]), where, where]
 	push_error("Nobody knows how to ask about %s" % question["what"])
