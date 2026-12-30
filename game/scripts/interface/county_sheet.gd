@@ -172,6 +172,8 @@ func _tell_state() -> void:
 	_line(_state, Allegiance.describe(Allegiance.of_county(realm, county)))
 	if Allegiance.mood(realm, county):
 		_line(_state, Allegiance.mood(realm, county))
+	if realm.counties[county].ruler == Faction.PLAYER and Dominion.describe(realm):
+		_line(_state, Dominion.describe(realm))
 	for side: Faction.Side in state.hatred:
 		_line(_state, "They hate %s for their dead: %d%% less likely to fall to them" % [Faction.cause_of(side), roundi(state.hatred[side] * Attacks.HATRED * 100.0)])
 	if state.corruption >= 10.0:

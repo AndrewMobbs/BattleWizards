@@ -66,6 +66,8 @@ jobs:
         run: .github/run_tool.sh --script res://tests/run.gd -- code tables
       - name: Try the trials
         run: .github/run_tool.sh --fixed-fps 60 --script res://scripts/tools/trials.gd -- --lair=varg --level=9 --battles=1
+      - name: Try the campaigns
+        run: .github/run_tool.sh --script res://scripts/tools/campaigns.gd -- --games=2 --weeks=60
       - name: Try the bots
         run: .github/run_tool.sh res://scenes/bots.tscn -- --scenes=field,county --out=/tmp/bots
       - name: Try the demo
