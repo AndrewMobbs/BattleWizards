@@ -152,6 +152,30 @@ func test_reach_is_round() -> void:
 	check(refused < shape.inside.size() / 3 * 0.02, "nearly everywhere inside it can be walked to, but %d of %d can't" % [refused, shape.inside.size() / 3])
 
 
+## Some banks are too steep to stand on. The squares on both sides have to agree
+## where the edge of the area is there, or loose bits of it are drawn on the bank.
+func test_reach_is_whole_on_steep_banks() -> void:
+	await go_to(Hundred.create("Bank", Hundred.Kind.WILD, 29))
+	var reach := battle.nav.flood(battle.units[0].global_position, 60.0, [] as Array[Vector3])
+	reach.limit = 60.0
+	var view := ReachView.new(battle.map, battle.nav, reach, 99, null, [] as Array[Building])
+	view.build()
+	var ends := PackedVector2Array()
+	for i in range(0, view.edge.size(), 6):
+		var start := (view.edge[i] + view.edge[i + 1]) / 2.0
+		var end := (view.edge[i + 2] + view.edge[i + 5]) / 2.0
+		ends.append_array([Vector2(start.x, start.z), Vector2(end.x, end.z)])
+	var loose := 0
+	for i in ends.size():
+		var joined := false
+		for j in ends.size():
+			joined = joined or (j / 2 != i / 2 and ends[i].distance_squared_to(ends[j]) < 0.0001)
+		if not joined:
+			loose += 1
+	check(ends.size() > 100, "the area has an edge")
+	check(loose == 0, "which goes all the way round, but for %d loose ends" % loose)
+
+
 func test_sprint_spends_energy() -> void:
 	var unit := battle.selected
 	var normal := battle.walks.reach.cost.size()
