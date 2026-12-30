@@ -123,7 +123,8 @@ func lay(at: Vector3, yaw := 0.0, over := 0.0) -> void:
 
 
 ## Takes it somewhere else in so many seconds, by the edge that goes first. `high` is how
-## far it rises on the way and `lean` how much it tilts.
+## far it rises on the way and `lean` how much it tilts. If it doesn't rise, it slides
+## along flat, and doesn't hang from any hand.
 func fly(to: Vector3, yaw: float, over: float, seconds: float, high := 1.5, lean := 0.5, wait := 0.0) -> void:
 	if _flight:
 		_flight.kill()
@@ -148,8 +149,9 @@ func fly(to: Vector3, yaw: float, over: float, seconds: float, high := 1.5, lean
 		_lean = -across * lean * sin(PI * part) * (1.0 - part * 0.45)
 		# Lifted so that the lower edge clears what it lay on.
 		_at.y += sin(_lean.length()) * SIZE.y / 2.0
-		_carried = sin(PI * part)
+		_carried = sin(PI * part) * minf(high, 1.0)
 		_ground = from_ground if part < 0.45 else minf(from_ground, to.y - THICK / 2.0) if part < 0.75 else to.y - THICK / 2.0
+		_ground = minf(_ground, _at.y - THICK / 2.0)
 		set_process(true), 0.0, 1.0, seconds)
 	_flight.tween_callback(landed.emit)
 
@@ -212,7 +214,9 @@ func _place() -> void:
 	var lean := _lean + Vector3(LEANS * _raised, 0, 0)
 	if lean.length() > 0.0001:
 		turned = Basis(lean.normalized(), lean.length()) * turned
-	transform = Transform3D(turned, _at + Vector3.UP * LIFTED * _raised)
+	# When both sides are bent down, it stands on them.
+	var stands := maxf(-arch, 0.0) * _reach * _reach / 2.0
+	transform = Transform3D(turned, _at + Vector3.UP * (LIFTED * _raised + stands))
 
 
 ## Where the free end would be if the card didn't bend.
