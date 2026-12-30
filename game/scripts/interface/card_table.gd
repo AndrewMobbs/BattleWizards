@@ -21,6 +21,8 @@ const FINE := 110.0
 ## How far a card may lie from its place, and how much it may be turned.
 const ASTRAY := 0.03
 const SKEW := 0.02
+## How long it takes to push two halves of the deck together, in seconds.
+const SLIDES := 0.26
 const LOW := PlayingCard.THICK / 2.0 + 0.004
 const PALE := Color("d9b467")
 
@@ -245,7 +247,8 @@ func shuffle() -> void:
 
 
 ## Two halves side by side, their inner edges bent up and let go one by one, and then
-## pushed together with a last arch.
+## pushed together with a last arch. At every moment each card is above those that it is
+## to lie on, or they would cut through each other.
 func _riffle(steps: Tween, middle: Vector3) -> void:
 	var half := deck.size() / 2
 	var set_half := func(value: float) -> void:
@@ -253,8 +256,10 @@ func _riffle(steps: Tween, middle: Vector3) -> void:
 			card.curl = value
 	steps.tween_callback(func() -> void:
 		for i in deck.size():
-			var side := -1.0 if i < half else 1.0
-			deck[i].fly(_near(middle + Vector3(side * (PlayingCard.SIZE.x / 2.0 - 0.12), 0, 0), i % half), 0.0, PI, 0.22, 0.25, 0.0))
+			# The upper half is lifted off the lower one, and they don't touch.
+			var is_upper := i >= half
+			var beside := (PlayingCard.SIZE.x / 2.0 + ASTRAY) * (1.0 if is_upper else -1.0)
+			deck[i].fly(_near(middle + Vector3(beside, 0, 0), i - half if is_upper else i), 0.0, PI, 0.22, 0.5 if is_upper else 0.0, 0.0))
 	steps.tween_interval(0.27)
 	steps.tween_callback(func() -> void:
 		for i in deck.size():
@@ -270,16 +275,19 @@ func _riffle(steps: Tween, middle: Vector3) -> void:
 			var fall := deck[i].create_tween()
 			fall.tween_interval(i * 0.03 + 0.001)
 			fall.tween_property(deck[i], "curl", 0.0, 0.07)
-			deck[i].fly(Vector3(deck[i].position.x, _near(middle, i).y, middle.z), 0.0, PI, 0.08, 0.0, 0.0, i * 0.03))
+			# All the while there are more cards under those that are still held.
+			deck[i].fly(Vector3(deck[i].position.x, _near(middle, i).y, deck[i].position.z), 0.0, PI, deck.size() * 0.03 + 0.08, 0.0, 0.0))
 	steps.tween_interval(deck.size() * 0.03 + 0.16)
 	steps.tween_callback(func() -> void:
 		for i in deck.size():
-			deck[i].hold_towards(Vector3.RIGHT, 0.0)
-			deck[i].fly(_near(middle, i), _askew(), PI, 0.3, 0.12, 0.0)
+			deck[i].fly(_near(middle, i), _askew(), PI, SLIDES, 0.0, 0.0)
 			var spring := deck[i].create_tween()
-			spring.tween_property(deck[i], "arch", -0.3, 0.17).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_SINE)
+			spring.tween_interval(SLIDES + 0.02)
+			# They have to be held alike to bend alike.
+			spring.tween_callback(deck[i].hold_towards.bind(Vector3.RIGHT, 0.0))
+			spring.tween_property(deck[i], "arch", -0.3, 0.13).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_SINE)
 			spring.tween_property(deck[i], "arch", 0.0, 0.12).set_delay(0.03 + i * 0.006))
-	steps.tween_interval(0.62)
+	steps.tween_interval(SLIDES + 0.5)
 
 
 ## Somewhere near a place, on top of so many others.
