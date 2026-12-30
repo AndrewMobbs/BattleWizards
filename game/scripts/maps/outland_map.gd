@@ -43,7 +43,6 @@ var land := "waste"
 var lair := ""
 ## Its entry in LAIRS, or empty in a village.
 var home := {}
-var water := ""
 ## Whether this hundred touches the sea.
 var coastal := true
 ## Which side the sea is on, -1 for the west.
@@ -62,7 +61,7 @@ func _init(from_seed: int, of_land: String, of_lair := "", by_the_sea := true, o
 
 ## See BattleMap.layout. This one is for the villages and lairs of the north and west.
 static func layout() -> int:
-	return 3
+	return 4
 
 
 func squad_start() -> Array[Vector3]:
@@ -310,8 +309,6 @@ func _wild_cover(p: Vector3, normal: Vector3) -> Color:
 
 func _scatter_props() -> void:
 	var placed: Array[Vector3] = []
-	if water:
-		Watercourse.pour(self, how_far_inland, 0.0, water == "ice", water == "lake")
 	_flood(placed)
 	if lair:
 		_landmark(placed)
