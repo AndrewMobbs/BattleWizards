@@ -91,3 +91,11 @@ func test_it_falls_with_the_warlock() -> void:
 	battle.check_over()
 	check(battle.over and not battle.won, "and doesn't keep a lost battle going")
 	check(double not in battle.fallen.fates, "it has no fate of its own")
+
+
+func test_it_is_ready_to_be_drawn() -> void:
+	var double := await conjure()
+	var other := AnimatedModel.mist()
+	for part: MeshInstance3D in double.figure.find_children("*", "MeshInstance3D", true, false):
+		check(part.material_override == other, "every part has the one look that was prepared while the battle loaded")
+	check(battle.find_children("*", "Effects", true, false).size() <= 1, "and nothing is left over from that")
