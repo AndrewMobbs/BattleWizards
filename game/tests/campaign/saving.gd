@@ -86,7 +86,7 @@ func test_saving() -> void:
 ## make these files again: they are here to stay as they were written.
 func test_games_from_older_versions() -> void:
 	var now := {}
-	for name: String in ["pr10", "pr12", "pr14", "pr16", "pr20_start", "pr20", "pr28_won", "pr55", "pr64", "pr66", "pr71", "pr88"]:
+	for name: String in ["pr10", "pr12", "pr14", "pr16", "pr20_start", "pr20", "pr28_won", "pr55", "pr64", "pr66", "pr71", "pr88", "pr98"]:
 		var game := Realm.load_from("res://tests/saves/%s.realm" % name)
 		check(game != null, "a game from %s can be loaded" % name)
 		now[name] = _digest(game)
@@ -146,6 +146,22 @@ func test_the_sea_witches_with_new_looks() -> void:
 		var found := game.groups.party.filter(func(wizard: Wizard) -> bool: return wizard.title == name)
 		check(found.size() == 1 and found[0].look == Wizard.PEOPLE[name]["look"] and found[0].story == Wizard.PEOPLE[name]["story"], "%s is still in the group, with the new look and story" % name)
 		check(ResourceLoader.exists(Vignette.PICTURES % name.to_snake_case()), "and has a picture behind the portrait")
+
+
+## Some stories used to say that wizards had been at the college before they came to it.
+func test_everyone_is_new_to_the_college() -> void:
+	check(not Wizard.PEOPLE.values().any(func(about: Dictionary) -> bool: return "college" in about["story"]), "nobody's story says so now")
+	var game := Realm.load_from("res://tests/saves/pr10.realm")
+	var found := game.wizards.filter(func(wizard: Wizard) -> bool: return wizard.title == "Doctor Vane")
+	check(found.size() == 1 and found[0].story == Wizard.PEOPLE["Doctor Vane"]["story"], "and nobody's does in an older game")
+
+
+## This game was saved a week after someone new came to the college.
+func test_a_newcomer_and_the_deck() -> void:
+	var game := Realm.load_from("res://tests/saves/pr98.realm")
+	var who := game.wizards[-1]
+	check(who.title == "Leonor" and who.level == 0 and not who.has_attack and who.weeks_to_learn(who.attack()) == 2, "the newcomer has two weeks left to study")
+	check(game.college.deck.size() == College.everyone() - 7 and "Leonor" not in game.college.deck, "and the others are still in the deck")
 
 
 ## What someone would miss if it didn't come back.

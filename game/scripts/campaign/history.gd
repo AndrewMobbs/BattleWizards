@@ -67,7 +67,7 @@ const CAUSE := {"title": "Of the cause of this war", "picture": "march",
 const NOW := {"title": "How the matter stands", "first": [
 	"The Foe's people are on the road to %s as I write, and will be there within the week. It is the first blow. I do not believe that it is meant for %s, or not only. That is the next place on the way to everywhere.",
 	"Nobody is ready. Every Reeve is waiting for another to begin. The witchfinders will fight the Foe, and will not stop there, for they see no difference between the hand that throws the fire and the hand that puts it out.",
-	"That leaves the college, which has a lamp, a bad roof, and %s wizards fit to travel. I have met them. One talks to cattle, and one to three dead husbands, and one has not cast a shadow since the examinations. I would not have chosen them. I do not know that anybody did.",
+	"That leaves the college, which has a lamp, a bad roof, and no soldiers. It has sent for people with a gift and a reason to leave home, and %s are on the road to it. I asked how they had been chosen. The masters looked at one another, and one of them put away a pack of cards.",
 ], "second": [
 	"They have friends in Inishgarve and at home in Caer Luan, and some goodwill in Drummoor. Everyone else will judge them by what they do. In Harrowdene, where four heirs are at law and the roads belong to bandits, they would be thanked for doing anything.",
 	"I asked one of their masters how such a thing ends. With nobody left who answers to Blackwold, I was told, and with certain people dead, whose names the college would be glad to have. I asked how else it might end. The master looked up at the lamp, and then asked if I had far to go.",
