@@ -20,7 +20,9 @@ var band: Band
 ## Who is in that group, where it is, and how far it can still go this week.
 var party: Array[Wizard]:
 	get:
-		return band.wizards if band else [] as Array[Wizard]
+		# A bare [] here would not count as a list of wizards to whoever is given it.
+		var nobody: Array[Wizard] = []
+		return band.wizards if band else nobody
 var squad_at: int:
 	get:
 		return band.at if band else realm.home
