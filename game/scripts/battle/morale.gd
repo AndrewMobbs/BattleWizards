@@ -4,6 +4,9 @@ extends RefCounted
 ## they break. Wounds, falling comrades and explosions all wear it down.
 
 const RALLYING := ["Stand and fight!", "Turn round, you cowards!", "They bleed like anyone!", "Run and I'll find you!"]
+## What the Foe's wizards shout instead. They know what wizards are, and wouldn't
+## talk of them as an ordinary man does.
+const RALLYING_DARKLY := ["Stand! The dark is with us!", "Turn round, you cowards!", "Their spells run dry, as mine do!", "Run, and the dark will find you!"]
 ## No wizard is any threat from further away than this to someone who runs, or to
 ## someone who only wants a quiet corner. Being in view of one there is as bad as this
 ## much further to go.
@@ -68,7 +71,7 @@ func lead(chief: Unit) -> void:
 	var words := ""
 	if runner:
 		steady(runner, runner.nerve.most * Nerve.SHAKEN - runner.nerve.left + 1.0)
-		words = RALLYING[battle.rng.randi() % RALLYING.size()]
+		words = rallying(chief)
 	elif unaware and not battle.watch.leads(chief).is_empty():
 		battle.watch.noise(chief.global_position, Nerve.CHIEF_REACH, battle.watch.leads(chief)[0])
 		words = "To arms!"
@@ -85,6 +88,11 @@ func lead(chief: Unit) -> void:
 	if words:
 		chief.mp = maxf(0.0, chief.mp - Nerve.SHOUT_COST)
 		await _shout(chief, words)
+
+
+func rallying(chief: Unit) -> String:
+	var cries := RALLYING_DARKLY if chief.temper == "dark" else RALLYING
+	return cries[battle.rng.randi() % cries.size()]
 
 
 ## How a stranger would point out a wizard. The enemy don't know their names,

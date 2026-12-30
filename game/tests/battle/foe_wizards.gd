@@ -46,6 +46,17 @@ func test_chosen_cast() -> void:
 	check(spell == null or spell.id != "fireball", "nobody throws fire among their own")
 
 
+func test_wizards_rally_as_wizards() -> void:
+	var at := await huddle(1)
+	var adept := battle.spawner.spawn("adept", Unit.Team.FOE, at + Vector3(0, 0, -8))
+	var gaunt := await bring("Piers Gaunt", at + Vector3(4, 0, -8))
+	var bandit := battle.spawner.spawn("chief", Unit.Team.FOE, at + Vector3(-4, 0, -8))
+	for i in 8:
+		check(battle.morale.rallying(adept) in Morale.RALLYING_DARKLY, "an adept doesn't talk of wizards as a bandit would")
+		check(battle.morale.rallying(gaunt) in Morale.RALLYING_DARKLY, "nor do the Foe's chosen")
+		check(battle.morale.rallying(bandit) in Morale.RALLYING, "but a bandit chief does")
+
+
 func test_chosen_help_their_side() -> void:
 	var at := await huddle(1)
 	var man := lone_foe()
