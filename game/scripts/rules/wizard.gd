@@ -24,7 +24,7 @@ const PEOPLE := {
 	"Cormac": {"look": "herdsman", "made": [6, 6, 6, 6, 4, 4], "gear": {"weapon": "shillelagh", "belt_1": "aqua_vitae"}, "story": "Drove stolen cattle over three counties, and can find every ford in the dark."},
 	"Maeve": {"look": "hillwoman", "made": [3, 3, 5, 6, 8, 7], "gear": {"weapon": "rowan_staff"}, "story": "Slept a night on a fairy hill for a bet, and woke up seven years later."},
 	"Muirne": {"look": "fishwife", "made": [4, 3, 3, 5, 9, 8], "gear": {"weapon": "boathook", "belt_1": "healing_draught"}, "story": "Has buried three husbands at sea, and still talks to them when the tide is right."},
-	"Ronat": {"look": "selkie", "made": [3, 5, 7, 5, 7, 5], "gear": {"weapon": "boathook"}, "story": "Came ashore to dance, and a man hid her sealskin so that she would stay. She found it. Nobody has found him."},
+	"Ronat": {"look": "selkie", "made": [3, 5, 7, 5, 7, 5], "gear": {"weapon": "eel_spear"}, "story": "Came ashore to dance, and a man hid her sealskin so that she would stay. She found it. Nobody has found him."},
 	"Eyvind": {"look": "fisherman", "made": [7, 4, 3, 7, 6, 5], "gear": {"weapon": "boathook", "belt_1": "aqua_vitae"}, "story": "Raised a fog to hide his boat from the tax collector. It followed him home, and he has been called a witch ever since."},
 	"Gudrun": {"look": "fishwife", "made": [7, 5, 4, 8, 4, 4], "gear": {"weapon": "boathook"}, "story": "Rowed out for the drowned when nobody else would. Brought some back."},
 	"Senara": {"look": "fishwife", "made": [3, 4, 8, 4, 7, 6], "gear": {"weapon": "boathook", "boots": "riding_boots"}, "story": "Came ashore in a barrel as a child, and has never explained it."},

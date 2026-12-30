@@ -545,7 +545,7 @@ The legend of the Cueva de Salamanca is that the devil taught black magic to sev
 
 | Class | Who they are | Outline | Weapon |
 |---|---|---|---|
-| Sea Witch | Ronat, a selkie who was kept ashore, and isn't now | Long hair of wet kelp with its floats, a short dress of dappled sealskin on one strap, with the hind flippers still hanging behind, a cord belt with shells, bare feet, eyes nearly all dark | Boathook |
+| Sea Witch | Ronat, a selkie who was kept ashore, and isn't now | Long hair of wet kelp with its floats, a short dress of dappled sealskin on one strap, with the hind flippers still hanging behind, a cord belt with shells, bare feet, eyes nearly all dark | Eel spear, after one of the 15th century in the London Museum: seven flat blades and a riveted band |
 
 - The witchfinders have a look of their own. **Proposed**: a leader in a tall hat and falling collar with a pricking staff, gunners in morions with arquebuses, and shaven zealots in buff coats with hammers. They carry only a little iron each: a horseshoe, or a nail on a cord. For now they fight by the bandits' rules.
 - **The Foe's wizards** share black cloth and a cold green mark, and otherwise look like people with a former life. **Proposed**: hooded acolytes with veiled mouths, sworn blades in blackened armour, and a shaven adept with a silver circlet. Lady Rohese wears red velvet with a burning hem, Brother Fenn a habit grown over with moss and ivy, the Widow Carrow a widow's barbe and a wrecker's lantern, Piers Gaunt a star-strewn blue mantle, and Master Crake the fur-trimmed gown and spectacles of a scholar.
