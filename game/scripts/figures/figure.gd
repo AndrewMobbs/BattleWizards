@@ -10,6 +10,7 @@ const IMPACT := {"cast": 0.47, "strike": 0.40, "shoot": 0.66, "fire": 0.68}
 ## The squad are individuals, each with their own model, height and weapon.
 ## Their models are built only at SQUAD_DETAIL.
 const SQUAD_DETAIL := "20k"
+const MODEL := "res://models/human/%s_%s.glb"
 ## Those a stranger would take for a man or a woman say so.
 const LOOKS := {
 	"mercenary": {"weapon": "longsword", "height": 1.03, "seems": "male"},
@@ -74,13 +75,19 @@ var _shield: Node3D
 var _skeleton: Skeleton3D
 
 
+## The files that someone in LOOKS is made from. They are large, so whoever can wait may
+## have them read in the background before setup.
+static func files_of(outfit: String) -> PackedStringArray:
+	return [MODEL % [outfit, SQUAD_DETAIL], "res://models/human/%s_colour.webp" % outfit, "res://models/human/%s_surface.webp" % outfit]
+
+
 ## `swapped` is a weapon to hold in place of the one a character usually has.
 ## A bandit with a variety from 0 up gets its own mix of dye, weapon and gear.
 func setup(outfit: String, colour: Color, weapon: String, variety := -1, swapped: Variant = null) -> void:
 	var look: Dictionary = LOOKS.get(outfit, {})
 	var count := SQUAD_DETAIL if look else detail
 	blend = 0.12
-	var model := _load_model("res://models/human/%s_%s.glb" % [outfit, count], look.get("height", 1.0))
+	var model := _load_model(MODEL % [outfit, count], look.get("height", 1.0))
 	_skeleton = model.find_children("*", "Skeleton3D", true, false)[0]
 	if look:
 		body.material_override = _paint("human/" + outfit)

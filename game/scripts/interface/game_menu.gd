@@ -37,6 +37,7 @@ func _ready() -> void:
 		add_child(page)
 	history.closed.connect(_put_away_history)
 	dealing.dealt.connect(_gather)
+	dealing.prepared.connect(func() -> void: history.is_held = false)
 	saved_games.chosen.connect(func(entry: Shelf.Entry) -> void: load_from(entry.path))
 	saved_games.closed.connect(_put_away_saved_games)
 
@@ -75,6 +76,7 @@ func show_opening() -> void:
 func start_again() -> void:
 	begun.emit(Shelf.begin_war())
 	dealing.prepare(realm.rng.seed)
+	history.is_held = not dealing.is_prepared()
 	history.open(realm)
 
 

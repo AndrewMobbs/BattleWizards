@@ -5,6 +5,9 @@ extends Node
 ## set up as a page, photographed once and thrown away, so the cards on the table are
 ## only pictures.
 
+## Nothing is left to print.
+signal finished
+
 ## In pixels.
 const SHEET := Vector2i(512, 768)
 const PICTURE := Rect2(38, 38, 436, 560)
@@ -22,6 +25,9 @@ var _over := Control.new()
 var _who: Wizard
 var _orders: Array[Dictionary] = []
 var _is_busy := false
+## The files that have been asked for, by the name of who they show, and those in use.
+var _asked: Dictionary[String, PackedStringArray] = {}
+var _files: Array[Resource] = []
 
 
 func _ready() -> void:
@@ -55,6 +61,10 @@ func order(who: Wizard, take: Callable) -> void:
 		_print_all()
 
 
+func is_busy() -> bool:
+	return _is_busy
+
+
 func _print_all() -> void:
 	# Without a screen there is nothing to print on, as when the tests are run.
 	if DisplayServer.get_name() == "headless":
@@ -63,6 +73,10 @@ func _print_all() -> void:
 	_is_busy = true
 	while not _orders.is_empty():
 		var next: Dictionary = _orders.pop_front()
+		if next["who"]:
+			await _fetch(next["who"])
+		if not _orders.is_empty() and _orders[0]["who"]:
+			_ask_for(_orders[0]["who"])
 		_set_up(next["who"])
 		for i in FRAMES:
 			# On the county map only frames with something new in them are drawn.
@@ -76,7 +90,29 @@ func _print_all() -> void:
 			next["take"].call(ImageTexture.create_from_image(picture))
 	_studio.clear()
 	_page.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	_files.clear()
 	_is_busy = false
+	finished.emit()
+
+
+## Has someone's model and pictures read in the background. That takes longer than
+## anything else here, and the game would stand still for it.
+func _ask_for(who: Wizard) -> void:
+	if who.title in _asked:
+		return
+	_asked[who.title] = Figure.files_of(who.look) + PackedStringArray([Vignette.picture_of(who)])
+	for path in _asked[who.title]:
+		ResourceLoader.load_threaded_request(path)
+
+
+## Waits until they have been read.
+func _fetch(who: Wizard) -> void:
+	_ask_for(who)
+	var paths := Array(_asked[who.title])
+	while paths.any(func(path: String) -> bool: return ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_IN_PROGRESS):
+		await get_tree().process_frame
+	_files.assign(paths.map(ResourceLoader.load_threaded_get))
+	_asked.erase(who.title)
 
 
 func _set_up(who: Wizard) -> void:

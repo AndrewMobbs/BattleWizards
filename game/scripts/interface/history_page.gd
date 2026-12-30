@@ -18,6 +18,16 @@ const AROUND := 95.0
 const INITIAL := 70.0
 const DYES: Array[Color] = [Color("7a3b2e"), Color("3f5f4a"), Color("7a3b2e"), Color("2c4a7a"), Color("4a2c5a"), Color("7a3b2e"), Color("3f5f4a")]
 const TURNING := 0.22
+## The last page on the left has room for the hourglass.
+const GLASS := Rect2(286, 566, 160, 140)
+const WAITING := Rect2(76, 716, 580, 34)
+
+## What comes after the book isn't ready. Whoever closes it waits at the last page.
+var is_held := false:
+	set(value):
+		is_held = value
+		if not value and _is_waiting:
+			close()
 
 var _realm: Realm
 var _chapters: Array[History.Chapter] = []
@@ -31,6 +41,9 @@ var _back := Trim.choice("Turn back", turn.bind(-1))
 var _on := Trim.choice("Turn the page", turn.bind(1))
 var _close := Trim.choice("Close the book", close)
 var _turning: Tween
+var _is_waiting := false
+var _hourglass := Hourglass.new()
+var _waiting := Label.new()
 
 
 func _ready() -> void:
@@ -55,6 +68,13 @@ func _ready() -> void:
 		_numbers[i].horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		_numbers[i].add_theme_font_override("font", Fonts.italic)
 		_put(_leaves, _numbers[i], Rect2(PAGES[i].get_center().x - 40, FOOT + 6, 80, 26))
+	_put(_book, _hourglass, GLASS)
+	_waiting.text = "The cards are being laid out"
+	_waiting.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_waiting.add_theme_font_override("font", Fonts.italic)
+	_waiting.add_theme_font_size_override("font_size", 22)
+	_waiting.add_theme_color_override("font_color", Chart.INK)
+	_put(_book, _waiting, WAITING)
 	_put(_book, _back, Rect2(76, FOOT, 150, 38))
 	_put(_book, _close, Rect2(1040, FOOT, 154, 38))
 	_put(_book, _on, Rect2(1206, FOOT, 158, 38))
@@ -65,6 +85,7 @@ func open(realm: Realm, at := 0) -> void:
 	_realm = realm
 	_chapters = History.of(realm)
 	_at = at
+	_is_waiting = false
 	visible = true
 	_lay_out()
 
@@ -72,8 +93,18 @@ func open(realm: Realm, at := 0) -> void:
 func close() -> void:
 	if _turning:
 		_turning.kill()
+	_is_waiting = is_held
+	if is_held:
+		_at = _chapters.size()
+		_lay_out()
+		return
 	visible = false
 	closed.emit()
+
+
+## Whether the player has closed it, but has to wait at the last page.
+func is_waiting() -> bool:
+	return _is_waiting
 
 
 ## Turns so many pages on, or back. Past the last one, the book closes.
@@ -83,6 +114,7 @@ func turn(by: int) -> void:
 		return
 	if _at + by < 0:
 		return
+	_is_waiting = false
 	_at += by
 	if _turning:
 		_turning.kill()
@@ -121,9 +153,12 @@ func _lay_out() -> void:
 		Trim.clear(column)
 	_back.disabled = _at == 0
 	var is_last := _at == _chapters.size()
-	_on.text = "To the map" if is_last else "Turn the page"
+	_on.text = "Turn the page" if not is_last else "To the cards" if _realm.college.is_empty() else "To the map"
+	_on.disabled = _is_waiting
+	_hourglass.visible = _is_waiting
+	_waiting.visible = _is_waiting
 	_close.visible = not is_last
-	Trim.light_up(_on, true)
+	Trim.light_up(_on, not _is_waiting)
 	for i in 2:
 		_numbers[i].text = _roman(_at * 2 + i + 1)
 	if _at == 0:
