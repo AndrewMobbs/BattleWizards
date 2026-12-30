@@ -75,7 +75,7 @@ func test_wizards_are_individuals() -> void:
 	check(isolde.ability("firebolt")["damage"] > ruy.ability("firebolt")["damage"], "but her fire is hotter")
 	check(ruy.max_nerve() < isolde.max_nerve(), "and she has more nerve")
 	check(Abilities.ALL["firebolt"]["damage"] == 40, "and nobody else's fire has changed")
-	var younger := Wizard.create("magus", 6)
+	var younger := Wizard.create("magus", Wizard.NAMES["magus"].size() + 1)
 	check(younger.title == "Ruy the Younger" and younger.made != ruy.made, "a namesake is someone else")
 
 

@@ -304,6 +304,45 @@ def anselm():  # Tended the bell furnace of an abbey, and heard something answer
     return s.finish()
 
 
+def miles():  # Carried live coals from door to door, and has not had to fill the basket since the winter before last.
+    def land(x, z):  # A village street that climbs a white hill, with open downs behind.
+        return roll(x, z, 7, 240) + 34 * smooth(120, 430, z) * smooth(-40, 90, x + 0.10 * z) + far(x, z, 520, 4800, seed=3.3)
+
+    evening = dict(sky=['#33425a', '#7d8291', '#e0a878'], cloud=['#454c60', '#d8a284'], cover=0.36, haze='#8f95a4', sun=[-0.75, 0.42, 0.1])
+    s = Scene(263, land=land, horizon=0.27, **{**WINTER, **evening, 'farmland': 0.5})
+    s.paths = [([(0.36, 55), (0.30, 105), (0.22, 140), (0.13, 185)], 3.0), ([(0.66, 55), (0.72, 110), (0.80, 160), (0.76, 230), (0.83, 320)], 3.0)]
+    s.paint_sky()
+    s.paint_land()
+    homes = [(0.045, 104), (0.17, 128), (0.265, 160), (0.71, 118), (0.90, 110), (0.72, 165), (0.86, 172), (0.735, 225), (0.84, 240), (0.785, 300)]
+    village(s, homes, lit=True, smoke=True, high=4.4, long=14, wide=9)
+    # The one house that is still dark, and those who have come out of it to wait.
+    s.house(0.335, 108, 12, 8, 3.8, -0.3, '#8b7a5e', '#6a5234', 'timber', 'thatch', False, True)
+    for u, z, k, f, big in ((0.300, 93, 'goodwife3', False, 1.6), (0.322, 94, 'child2', False, 1.05), (0.272, 92, 'husbandman5', False, 1.65)):
+        s.put(u, z, k, big, flip=f)
+    s.crowd(14, ((0.02, 0.22), (0.68, 0.92)), (92, 160), None, 1.6)
+    s.plant(700, 260, 3600, ['bare'], tall=(6, 12))
+    s.paint_things()
+    s.dusk('#aebad6', 0.88, 0.8)
+    s.foreground([(0, 0.76), (0.3, 0.80), (0.65, 0.80), (1, 0.75)], snow=('#cfd4da', '#66718a'), tufts=0.35, light=0.88)
+    r = s.rng
+
+    def trail(c):  # Where a coal or two fell out, and is still alight.
+        for i in range(9):
+            t = i / 8
+            x, y = (0.03 + 0.27 * t) * W + r.normal(0, 8), (0.955 - 0.135 * t) * H + r.normal(0, 5)
+            k = 15 - 7 * t
+            c.drawOval(skia.Rect(x - k * 2.1, y - k * 0.8, x + k * 2.1, y + k), fill('#3d3c42', 0.75, k * 0.4))
+            c.drawPath(poly([(x - k, y), (x - k * 0.5, y - k * 0.75), (x + k * 0.6, y - k * 0.7), (x + k, y + k * 0.1), (x + k * 0.2, y + k * 0.6)]), fill('#2a1713'))
+            c.drawOval(skia.Rect(x - k * 0.65, y - k * 0.45, x + k * 0.6, y + k * 0.3), fill('#ff8a2e', 0.95, k * 0.16))
+            s.lights.append((x, y, k * 5, '#d8641f'))
+
+    s.layer(trail)
+    trunk(s, 1590, 1300, 760, 0.02, 0.6, birds=2)
+    s.near('hound', 0.80, 62, 112, flip=True, dim=0.85)
+    s.shine(0.9)
+    return s.finish(mute=0.12)
+
+
 # --- Druids: beasts, woods and old stones ---------------------------------
 
 
@@ -511,6 +550,83 @@ def maeve():  # Slept a night on a fairy hill, and woke up seven years later.
     for n, u, d, k in (('stone3', 0.06, 110, 118), ('stone1', 0.165, 62, 100), ('stone4', 0.25, 36, 96), ('stone2', 0.925, 90, 112)):
         s.near(n, u, d, k)
     s.shine(1.0)
+    return s.finish()
+
+
+def hugh():  # Hedged in a common for a landlord. By morning the hedge was round the landlord's house instead.
+    def land(x, z):
+        return roll(x, z, 11, 310) + 3 + 17 * np.exp(-(((x - 44) / 44) ** 2) - ((z - 150) / 50) ** 2) + far(x, z, 260, 5200, wide=5200, seed=6.2)
+
+    s = Scene(294, land=land, horizon=0.33, woods=0.35, **{**SUMMER, 'sky': ['#5d8ea6', '#b3cbc6', '#f0e6c0'], 'cloud': ['#8fa0a0', '#f6efd8'], 'cover': 0.5, 'grass': ['#98953f', '#66702f'], 'farmland': 0.35})
+    s.paths = [([(0.66, 55), (0.70, 95), (0.755, 115), (0.78, 128)], 2.6)]
+    s.paint_sky()
+    s.paint_land()
+    # What can still be seen of the house.
+    s.house(0.785, 150, 28, 12, 13, 0.18, '#b27a58', '#7a4a38', 'brick', 'tile', False, True, stepped=True, pitch=1.4)
+    s.tower(0.672, 147, 5, 20, 8, '#b27a58', '#5c5a60', 0.18)
+    s.kept.append((0.785, 150, 40))
+    # The common, with the whole village's beasts on it.
+    r = s.rng
+    for i in range(26):
+        s.put(r.uniform(0.02, 0.40), r.uniform(108, 210), ['sheep_graze', 'sheep_idle', 'cow_graze', 'sheep_graze'][i % 4], 1.6 if i % 4 == 2 else 1.25, flip=bool(i % 3))
+    s.crowd(16, ((0.05, 0.36), (0.64, 0.74)), (92, 118), None, 1.6)
+    village(s, [(0.07, 290), (0.15, 310), (0.24, 285), (0.33, 320)])
+    s.church(0.19, 370, 1.1)
+    s.plant(1800, 260, 3800, ['leafy', 'bush'], tall=(7, 13))
+    s.paint_things()
+
+    def hedge(c):
+        """Grown in one night, as high as the upper windows, and still going up the chimneys."""
+        gx, gy = s.at(s.x_at(0.785, 134), 134)
+        k = F / 134
+        for layer in range(5):
+            for _ in range(2300):
+                a = r.uniform(-1, 1)
+                wild = float(fbm(np.array([a * 4.5 + layer * 7]), np.array([layer * 3.0]), 4)[0])
+                top = (12.5 - layer * 2.1) * (0.35 + 1.3 * wild) * (1 - 0.7 * abs(a) ** 5)
+                x = gx + (a * 22 + 1.6 * wild * a) * k + r.normal(0, 6)
+                y = gy + (layer * 0.6 - r.random() ** 0.8 * top) * k
+                w = r.uniform(3, 9)
+                high = (gy - y) / (12 * k)
+                c.save()
+                c.translate(x, y)
+                c.rotate(r.uniform(-60, 60))
+                c.drawOval(skia.Rect(-w, -w * 0.6, w, w * 0.6), fill(mix('#1f2c15', '#7f9440', np.clip(0.7 * high + 0.35 * r.random() - 0.12 * a, 0, 1)), 0.95))
+                c.restore()
+        for _ in range(80):  # Long shoots, up the walls and over the roof.
+            a = r.uniform(-0.75, 0.75)
+            x, y = gx + a * 22 * k, gy - 5 * k
+            long, lean = r.uniform(5, 16) * k, r.normal(0, 26)
+            c.drawPath(curve([(x, y), (x + lean * 0.2, y - long * 0.6), (x + lean, y - long)], False), pen(mix('#3b4a20', '#7a8a3c', r.random()), r.uniform(1.4, 2.8)))
+            for q in range(9):
+                f = r.uniform(0.35, 1.0)
+                c.drawOval(skia.Rect.MakeXYWH(x + lean * f**2 + r.normal(0, 4), y - long * f + r.normal(0, 3), r.uniform(5, 9), r.uniform(3, 6)), fill(mix('#55702a', '#a9bb58', r.random()), 0.95))
+        for _ in range(130):  # In flower, as if nothing were wrong.
+            a, b = r.normal(0, 0.45), r.random()
+            c.drawCircle(gx + np.clip(a, -0.9, 0.9) * 22 * k, gy - b * 5.5 * k, r.uniform(1.4, 3.2), fill('#f1ead6', 0.9))
+
+    s.layer(hedge)
+    s.foreground([(0, 0.76), (0.3, 0.80), (0.65, 0.80), (1, 0.745)], near='#3f3b1c', far='#868440', grass=('#4c5a22', '#a5a654'), tufts=1.3)
+
+    def stakes(c):
+        """The stakes that were left where the hedge should have been, with nothing on them."""
+        last = None
+        for i in range(6):
+            u = 0.015 + i * 0.058
+            x, y = u * W, s.edge[int(u * W)] + 120 - i * 9
+            tall = 190 - i * 13 + r.normal(0, 7)
+            lean = r.normal(0, 9)
+            c.drawPath(poly([(x - 9, y), (x - 7 + lean, y - tall), (x + lean, y - tall - 18), (x + 7 + lean, y - tall), (x + 9, y)]), fill(mix('#57432b', '#7d6542', r.random())))
+            c.drawLine(x - 5, y, x - 4 + lean, y - tall, pen('#a88d60', 2.5, 0.7))
+            if last and i < 3:
+                for h in (0.35, 0.62):
+                    c.drawPath(curve([(last[0], last[1] - tall * h), ((x + last[0]) / 2, (y + last[1]) / 2 - tall * h + 10), (x, y - tall * h)], False), pen('#6d5435', 7))
+            last = (x, y)
+
+    s.layer(stakes)
+    s.near('sheep_idle', 0.875, 70, 92, flip=True)
+    s.near('sheep_graze', 0.955, 115, 98, flip=True)
+    s.near('sheep_graze', 0.265, 70, 84)
     return s.finish()
 
 
@@ -1064,6 +1180,90 @@ def tamsin():  # Foretold a hanging, and was asked how. Left the day before it.
     return s.finish()
 
 
+def phoebe():  # Woke on the plinth of a ruined temple. The village below is still looking for its statue.
+    def land(x, z):  # The temple is on a green shelf to the right, and the village in the valley to the left.
+        shelf = 20 * smooth(-25, 75, x) * smooth(60, 135, z) * smooth(420, 200, z)
+        return roll(x, z, 7, 300) + shelf + crag(x, z, -900, 2100, 380, 420, 300, 0.45) + far(x, z, 620, 5000, seed=9.1)
+
+    s = Scene(305, land=land, horizon=0.32, woods=0.5, **{**SPRING, 'sky': ['#5a93b4', '#a9cbd0', '#f2e3bd'], 'cloud': ['#8ba0a8', '#fbf0d8'], 'cover': 0.30, 'haze': '#a9c0bf', 'sun': [-0.6, 0.6, -0.35]})
+    s.paths = [([(0.40, 55), (0.33, 110), (0.24, 160), (0.17, 230)], 3.0)]
+    s.paint_sky()
+    s.paint_land()
+    village(s, [(0.05, 210), (0.14, 235), (0.24, 220), (0.09, 275), (0.19, 300), (0.29, 290)])
+    s.church(0.12, 350, 1.1)
+    s.crowd(22, (0.02, 0.38), (108, 190), None, 1.5)
+    s.kept.append((0.80, 150, 34))
+    s.plant(3600, 230, 4200, ['leafy', 'fir', 'bush'], tall=(7, 14))
+    s.paint_things()
+    r = s.rng
+
+    def column(c, x, y, wide, tall, whole):
+        """A fluted column of old marble, with its capital if it is still up."""
+        half = wide / 2
+        top = y - tall
+        jag = [(x - half * 0.88, top)] + ([(x - half * 0.3, top - wide * 0.22), (x + half * 0.15, top + wide * 0.16)] if not whole else []) + [(x + half * 0.88, top + (0 if whole else wide * 0.35))]
+        c.drawPath(poly([(x - half, y), *jag, (x + half, y)]), fill('#cfc4a4'))
+        for i in range(7):
+            a = (i + 0.5) / 7 * 2 - 1
+            c.drawLine(x + a * half * 0.97, y - 3, x + a * half * 0.86, top + (wide * 0.35 if not whole else 4), pen(mix('#e8dfc2', '#6f6a58', smooth(-0.7, 0.9, a)), wide * 0.085, 0.75))
+        c.drawRect(skia.Rect(x - half * 1.3, y - wide * 0.20, x + half * 1.3, y + wide * 0.10), fill('#b9ae90'))
+        if whole:
+            c.drawPath(poly([(x - half * 0.9, top), (x - half * 1.35, top - wide * 0.30), (x + half * 1.35, top - wide * 0.30), (x + half * 0.9, top)]), fill('#bfb494'))
+            c.drawRect(skia.Rect(x - half * 1.5, top - wide * 0.52, x + half * 1.5, top - wide * 0.28), fill('#d8cdac'))
+        for _ in range(int(tall / 9)):  # Ivy, from the ground up.
+            f = r.random() ** 2
+            k = r.uniform(0.06, 0.13) * wide
+            c.drawOval(skia.Rect.MakeXYWH(x + r.uniform(-1.1, 0.7) * half, y - f * tall * 0.8, k * 1.6, k), fill(mix('#34461f', '#7d9344', r.random()), 0.95))
+
+    z = 150
+    gx, gy = s.at(s.x_at(0.80, z), z)
+    k = F / z
+
+    def temple(c):
+        c.drawPath(poly([(gx - 21 * k, gy + 1.6 * k), (gx - 19.5 * k, gy - 0.6 * k), (gx + 19.5 * k, gy - 0.6 * k), (gx + 21 * k, gy + 1.6 * k)]), fill('#a99f82'))
+        for i in range(3):
+            c.drawLine(gx - (21 - i * 0.6) * k, gy + (1.6 - i * 0.7) * k, gx + (21 - i * 0.6) * k, gy + (1.6 - i * 0.7) * k, pen('#6c6652', 2, 0.7))
+        for i, (at, tall, whole) in enumerate(((-17, 14, True), (-11.5, 14, True), (-6, 14, True), (6, 5, False), (11.5, 9, False), (17, 3, False))):
+            column(c, gx + at * k, gy - 0.6 * k, 2.2 * k, tall * k, whole)
+        # What is left of the roof lies over the three that stand.
+        y = gy - 0.6 * k - 14 * k - 1.15 * k
+        c.drawPath(poly([(gx - 19 * k, y), (gx - 19 * k, y - 1.8 * k), (gx - 5.2 * k, y - 1.8 * k), (gx - 3.6 * k, y - 0.7 * k), (gx - 4.4 * k, y)]), fill('#cbbf9d'))
+        c.drawPath(poly([(gx - 19.6 * k, y - 1.8 * k), (gx - 9.5 * k, y - 5.6 * k), (gx - 7.6 * k, y - 4.0 * k), (gx - 6.0 * k, y - 1.8 * k)]), fill('#b8ac8b'))
+        c.drawLine(gx - 19 * k, y - 1.8 * k, gx - 5.2 * k, y - 1.8 * k, pen('#746c55', 3, 0.8))
+
+    s.layer(temple)
+    for u, dy, n, big, f in ((0.695, 12, 'husbandman3', 1.6, False), (0.735, 16, 'goodwife6', 1.55, True), (0.905, 14, 'husbandman7', 1.6, True)):
+        s.layer(lambda c, u=u, dy=dy, n=n, big=big, f=f: s.stamp(c, n, u * W, gy + 1.6 * k + dy, big * k, f, z))
+    s.foreground([(0, 0.75), (0.3, 0.80), (0.65, 0.80), (1, 0.75)], near='#3a3d1e', far='#7f8a44', grass=('#46581f', '#a3ae58'), tufts=1.3, stones=9)
+
+    def plinth(c):
+        """Two clean footprints in the moss, and nobody on it."""
+        x, y = on_hill(s, 0.115, 175)
+        w, h = 125, 190
+        c.drawOval(skia.Rect(x - w * 1.25, y - 22, x + w * 1.7, y + 34), fill('#14160c', 0.5, 14))
+        c.drawRect(skia.Rect(x - w, y - 34, x + w, y + 12), fill('#a89d80'))
+        c.drawRect(skia.Rect(x - w * 0.84, y - h, x + w * 0.84, y - 34), fill('#c2b797'))
+        c.drawRect(skia.Rect(x + w * 0.30, y - h, x + w * 0.84, y - 34), fill('#7d7660', 0.45, 12))
+        c.drawRect(skia.Rect(x - w * 0.62, y - h + 34, x + w * 0.62, y - 58), pen('#857c62', 4, 0.8))
+        c.drawPath(poly([(x - w, y - h), (x - w * 0.86, y - h - 46), (x + w * 0.86, y - h - 46), (x + w, y - h)]), fill('#d9cfb0'))
+        c.drawRect(skia.Rect(x - w, y - h, x + w, y - h + 20), fill('#b4a98a'))
+        for _ in range(520):
+            a, b = r.uniform(-0.95, 0.95), r.uniform(0, 1)
+            px, py = x + a * w * (0.88 + 0.1 * (1 - b)), y - h - 46 * b
+            if any(((px - x - o) / 24) ** 2 + ((py - (y - h - 23)) / 12) ** 2 < 1 for o in (-34, 32)):
+                continue
+            q = r.uniform(3, 8)
+            c.drawOval(skia.Rect.MakeXYWH(px, py, q * 1.7, q * 0.8), fill(mix('#4b5f25', '#93a450', r.random()), 0.9))
+        for _ in range(150):
+            a = r.uniform(-1, 1)
+            q = r.uniform(3, 7)
+            c.drawOval(skia.Rect.MakeXYWH(x + a * w * 0.95, y - h + r.random() ** 2.2 * h * 0.8, q * 1.4, q), fill(mix('#3f5220', '#8b9c49', r.random()), 0.85))
+
+    s.layer(plinth)
+    s.near('hen', 0.27, 62, 78)
+    return s.finish()
+
+
 # --- Warlocks: the dark, and those at home in it --------------------------
 
 NIGHT = dict(sky=['#4a5564', '#7f8790', '#c2bba2'], cloud=['#4a5058', '#c9c4ae'], haze='#8d949a', sun=[-0.55, 0.55, -0.1])
@@ -1358,17 +1558,73 @@ def shade():  # Ran a foundling hospital. The children never feared the dark.
     return s.finish(warm='#efe6d0', mute=0.1)
 
 
+def perpetua():  # Kept a convent's book of the dead, and wrote in a name by mistake.
+    def land(x, z):  # The burial ground lies on a bare hill beside the convent, above a wide plain.
+        hill = 25 * np.exp(-(((x + 58) / 74) ** 2) - ((z - 200) / 95) ** 2)
+        return roll(x, z, 6, 340) + hill + smooth(2500, 9000, z) * 150 * fbm(x / 2600, z / 2600, 4)
+
+    grey = dict(sky=['#59605f', '#8f9186', '#cfc4a2'], cloud=['#50565a', '#bdb59c'], cover=0.72, haze='#9a9d94', sun=[0.55, 0.5, -0.3])
+    s = Scene(327, land=land, horizon=0.28, woods=0.4, **{**AUTUMN, **grey, 'grass': ['#7c7549', '#50502f'], 'farmland': 0.7})
+    s.paths = [([(0.62, 55), (0.52, 100), (0.40, 135), (0.30, 165)], 3.0)]
+    s.paint_sky()
+    s.paint_land()
+    s.house(0.10, 212, 30, 11, 10, -0.10, '#9b937f', '#565660', '', 'tile', False, True, pitch=1.3)
+    s.tower(0.225, 214, 6, 21, 9, '#9b937f', '#50525a', -0.10, cross=True)
+    s.kept.append((0.14, 212, 34))
+    r = s.rng
+    for i in range(34):  # Rows of them, all in the book.
+        row, along = divmod(i, 9)
+        s.put(0.035 + along * 0.037 + r.normal(0, 0.003), 118 + row * 17, ['stone4', 'cross', 'stone2'][i % 3], [1.3, 2.6, 1.0][i % 3])
+    # The one that was dug this evening.
+    for i in range(12):
+        s.put(0.375 + 0.030 * i + r.normal(0, 0.003), 146 - i * 3.4, ['monk1', 'monk2'][i % 2], 1.7, hold='torch' if i % 3 == 0 else None, flip=True)
+    village(s, [(0.74, 260), (0.83, 285), (0.92, 250), (0.78, 330)])
+    s.church(0.88, 380, 1.0)
+    s.crowd(14, (0.68, 0.96), (120, 190), None, 1.45)
+    s.plant(2600, 230, 4200, ['bare', 'autumn', 'bush'], tall=(6, 12))
+    s.paint_things()
+    s.dusk('#c2c4c8', 0.93, 0.72)
+    s.foreground([(0, 0.76), (0.3, 0.80), (0.65, 0.80), (1, 0.74)], near='#2b2a22', far='#66623f', grass=('#3b3e24', '#838052'), tufts=0.9, light=0.88, leaves=90)
+
+    def grave(c):
+        """An open one on the near hill, with the spade still in the earth beside it."""
+        x, y = on_hill(s, 0.875, 175)
+        for _ in range(420):
+            a = r.normal(0, 0.45)
+            k = r.uniform(6, 17)
+            px, py = x + 60 + a * 150, y - 62 - r.random() * 95 * math.exp(-((a / 0.55) ** 2))
+            c.drawOval(skia.Rect.MakeXYWH(px, py, k * 1.5, k), fill(mix('#33261a', '#8a6d49', r.random() * 0.8), 0.95))
+        for _ in range(700):
+            a, k = r.uniform(0, 6.283), r.uniform(4, 13)
+            out = r.uniform(0.72, 1.0) + abs(r.normal(0, 0.10))
+            c.drawOval(skia.Rect.MakeXYWH(x + math.cos(a) * 178 * out, y + 2 + math.sin(a) * 60 * out, k * 1.6, k), fill(mix('#2f2418', '#6d5437', r.random()), 0.9))
+        c.drawPath(poly([(x - 160, y + 34), (x - 122, y - 34), (x + 112, y - 38), (x + 156, y + 28)]), fill('#0c0906'))
+        c.drawPath(poly([(x - 122, y - 34), (x + 112, y - 38), (x + 118, y - 18), (x - 128, y - 12)]), fill('#3a2c1d'))
+        c.drawLine(x + 92, y - 88, x + 128, y - 300, pen('#6f5636', 11))
+        c.drawLine(x + 104, y - 303, x + 153, y - 295, pen('#7d6340', 12))
+
+    s.layer(grave)
+    s.near('stone4', 0.055, 120, 118, dim=0.8)
+    s.near('stone2', 0.155, 85, 96, dim=0.8, flip=True)
+    s.near('cross', 0.255, 80, 150, dim=0.8)
+    s.near('raven', 0.055, -78, 125, shadow=False)
+    s.shine(0.7)
+    return s.finish(warm='#efe8d6', mute=0.14)
+
+
 EVERYONE = {
     'isolde': isolde,
     'ruy': ruy,
     'hob': hob,
     'leonor': leonor,
     'anselm': anselm,
+    'miles': miles,
     'bran': bran,
     'wilkin': wilkin,
     'oonagh': oonagh,
     'cormac': cormac,
     'maeve': maeve,
+    'hugh': hugh,
     'muirne': muirne,
     'ronat': ronat,
     'eyvind': eyvind,
@@ -1380,11 +1636,13 @@ EVERYONE = {
     'sibyl': sibyl,
     'rafe': rafe,
     'tamsin': tamsin,
+    'phoebe': phoebe,
     'doctor_vane': vane,
     'sidony': sidony,
     'hester': hester,
     'crispin': crispin,
     'mother_shade': shade,
+    'perpetua': perpetua,
 }
 
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'game', 'interface', 'backgrounds')
