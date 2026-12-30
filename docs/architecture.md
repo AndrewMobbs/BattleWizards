@@ -61,6 +61,7 @@ The tables in `rules`, `Figure.LOOKS` and the counties have a shape beside them,
 - **Something that burns** is a line in `Kindling.SCENERY`, or a building whose `tinder()` says so. How fast fire spreads and how long things last are in `Rules`, by `Tinder`.
 - **An item or a talent** is a line in `items.gd` or `talents.gd`. An item with a `maker` is made at the college, and one with only a `price` is sold there.
 - **A key** is a row in `Keys`, under the screen that answers to it. The help in a battle is made from those rows.
+- **Something that only helps to test the game** asks `DebugMode.on` first, which `play.cmd --debug` sets. A key for it is a row with `"debug": true`.
 - **A new screen** arranges what it holds with Godot's containers. The older ones put things at fixed places, which is tolerable because the window has one shape, but every change to those means moving their neighbours by hand.
 - **A report** is a block in `Reports._all`.
 - **A river, lake, bog or island** is a line in `Waters`, and a road one in `Roads`. The tests check that rivers run downhill on the hills listed there, so a new river may need a new hill. `Lie` works out from them what each battlefield has, and `Watercourse` puts the river there. Moving a river or road also moves whatever is built beside it, so raise the number of that kind of map (below).

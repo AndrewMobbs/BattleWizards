@@ -80,7 +80,12 @@ func test_mouse_and_keys() -> void:
 	press(KEY_TAB)
 	check(battle.selected == battle.units[1], "Tab picks the next wizard")
 	press(KEY_P)
-	check(battle.units.size() + battle.crowd.size() == 30, "P fills the map to 30 figures")
+	check(battle.crowd.is_empty(), "P does nothing for players")
+	var was := DebugMode.on
+	DebugMode.on = true
+	press(KEY_P)
+	DebugMode.on = was
+	check(battle.units.size() + battle.crowd.size() == 30, "but in debug mode it fills the map to 30 figures")
 
 
 func press(key: Key, shift := false, down := true) -> void:

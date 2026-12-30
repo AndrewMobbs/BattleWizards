@@ -45,3 +45,34 @@ func test_the_tour() -> void:
 	for i in tour.tour.size():
 		tour.go_on(1)
 	check(first != null and tour.hundred == first and tour.tour.size() > 5, "M goes round every kind of place, and comes back to the first")
+
+
+func _press(key: Key) -> void:
+	var event := InputEventKey.new()
+	event.keycode = key
+	event.pressed = true
+	tree.root.push_input(event)
+
+
+## R did this before it was only for testing. Without another way, nobody could get
+## back to the map.
+func test_the_way_back_to_the_map() -> void:
+	Realm.current = Realm.create(5)
+	Realm.current.groups.squad_at = 12
+	await go_to_mission(Realm.current.mission())
+	var ways := func() -> Array: return battle.hud.find_children("*", "Button", true, false).filter(func(button: Button) -> bool: return button.text.begins_with("Back to the map") and button.is_visible_in_tree())
+	_press(KEY_ENTER)
+	check(not battle.over and ways.call().is_empty(), "nobody leaves before it is over")
+	for foe in battle.living(Unit.Team.FOE):
+		battle.harm.hurt(foe, 999)
+	battle.check_over()
+	check(battle.over and ways.call().size() == 1, "then a button leads back to the map")
+	_press(KEY_R)
+	check(Realm.current.holder(12) != Faction.PLAYER, "and R does nothing")
+	_press(KEY_ENTER)
+	check(Realm.current.holder(12) == Faction.PLAYER, "but Enter takes the news home, as the button does")
+	await tree.process_frame
+	await tree.process_frame
+	if tree.current_scene:
+		tree.current_scene.queue_free()
+	Realm.current = null

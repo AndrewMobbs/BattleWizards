@@ -21,7 +21,7 @@ func _init(for_battle: Battle) -> void:
 func fight_again() -> void:
 	var setup := battle.setup
 	if battle.over and setup.mission:
-		_go_home()
+		leave()
 		return
 	if battle.over:
 		if setup.hundred == null:
@@ -45,9 +45,20 @@ func travel() -> void:
 	_leave_for(FIELD, setup)
 
 
-## What the player can do now that it is over.
+## Goes back to the map that the battle belongs to, once it is over.
+func leave() -> void:
+	if battle.over and battle.setup.mission:
+		_go_home()
+
+
+## What the button for leaving says. A battle without a campaign has no map to go to.
+func way_out() -> String:
+	return "Back to the map (%s)" % Keys.written(Keys.BATTLE["leave"]) if battle.setup.mission else ""
+
+
+## What else can be done now that a battle without a campaign is over.
 func choices() -> String:
-	return "\n\nPress R to go back to the map" if battle.setup.mission else "\n\nPress R to come back in four weeks, or M to go elsewhere"
+	return "\n\nPress R to come back in four weeks, or M to go elsewhere" if DebugMode.on and battle.setup.mission == null else ""
 
 
 ## Lets nothing new begin, and waits for what has.
