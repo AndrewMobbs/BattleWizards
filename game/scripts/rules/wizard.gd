@@ -4,11 +4,11 @@ extends RefCounted
 ## are, what they have learned, and what they carry.
 
 const NAMES := {
-	"magus": ["Isolde", "Ruy", "Hob", "Leonor", "Anselm"],
-	"druid": ["Bran", "Wilkin", "Oonagh", "Cormac", "Maeve"],
+	"magus": ["Isolde", "Ruy", "Hob", "Leonor", "Anselm", "Jory"],
+	"druid": ["Bran", "Wilkin", "Oonagh", "Cormac", "Maeve", "Hew"],
 	"sea_witch": ["Muirne", "Ronat", "Eyvind", "Gunnar", "Senara", "Old Nell"],
-	"augur": ["Faolan", "Delia", "Sibyl", "Rafe", "Tamsin"],
-	"warlock": ["Doctor Vane", "Sidony", "Hester", "Crispin", "Mother Shade"],
+	"augur": ["Faolan", "Delia", "Sibyl", "Rafe", "Tamsin", "Phoebe"],
+	"warlock": ["Doctor Vane", "Sidony", "Hester", "Crispin", "Mother Shade", "Perpetua"],
 }
 
 ## Who each of them is when they come to the college. `look` is one of
@@ -20,11 +20,13 @@ const PEOPLE := {
 	"Hob": {"look": "burner", "made": [6, 4, 5, 7, 6, 4], "gear": {"weapon": "charcoal_rake"}, "story": "Sat up at night with a charcoal burner's heaps, to see that they never broke into flame. They never did, if he asked them."},
 	"Leonor": {"look": "lady", "made": [4, 7, 6, 4, 6, 5], "gear": {"weapon": "rapier"}, "story": "Fought eleven duels over an insult nobody else remembers. Lost the last one on purpose."},
 	"Anselm": {"look": "mercenary", "made": [7, 5, 3, 8, 5, 4], "gear": {"weapon": "longsword"}, "story": "Tended the bell furnace of an abbey, and heard something answer from the fire."},
+	"Jory": {"look": "burner", "made": [4, 4, 8, 6, 4, 6], "gear": {"weapon": "charcoal_rake"}, "story": "Carried live coals from door to door, for anyone whose hearth had gone out. Has not had to fill the basket since the winter before last."},
 	"Bran": {"look": "herdsman", "made": [8, 4, 4, 8, 4, 4], "gear": {"weapon": "shillelagh"}, "story": "Speaks to cattle more than to people. Once carried a bull calf off the hill in a blizzard."},
 	"Wilkin": {"look": "forester", "made": [5, 6, 7, 6, 4, 4], "gear": {"weapon": "billhook"}, "story": "Cut hazel for a verderer until it began to take root again: first in the yard, then in the cart, then in the verderer's bed."},
 	"Oonagh": {"look": "hillwoman", "made": [4, 4, 8, 5, 7, 4], "gear": {"weapon": "rowan_staff"}, "story": "Has never owned shoes, and has never been caught."},
 	"Cormac": {"look": "herdsman", "made": [6, 6, 6, 6, 4, 4], "gear": {"weapon": "shillelagh", "belt_1": "aqua_vitae"}, "story": "Drove stolen cattle over three counties, and can find every ford in the dark."},
 	"Maeve": {"look": "hillwoman", "made": [3, 3, 5, 6, 8, 7], "gear": {"weapon": "rowan_staff"}, "story": "Slept a night on a fairy hill for a bet, and woke up seven years later."},
+	"Hew": {"look": "forester", "made": [7, 8, 4, 5, 4, 4], "gear": {"weapon": "billhook"}, "story": "Was paid to hedge in a common, and keep the village out. By morning the hedge had grown round the landlord's house instead, with the landlord in it."},
 	"Muirne": {"look": "fishwife", "made": [4, 3, 3, 5, 9, 8], "gear": {"weapon": "boathook", "belt_1": "healing_draught"}, "story": "Has buried three husbands at sea, and still talks to them when the tide is right."},
 	"Ronat": {"look": "selkie", "made": [3, 5, 7, 5, 7, 5], "gear": {"weapon": "eel_spear"}, "story": "Came ashore to dance, and a man hid her sealskin so that she would stay. She found it. Nobody has found him."},
 	"Eyvind": {"look": "fisherman", "made": [7, 4, 3, 7, 6, 5], "gear": {"weapon": "boathook", "belt_1": "aqua_vitae"}, "story": "Raised a fog to hide his boat from the tax collector. It followed him home, and he has been called a witch ever since."},
@@ -36,11 +38,13 @@ const PEOPLE := {
 	"Sibyl": {"look": "seeress", "made": [2, 3, 4, 4, 10, 9], "gear": {"weapon": "seeing_staff"}, "story": "Blind from birth, and has read every book in the abbey that took her in. The raven turned the pages."},
 	"Rafe": {"look": "falconer", "made": [5, 7, 6, 5, 5, 4], "gear": {"weapon": "rapier", "belt_1": "cordial"}, "story": "Spied on two feuding Reeves, each for the other, until the rooks told them both."},
 	"Tamsin": {"look": "seeress", "made": [4, 4, 6, 5, 7, 6], "gear": {"weapon": "seeing_staff"}, "story": "Foretold a hanging, and was asked how. Left town the day before it."},
+	"Phoebe": {"look": "huntress", "made": [6, 3, 4, 9, 5, 5], "gear": {"weapon": "stiletto"}, "story": "Woke on the plinth of a ruined temple, with moss behind both ears. The village below is still looking for its statue."},
 	"Doctor Vane": {"look": "scholar", "made": [3, 4, 3, 3, 10, 9], "gear": {"weapon": "poniard", "offhand": "chained_book"}, "story": "Studied at a school without windows, whose master keeps the last to leave. He was last, and left only his shadow behind."},
 	"Sidony": {"look": "novice", "made": [3, 4, 7, 3, 9, 6], "gear": {"weapon": "penknife", "offhand": "unchained_book"}, "story": "Dusted a convent's library, and was told which book not to open. Left by the window with it, and with some of the desk."},
 	"Hester": {"look": "masker", "made": [4, 5, 6, 4, 6, 7], "gear": {"weapon": "black_mirror"}, "story": "Travelled with a company of players. None of them ever saw what is under the mask, and one of them asked."},
 	"Crispin": {"look": "scholar", "made": [5, 7, 6, 4, 6, 4], "gear": {"weapon": "poniard", "belt_1": "aqua_vitae"}, "story": "Cheated at cards with a stranger at a crossroads, and won. The stranger was very polite about it."},
 	"Mother Shade": {"look": "masker", "made": [3, 3, 3, 5, 9, 9], "gear": {"weapon": "black_mirror"}, "story": "Ran a foundling hospital. The children were never afraid of the dark there."},
+	"Perpetua": {"look": "novice", "made": [3, 5, 3, 4, 8, 9], "gear": {"weapon": "penknife", "ring": "silver_ring"}, "story": "Kept the book of the dead at a convent, and wrote in a name by mistake. By evening it was not a mistake."},
 }
 
 const COMA := "in a coma"

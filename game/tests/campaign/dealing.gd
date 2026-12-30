@@ -33,6 +33,19 @@ func test_five_are_dealt_and_one_is_chosen() -> void:
 	check(deck.choose("augur") == "" and deck.hand.size() == Deck.DEALT, "and no more than that")
 
 
+func test_the_sixth_looks_like_nobody_dealt() -> void:
+	var look := func(name: String) -> String: return Wizard.PEOPLE[name]["look"]
+	var alike := 0
+	for war in 200:
+		var deck := Deck.new(war)
+		var dealt := deck.deal().map(look)
+		for school: String in Deck.SCHOOLS:
+			var pile: Array = deck.piles[school].map(look)
+			check(pile[0] not in dealt, "the next %s of war %d looks like nobody in the hand" % [school, war])
+			alike += int(pile[1] == pile[0])
+	check(alike > 0, "and those below come as they were shuffled")
+
+
 func test_the_first_wizards_know_their_attack() -> void:
 	realm = Realm.create(4, false, [], true)
 	check(realm.wizards.is_empty() and realm.college.is_empty() and realm.groups.band == null, "nobody is there before the cards are dealt")

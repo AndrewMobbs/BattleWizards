@@ -119,6 +119,8 @@ func test_classes_are_everywhere() -> void:
 		check(id in Beings.CLASSES, "%s is a class" % id)
 		check(id in Reports.RISEN, "%s has words for reaching a level" % id)
 		check(Wizard.NAMES[id].size() > 0, "%s has names" % id)
+		var looks: Array = Wizard.NAMES[id].map(func(name: String) -> String: return Wizard.PEOPLE.get(name, {}).get("look", ""))
+		check(looks.all(func(look: String) -> bool: return looks.count(look) == 2), "there are two %s of each look" % id)
 		for name: String in Wizard.NAMES[id]:
 			check(name in Wizard.PEOPLE and Wizard.PEOPLE[name]["look"] in Figure.LOOKS, "%s is somebody, and can be drawn" % name)
 		check(Beings.CLASSES[id]["melee"] in Beings.CLASSES[id]["abilities"] and Beings.ability_of(Beings.CLASSES[id]["ranged"], id)["bolt"] in Bolts.KINDS, "%s has a ranged attack of its own" % id)

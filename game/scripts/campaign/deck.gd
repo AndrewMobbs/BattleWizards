@@ -20,6 +20,16 @@ func _init(from_seed: int) -> void:
 		var names: Array[String] = []
 		names.assign(Wizard.NAMES[school])
 		piles[school] = shuffled(names, hash([from_seed, school]))
+		_vary(piles[school])
+
+
+## Brings up the first card that doesn't look like the top one, to lie under it. The
+## player chooses the sixth wizard from those, and sees five new faces there.
+static func _vary(pile: Array) -> void:
+	var top: String = Wizard.PEOPLE[pile[0]]["look"]
+	var other := pile.find_custom(func(name: String) -> bool: return Wizard.PEOPLE[name]["look"] != top)
+	if other > 1:
+		pile.insert(1, pile.pop_at(other))
 
 
 ## In another order, which is always the same for the same seed. The campaign's own luck

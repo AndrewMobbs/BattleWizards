@@ -564,6 +564,15 @@ The legend of the Cueva de Salamanca is that the devil taught black magic to sev
 | Warlock | Sidony, a novice who ran from her convent with a book | Torn grey habit, the wimple pushed down round her neck, the black veil hanging from one shoulder, hair cropped with a knife, fingers black with ink that won't wash off, a rope girdle | A penknife, and the book in her other hand |
 | Magus | Hob, a charcoal burner's apprentice | Red kerchief, scorched jerkin over rolled sleeves, sacking apron with a burnt edge, clogs, sooty arms and shins, a tall basket on his back with a coal or two still glowing | A charcoal rake |
 
+- So that there are two of every kind of wizard, as Andrew asked, four more share the models that only one had. Each has a story of another sort, which still explains the look:
+
+| Class | Who they are | How the story fits the look |
+|---|---|---|
+| Magus | Jory, who carried fire to houses where it had gone out | The basket of coals, the soot, and a rake for other people's hearths. Hob kept a fire from starting, and Jory's never goes out |
+| Druid | Hew, who hedged a common for a landlord | The billhook is a hedger's tool, and hazel is what a hedge is laid with. Commons were being enclosed in the 16th century, and villages pulled the hedges up |
+| Augur | Phoebe, who may be a statue of Diana | The chiton, the horn and the crescent are the statue's. Strong and slow, where Delia is quick. Phoebe is a name of the moon goddess, as Delia is |
+| Warlock | Perpetua, who kept a convent's book of the dead | The habit and the inky fingers. Convents prayed for the names in such a book on the day each had died. She left it behind, so her other hand is empty |
+
 - Sidony's book hangs shut from her hand, with the end of its chain and a splinter of the desk. When she casts a spell she holds it up open and reads from it. It is an off hand item, the unchained book: more Craft and a stronger Drain, for a little nerve.
 - The witchfinders have a look of their own. **Proposed**: a leader in a tall hat and falling collar with a pricking staff, gunners in morions with arquebuses, and shaven zealots in buff coats with hammers. They carry only a little iron each: a horseshoe, or a nail on a cord. They fight as fanatics (see [How people fight together](#how-people-fight-together)) and bring a bombard against castles, but a gun still works just as a bow does.
 - **The Foe's wizards** share black cloth and a cold green mark, and otherwise look like people with a former life. **Proposed**: hooded acolytes with veiled mouths, sworn blades in blackened armour, and a shaven adept with a silver circlet. Lady Rohese wears red velvet with a burning hem, Brother Fenn a habit grown over with moss and ivy, the Widow Carrow a widow's barbe and a wrecker's lantern, Piers Gaunt a star-strewn blue mantle, and Master Crake the fur-trimmed gown and spectacles of a scholar.
@@ -575,7 +584,7 @@ The legend of the Cueva de Salamanca is that the devil taught black magic to sev
 
 - Wizards are individuals, with attributes, belongings and experience, and all of these change how they fight.
 - They can gain artefacts.
-- A war begins with six wizards dealt from cards, as in a board game. There is a face-up pile for each school, shuffled for every war. The top card of each is dealt, and the player chooses one more from any school. The rest are shuffled face down, and each wizard found later is the top card. Whether that deck is ever shown in the game is still open.
+- A war begins with six wizards dealt from cards, as in a board game. There is a face-up pile for each school, shuffled for every war. The top card of each is dealt, and the player chooses one more from any school. The card under each top one always has another model, so the five to choose from look like nobody already dealt. The rest are shuffled face down, and each wizard found later is the top card. Whether that deck is ever shown in the game is still open.
 - Every wizard arrives at level 0 with one attribute point to place, taken from their highest attribute. The first six know the first attack spell of their class. Those found later have to learn it, which takes three weeks, and can only fight hand to hand until then. A new spell also takes three weeks of study at the college.
 - Skilled wizards who will join the fight are scarce. Each one found costs 50 riches more than the last, from 150.
 - A wizard has at most five kinds of spell ready for a battle, from level 5. If they know more, the player chooses which to keep memorised.
@@ -594,7 +603,7 @@ The legend of the Cueva de Salamanca is that the devil taught black magic to sev
 | Craft | 5% on the strength of spells, and 1.5% on aim with them |
 | Will | Half a point of energy, and one of nerve |
 
-- Twenty-six named wizards each have their own attributes, a line of history and starting belongings. Their attributes add up to the same, so nobody starts out better than anyone else.
+- Thirty named wizards each have their own attributes, a line of history and starting belongings. Their attributes add up to the same, so nobody starts out better than anyone else.
 - A blow between equals lands three times in four. Enemies have skill as well: a chief is good, an archer is poor.
 - Armour takes a fixed amount off blows, arrows and thrown rocks, but at least a third gets through. Spells ignore it. Chiefs, sworn blades, trolls, lindworms, draugr and Twrch Trwyth have some.
 - Everyone who comes home gains experience: a share of what the beaten enemies were worth, something for winning, and a little for their own deeds, which include healing, saving the fallen and frightening enemies off. A small squad learns faster.
