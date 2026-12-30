@@ -157,7 +157,7 @@ func real(team: Unit.Team) -> Array[Unit]:
 func positions_except(unit: Unit, known := false) -> Array[Vector3]:
 	var positions: Array[Vector3] = []
 	for other in units:
-		if other != unit and other.alive and other.is_inside_tree() and (other.spotted or not known):
+		if other != unit and other.alive and other.is_inside_tree() and (other.is_known() or not known):
 			positions.append(other.global_position)
 			# Something broad takes up the room of several people.
 			for i in 6 if other.girth > Unit.RADIUS + 0.05 else 0:

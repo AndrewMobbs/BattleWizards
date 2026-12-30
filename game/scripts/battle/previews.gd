@@ -49,7 +49,7 @@ func at(point: Vector3, target: Unit) -> String:
 	if target and target.double_of:
 		return "%s\nOnly a likeness, %s" % [target.title, Doppelganger.of(battle, target).left()]
 	if target:
-		return "%s  %d/%d%s" % [target.title, target.hp, target.max_hp, "" if target.alert else "\nUnaware of you"] + ("\n" + battle.lingering.crows_left(target) if target.mobbed else "")
+		return "%s  %d/%d%s" % [target.title, target.hp, target.max_hp, ("" if target.alert else "\nUnaware of you") + ("\nOut of sight now" if target.remembered else "")] + ("\n" + battle.lingering.crows_left(target) if target.mobbed else "")
 	var path := battle.walks.route(point)
 	var lasting := battle.lingering.describe(point)
 	if lasting:
@@ -81,7 +81,7 @@ func cover(there: Vector3) -> String:
 	var worst := 0.0
 	var ready := 0
 	for foe in battle.living(Unit.Team.FOE):
-		if not foe.spotted:
+		if not foe.is_known():
 			continue
 		var seen := battle.aim.exposure(foe.eye(), there)
 		if seen > 0.0:

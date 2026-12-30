@@ -100,7 +100,19 @@ var fled := false
 ## Whom this is only a likeness of, or null for real people. See Doppelganger.
 var double_of: Unit
 ## Whether the player can see it.
-var spotted := true
+var spotted := true:
+	set(value):
+		spotted = value
+		if value:
+			remembered = false
+## Whether the player saw it earlier this turn, and it hasn't stirred since. It
+## is out of sight, but still shown, as a grey shape. See Watch.
+var remembered := false:
+	set(value):
+		if value != remembered:
+			remembered = value
+			_nameplate.fade(value)
+			figure.fade(value)
 ## Whether the Augur's birds can see it.
 var scried := false
 ## Whether only the birds can see it. It is then a pale shape that shows through
@@ -237,6 +249,11 @@ func seems() -> String:
 ## The name of whoever the enemy think that this is.
 func taken_for() -> String:
 	return double_of.title if double_of else title
+
+
+## Whether the player knows that it is there: they see it, or did this turn.
+func is_known() -> bool:
+	return spotted or remembered
 
 
 ## Whether the player should be told that something would hurt them.

@@ -38,7 +38,7 @@ func peck() -> void:
 
 
 func show_on_floor() -> void:
-	view.visible = target.spotted and battle.cutaway.in_view(target.global_position)
+	view.visible = target.is_known() and battle.cutaway.in_view(target.global_position)
 
 
 func vanish() -> void:

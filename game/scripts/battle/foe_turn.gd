@@ -11,6 +11,7 @@ func _init(for_battle: Battle) -> void:
 
 ## Everyone on the enemy's side takes their turn.
 func play() -> void:
+	battle.watch.forget_glimpses()
 	for foe in battle.living(Unit.Team.FOE):
 		foe.start_turn()
 	battle.watch.beware_of_fog()

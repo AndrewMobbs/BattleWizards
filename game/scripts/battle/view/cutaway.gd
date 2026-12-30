@@ -75,7 +75,7 @@ func _open_houses() -> bool:
 	if auto:
 		var inside := {}
 		for unit in battle.units:
-			if unit.spotted and (unit.alive or unit.is_down()):
+			if unit.is_known() and (unit.alive or unit.is_down()):
 				var building := battle.map.building_at(unit.global_position)
 				if building and building.has_rooms():
 					inside.get_or_add(building, []).append(unit)
@@ -109,7 +109,7 @@ func open_towers() -> bool:
 			people.append(person.global_position)
 			wanted = building.is_by(person.global_position)
 		for unit in battle.units:
-			if unit.spotted and (unit.alive or unit.is_down()) and unit != person and building.level_at(unit.global_position) != Piece.OUTSIDE:
+			if unit.is_known() and (unit.alive or unit.is_down()) and unit != person and building.level_at(unit.global_position) != Piece.OUTSIDE:
 				people.append(unit.global_position)
 				wanted = wanted or building.has_within(unit.global_position)
 		changed = changed or wanted != building.opened
@@ -122,7 +122,7 @@ func open_towers() -> bool:
 
 func show_units() -> void:
 	for unit in battle.units + battle.crowd:
-		unit.visible = unit.spotted and (unit.scried or unit.aloft or in_view(unit.global_position))
+		unit.visible = unit.is_known() and (unit.scried or unit.aloft or in_view(unit.global_position))
 	battle.lingering.show_by_level()
 
 

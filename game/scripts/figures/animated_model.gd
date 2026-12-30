@@ -4,6 +4,9 @@ extends Node3D
 ## It loads the model, plays its animations, and answers what a battle asks of
 ## it, so that nothing else needs to know which sort of model it has.
 
+## Seconds to fade when somebody goes out of sight.
+const FADE_TIME := 0.25
+
 ## Seconds to go from one animation to the next.
 var blend := 0.15
 var body: MeshInstance3D
@@ -14,6 +17,8 @@ var _model: Node3D
 var _player: AnimationPlayer
 var _resting := "idle"
 var _aside: Tween
+var _fading: Tween
+var _faded := 0.0
 
 static var _painted := {}
 static var _ghost: StandardMaterial3D
@@ -140,6 +145,24 @@ func turn_to_mist() -> void:
 func show_through(on: bool) -> void:
 	for part: MeshInstance3D in find_children("*", "MeshInstance3D", true, false):
 		part.material_overlay = ghost() if on else null
+
+
+## Fades it to a grey, half see-through shape, or brings it back.
+func fade(on: bool) -> void:
+	if _fading:
+		_fading.kill()
+	var to := float(on)
+	if is_visible_in_tree():
+		_fading = create_tween()
+		_fading.tween_method(_set_faded, _faded, to, FADE_TIME)
+	else:
+		_set_faded(to)
+
+
+func _set_faded(share: float) -> void:
+	_faded = share
+	for part: MeshInstance3D in find_children("*", "MeshInstance3D", true, false):
+		part.set_instance_shader_parameter("faded", share)
 
 
 # --- What each sort of model does in its own way ---
