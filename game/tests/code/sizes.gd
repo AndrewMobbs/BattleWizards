@@ -12,7 +12,6 @@ const WIDE_LINES := 91
 const LARGE_SCRIPTS := {
 	"battle/battle.gd": 609,
 	"campaign/realm.gd": 695,
-	"figures/figure.gd": 722,
 	"interface/character_sheet.gd": 765,
 	"maps/buildings/building.gd": 802,
 	"maps/market_town.gd": 638,
@@ -25,7 +24,6 @@ const LONG_FUNCTIONS := {
 	"battle/view/daylight.gd, _init": 55,
 	"campaign/annals.gd, _words": 60,
 	"campaign/chosen_plans.gd, plan": 53,
-	"figures/figure.gd, setup": 51,
 	"interface/hud.gd, _ready": 80,
 	"maps/buildings/building.gd, _draw_framed": 74,
 	"maps/buildings/croft.gd, _draw_wall": 53,

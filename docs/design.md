@@ -547,9 +547,18 @@ The legend of the Cueva de Salamanca is that the devil taught black magic to sev
 |---|---|---|---|
 | Sea Witch | Ronat, a selkie who was kept ashore, and isn't now | Long hair of wet kelp with its floats, a short dress of dappled sealskin on one strap, with the hind flippers still hanging behind, a cord belt with shells, bare feet, eyes nearly all dark | Boathook |
 
+- A younger druid, warlock and magus, asked for by Andrew and chosen by him from sketches. All three have run off with their work, or it has run off with them. Verderers were the officers who kept the law of a royal forest, and a hazel that is cut sprouts again from the stump. Convents chained their books, and some girls were put into them who had no wish to go. Charcoal burners lived in the woods beside their heaps and sat up with them night and day, because a heap that broke into flame was lost.
+
+| Class | Who they are | Outline | Weapon |
+|---|---|---|---|
+| Druid | Wilkin, a verderer's lad whose cut hazel won't stay dead | Russet hood with a dagged cape and a short tail, patched green coat to the thigh, cross-gartered leggings, a bundle of hazel rods on his back that has come into leaf | A billhook |
+| Warlock | Sidony, a novice who ran from her convent with a book | Torn grey habit, the wimple pushed down round her neck, the black veil hanging from one shoulder, hair cropped with a knife, fingers black with ink that won't wash off, a rope girdle | A penknife, and the book in her other hand |
+| Magus | Hob, a charcoal burner's apprentice | Red kerchief, scorched jerkin over rolled sleeves, sacking apron with a burnt edge, clogs, sooty arms and shins, a tall basket on his back with a coal or two still glowing | A charcoal rake |
+
+- Sidony's book hangs shut from her hand, with the end of its chain and a splinter of the desk. When she casts a spell she holds it up open and reads from it. It is an off hand item, the unchained book: more Craft and a stronger Drain, for a little nerve.
 - The witchfinders have a look of their own. **Proposed**: a leader in a tall hat and falling collar with a pricking staff, gunners in morions with arquebuses, and shaven zealots in buff coats with hammers. They carry only a little iron each: a horseshoe, or a nail on a cord. For now they fight by the bandits' rules.
 - **The Foe's wizards** share black cloth and a cold green mark, and otherwise look like people with a former life. **Proposed**: hooded acolytes with veiled mouths, sworn blades in blackened armour, and a shaven adept with a silver circlet. Lady Rohese wears red velvet with a burning hem, Brother Fenn a habit grown over with moss and ivy, the Widow Carrow a widow's barbe and a wrecker's lantern, Piers Gaunt a star-strewn blue mantle, and Master Crake the fur-trimmed gown and spectacles of a scholar.
-- Both warlocks cast no shadow, after the legend of the Marquis of Villena. The game never explains it, and leaves the player to notice.
+- No warlock casts a shadow, after the legend of the Marquis of Villena. The game never explains it, and leaves the player to notice.
 
 ### Character sheets
 
@@ -575,7 +584,7 @@ The legend of the Cueva de Salamanca is that the devil taught black magic to sev
 | Craft | 5% on the strength of spells, and 1.5% on aim with them |
 | Will | Half a point of energy, and one of nerve |
 
-- Twenty-three named wizards each have their own attributes, a line of history and starting belongings. Their attributes add up to the same, so nobody starts out better than anyone else.
+- Twenty-six named wizards each have their own attributes, a line of history and starting belongings. Their attributes add up to the same, so nobody starts out better than anyone else.
 - A blow between equals lands three times in four. Enemies have skill as well: a chief is good, an archer is poor.
 - Armour takes a fixed amount off blows, arrows and thrown rocks, but at least a third gets through. Spells ignore it. Chiefs, trolls, lindworms and draugr have some.
 - Everyone who comes home gains experience: a share of what the beaten enemies were worth, something for winning, and a little for their own deeds, which include healing, saving the fallen and frightening enemies off. A small squad learns faster.

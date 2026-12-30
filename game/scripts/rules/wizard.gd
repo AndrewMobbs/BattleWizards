@@ -4,11 +4,11 @@ extends RefCounted
 ## are, what they have learned, and what they carry.
 
 const NAMES := {
-	"magus": ["Isolde", "Ruy", "Leonor", "Anselm"],
-	"druid": ["Bran", "Oonagh", "Cormac", "Maeve"],
+	"magus": ["Isolde", "Ruy", "Hob", "Leonor", "Anselm"],
+	"druid": ["Bran", "Wilkin", "Oonagh", "Cormac", "Maeve"],
 	"sea_witch": ["Muirne", "Ronat", "Eyvind", "Gudrun", "Senara", "Old Nell"],
 	"augur": ["Faolan", "Delia", "Sibyl", "Rafe", "Tamsin"],
-	"warlock": ["Doctor Vane", "Hester", "Crispin", "Mother Shade"],
+	"warlock": ["Doctor Vane", "Sidony", "Hester", "Crispin", "Mother Shade"],
 }
 
 ## Who each of them is when they come to the college. `look` is one of
@@ -17,9 +17,11 @@ const NAMES := {
 const PEOPLE := {
 	"Isolde": {"look": "lady", "made": [3, 3, 5, 4, 9, 8], "gear": {"neck": "ember_pomander", "boots": "riding_boots"}, "story": "Used to being obeyed. Left a great house by night, and it burned the same evening."},
 	"Ruy": {"look": "mercenary", "made": [6, 8, 5, 5, 4, 4], "gear": {"weapon": "longsword", "body": "buff_coat"}, "story": "A captain of mercenaries, until the company found out why the enemy's powder always caught."},
+	"Hob": {"look": "burner", "made": [6, 4, 5, 7, 6, 4], "gear": {"weapon": "charcoal_rake"}, "story": "Sat up at night with a charcoal burner's heaps, to see that they never broke into flame. They never did, if he asked them."},
 	"Leonor": {"look": "lady", "made": [4, 7, 6, 4, 6, 5], "gear": {"weapon": "rapier"}, "story": "Fought eleven duels over an insult nobody else remembers. Lost the last one on purpose."},
 	"Anselm": {"look": "mercenary", "made": [7, 5, 3, 8, 5, 4], "gear": {"weapon": "longsword"}, "story": "Tended the bell furnace of an abbey, and heard something answer from the fire."},
 	"Bran": {"look": "herdsman", "made": [8, 4, 4, 8, 4, 4], "gear": {"weapon": "shillelagh"}, "story": "Speaks to cattle more than to people. Once carried a bull calf off the hill in a blizzard."},
+	"Wilkin": {"look": "forester", "made": [5, 6, 7, 6, 4, 4], "gear": {"weapon": "billhook"}, "story": "Cut hazel for a verderer until it began to take root again: first in the yard, then in the cart, then in the verderer's bed."},
 	"Oonagh": {"look": "hillwoman", "made": [4, 4, 8, 5, 7, 4], "gear": {"weapon": "rowan_staff"}, "story": "Has never owned shoes, and has never been caught."},
 	"Cormac": {"look": "herdsman", "made": [6, 6, 6, 6, 4, 4], "gear": {"weapon": "shillelagh", "belt_1": "aqua_vitae"}, "story": "Drove stolen cattle over three counties, and can find every ford in the dark."},
 	"Maeve": {"look": "hillwoman", "made": [3, 3, 5, 6, 8, 7], "gear": {"weapon": "rowan_staff"}, "story": "Slept a night on a fairy hill for a bet, and woke up seven years later."},
@@ -35,6 +37,7 @@ const PEOPLE := {
 	"Rafe": {"look": "falconer", "made": [5, 7, 6, 5, 5, 4], "gear": {"weapon": "rapier", "belt_1": "cordial"}, "story": "Spied on two feuding Reeves, each for the other, until the rooks told them both."},
 	"Tamsin": {"look": "seeress", "made": [4, 4, 6, 5, 7, 6], "gear": {"weapon": "seeing_staff"}, "story": "Foretold a hanging, and was asked how. Left town the day before it."},
 	"Doctor Vane": {"look": "scholar", "made": [3, 4, 3, 3, 10, 9], "gear": {"weapon": "poniard", "offhand": "chained_book"}, "story": "Finished the college's last course. Has not cast a shadow since, and does not discuss it."},
+	"Sidony": {"look": "novice", "made": [3, 4, 7, 3, 9, 6], "gear": {"weapon": "penknife", "offhand": "unchained_book"}, "story": "Dusted a convent's library, and was told which book not to open. Left by the window with it, and with some of the desk."},
 	"Hester": {"look": "masker", "made": [4, 5, 6, 4, 6, 7], "gear": {"weapon": "black_mirror"}, "story": "Nobody at the college has seen what is under the mask, and one of them asked."},
 	"Crispin": {"look": "scholar", "made": [5, 7, 6, 4, 6, 4], "gear": {"weapon": "poniard", "belt_1": "aqua_vitae"}, "story": "Cheated at cards with a stranger at a crossroads, and won. The stranger was very polite about it."},
 	"Mother Shade": {"look": "masker", "made": [3, 3, 3, 5, 9, 9], "gear": {"weapon": "black_mirror"}, "story": "Ran a foundling hospital. The children were never afraid of the dark there."},

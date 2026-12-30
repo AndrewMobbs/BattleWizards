@@ -152,10 +152,38 @@ func test_every_item_has_a_picture() -> void:
 func test_weapons_can_be_held() -> void:
 	for id: String in Items.KINDS:
 		var model: String = Items.KINDS[id].get("model", "")
-		check(model == "" or model in Figure.WEAPONS, "%s can be held" % id)
+		check(model == "" or model in Armoury.WEAPONS, "%s can be held" % id)
 	for beings: Dictionary in [Figure.LOOKS, Beings.CLASSES, Beings.FOLK, Beings.CREATURES]:
 		for id: String in beings:
-			check(beings[id]["weapon"] in ["", "arquebus"] or beings[id]["weapon"] in Figure.WEAPONS, "%s can hold their weapon" % id)
+			check(beings[id]["weapon"] in ["", "arquebus"] or beings[id]["weapon"] in Armoury.WEAPONS, "%s can hold their weapon" % id)
+
+
+## Two things are fitted to the hand for a moment in the middle of a movement: a gun
+## that is levelled, and a book that is read from.
+func test_held_as_they_are_used() -> void:
+	var gunner := Figure.new()
+	gunner.setup("gunner", Color.WHITE, "")
+	check(_way_up(gunner, _held_by(gunner)[-1], "fire").z > 0.95, "a gun is levelled straight ahead")
+	gunner.free()
+	var novice := Figure.new()
+	novice.setup("novice", Color.WHITE, "")
+	novice.wear("book")
+	var opened: Node3D = _held_by(novice)[-2]
+	var shut: Node3D = _held_by(novice)[-1]
+	check(shut.visible and not opened.visible, "the book is carried shut")
+	novice.attack("cast")
+	check(opened.visible and not shut.visible, "and opened for a spell")
+	check(_way_up(novice, opened, Reading.NAME).y > 0.8, "with its pages upwards")
+	novice.free()
+
+
+func _held_by(figure: Figure) -> Array:
+	return figure.find_children("*", "BoneAttachment3D", true, false).map(func(hand: Node) -> Node: return hand.get_child(0))
+
+
+## Which way a thing in the left hand points, in the middle of a movement.
+func _way_up(figure: Figure, item: Node3D, action: String) -> Vector3:
+	return (figure.place_of("hand_l", action, 0.5).basis.orthonormalized() * item.basis).y
 
 
 func test_every_kind_of_spell() -> void:

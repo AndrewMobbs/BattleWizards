@@ -88,7 +88,7 @@ func _put_on(item: String, colour: Color) -> void:
 		all.free()
 	var worn := MeshInstance3D.new()
 	worn.mesh = _headgear[item]
-	worn.material_override = _gear_paint()
+	worn.material_override = Armoury.paint()
 	if item not in ["straw_hat", "coif", "kerchief"]:
 		_dye(worn, "dye", colour)
 	_strap("head", worn, Vector3.ZERO, Vector3.ZERO)
