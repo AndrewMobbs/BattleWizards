@@ -4,8 +4,8 @@ extends RefCounted
 ## knows nothing of the screen, so whole campaigns can be played in a test.
 
 const START_RICHES := 150
-## Who the college starts with, by class and which of that class. A test game has
-## everyone there is, and riches to match.
+## Who the college has if nobody deals their cards, by class and which of that class. A
+## test game has everyone there is, and riches to match.
 const FIRST_WIZARDS := [["magus", 0], ["druid", 0], ["sea_witch", 0], ["augur", 0], ["warlock", 0], ["magus", 1]]
 const TEST_RICHES := 1000
 ## Steps it takes a group to enter hostile country, instead of one.
@@ -63,10 +63,6 @@ const FORGETTING := 1.0
 const STAIN_OF_FORCE := 30.0
 const DARKENING := 2.5
 const FADING := 1.0
-## How much each level above the first adds to what a wizard is worth.
-const WORTH_OF_LEVEL := 0.05
-## And for each spell they have memorised.
-const WORTH_OF_SPELL := 0.06
 
 
 static var current: Realm
@@ -111,8 +107,9 @@ var prowess := 1.7
 var rng := RandomNumberGenerator.new()
 
 
-## `other_wars` are names that this one should be told apart from.
-static func create(from_seed: int, with_everyone := false, other_wars: Array = []) -> Realm:
+## `other_wars` are names that this one should be told apart from. With `undealt`, there
+## are no wizards until their cards are dealt, and College.open is told whose they were.
+static func create(from_seed: int, with_everyone := false, other_wars: Array = [], undealt := false) -> Realm:
 	Atlas.survey()
 	var realm := Realm.new()
 	realm.rng.seed = from_seed
@@ -129,11 +126,12 @@ static func create(from_seed: int, with_everyone := false, other_wars: Array = [
 	realm.chosen = Chosen.every()
 	for who in realm.chosen:
 		who.at = Atlas.castle_of(Atlas.BLACKWOLD)
-	for who: Array in FIRST_WIZARDS:
+	for who: Array in FIRST_WIZARDS if not undealt else []:
 		realm.college.join(Wizard.create(who[0], who[1]))
 	if with_everyone:
 		realm.riches = TEST_RICHES
 		realm.college.welcome_everyone()
+	realm.college.fill_deck()
 	for i in realm.hundreds.size():
 		realm.hundreds[i].lawless = Order.is_lawless(realm, i)
 	realm.college.store.assign(Items.STORES)
@@ -517,7 +515,7 @@ func initiates(hundred: int) -> float:
 func odds(about: Mission) -> float:
 	var strength := 0.0
 	for wizard in about.party:
-		strength += prowess * (1.0 + (wizard.level - 1) * WORTH_OF_LEVEL + wizard.memorised.size() * WORTH_OF_SPELL)
+		strength += prowess * wizard.worth()
 	var ours := pow(strength, 2.0)
 	var theirs: float = about.without_walls() * (1.0 + 0.2 * about.initiates)
 	for who in about.chosen:

@@ -58,13 +58,17 @@ const HISTORY := {
 	"back": {"keys": [KEY_LEFT, KEY_UP]},
 	"on": {"keys": [KEY_RIGHT, KEY_DOWN, KEY_SPACE]},
 }
+## The table where a new war's wizards are dealt.
+const DEALING := {
+	"go_on": {"keys": [KEY_SPACE, KEY_ENTER, KEY_KP_ENTER]},
+}
 const SAVED_GAMES := {
 	"close": {"keys": [KEY_ESCAPE]},
 	"back": {"keys": [KEY_UP]},
 	"on": {"keys": [KEY_DOWN]},
 	"load": {"keys": [KEY_ENTER, KEY_KP_ENTER]},
 }
-const SCREENS := {"battle": BATTLE, "county map": COUNTY_MAP, "character sheet": CHARACTER_SHEET, "county sheet": COUNTY_SHEET, "history": HISTORY, "saved games": SAVED_GAMES}
+const SCREENS := {"battle": BATTLE, "county map": COUNTY_MAP, "character sheet": CHARACTER_SHEET, "county sheet": COUNTY_SHEET, "history": HISTORY, "dealing": DEALING, "saved games": SAVED_GAMES}
 const SHAPE := {"keys?": TYPE_ARRAY, "shift?": TYPE_BOOL, "shown?": TYPE_STRING, "does?": TYPE_STRING, "new_line?": TYPE_BOOL}
 ## Keys whose own names are longer than people need.
 const SHORT := {KEY_ESCAPE: "Esc"}

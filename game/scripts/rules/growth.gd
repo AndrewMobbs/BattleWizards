@@ -33,7 +33,13 @@ const HIGHEST_LEVEL := 10
 ## The most kinds of spell anyone can have ready for a battle, counting their
 ## ranged attack. Below this level it's one for each level.
 const MOST_SPELLS := 5
-## Weeks at the college that it takes to learn a spell.
+## How much a level, and each spell they have memorised, adds to what a wizard is
+## worth in a battle that is settled without being fought, and what is left of that
+## for someone who has yet to learn their first attack.
+const WORTH_OF_LEVEL := 0.05
+const WORTH_OF_SPELL := 0.06
+const WORTH_WITHOUT_ATTACK := 0.6
+## Weeks at the college that it takes to learn a spell, or a newcomer's first attack.
 const STUDY_WEEKS := 3
 ## Experience for beating one of the Foe's chosen, and for winning. What other
 ## enemies are worth is beside each of them.

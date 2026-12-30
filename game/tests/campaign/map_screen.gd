@@ -127,7 +127,7 @@ func test_leaving_and_coming_back() -> void:
 	check(view.menu.history.visible and view.realm.week == 1 and view.realm.war != realm.war, "a new war has a name of its own, and begins with its book")
 	for page in History.of(view.realm).size() + 1:
 		view.menu.history.turn(1)
-	check(not view.menu.is_open(), "which closes after the last page")
+	check(not view.menu.history.visible and view.menu.dealing.visible, "which closes after the last page, and the cards are next")
 
 
 ## Each war has a name and a story of its own, and they are not equally long.

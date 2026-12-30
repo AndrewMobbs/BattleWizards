@@ -21,7 +21,7 @@ extends RefCounted
 ## a new file, because they refuse it.
 const VERSION := 2
 ## How many of the steps in _make_modern a game that is written now has had.
-const WRITTEN := 4
+const WRITTEN := 5
 ## What has been in every game since the first, and its type.
 const ALWAYS := {"rng": TYPE_ARRAY, "week": TYPE_INT, "riches": TYPE_INT, "hundreds": TYPE_ARRAY, "counties": TYPE_ARRAY, "wizards": TYPE_ARRAY, "bands": TYPE_ARRAY}
 ## Where a hundred has the plan that its damage was done to.
@@ -31,7 +31,7 @@ const PLAN := "plan"
 ## need more care.
 const FIELDS := ["war", "week", "riches", "threats", "plots", "questions", "news", "ending", "won", "events", "unread", "keys_hidden", "chronicle", "annals", "home"]
 ## And of its College.
-const COLLEGE_FIELDS := ["recruited", "store", "found", "known"]
+const COLLEGE_FIELDS := ["recruited", "store", "found", "known", "deck"]
 const LISTS := ["hundreds", "counties", "wizards", "chosen"]
 
 ## What variables of each class were called in older games: {"old": "new"}, or
@@ -130,7 +130,7 @@ static func _read_data(path: String) -> Dictionary:
 ## ones at the end and raise WRITTEN. From there on `written` says which a game has
 ## had. Before that, only what is missing from it does.
 static func _make_modern(data: Dictionary) -> void:
-	var steps: Array[Callable] = [_since_several_bands, _since_the_college_is_a_castle, _since_rafe, _since_gunnar]
+	var steps: Array[Callable] = [_since_several_bands, _since_the_college_is_a_castle, _since_rafe, _since_gunnar, _since_the_cards]
 	for i in range(clampi(data.get("written", 0), 0, steps.size()), steps.size()):
 		steps[i].call(data)
 
@@ -189,6 +189,15 @@ static func _since_gunnar(data: Dictionary) -> void:
 		for name: String in ["Gunnar", "Senara"]:
 			if str(packed.get("title")).begins_with(name):
 				packed["look"] = Wizard.PEOPLE[name]["look"]
+
+
+## Everyone arrives as a beginner now, so these three can't have been at the college before.
+static func _since_the_cards(data: Dictionary) -> void:
+	_reword(data, {
+		"Finished the college's last course. Has not cast a shadow since, and does not discuss it.": Wizard.PEOPLE["Doctor Vane"]["story"],
+		"Blind from birth, and has read every book in the college. The raven turns the pages.": Wizard.PEOPLE["Sibyl"]["story"],
+		"Nobody at the college has seen what is under the mask, and one of them asked.": Wizard.PEOPLE["Hester"]["story"],
+	})
 
 
 ## Changes some words wherever they are in what was saved: {"old": "new"}.
@@ -273,6 +282,8 @@ static func _catch_up(realm: Realm, data: Dictionary) -> void:
 	_since_the_chosen(realm, data)
 	_since_everyone_is_known(realm, data)
 	_since_annals(realm, data)
+	# From before wizards were cards, or before there were as many.
+	realm.college.fill_deck()
 
 
 ## Counties used to have only their consent to the college, which started at their

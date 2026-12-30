@@ -1,13 +1,15 @@
 class_name GameMenu
 extends Control
 ## Everything about a campaign that isn't playing it: the opening screen, new wars
-## and the book they begin with, and saving and loading. The county map says which
+## with the book and the cards that they begin with, and saving and loading. The county map says which
 ## campaign is played, and asks the player whatever this needs to know.
 
 ## Someone wants to play this one.
 signal begun(realm: Realm)
 ## Back to the map, which may have questions of its own.
 signal returned
+## A new war has its first wizards, who each have something to choose.
+signal gathered
 ## The campaign has been left for the opening screen.
 signal left
 ## Something to ask the player, with the answers and what each does.
@@ -25,28 +27,30 @@ var unsaved := false
 var opening := OpeningScreen.new()
 var saved_games := SavedGamesPage.new()
 var history := HistoryPage.new()
+var dealing := DealingPage.new()
 
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	mouse_filter = MOUSE_FILTER_IGNORE
-	for page: Control in [opening, history, saved_games]:
+	for page: Control in [opening, history, dealing, saved_games]:
 		add_child(page)
-	history.closed.connect(returned.emit)
+	history.closed.connect(_put_away_history)
+	dealing.dealt.connect(_gather)
 	saved_games.chosen.connect(func(entry: Shelf.Entry) -> void: load_from(entry.path))
 	saved_games.closed.connect(_put_away_saved_games)
 
 
 ## Whether any of its pages is in front of the map.
 func is_open() -> bool:
-	return opening.visible or history.visible or saved_games.visible
+	return opening.visible or history.visible or dealing.visible or saved_games.visible
 
 
 ## Turns to a campaign, and away from everything else.
 func play(with: Realm) -> void:
 	realm = with
 	unsaved = false
-	for page: Control in [opening, history, saved_games]:
+	for page: Control in [opening, history, dealing, saved_games]:
 		page.visible = false
 
 
@@ -67,10 +71,25 @@ func show_opening() -> void:
 	opening.open(choices, "%s, week %d" % [last.about["war"], last.week] if last else "")
 
 
-## A new war, and the book about it.
+## A new war, and the book about it. The cards come after that.
 func start_again() -> void:
 	begun.emit(Shelf.begin_war())
+	dealing.prepare(realm.rng.seed)
 	history.open(realm)
+
+
+## The first time, the wizards are dealt next.
+func _put_away_history() -> void:
+	if realm.college.is_empty():
+		dealing.open()
+	else:
+		returned.emit()
+
+
+func _gather(names: Array[String]) -> void:
+	realm.college.open(names)
+	returned.emit()
+	gathered.emit()
 
 
 func load_from(path: String) -> void:

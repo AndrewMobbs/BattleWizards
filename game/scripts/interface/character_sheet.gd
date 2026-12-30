@@ -45,9 +45,7 @@ var _workshop := Button.new()
 var _item_name := Label.new()
 var _item := Label.new()
 var _counter := Counter.STORES
-var _studio := SubViewport.new()
-var _stand := Node3D.new()
-var _shown := ""
+var _studio := Studio.new()
 
 
 func _ready() -> void:
@@ -228,7 +226,7 @@ func refresh() -> void:
 	_list_talents()
 	_list_store()
 	_describe_item("")
-	_show_portrait()
+	_studio.pose(who)
 
 
 ## The wizards in the order that the register lists them: each group, the
@@ -428,7 +426,7 @@ func _list_lessons() -> void:
 	var state := Label.new()
 	state.text = "To learn, in %s at the college" % Words.count(Growth.STUDY_WEEKS, "week")
 	if who.studying:
-		state.text = "%s %s, %s left" % ["Learning" if busy else "Interrupted while learning", Abilities.ALL[who.studying]["name"], Words.count(who.weeks_to_learn(who.studying), "week")]
+		state.text = "%s %s, %s left" % ["Learning" if busy else "Interrupted while learning", who.name_of(who.studying), Words.count(who.weeks_to_learn(who.studying), "week")]
 	elif problem:
 		state.text += ". %s%s" % [problem, ". To stop, call them into a group" if realm.college.is_crafting(who) else ""]
 	state.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -669,51 +667,12 @@ func _build_portrait() -> void:
 	frame.stretch = true
 	_put(_vignette, PORTRAIT)
 	_put(frame, PORTRAIT)
-	_studio.own_world_3d = true
-	_studio.transparent_bg = true
-	_studio.msaa_3d = Viewport.MSAA_4X
 	frame.add_child(_studio)
 	frame.gui_input.connect(func(event: InputEvent) -> void:
 		if event is InputEventMouseMotion and event.button_mask & MOUSE_BUTTON_MASK_LEFT:
-			_stand.rotation.y += event.relative.x * 0.01)
-	var camera := Camera3D.new()
-	camera.fov = 24
-	_studio.add_child(camera)
-	camera.look_at_from_position(Vector3(0, 1.20, 5.4), Vector3(0, 1.02, 0))
-	var surroundings := WorldEnvironment.new()
-	surroundings.environment = Environment.new()
-	surroundings.environment.background_mode = Environment.BG_COLOR
-	surroundings.environment.background_color = Color(0, 0, 0, 0)
-	surroundings.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	surroundings.environment.ambient_light_color = Color("cfc6b4")
-	surroundings.environment.ambient_light_energy = 0.75
-	surroundings.environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	_studio.add_child(surroundings)
-	for lamp: Array in [[Vector3(-0.6, 0.7, 0), Color("ffe2b8"), 1.9], [Vector3(-0.3, -2.4, 0), Color("a9bbd6"), 1.1]]:
-		var light := DirectionalLight3D.new()
-		light.rotation = lamp[0]
-		light.light_color = lamp[1]
-		light.light_energy = lamp[2]
-		_studio.add_child(light)
-	_studio.add_child(_stand)
+			_studio.stand.rotation.y += event.relative.x * 0.01)
 	# Or the figure would go on breathing behind the closed book.
-	visibility_changed.connect(func() -> void: _stand.visible = visible)
-
-
-func _show_portrait() -> void:
-	var gear: Dictionary = Items.of(who.worn["offhand"]) if "offhand" in who.worn else {}
-	var now := "%s %s %s" % [who.look, who.held(), gear.get("wear", "")]
-	if now == _shown:
-		return
-	_shown = now
-	Trim.clear(_stand)
-	var figure := Figure.new()
-	_stand.add_child(figure)
-	figure.setup(who.look, Color.WHITE, "", -1, who.held())
-	if "wear" in gear:
-		figure.wear(gear["wear"])
-	figure.rotation.y = PI
-	_stand.rotation.y = 0.35
+	visibility_changed.connect(func() -> void: _studio.stand.visible = visible)
 
 
 # --- Pieces of the page ---
@@ -740,8 +699,7 @@ func _draw_person() -> void:
 	var full := who.level >= Growth.HIGHEST_LEVEL
 	var share := 1.0 if full else clampf(float(who.experience) / who.next_level(), 0.0, 1.0)
 	Gauge.pour(_painting, Rect2(room.position, Vector2(room.size.x * share, room.size.y)), dye.lightened(0.1))
-	var words := "Nothing left for the college to teach" if full else "%d of %d experience for level %d" % [who.experience, who.next_level(), who.level + 1]
-	chart.write(words, Vector2(tube.get_center().x, 610), 17, Fonts.italic, Chart.INK, 0.0, Color.TRANSPARENT)
+	chart.write(who.ahead(), Vector2(tube.get_center().x, 610), 17, Fonts.italic, Chart.INK, 0.0, Color.TRANSPARENT)
 	if not _can_change():
 		# Nothing from the college is laid out here, so there's room to spare.
 		chart.rule(Vector2(602, 648), 250.0)

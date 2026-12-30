@@ -12,6 +12,9 @@ const DEARER_BY := 50
 ## The names of everyone who has ever joined, so that nobody comes twice.
 var known: Array[String] = []
 var recruited := 0
+## The names of those who haven't joined yet, in the order that they will be found.
+## They are cards, shuffled and face down, and the first is on top. See Deck.
+var deck: Array[String] = []
 ## Items that nobody is carrying, and the artefacts found so far.
 var store: Array[String] = []
 var found: Array[String] = []
@@ -30,7 +33,7 @@ func _init(of: Realm) -> void:
 ## bed, but not those getting over a coma. Nobody can while they are making
 ## something: that has to be finished first, or they have to be called away from it.
 func why_not_study(wizard: Wizard) -> String:
-	if wizard.room() < 1:
+	if wizard.has_attack and wizard.room() < 1:
 		return "No room for one until level 2"
 	if wizard.is_in_coma():
 		return "Too weak from the coma"
@@ -64,7 +67,7 @@ func is_studying(wizard: Wizard) -> bool:
 
 ## Whether they could be learning a spell that they have room for.
 func should_study(wizard: Wizard) -> bool:
-	return not wizard.has_work() and wizard.spells.size() < wizard.room() and not wizard.unknown_spells().is_empty() and why_not_study(wizard) == ""
+	return not wizard.has_work() and wizard.has_room_to_learn() and not wizard.unknown_spells().is_empty() and why_not_study(wizard) == ""
 
 
 ## A week of whatever they are at work on, if they are.
@@ -79,8 +82,9 @@ func _go_on_studying(wizard: Wizard) -> void:
 	var id := wizard.studying
 	wizard.studied[id] = wizard.studied.get(id, 0) + 1
 	if wizard.weeks_to_learn(id) <= 0:
+		var before := wizard.level
 		wizard.learn_spell(id)
-		realm.tell("%s has learned %s" % [wizard.title, Abilities.ALL[id]["name"]])
+		realm.tell("%s has learned %s%s" % [wizard.title, wizard.name_of(id), ", and is now level %d" % wizard.level if wizard.level > before else ""])
 
 
 ## Why a wizard can't work with the craftsmen now, or nothing. Unlike reading, it
@@ -90,7 +94,7 @@ func why_not_craft(wizard: Wizard) -> String:
 		return "They are away"
 	if not wizard.is_fit():
 		return "They have to be well first"
-	return "They are busy learning %s" % Abilities.ALL[wizard.studying]["name"] if is_studying(wizard) else ""
+	return "They are busy learning %s" % wizard.name_of(wizard.studying) if is_studying(wizard) else ""
 
 
 ## Why they can't make this in particular, or nothing.
@@ -158,25 +162,57 @@ func welcome_everyone() -> void:
 				join(Wizard.create(id, i))
 
 
+## Whether nobody has ever joined, as in a new war until the cards are dealt.
+func is_empty() -> bool:
+	return known.is_empty()
+
+
+## Begins with those whose cards the player was dealt. They know their first attack
+## already, and have a point to place. The other cards are shuffled for later.
+func open(names: Array[String]) -> void:
+	for name in names:
+		var wizard := Wizard.called(name)
+		wizard.enrol()
+		wizard.learn_spell(wizard.attack())
+		join(wizard)
+		deck.erase(name)
+	deck = Deck.shuffled(deck, realm.rng.seed)
+	realm.groups.form_band()
+
+
+## Puts everyone in the deck who isn't in it and hasn't joined. That is all of them in
+## a new game, or in one from before there were cards.
+func fill_deck() -> void:
+	var missing: Array[String] = []
+	for name: String in Wizard.PEOPLE:
+		if name not in known and name not in deck:
+			missing.append(name)
+	deck.append_array(Deck.shuffled(missing, realm.rng.seed))
+
+
 ## What it costs to find the next wizard.
 func recruit_cost() -> int:
 	return FIRST_RECRUIT + DEARER_BY * recruited
 
 
+## The next wizard is whoever is on top of the deck. They come as a newcomer, and begin
+## at once on the first attack of their class.
 func recruit() -> bool:
 	if realm.ending or not realm.spend(recruit_cost()):
 		return false
-	var id: String = Wizard.NAMES.keys()[realm.rng.randi() % Wizard.NAMES.size()]
 	recruited += 1
-	var index := 0
-	while index < Wizard.NAMES[id].size() and Wizard.NAMES[id][index] in known:
-		index += 1
-	if index == Wizard.NAMES[id].size():
-		index += recruited
-	var wizard := Wizard.create(id, index)
+	var wizard := Wizard.called(deck.pop_front()) if not deck.is_empty() else _namesake()
+	wizard.enrol()
+	wizard.studying = wizard.attack()
 	join(wizard)
-	realm.tell("%s joins the college" % wizard.describe())
+	realm.tell("%s joins the college, and begins to learn %s" % [wizard.describe(), wizard.name_of(wizard.studying)])
 	return true
+
+
+## Someone called after a wizard who has joined already, for when the deck runs out.
+func _namesake() -> Wizard:
+	var id: String = Wizard.NAMES.keys()[realm.rng.randi() % Wizard.NAMES.size()]
+	return Wizard.create(id, Wizard.NAMES[id].size() + recruited)
 
 
 ## An artefact has been found, and won't be again.
