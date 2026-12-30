@@ -212,7 +212,7 @@ func refresh() -> void:
 	_about.text = "%s, level %d.  %s, %s" % [Beings.CLASSES[who.class_id]["title"], who.level, Words.count(who.battles, "battle"), Words.count(who.kills, "kill")]
 	_story.text = who.story
 	if not who.is_fit():
-		_story.text = "%s for %s%s. %s" % [(who.note if who.note else "wounded").capitalize(), Words.count(ceili(who.recovery / 7.0), "week"), " once they reach the college" if who.is_in_coma() and realm and realm.groups.band_of(who) else "", who.story]
+		_story.text = "%s for %s%s. %s" % [(who.note if who.note else "wounded").capitalize(), Words.count(who.weeks_to_heal(who.recovery), "week"), " once they reach the college" if who.is_in_coma() and realm and realm.groups.band_of(who) else "", who.story]
 	_story.add_theme_color_override("font_color", Chart.INK if who.is_fit() else Chart.RED)
 	for slot: String in _slots:
 		_slots[slot].id = who.worn.get(slot, "")

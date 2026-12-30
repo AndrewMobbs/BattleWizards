@@ -570,9 +570,9 @@ func end_week() -> bool:
 	riches = maxi(0, riches + income())
 	for wizard in wizards:
 		college.work(wizard)
-		if wizard.is_in_coma() and groups.band_of(wizard):
+		if wizard.hurt_in == week - 1 or wizard.is_in_coma() and groups.band_of(wizard):
 			continue
-		wizard.recovery = maxf(0.0, wizard.recovery - 7.0 * (1.0 + wizard.boon("healing")))
+		wizard.recovery = maxf(0.0, wizard.recovery - wizard.healed_in_a_week())
 	for i in hundreds.size():
 		hundreds[i].pass_days(7.0, 0.0 if counties[Atlas.county_of(i)].corruption >= 60.0 else 1.0)
 	Attacks.resolve(self)

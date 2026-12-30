@@ -9,7 +9,8 @@ func test_wounds() -> void:
 	check(realm.holder(14) == YOU, "a won battle takes the hundred")
 	check(party[2] not in realm.wizards and realm.wizards.size() == Realm.FIRST_WIZARDS.size() - 1, "the dead are gone")
 	check(party[0] in realm.groups.party and not party[0].is_fit() and party[3].is_fit(), "the wounded stay with the squad")
-	for i in 4:
+	# Half their health is four weeks of rest, after the week of the battle.
+	for i in 5:
 		realm.threats.clear()
 		realm.end_week()
 	check(party[0].is_fit() and not party[1].is_fit(), "and are well long before those in a coma")
@@ -17,6 +18,33 @@ func test_wounds() -> void:
 	realm.groups.steps = 1
 	realm.finish_battle(realm.mission(), Outcome.of(false))
 	check(realm.holder(15) == NOBODY and realm.groups.squad_at != 15, "a lost battle drives the squad out")
+
+
+func test_weeks_of_rest() -> void:
+	var party := realm.groups.party.duplicate()
+	party[1].talents.append("hardy")
+	var health := {}
+	# A little more than a scratch, and enough for two weeks.
+	for wizard: Wizard in party:
+		health[wizard] = 0.95
+	health[party[1]] = 1.0 - 14.0 / Aftermath.WOUND_DAYS
+	health[party[2]] = 1.0 - 14.0 / Aftermath.WOUND_DAYS
+	var fates := {}
+	for wizard: Wizard in party:
+		fates[wizard] = Fate.WOUNDED
+	realm.groups.squad_at = 14
+	realm.finish_battle(realm.mission(), Outcome.of(true, fates, health))
+	var stated := party.map(func(wizard: Wizard) -> int: return wizard.weeks_to_heal(wizard.recovery))
+	check(stated.slice(0, 3) == [1, 2, 2], "they are told how long they need")
+	var missed := party.map(func(_wizard: Wizard) -> int: return 0)
+	for i in 4:
+		realm.threats.clear()
+		realm.end_week()
+		for who in party.size():
+			missed[who] += 0 if party[who].is_fit() else 1
+	check(missed == stated, "and miss that many weeks after the one they were hurt in")
+	party[1].recovery = 35.0
+	check(party[1].weeks_to_heal(35.0) == 4 and "4 weeks" in party[1].describe(), "those who heal faster are told so")
 
 
 func test_carried_home() -> void:

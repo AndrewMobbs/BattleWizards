@@ -395,7 +395,8 @@ These creatures are older than the Foe and owe it nothing. Some could become all
 - Bandits leave the fallen alone. Later enemies may not.
 - A comatose wizard who is left behind isn't dead. The Foe takes them, and they can be rescued or come back possessed. (In the prototype they are lost for good.)
 - Losing up to 30 health in a battle needs no rest. Beyond that, the rest needed goes by the lowest a wizard's health fell, not by what it was at the end. Mending someone before they are hit again still saves them weeks, but there is nothing to gain from drawing out a battle to heal everyone.
-- Recovery takes days for wounds, and far longer for a coma, which may leave a lasting mark.
+- **Decided (2026-12-30):** nobody heals in the week they were hurt in, since that week is already spent. So someone who needs one week of rest misses one week, and the number the player is shown is the number of weeks missed.
+- Recovery takes weeks for wounds, and far longer for a coma, which may leave a lasting mark.
 
 ### The college
 
