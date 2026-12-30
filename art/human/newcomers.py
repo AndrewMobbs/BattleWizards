@@ -262,6 +262,78 @@ def fisherman(p, across):
     }
 
 
+def blade(p, path, wide, facing, ruffle=0.0):
+    """A strip of kelp through the points of `path`: wide, flat towards `facing`, and frilled at the edges."""
+    facing = np.asarray(facing, np.float32) / np.linalg.norm(facing)
+    parts = []
+    for i, (a, b) in enumerate(zip(path, path[1:])):
+        a, b = np.asarray(a, np.float32), np.asarray(b, np.float32)
+        # Squashing space towards the strip's own plane flattens a round limb into a ribbon.
+        q = p - a
+        q = q + 2.2 * (q @ facing)[..., None] * facing
+        end = (b - a) + 2.2 * ((b - a) @ facing) * facing
+        parts.append(limb(q, (0, 0, 0), end, wide[i], wide[i + 1]) / 2.0)
+    wave = ruffle * np.sin(75 * p[..., 2] + 40 * path[0][0] + 25 * p[..., 0])
+    return blend(parts, 0.008) + wave
+
+
+def selkie(p, across):
+    """Sea Witch: a young woman of the seal people, who wears her sealskin ashore where she can see it."""
+    b = body(p, girth=-0.008, shoulders=-0.012, hips=0.006, jaw=-0.012, nose=-0.007, brow=-0.005)
+    x, y, z = p[..., 0], p[..., 1], p[..., 2]
+    signed, angle = with_x(p, across), np.arctan2(y - 0.01, across)
+    # The skin is wrapped close under the arms and held by one strap, over her left shoulder.
+    top = np.where(y < 0.02, 1.392, 1.350) + 0.24 * across + 0.004 * np.sin(17 * angle)
+    armhole = x - 0.150 - 0.9 * np.clip(1.34 - z, 0, 1)
+    hem = 0.640 + 0.10 * across + 0.012 * np.sin(5 * angle + 1) + 0.006 * np.sin(13 * angle)
+    skirts = skirt(p, 1.06, 0.56, 0.128, 0.196, 0.035)
+    whole = blend([b.torso - 0.010, skirts], 0.03)
+    dress = within(whole, z - top, armhole, hem - z)
+    strap = within(b.torso - 0.012, np.abs(across - 0.108 - 0.10 * (z - 1.42)) - 0.027, 1.33 - z)
+    # Its edges are turned over, so that the pale underside shows.
+    edge = union(within(whole - 0.005, np.abs(z - top + 0.010) - 0.011, armhole), within(whole - 0.004, np.abs(z - hem - 0.010) - 0.010))
+    # The hind flippers still hang behind, as a seal's do.
+    flippers = []
+    for side in (-1, 1):
+        root, palm = np.array((side * 0.030, 0.166, 0.720)), np.array((side * 0.052, 0.196, 0.600))
+        web = blade(signed, [root, palm, palm + (side * 0.012, 0.006, -0.055)], (0.030, 0.036, 0.046), (0, 1, 0.15))
+        toes = [limb(signed, palm, palm + np.array((side * 0.016 + toe * 0.021, 0.008, -0.108 - 0.007 * abs(toe))), 0.012, 0.0085) for toe in (-2, -1, 0, 1, 2)]
+        flippers.append(blend([web, *toes], 0.012))
+    flippers = union(*flippers)
+    # A belt of plaited cord, with what the tide left her.
+    belt = np.hypot(whole - 0.004, z - 1.052 - 0.10 * across) - 0.0095 + 0.0018 * np.sin(60 * angle)
+    ends = union(limb(signed, (-0.070, -0.136, 1.040), (-0.082, -0.172, 0.880), 0.0065, 0.0065), limb(signed, (-0.062, -0.138, 1.040), (-0.054, -0.176, 0.915), 0.0065, 0.0065))
+    shells = []
+    for cx, cy, cz, r in ((-0.083, -0.178, 0.868, 0.023), (-0.053, -0.181, 0.902, 0.019), (0.108, -0.122, 1.398, 0.024)):
+        fan = np.arctan2(across - cx, cz + r - z)
+        shells.append(ellipsoid(signed, (cx, cy, cz), (r, 0.011, r)) + 0.0016 * np.sin(17 * fan))
+    chest = union(b.torso, b.head)
+    necklace = within(chest - 0.005, np.abs(z - 1.412 - 10 * x * x) * 0.7 - 0.0045, x - 0.092, y)
+    teeth = union(*[within(chest - 0.008, np.abs(x - at) - 0.0065 + 0.18 * (1.410 + 10 * at * at - z), np.abs(z - 1.395 - 10 * at * at) - 0.017, y) for at in (0.0, 0.021, 0.042)])
+    anklet = within(blend([b.legs, bare_feet(p)], 0.02) - 0.006, np.abs(z - 0.135) - 0.006, across)
+    # Kelp for hair: a mass of it on the head, and long frilled blades down her back and over her shoulders.
+    strands = 0.0030 * np.sin(95 * x + 30 * z + 3 * np.sin(16 * z))
+    crown = blend([b.hair - 0.004, limb(p, (0.066, 0.018, 1.670), (0.080, 0.030, 1.560), 0.032, 0.028), limb(p, (0, 0.074, 1.660), (0, 0.092, 1.450), 0.064, 0.056),
+                   limb(p, (0.045, 0.080, 1.60), (0.062, 0.105, 1.38), 0.046, 0.040)], 0.025) + strands
+    behind = [blade(signed, [(cx * 0.65, 0.092, 1.58), (cx, 0.150, 1.38), (cx * 1.15 + 0.012, 0.158, 1.19), (cx * 1.25 - 0.010, 0.186, low)], (0.022, 0.030, 0.028, 0.015), (cx * 2.0, 1, 0), 0.0022)
+              for cx, low in ((-0.130, 1.04), (-0.080, 0.96), (-0.028, 1.02), (0.026, 0.93), (0.078, 1.03), (0.126, 0.98))]
+    front = [blade(signed, path, wide, facing, 0.0020) for path, wide, facing in (
+        ([(-0.082, 0.000, 1.640), (-0.106, -0.046, 1.480), (-0.112, -0.132, 1.330), (-0.122, -0.152, 1.200)], (0.015, 0.021, 0.021, 0.013), (-0.35, -1, 0.2)),
+        ([(-0.080, 0.010, 1.620), (-0.138, -0.010, 1.480), (-0.152, -0.088, 1.360), (-0.158, -0.110, 1.240)], (0.014, 0.019, 0.018, 0.012), (-0.8, -1, 0.3)),
+        ([(0.080, 0.010, 1.620), (0.146, 0.000, 1.490), (0.176, -0.074, 1.370), (0.172, -0.104, 1.230)], (0.014, 0.019, 0.018, 0.012), (0.8, -1, 0.3)))]
+    kelp = union(crown, *behind, *front)
+    # The small bladders that float it, where the blades spring from the stem.
+    floats = union(*[ellipsoid(signed, c, (r, r, r * 1.35)) for c, r in (
+        ((0.108, 0.000, 1.560), 0.0125), ((0.184, -0.050, 1.415), 0.0110), ((-0.096, -0.028, 1.545), 0.0120), ((-0.112, -0.105, 1.395), 0.0115),
+        ((0.088, 0.000, 1.705), 0.0105), ((-0.070, 0.128, 1.470), 0.0130), ((0.054, 0.142, 1.420), 0.0135), ((0.010, 0.176, 1.270), 0.0125), ((-0.100, 0.172, 1.240), 0.0120), ((0.104, 0.170, 1.215), 0.0120))])
+    lips = union(ellipsoid(p, (0, -0.0945, 1.583), (0.019, 0.0095, 0.0054)), ellipsoid(p, (0, -0.0925, 1.573), (0.015, 0.0095, 0.0056)))
+    arm = blend([b.upper_arm + 0.003, b.forearm], 0.03)
+    return {
+        "skin": union(b.head, b.hand, arm, b.torso, b.legs, bare_feet(p)), "lips": lips, "eye": b.eye, "hair": kelp, "floats": floats,
+        "sealskin": union(dress, strap), "edge": edge, "flippers": flippers, "rope": union(belt, ends, anklet, necklace), "shell": union(*shells, teeth),
+    }
+
+
 def masker(p, across):
     """Warlock: a gentlewoman who has not been seen without her travelling mask in years."""
     b = noblewoman(p)
@@ -357,6 +429,12 @@ NEWCOMERS = {
     }, ("apron", "seam", "net", "fish", "rope"), {"apron": (0.86, 0.50, (0.075, 0.052, 0.030))}, {
         "beard": "hair", "apron": "suede", "seam": "rope", "sole": "leather", "cork": "bone", "rope": "rope", "fish": "kid"},
         brows=(0.150, 0.085, 0.040), man=1.0),
+    "selkie": Look(selkie, {
+        "skin": (0.345, 0.235, 0.185), "lips": (0.270, 0.125, 0.105), "hair": (0.056, 0.057, 0.016), "floats": (0.180, 0.135, 0.035),
+        "sealskin": (0.105, 0.110, 0.114), "edge": (0.230, 0.220, 0.195), "flippers": (0.040, 0.042, 0.045), "rope": (0.150, 0.115, 0.070), "shell": (0.480, 0.430, 0.370),
+    }, ("sealskin", "edge", "flippers"), {}, {
+        "eye": "seal_eye", "iris": "seal_eye", "hair": "kelp", "floats": "kelp", "sealskin": "sealskin", "edge": "fur", "flippers": "leather", "rope": "rope", "shell": "bone"},
+        brows=(0.075, 0.062, 0.025), held={"flippers": "hips"}, woman=1.0),
     "masker": Look(masker, {
         "skin": (0.360, 0.275, 0.235), "mask": (0.330, 0.305, 0.270), "hair": (0.030, 0.017, 0.012), "cloth": (0.018, 0.015, 0.023),
         "border": (0.100, 0.032, 0.140), "lining": (0.150, 0.050, 0.205), "velvet": (0.050, 0.014, 0.075), "silk": (0.075, 0.066, 0.090),

@@ -17,6 +17,7 @@ const LOOKS := {
 	"herdsman": {"weapon": "shillelagh", "height": 1.06, "seems": "male"},
 	"fishwife": {"weapon": "boathook", "height": 0.95, "seems": "female"},
 	"fisherman": {"weapon": "boathook", "height": 1.04, "seems": "male"},
+	"selkie": {"weapon": "boathook", "height": 0.97, "seems": "female"},
 	"falconer": {"weapon": "rapier", "height": 0.94},
 	# The price of what the scholar learned: nothing they stand in front of goes dark.
 	"scholar": {"weapon": "dagger", "height": 1.02, "shadow": false},
@@ -252,9 +253,8 @@ func _hold(bone: String, item: Node3D, pose: String, time: float, direction: Vec
 	_skeleton.add_child(attachment)
 	attachment.add_child(item)
 	item.basis = hand.inverse() * Basis(side, up, side.cross(up))
-	item.position = Vector3(0, 0.085, 0) + item.basis.y * along
 	var hollow := hand.inverse() * Vector3(-signf(_skeleton.get_bone_global_pose(index).origin.x), 0, 0)
-	item.position += hollow * 0.03
+	item.position = Vector3(0, 0.085, 0) + item.basis.y * along + hollow * 0.03
 
 
 ## Fixes gear to the body. Positions are for the model at rest, facing +Z.

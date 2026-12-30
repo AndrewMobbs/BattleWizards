@@ -541,6 +541,12 @@ The legend of the Cueva de Salamanca is that the devil taught black magic to sev
 |---|---|---|---|
 | Sea Witch | Eyvind, a fisherman whose fog followed him home | Knitted cap, sandy beard, thick blue-green jersey, oiled skin apron to the knee, sea boots, a net with cork floats over one shoulder, dried cod at the belt | Boathook |
 
+- A third sea witch, asked for by Andrew: a young woman of the seal people. In the stories of Orkney and the west of Ireland, a selkie who takes off her skin to dance ashore can be kept there by whoever hides it. Ronat got hers back, and wears it where she can see it. Her name means a little seal.
+
+| Class | Who they are | Outline | Weapon |
+|---|---|---|---|
+| Sea Witch | Ronat, a selkie who was kept ashore, and isn't now | Long hair of wet kelp with its floats, a short dress of dappled sealskin on one strap, with the hind flippers still hanging behind, a cord belt with shells, bare feet, eyes nearly all dark | Boathook |
+
 - The witchfinders have a look of their own. **Proposed**: a leader in a tall hat and falling collar with a pricking staff, gunners in morions with arquebuses, and shaven zealots in buff coats with hammers. They carry only a little iron each: a horseshoe, or a nail on a cord. For now they fight by the bandits' rules.
 - **The Foe's wizards** share black cloth and a cold green mark, and otherwise look like people with a former life. **Proposed**: hooded acolytes with veiled mouths, sworn blades in blackened armour, and a shaven adept with a silver circlet. Lady Rohese wears red velvet with a burning hem, Brother Fenn a habit grown over with moss and ivy, the Widow Carrow a widow's barbe and a wrecker's lantern, Piers Gaunt a star-strewn blue mantle, and Master Crake the fur-trimmed gown and spectacles of a scholar.
 - Both warlocks cast no shadow, after the legend of the Marquis of Villena. The game never explains it, and leaves the player to notice.
@@ -569,7 +575,7 @@ The legend of the Cueva de Salamanca is that the devil taught black magic to sev
 | Craft | 5% on the strength of spells, and 1.5% on aim with them |
 | Will | Half a point of energy, and one of nerve |
 
-- Twenty-two named wizards each have their own attributes, a line of history and starting belongings. Their attributes add up to the same, so nobody starts out better than anyone else.
+- Twenty-three named wizards each have their own attributes, a line of history and starting belongings. Their attributes add up to the same, so nobody starts out better than anyone else.
 - A blow between equals lands three times in four. Enemies have skill as well: a chief is good, an archer is poor.
 - Armour takes a fixed amount off blows, arrows and thrown rocks, but at least a third gets through. Spells ignore it. Chiefs, trolls, lindworms and draugr have some.
 - Everyone who comes home gains experience: a share of what the beaten enemies were worth, something for winning, and a little for their own deeds, which include healing, saving the fallen and frightening enemies off. A small squad learns faster.
