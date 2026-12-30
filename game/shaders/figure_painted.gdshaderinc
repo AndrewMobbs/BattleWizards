@@ -2,6 +2,8 @@
 // surface: red is height, green roughness, alpha shade in the folds. Blue is
 // metal above one half, and the soft sheen of velvet or fur below it.
 
+#include "faded.gdshaderinc"
+
 uniform sampler2D colour_map : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform sampler2D surface_map : filter_linear_mipmap_anisotropic, repeat_disable;
 // Metres of relief between black and white in the height channel.
@@ -20,6 +22,9 @@ const float PLAIN = 0.4;
 #endif
 
 void fragment() {
+	if (is_left_out(FRAGCOORD.xy)) {
+		discard;
+	}
 	vec4 colour = texture(colour_map, UV);
 #ifdef DYED
 	vec4 dyes = texture(dyes_map, UV);
@@ -54,5 +59,5 @@ void fragment() {
 
 	float sheen = clamp(0.98 - surface.b * 2.0, 0.0, 1.0);
 	float edge = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.5);
-	ALBEDO *= 1.0 + sheen * edge * 2.2;
+	ALBEDO = greyed(ALBEDO * (1.0 + sheen * edge * 2.2));
 }

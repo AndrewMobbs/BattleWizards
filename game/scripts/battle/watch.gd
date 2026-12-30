@@ -3,8 +3,11 @@ extends RefCounted
 ## Who has seen whom. Wizards share what they see, and so do bandits. Bandits
 ## start unaware, and only join the fight once they notice something.
 
+## Metres that someone out of sight can shift without being lost.
+const STIRRED := 0.3
+
 var battle: Battle
-## Bandits in sight of any wizard.
+## Bandits in sight of any wizard, and the turn when each was last seen.
 var spotted := {}
 ## Where a bandit was when the squad lost sight of it.
 var last_seen := {}
@@ -62,6 +65,8 @@ func look() -> void:
 	battle.commons.look()
 	_forget_the_dead()
 	for foe: Unit in last_seen.keys():
+		if foe.remembered:
+			continue
 		var place: Vector3 = last_seen[foe]
 		if battle.lingering.scried(place) or wizards.any(func(wizard: Unit) -> bool: return sees_point(wizard, place)):
 			last_seen.erase(foe)
@@ -71,11 +76,16 @@ func look() -> void:
 ## Called as someone moves. Returns the bandits that have just come into view.
 func notice(mover: Unit) -> Array[Unit]:
 	var fresh: Array[Unit] = []
+	var wizards := battle.living(Unit.Team.WIZARDS)
 	if mover.team == Unit.Team.WIZARDS:
 		for foe in battle.living(Unit.Team.FOE):
 			if foe not in spotted and sees(mover, foe):
+				# Nobody has to stop for someone the player still has on the screen.
+				if not foe.remembered:
+					fresh.append(foe)
 				_set_spotted(foe, true)
-				fresh.append(foe)
+			elif battle.player_turn and foe in spotted and not _found(foe, wizards):
+				_set_spotted(foe, false)
 			if sees(foe, mover):
 				alarm(foe, mover.global_position, true)
 				_expose(mover)
@@ -83,7 +93,6 @@ func notice(mover: Unit) -> Array[Unit]:
 			_expose(mover)
 		battle.commons.look(mover)
 	else:
-		var wizards := battle.living(Unit.Team.WIZARDS)
 		var was_spotted := mover in spotted
 		_set_spotted(mover, _found(mover, wizards))
 		if mover in spotted and not was_spotted:
@@ -219,12 +228,37 @@ func holds(watcher: Unit, mover: Unit, at: Vector3) -> bool:
 
 func _set_spotted(foe: Unit, now: bool) -> void:
 	if now:
-		spotted[foe] = true
+		spotted[foe] = battle.turn
 		last_seen.erase(foe)
 	elif foe in spotted:
+		# Seen this turn, they stay on the screen until it ends, or until they go
+		# somewhere else. That is so in the player's turn only, as nobody else
+		# stands still in the enemy's.
+		foe.remembered = battle.player_turn and spotted[foe] == battle.turn
 		spotted.erase(foe)
 		last_seen[foe] = foe.global_position
+	elif foe.remembered and foe.global_position.distance_to(last_seen[foe]) > STIRRED:
+		foe.remembered = false
 	foe.spotted = now
+
+
+## Whoever attacks gives themselves away, even from where nobody could see them.
+func give_away(foe: Unit) -> void:
+	_set_spotted(foe, true)
+	_mark()
+
+
+## Whether a question mark stands where somebody was.
+func is_marked(foe: Unit) -> bool:
+	return foe in _markers
+
+
+## The enemy is about to move, so nobody out of sight is known to be where they
+## were any more.
+func forget_glimpses() -> void:
+	for unit in battle.units:
+		unit.remembered = false
+	_mark()
 
 
 func _expose(wizard: Unit) -> void:
@@ -247,7 +281,8 @@ func _forget_empty_places(foe: Unit) -> void:
 		foe.suspicion = Vector3.INF
 
 
-## A question mark stands where each lost bandit was last seen.
+## A question mark stands where each lost bandit was last seen, unless they are
+## still shown there themselves.
 func _mark() -> void:
 	var wizards := battle.living(Unit.Team.WIZARDS)
 	for foe in battle.units:
@@ -255,10 +290,12 @@ func _mark() -> void:
 			foe.scried = foe.alive and battle.lingering.scried(foe.global_position)
 			foe.ghostly = foe.scried and not wizards.any(func(wizard: Unit) -> bool: return sees(wizard, foe))
 	for foe: Unit in _markers.keys():
-		if foe not in last_seen or not foe.alive:
+		if foe not in last_seen or not foe.alive or foe.remembered:
 			_markers[foe].queue_free()
 			_markers.erase(foe)
 	for foe: Unit in last_seen:
+		if foe.remembered:
+			continue
 		if foe not in _markers:
 			var marker := Label3D.new()
 			marker.text = "?"

@@ -13,7 +13,7 @@ func _init(for_battle: Battle) -> void:
 
 
 ## Walks a path, paying as it goes. Enemies who see it may react, and a wizard
-## stops when a new enemy comes into view.
+## stops when an enemy comes into view who hasn't been seen this turn.
 func along(unit: Unit, path: PackedVector3Array, sprinting := false) -> void:
 	var reacted := {}
 	var suffered := battle.lingering.perils_at(unit.global_position)
@@ -103,7 +103,7 @@ func _react(watcher: Unit, mover: Unit, id: String, free := false) -> void:
 	if not free:
 		watcher.pay(id)
 	if watcher.team == Unit.Team.FOE:
-		watcher.spotted = true
+		battle.watch.give_away(watcher)
 	watcher.face(mover.global_position)
 	await battle.show_attack(watcher, mover)
 	battle.fx.floating_text(watcher.eye(), "Parting blow" if free else "Reaction", Color("ffd34d"))
@@ -127,7 +127,7 @@ func glance(unit: Unit, foe: Unit) -> void:
 func hidden_at(point: Vector3) -> Unit:
 	for foe in battle.living(Unit.Team.FOE) + battle.living(Unit.Team.COMMONS):
 		var gap := foe.global_position - point
-		if not foe.spotted and absf(gap.y) < 1.2 and Vector2(gap.x, gap.z).length() < NavField.UNIT_SPACING + foe.girth - Unit.RADIUS:
+		if not foe.is_known() and absf(gap.y) < 1.2 and Vector2(gap.x, gap.z).length() < NavField.UNIT_SPACING + foe.girth - Unit.RADIUS:
 			return foe
 	return null
 

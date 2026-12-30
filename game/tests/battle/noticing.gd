@@ -9,9 +9,10 @@ func test_hidden_until_seen() -> void:
 	await place(pair[1], in_house(1, 0, 6))
 	await place(pair[0], in_house(1, 0, 13))
 	battle.watch.look()
+	battle.watch.forget_glimpses()
 	battle.cutaway.show_units()
 	check(not pair[1].spotted and not pair[1].visible, "a wall hides it")
-	check(pair[1] in battle.watch._markers, "a mark shows where it was")
+	check(battle.watch.is_marked(pair[1]), "a mark shows where it was")
 	check(Cast.new(battle, pair[0], "firebolt", Vector3.ZERO, pair[1]).problem() != "", "it can't be aimed at")
 
 
@@ -50,12 +51,71 @@ func test_stops_when_spotting() -> void:
 	pair[1].face(in_house(1, 0, 0))
 	await place(pair[0], in_house(1, 0, 13))
 	battle.watch.look()
+	battle.watch.forget_glimpses()
 	check(not pair[1].spotted, "hidden at first")
 	pair[0].mp = 30.0
 	battle.refresh()
 	await battle.order_move(in_house(3, 0, 6.5))
 	check(pair[1].spotted, "comes into view")
 	check(pair[0].global_position.distance_to(in_house(3, 0, 6.5)) > 0.5 and pair[0].mp > 0.0, "the wizard stops and keeps the rest of its movement")
+
+
+func test_stays_on_screen_when_lost() -> void:
+	var pair := await _lose_sight()
+	check(not pair[1].spotted and pair[1].remembered and pair[1].visible, "a bandit seen this turn stays on the screen")
+	check(not battle.watch.is_marked(pair[1]), "and needs no mark")
+	await tree.create_timer(AnimatedModel.FADE_TIME * 2.0).timeout
+	check(pair[1].figure.body.get_instance_shader_parameter("faded") == 1.0, "but fades")
+	check(Cast.new(battle, pair[0], "firebolt", Vector3.ZERO, pair[1]).problem() != "", "it can't be aimed at")
+	battle.watch.forget_glimpses()
+	battle.cutaway.show_units()
+	check(not pair[1].visible and battle.watch.is_marked(pair[1]), "only a mark is left once the turn ends")
+
+
+func test_no_stop_for_someone_seen_this_turn() -> void:
+	var pair := await _lose_sight()
+	pair[0].mp = 30.0
+	battle.refresh()
+	await battle.order_move(in_house(3, 0, 6.5))
+	check(pair[1].spotted and not pair[1].remembered, "comes back into view")
+	check(pair[0].global_position.distance_to(in_house(3, 0, 6.5)) < 0.5, "and the wizard doesn't stop for it")
+
+
+func test_fades_as_a_wizard_walks_on() -> void:
+	var pair := await _lose_sight()
+	battle.watch.give_away(pair[1])
+	battle.watch.notice(pair[0])
+	check(pair[1].remembered and not pair[1].spotted, "lost from sight before the move is over")
+
+
+func test_lost_once_it_goes_elsewhere() -> void:
+	var pair := await _lose_sight()
+	pair[1].global_position += Vector3(0.6, 0, 0)
+	battle.watch.look()
+	check(not pair[1].remembered and battle.watch.is_marked(pair[1]), "nobody is shown moving out of sight")
+
+
+func test_turn_starts_without_glimpses() -> void:
+	var pair := await _lose_sight()
+	battle.watch.give_away(pair[1])
+	battle.turn += 1
+	battle.watch.look()
+	check(not pair[1].spotted and not pair[1].remembered, "being seen last turn isn't enough")
+
+
+## A wizard who has just gone out of sight of a bandit indoors.
+func _lose_sight() -> Array[Unit]:
+	var pair := await duel(6.0)
+	alone(pair[0])
+	battle.watch.look()
+	await place(pair[1], in_house(1, 0, 6.5))
+	pair[1].alert = false
+	pair[1].face(in_house(1, 0, 0))
+	battle.watch.give_away(pair[1])
+	await place(pair[0], in_house(1, 0, 13))
+	battle.watch.look()
+	battle.cutaway.show_units()
+	return pair
 
 
 func test_shows_range() -> void:

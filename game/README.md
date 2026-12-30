@@ -88,7 +88,7 @@ Controls are shown at the top of the screen. Shift+Tab goes to the wizard with t
 - **Unsettle (Warlock):** takes 5 nerve, as much as two or three bolts, and cover is no help against it as long as you can see some of the target. A bandit with no nerve left runs. Those near their chief lose only half as much.
 - **Doppelgänger (Warlock):** a pale blue double of the Warlock appears right beside them, wherever you click. Choose it and walk it about like a wizard: the squad sees what it sees. It can't attack, cast or use anything. The enemy think that it is real and go for it. Arrows, spells and fire pass through it, but a blow that lands shatters it. Otherwise it lasts this turn and the next, or until the Warlock falls. It can be cast again after three turns.
 - **Working together:** once the Augur has scried a bandit, a Warlock within 5 m of the Augur can Unsettle or Drain him through any wall. The Augur's Gust, aimed at fog, blows a gap that you can see through.
-- **Hidden enemies:** bandits marked "unaware" haven't noticed you. Come from behind, or use walls. A question mark is where one was last seen.
+- **Hidden enemies:** bandits marked "unaware" haven't noticed you. Come from behind, or use walls. An enemy who goes out of sight in your turn stays on the screen until the turn ends, grey and half see-through, and can't be aimed at. A wizard stops walking for each enemy who comes into view, but only once a turn for each. After that a question mark is where one was last seen.
 - **Reactions:** end a turn with movement points left, and your wizards attack bandits that move in view. Bandits do the same to you. Walking away from one in reach gives it a free blow.
 
 ## Measure performance

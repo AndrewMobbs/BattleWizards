@@ -692,7 +692,7 @@ The legend of the Cueva de Salamanca is that the devil taught black magic to sev
 
 **Proposed, and playable in the prototype**
 
-- Enemies appear only while a wizard can see them, up to 26 m away. The squad shares what it sees. A question mark shows where a lost enemy was last seen.
+- Enemies appear while a wizard can see them, up to 26 m away. The squad shares what it sees. One who goes out of sight in the player's turn stays on the screen until the turn ends, or until they move, as a grey, half see-through shape that can't be aimed at. So nobody stops twice in a turn for the same enemy. After that a question mark shows where a lost enemy was last seen.
 - A wizard who spots a new enemy stops, and keeps the rest of their movement.
 - Bandits start unaware. They stand guard or wander, see 16 m ahead and not behind, and can be crept up on. A surprised bandit can't react until its own turn.
 - One that sees a wizard, or is hurt, shouts to those within 10 m. A fight is heard 8 m away and an explosion 30 m, so a fireball is powerful but wakes everyone.

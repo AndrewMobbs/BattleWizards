@@ -3,6 +3,9 @@ extends Label3D
 ## The name and health that hang over somebody in a battle, and whatever is wrong
 ## with them. Villagers have none.
 
+## How much of the name shows for someone out of sight.
+const DIM := 0.55
+
 var _unit: Unit
 
 
@@ -21,6 +24,11 @@ func _init(unit: Unit) -> void:
 ## Hangs low over those who are lying there.
 func lower() -> void:
 	position.y = 1.0
+
+
+## Dims it while they are out of sight, or stops.
+func fade(on: bool) -> void:
+	transparency = 1.0 - DIM if on else 0.0
 
 
 func refresh() -> void:
