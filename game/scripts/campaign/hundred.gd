@@ -105,6 +105,12 @@ static func examples() -> Array[Hundred]:
 	return places
 
 
+## The wild kind of land that its people come from, one of Beings.FREE_FOLK, or nothing.
+## A castle has no `land`, but is built in the style of its country.
+func homeland() -> String:
+	return style if kind == Kind.CASTLE and style in Beings.FREE_FOLK else land
+
+
 func make_map() -> BattleMap:
 	if land and kind in [Kind.FARM, Kind.WILD]:
 		return OutlandMap.new(seed, land, lair, coastal, lie)

@@ -153,11 +153,29 @@ func test_the_head_of_a_county_keeps_to_the_castle() -> void:
 	for each: Array in [["", Hundred.Kind.FARM, false, "Serjeant"], ["", Hundred.Kind.CASTLE, false, "Reeve"], ["", Hundred.Kind.CASTLE, true, "Serjeant"],
 			["waste", Hundred.Kind.FARM, false, "Hersir"], ["waste", Hundred.Kind.CASTLE, false, "Jarl"], ["coast", Hundred.Kind.CASTLE, false, "Chieftain"]]:
 		mission.hundred = Hundred.create("T", each[1], 5)
-		mission.hundred.land = each[0]
+		if each[1] == Hundred.Kind.CASTLE:
+			mission.hundred.style = each[0] if each[0] else "lowland"
+		else:
+			mission.hundred.land = each[0]
 		mission.defending = each[2]
 		await go_to_mission(mission)
 		var leaders := battle.living(Unit.Team.FOE).filter(func(foe: Unit) -> bool: return foe.is_chief).map(func(foe: Unit) -> String: return foe.title)
 		check(leaders == [each[3]], "%s leads them, not %s" % [each[3], leaders])
+		check(mission.lord() == (each[3] if each[3] in ["Reeve", "Jarl"] else ""), "and the campaign knows it")
+
+
+func test_a_lord_can_be_killed_or_get_away() -> void:
+	var mission := Mission.new()
+	mission.party = [Wizard.create("magus", 0)]
+	mission.count = 5
+	mission.hundred = Hundred.create("T", Hundred.Kind.CASTLE, 5)
+	await go_to_mission(mission)
+	var reeve: Unit = battle.living(Unit.Team.FOE).filter(func(foe: Unit) -> bool: return foe.is_chief)[0]
+	check(not battle.ending.outcome().lord_killed, "he is alive")
+	reeve.alive = false
+	check(battle.ending.outcome().lord_killed, "he is dead")
+	reeve.fled = true
+	check(not battle.ending.outcome().lord_killed, "he got away")
 
 
 func test_outlaws_keep_apart() -> void:

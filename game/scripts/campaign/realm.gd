@@ -302,7 +302,7 @@ func doors() -> Array:
 ## Whether the hundred would declare for the college if asked.
 func is_willing(hundred: int) -> bool:
 	var support := hundreds[hundred].support
-	return holder(hundred) == Faction.NOBODY and support[Faction.PLAYER] >= WILLING and support[Faction.PLAYER] > support[Faction.WITCHFINDERS] + support[Faction.FOE]
+	return holder(hundred) == Faction.NOBODY and support[Faction.PLAYER] >= WILLING and Allegiance.likes_the_college(support)
 
 
 func ask_allegiance() -> bool:
@@ -547,7 +547,9 @@ func settle_battle(about: Mission) -> void:
 	var servants := {}
 	for who in about.chosen:
 		servants[who] = Outcome.Parting.of(victory and (about.cornered or rng.randf() < 0.3), rng.randf_range(0.2, 0.5) if victory else rng.randf_range(0.6, 1.0))
-	finish_battle(about, Outcome.of(victory, fates, health, each * (1.0 if victory else 0.4), {}, servants))
+	var outcome := Outcome.of(victory, fates, health, each * (1.0 if victory else 0.4), {}, servants)
+	outcome.lord_killed = victory and about.lord() != ""
+	finish_battle(about, outcome)
 
 
 ## Applies the outcome of a battle to everyone who was in it, and to the hundred.

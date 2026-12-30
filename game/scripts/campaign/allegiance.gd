@@ -124,6 +124,12 @@ static func strongest(support: Dictionary, but_for: Array = []) -> Faction.Side:
 	return best
 
 
+## Whether more of them are for the college than for those who are against it. Most
+## people only want to be left alone, and don't count either way.
+static func likes_the_college(support: Dictionary) -> bool:
+	return support[Faction.PLAYER] > support[Faction.WITCHFINDERS] + support[Faction.FOE]
+
+
 ## Whether people there could rise for the Foe: only if one of its chosen is
 ## there to lead them.
 static func _has_foe(realm: Realm, county: int) -> bool:

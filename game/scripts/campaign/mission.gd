@@ -37,6 +37,14 @@ func for_the_walls() -> int:
 	return TO_STORM if defending and hundred.kind == Hundred.Kind.CASTLE else 1
 
 
+## What the head of the county is called, if they are there to defend their castle, or
+## nothing.
+func lord() -> String:
+	if enemy != Faction.NOBODY or defending or hundred.kind != Hundred.Kind.CASTLE:
+		return ""
+	return Beings.followers(enemy, hundred.homeland()).get("lord", "")
+
+
 ## How many the enemies are worth in the open, besides the Foe's five. A battle that is
 ## settled without being fought goes by this, so that the walls count for something there.
 func without_walls() -> float:

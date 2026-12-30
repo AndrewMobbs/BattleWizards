@@ -301,6 +301,7 @@ These creatures are older than the Foe and owe it nothing. Some could become all
 
 - Each hundred has order. Where it is low the land is lawless, and the enemies are bandits and outlaws. Where it is higher they are the Reeve's or Jarl's people. Whoever holds a county raises order, whichever side they are on.
 - A Reeve or Jarl is the head of a whole county, so they only fight in defence of its castle. Elsewhere a Serjeant leads the Reeve's men, and a Hersir the Jarl's.
+- Killing a Reeve or Jarl costs the whole county order, and makes people there surer of what they already thought of the college: those who like it support it more, and those who don't are more hostile. The two effects are equally strong.
 - Bandits number about three quarters of the forces of order, and are less co-ordinated.
 - Beating the forces of order lowers it, and beating bandits raises it.
 - Bandits are on nobody's side, though the Foe can buy some. On its own land the Foe has people pressed to fight for it.
@@ -319,6 +320,7 @@ These creatures are older than the Foe and owe it nothing. Some could become all
 - An independent county's castle has a small chance each week of driving bandits out by itself, so that lawlessness doesn't only ever spread.
 - The Foe takes a lawless hundred more easily, and its wizards would sooner work in one.
 - Each hundred's support is divided between independence, the college, the witchfinders and the Foe, and always adds up to 100. A few hundreds lead a movement of their own, such as Carrick Ree, for the independence of Inishgarve.
+- His death costs 10 points of order in every independent hundred of the county, though that alone never makes one lawless. Where more people are for the college than for the witchfinders and the Foe together, it gains 10 points of support, and elsewhere the witchfinders do. If he flees instead, nothing comes of it. A battle that is settled without being fought kills him if it is won.
 - An invasion by the college or the Foe drives people to the witchfinders.
 - Beating the Foe's or the witchfinders' men in a county loosens their grip on it and gives people heart, so a few raids can bring Saltmarch to rise.
 - The grip of the Foe or the witchfinders on a county tightens each week and jumps after a failed rising. An independent-minded county resists for about three months, and its movement is crushed after that. A county that has always wanted its ruler doesn't resist.
