@@ -73,6 +73,7 @@ func test_ponds_keep_away_from_rivers() -> void:
 				var p := river.middle(tenth / 10.0)
 				least = minf(least, map.how_far_inland(Vector3(p.x, 0, p.y)))
 			check(least < -river.half or least - river.half > 10.0, "the river runs through the pond or well clear of it, not %.1f m away" % (least - river.half))
+			check(least > 0.0 or river.frozen == (map.water == "ice"), "no pool is frozen where an open river runs through it")
 		map.free()
 	check(ponds > 5, "there are ponds to look at: %d" % ponds)
 

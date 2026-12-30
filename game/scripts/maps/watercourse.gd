@@ -43,6 +43,8 @@ const BEYOND_TOWN := 3.5
 const SPAN := 2.6
 ## The least land between a river and a pond that it doesn't run through.
 const FLOODPLAIN := 12.0
+## How far a river goes on into a lake or the sea before it can't be seen.
+const MINGLED := 2.5
 
 ## The height of the water.
 var level := 0.0
@@ -66,6 +68,7 @@ var _has_both := false
 ## The water that can be seen, and what `pour` was told of its shape.
 var _surface: MeshInstance3D
 var _gap := Callable()
+var _inland := Callable()
 
 
 ## `river` is from Lie. Its near bank is `gap` metres from the heart.
@@ -162,13 +165,15 @@ func carve(p: Vector2, height: float) -> float:
 ## Where a pool belongs that was to lie at `pool`. A pond beside a river wouldn't
 ## last, because floods would fill it with silt or break through to it. So either
 ## the river runs through it, or it lies well away. `inland` gives the metres from
-## any place to its edge, while it is where it was.
-func place_for_pool(pool: Vector3, size: float, heart: Vector3, inland: Callable) -> Vector3:
+## any place to its edge, while it is where it was. Moving water is the last to
+## freeze, and keeps a way open through any ice, so an open river `can_join` no
+## frozen pool.
+func place_for_pool(pool: Vector3, size: float, heart: Vector3, inland: Callable, can_join: bool) -> Vector3:
 	var at := Vector2(pool.x, pool.z)
 	var towards := (at - Vector2(heart.x, heart.z)).dot(across)
 	if towards > size * 0.7:
 		# On the river's side of the heart. South of it, it would be in the squad's way.
-		if size * 0.7 > half * 1.8 and across.y < 0.5:
+		if can_join and size * 0.7 > half * 1.8 and across.y < 0.5:
 			at = middle(at.dot(flow))
 		else:
 			at -= across * towards * 2.0
@@ -293,10 +298,11 @@ func is_in_the_way(p: Vector2, room := 1.5) -> bool:
 
 # --- What is seen ---
 
-## Pours the river itself. `gap` is as for `pour`.
-func flood(map: BattleMap, gap: Callable) -> void:
+## Pours the river itself. `gap` and `inland` are as for `pour`.
+func flood(map: BattleMap, gap: Callable, inland := Callable()) -> void:
 	_gap = gap
-	_surface = pour(map, gap, level, frozen, true, flow * 0.55)
+	_inland = inland
+	_surface = pour(map, gap, level, frozen, true, flow * 0.55, inland)
 
 
 ## Adds the bridges to a map as pieces that can be broken.
@@ -344,7 +350,7 @@ func _choke(map: BattleMap, bridge: Dictionary, fallen: Vector2) -> void:
 		map.rebuild_ground(Vector3(bridge["at"].x, 0, bridge["at"].y), half + reach)
 		if _surface:
 			_surface.queue_free()
-			flood(map, _gap)
+			flood(map, _gap, _inland)
 	if out(fallen) < 0.5:
 		var at := fallen + flow * WRECK / 2.0
 		Remains.heap(map, "stones" if bridge["stone"] else "timbers", Transform3D(Basis(Vector3.UP, -flow.angle()), Vector3(at.x, level - SHALLOW, at.y)))
@@ -410,9 +416,17 @@ static func tufts(places: Array, sedge: bool) -> MultiMeshInstance3D:
 	return node
 
 
+## How much of a sheet of water shows somewhere, from 0 to 1. See `pour`.
+static func _strength(p: Vector3, gap: Callable, inland: Callable) -> float:
+	var strength := 1.0 - smoothstep(0.2, 1.4, gap.call(p))
+	return strength * smoothstep(-MINGLED, 0.0, inland.call(p)) if inland else strength
+
+
 ## A sheet of water or ice that ends where the ground comes up through it.
-## `gap` gives the metres from any place to the water's edge.
-static func pour(map: BattleMap, gap: Callable, height := 0.0, ice := false, calm := false, current := Vector2.ZERO) -> MeshInstance3D:
+## `gap` gives the metres from any place to the water's edge. A river fades into
+## whatever it runs into, whose edge is `inland` metres away, and that fades out
+## up the river, because either would otherwise end in the squares it is made of.
+static func pour(map: BattleMap, gap: Callable, height := 0.0, ice := false, calm := false, current := Vector2.ZERO, inland := Callable()) -> MeshInstance3D:
 	const STEP := 1.0
 	var vertices := PackedVector3Array()
 	var colours := PackedColorArray()
@@ -424,14 +438,14 @@ static func pour(map: BattleMap, gap: Callable, height := 0.0, ice := false, cal
 		for x in count:
 			var corner := Vector3(x * STEP - half_size, 0, z * STEP - half_size)
 			var corners: Array[Vector3] = [corner, corner + Vector3(STEP, 0, 0), corner + Vector3(STEP, 0, STEP), corner + Vector3(0, 0, STEP)]
-			if corners.all(func(p: Vector3) -> bool: return gap.call(p) > 1.5):
+			if corners.all(func(p: Vector3) -> bool: return gap.call(p) > 1.5 or inland and inland.call(p) < -MINGLED):
 				continue
 			for k: int in [0, 1, 2, 0, 2, 3]:
 				var p := corners[k]
 				var deep_here: float = -gap.call(p) * 0.2 if ice else height - map.ground_height(p)
 				vertices.append(p + Vector3.UP * top)
 				normals.append(Vector3.UP)
-				colours.append(Color((deep_here + 0.2) / 3.0, 0, 0))
+				colours.append(Color((deep_here + 0.2) / 3.0, _strength(p, gap, inland), 0))
 	# At the edges of the map it goes on down to the bed, like the side of a tank.
 	for side: Vector3 in [Vector3.RIGHT, Vector3.LEFT, Vector3.BACK, Vector3.FORWARD]:
 		var along := Vector3.UP.cross(side)
@@ -443,7 +457,7 @@ static func pour(map: BattleMap, gap: Callable, height := 0.0, ice := false, cal
 					var bed := minf(map.ground_height(p) - height, 0.0)
 					vertices.append(p + Vector3.UP * (height + bed * k.y))
 					normals.append(side)
-					colours.append(Color((2.4 if bed < -0.3 else -bed * 8.0) / 3.0 + 0.067, 0, 0))
+					colours.append(Color((2.4 if bed < -0.3 else -bed * 8.0) / 3.0 + 0.067, _strength(p, gap, inland), 0))
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = vertices

@@ -3,6 +3,8 @@ shader_type spatial;
 // red is the depth beneath, so the ice whitens and ends at the bank.
 varying vec3 place;
 varying float deep;
+// How much of it shows, from the green, where one sheet meets another.
+varying float strength;
 
 #include "speck.gdshaderinc"
 
@@ -19,6 +21,7 @@ float crack(vec2 at) {
 void vertex() {
 	place = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	deep = COLOR.r * 3.0 - 0.2;
+	strength = COLOR.g;
 }
 
 void fragment() {
@@ -30,5 +33,5 @@ void fragment() {
 	ALBEDO = mix(mix(ice, vec3(0.55, 0.64, 0.70), lines * 0.8), vec3(0.60, 0.65, 0.72), snow);
 	ROUGHNESS = mix(0.16 + 0.2 * lines, 0.8, snow);
 	SPECULAR = 0.5;
-	ALPHA = smoothstep(-0.05, 0.04, deep);
+	ALPHA = smoothstep(-0.05, 0.04, deep) * strength;
 }

@@ -10,6 +10,8 @@ instance uniform vec2 current = vec2(0.0);
 
 varying vec3 place;
 varying float deep;
+// How much of it shows, from the green, where a river runs into a lake or the sea.
+varying float strength;
 // 1 on top of the water, and 0 down the side of it at the edge of the map.
 varying float top;
 
@@ -35,6 +37,7 @@ float swell(vec2 at) {
 void vertex() {
 	place = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	deep = COLOR.r * 3.0 - 0.2;
+	strength = COLOR.g;
 	top = step(0.5, NORMAL.y);
 }
 
@@ -63,7 +66,7 @@ void fragment() {
 	ALBEDO = mix(water, vec3(0.70, 0.75, 0.75), foam);
 	// Seen at a slant there is more water to look through. It hides the end of the bed.
 	float through = deep / max(0.15, dot(VIEW, (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz));
-	ALPHA = max(max(max(smoothstep(-0.05, 1.1, deep) * 0.95, shallow * 0.62), smoothstep(0.6, 2.4, through)), foam * 0.85) * smoothstep(-0.06, 0.02, deep);
+	ALPHA = max(max(max(smoothstep(-0.05, 1.1, deep) * 0.95, shallow * 0.62), smoothstep(0.6, 2.4, through)), foam * 0.85) * smoothstep(-0.06, 0.02, deep) * strength;
 	ROUGHNESS = mix(0.8, mix(0.10, 0.8, foam), top);
 	SPECULAR = 0.5;
 	NORMAL = mix(NORMAL, normalize((VIEW_MATRIX * vec4(bump, 0.0)).xyz), top);

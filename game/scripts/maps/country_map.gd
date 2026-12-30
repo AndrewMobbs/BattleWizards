@@ -38,6 +38,8 @@ var river: Watercourse
 var roads: Array[PackedVector2Array] = []
 ## The way in from the south, if it turns aside to cross a river.
 var _track := PackedVector2Array()
+## What there is besides a river: "sea", "lake" or "ice", or nothing.
+var water := ""
 ## A lake or pond.
 var _pool := Vector3.ZERO
 var _pool_size := 0.0
@@ -112,6 +114,7 @@ func _plan_buildings() -> void:
 	_bend = _rng.randf_range(-1.0, 1.0)
 	_heart = Vector3(_rng.randf_range(-4, 4), 0, _rng.randf_range(-5, -1))
 	if "lake" in lie:
+		water = "lake"
 		var way: Vector2 = lie["lake"]
 		if "river" in lie:
 			# At the end of the river, or it would take up two sides of the map.
@@ -259,7 +262,7 @@ func _lay_water(shift: float, gap: float, south: float) -> void:
 		river = Watercourse.new(here, Vector2(_heart.x, _heart.z), south if side.y > 0.0 else gap, half_size, _luck)
 		river.frozen = country in FROZEN
 		if _pool_size:
-			_pool = river.place_for_pool(_pool, _pool_size, _heart, how_far_inland)
+			_pool = river.place_for_pool(_pool, _pool_size, _heart, how_far_inland, river.frozen == (water == "ice"))
 	if river or _pool_size:
 		tide = 0.0
 		deepest = -Watercourse.WADING
@@ -392,10 +395,15 @@ func _gravel(p: Vector3) -> float:
 ## The water itself, and everything that crosses it or grows in it. These are
 ## the first pieces of a map, if it has any.
 func _flood(placed: Array[Vector3]) -> void:
-	if _pool_size:
-		Watercourse.pour(self, how_far_inland, 0.0, false, true)
+	# The ice of a frozen river and pond is all one sheet.
+	var is_one := water == "ice" and river != null and river.frozen
+	if water and not is_one:
+		Watercourse.pour(self, how_far_inland, 0.0, water == "ice", water == "lake")
 	if river:
-		river.flood(self, func(p: Vector3) -> float: return river.out(Vector2(p.x, p.z)) if how_far_inland(p) > -0.5 else INF)
+		if is_one:
+			river.flood(self, _shore)
+		else:
+			river.flood(self, func(p: Vector3) -> float: return river.out(Vector2(p.x, p.z)), how_far_inland)
 		river.build_bridges(self)
 		if not river.frozen:
 			river.grow_reeds(self, _luck)
