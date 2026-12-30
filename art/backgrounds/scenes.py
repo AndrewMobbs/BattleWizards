@@ -304,7 +304,7 @@ def anselm():  # Tended the bell furnace of an abbey, and heard something answer
     return s.finish()
 
 
-def jory():  # Carried live coals from door to door, and has not had to fill the basket since the winter before last.
+def miles():  # Carried live coals from door to door, and has not had to fill the basket since the winter before last.
     def land(x, z):  # A village street that climbs a white hill, with open downs behind.
         return roll(x, z, 7, 240) + 34 * smooth(120, 430, z) * smooth(-40, 90, x + 0.10 * z) + far(x, z, 520, 4800, seed=3.3)
 
@@ -553,7 +553,7 @@ def maeve():  # Slept a night on a fairy hill, and woke up seven years later.
     return s.finish()
 
 
-def hew():  # Hedged in a common for a landlord. By morning the hedge was round the landlord's house instead.
+def hugh():  # Hedged in a common for a landlord. By morning the hedge was round the landlord's house instead.
     def land(x, z):
         return roll(x, z, 11, 310) + 3 + 17 * np.exp(-(((x - 44) / 44) ** 2) - ((z - 150) / 50) ** 2) + far(x, z, 260, 5200, wide=5200, seed=6.2)
 
@@ -1618,13 +1618,13 @@ EVERYONE = {
     'hob': hob,
     'leonor': leonor,
     'anselm': anselm,
-    'jory': jory,
+    'miles': miles,
     'bran': bran,
     'wilkin': wilkin,
     'oonagh': oonagh,
     'cormac': cormac,
     'maeve': maeve,
-    'hew': hew,
+    'hugh': hugh,
     'muirne': muirne,
     'ronat': ronat,
     'eyvind': eyvind,

@@ -4,8 +4,8 @@ extends RefCounted
 ## are, what they have learned, and what they carry.
 
 const NAMES := {
-	"magus": ["Isolde", "Ruy", "Hob", "Leonor", "Anselm", "Jory"],
-	"druid": ["Bran", "Wilkin", "Oonagh", "Cormac", "Maeve", "Hew"],
+	"magus": ["Isolde", "Ruy", "Hob", "Leonor", "Anselm", "Miles"],
+	"druid": ["Bran", "Wilkin", "Oonagh", "Cormac", "Maeve", "Hugh"],
 	"sea_witch": ["Muirne", "Ronat", "Eyvind", "Gunnar", "Senara", "Old Nell"],
 	"augur": ["Faolan", "Delia", "Sibyl", "Rafe", "Tamsin", "Phoebe"],
 	"warlock": ["Doctor Vane", "Sidony", "Hester", "Crispin", "Mother Shade", "Perpetua"],
@@ -20,13 +20,13 @@ const PEOPLE := {
 	"Hob": {"look": "burner", "made": [6, 4, 5, 7, 6, 4], "gear": {"weapon": "charcoal_rake"}, "story": "Sat up at night with a charcoal burner's heaps, to see that they never broke into flame. They never did, if he asked them."},
 	"Leonor": {"look": "lady", "made": [4, 7, 6, 4, 6, 5], "gear": {"weapon": "rapier"}, "story": "Fought eleven duels over an insult nobody else remembers. Lost the last one on purpose."},
 	"Anselm": {"look": "mercenary", "made": [7, 5, 3, 8, 5, 4], "gear": {"weapon": "longsword"}, "story": "Tended the bell furnace of an abbey, and heard something answer from the fire."},
-	"Jory": {"look": "burner", "made": [4, 4, 8, 6, 4, 6], "gear": {"weapon": "charcoal_rake"}, "story": "Carried live coals from door to door, for anyone whose hearth had gone out. Has not had to fill the basket since the winter before last."},
+	"Miles": {"look": "burner", "made": [4, 4, 8, 6, 4, 6], "gear": {"weapon": "charcoal_rake"}, "story": "Carried live coals from door to door, for anyone whose hearth had gone out. Has not had to fill the basket since the winter before last."},
 	"Bran": {"look": "herdsman", "made": [8, 4, 4, 8, 4, 4], "gear": {"weapon": "shillelagh"}, "story": "Speaks to cattle more than to people. Once carried a bull calf off the hill in a blizzard."},
 	"Wilkin": {"look": "forester", "made": [5, 6, 7, 6, 4, 4], "gear": {"weapon": "billhook"}, "story": "Cut hazel for a verderer until it began to take root again: first in the yard, then in the cart, then in the verderer's bed."},
 	"Oonagh": {"look": "hillwoman", "made": [4, 4, 8, 5, 7, 4], "gear": {"weapon": "rowan_staff"}, "story": "Has never owned shoes, and has never been caught."},
 	"Cormac": {"look": "herdsman", "made": [6, 6, 6, 6, 4, 4], "gear": {"weapon": "shillelagh", "belt_1": "aqua_vitae"}, "story": "Drove stolen cattle over three counties, and can find every ford in the dark."},
 	"Maeve": {"look": "hillwoman", "made": [3, 3, 5, 6, 8, 7], "gear": {"weapon": "rowan_staff"}, "story": "Slept a night on a fairy hill for a bet, and woke up seven years later."},
-	"Hew": {"look": "forester", "made": [7, 8, 4, 5, 4, 4], "gear": {"weapon": "billhook"}, "story": "Was paid to hedge in a common, and keep the village out. By morning the hedge had grown round the landlord's house instead, with the landlord in it."},
+	"Hugh": {"look": "forester", "made": [7, 8, 4, 5, 4, 4], "gear": {"weapon": "billhook"}, "story": "Was paid to hedge in a common, and keep the village out. By morning the hedge had grown round the landlord's house instead, with the landlord in it."},
 	"Muirne": {"look": "fishwife", "made": [4, 3, 3, 5, 9, 8], "gear": {"weapon": "boathook", "belt_1": "healing_draught"}, "story": "Has buried three husbands at sea, and still talks to them when the tide is right."},
 	"Ronat": {"look": "selkie", "made": [3, 5, 7, 5, 7, 5], "gear": {"weapon": "eel_spear"}, "story": "Came ashore to dance, and a man hid her sealskin so that she would stay. She found it. Nobody has found him."},
 	"Eyvind": {"look": "fisherman", "made": [7, 4, 3, 7, 6, 5], "gear": {"weapon": "boathook", "belt_1": "aqua_vitae"}, "story": "Raised a fog to hide his boat from the tax collector. It followed him home, and he has been called a witch ever since."},

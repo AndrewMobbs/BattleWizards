@@ -568,8 +568,8 @@ The legend of the Cueva de Salamanca is that the devil taught black magic to sev
 
 | Class | Who they are | How the story fits the look |
 |---|---|---|
-| Magus | Jory, who carried fire to houses where it had gone out | The basket of coals, the soot, and a rake for other people's hearths. Hob kept a fire from starting, and Jory's never goes out |
-| Druid | Hew, who hedged a common for a landlord | The billhook is a hedger's tool, and hazel is what a hedge is laid with. Commons were being enclosed in the 16th century, and villages pulled the hedges up |
+| Magus | Miles, who carried fire to houses where it had gone out | The basket of coals, the soot, and a rake for other people's hearths. Hob kept a fire from starting, and Miles's never goes out |
+| Druid | Hugh, who hedged a common for a landlord | The billhook is a hedger's tool, and hazel is what a hedge is laid with. Commons were being enclosed in the 16th century, and villages pulled the hedges up |
 | Augur | Phoebe, who may be a statue of Diana | The chiton, the horn and the crescent are the statue's. Strong and slow, where Delia is quick. Phoebe is a name of the moon goddess, as Delia is |
 | Warlock | Perpetua, who kept a convent's book of the dead | The habit and the inky fingers. Convents prayed for the names in such a book on the day each had died. She left it behind, so her other hand is empty |
 
