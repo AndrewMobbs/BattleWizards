@@ -7,7 +7,7 @@ extends RefCounted
 ## In the order of LAYERS in art/scenery/paint_scenery.py.
 enum { PLASTER, OAK, RUBBLE, BOARDS, TILES, GRASS, EARTH, ROCK, BARK, LEAVES, FLAGS, DRY_GRASS,
 		COBBLES, BRICK, ASHLAR, CANVAS, TURF, THATCH, SNOW, SAND, SHINGLE, PINE, HEATHER, NETTING,
-		WEATHERED, OLD_THATCH }
+		WEATHERED, OLD_THATCH, DRY_SAND }
 ## Those with holes in them, which are drawn on cards and never break into lumps.
 const OPENWORK := [LEAVES, PINE, NETTING]
 ## The shaders of ice and water, which are see-through and drawn before all else that is.

@@ -362,14 +362,43 @@ def snow():
     return c, 0.020 * drift + 0.010 * comb + 0.002 * fine, 0.75, 1.0
 
 
+def ripples(across, seed, sway=0.62, spread=0.34):
+    """Ridges from 0 to 1, about that many across U, as the sea leaves them: short, bent,
+    of uneven width, forking and dying out. They are noise with only the waves near one
+    width and direction kept. `sway` is how far they turn from running along V, and
+    `spread` how uneven they are."""
+    fu, fv = np.meshgrid(np.fft.fftfreq(SIZE, 1 / SIZE), np.fft.fftfreq(SIZE, 1 / SIZE))
+    width = np.exp(-((np.hypot(fu, fv) - across) / (across * spread)) ** 2)
+    turn = np.exp(-(np.arctan2(fv, np.abs(fu)) / sway) ** 2)
+    # From a coarse table, so that every size of picture gets the same ridges.
+    ridge = np.fft.ifft2(np.fft.fft2(noise(128, seed=seed)) * width * turn).real
+    # Broad, rounded backs with narrow troughs between them.
+    return step(-1.1, 0.9, ridge / ridge.std())
+
+
+def shells(seed, share):
+    k, gap = cells(34, 34, seed=seed, jitter=0.95, brick=False)
+    return step(0.12, 0.3, gap) * (k > 1 - share)
+
+
 def sand():
-    """Pale shell sand, rippled by the tide."""
-    ripple = np.sin((V * 26 + 1.1 * clouds(3, seed=210) + 0.25 * noise(9, seed=212)) * 2 * np.pi)
-    fine = clouds(90, seed=213, layers=2)
-    k, gap = cells(34, 34, seed=215, jitter=0.95, brick=False)
-    shell = step(0.12, 0.3, gap) * (k > 0.965)
-    c = lit(mix(rgb("9c917a"), rgb("b5aa93"), step(-0.6, 0.6, clouds(4, seed=217))), 0.05 * ripple + 0.08 * fine)
-    return mix(c, rgb("ddd6c6"), shell * 0.8), 0.006 * ripple + 0.001 * fine + 0.006 * shell, 0.90, 1.0
+    """Shell sand that the tide has just left, in short ridges along the shore, which is along V."""
+    strength = 0.35 + 0.65 * step(-0.5, 0.4, clouds(3, seed=210))
+    ridge = ripples(13, seed=212) * strength
+    fine, shell = clouds(90, seed=213, layers=2), shells(215, 0.012)
+    # Water lies longest in the troughs, which stay a little darker.
+    c = mix(rgb("998d75"), rgb("b1a58d"), step(-0.1, 0.8, ridge + 0.25 * clouds(5, seed=217)))
+    c = lit(c, 0.08 * fine + 0.05 * clouds(4, seed=218))
+    return mix(c, rgb("ddd6c6"), shell * 0.7), 0.0125 * ridge + 0.001 * fine + 0.003 * shell, 0.88, 1.0
+
+
+def dry_sand():
+    """Loose sand above the tide, dimpled by wind, rain and feet."""
+    dimple, fine = clouds(11, seed=320, layers=3), clouds(100, seed=323, layers=2)
+    broad, shell = clouds(4, seed=326), shells(328, 0.016)
+    hollow = step(0.15, 0.8, dimple)
+    c = lit(mix(rgb("a69a82"), rgb("b9ae97"), step(-0.6, 0.6, broad)), 0.09 * fine - 0.10 * hollow)
+    return mix(c, rgb("ddd6c6"), shell * 0.7), 0.003 * broad - 0.006 * hollow + 0.001 * fine + 0.004 * shell, 0.93, 1.0
 
 
 def shingle():
@@ -481,11 +510,12 @@ def old_thatch():
 
 LAYERS = (plaster, oak, rubble, boards, tiles, grass, earth, rock, bark, leaves, flags, dry_grass,
           cobbles, brick, ashlar, canvas, turf, thatch, snow, sand, shingle, pine, heather, netting,
-          weathered, old_thatch)
+          weathered, old_thatch, dry_sand)
 RELIEF = 0.05
 # Shallow materials are stored with their height exaggerated, or rounding would
 # turn it into steps. LIFT in game/shaders/scenery.gdshaderinc undoes this.
-LIFT = {plaster: 3.0, oak: 2.0, brick: 2.5, ashlar: 3.0, canvas: 2.5, sand: 3.0, weathered: 1.8, old_thatch: 2.0}
+LIFT = {plaster: 3.0, oak: 2.0, brick: 2.5, ashlar: 3.0, canvas: 2.5, sand: 3.0, weathered: 1.8, old_thatch: 2.0,
+        dry_sand: 3.0}
 
 
 def paint(index):

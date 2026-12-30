@@ -14,6 +14,7 @@ const float SNOW = 18.0;
 const float SAND = 19.0;
 const float SHINGLE = 20.0;
 const float HEATHER = 22.0;
+const float DRY_SAND = 26.0;
 
 // Swamps: the middle of each, seen from above, then its radius.
 uniform vec3 swamps[12];
@@ -51,8 +52,9 @@ void vertex() {
 
 // Spreads another material over what is there. `rise` is how much its height
 // changes from one pixel to the next, across and down, which are how far `uv` in
-// fragment() goes from one to the next.
-void lay(float layer, float metres, float amount, float ragged, vec2 reach, vec2 across, vec2 down, inout vec3 colour, inout vec3 surface, inout vec2 rise) {
+// fragment() goes from one to the next. What stands highest shows, `ragged` says how
+// much so, and `soft` how gradually one gives way to the other.
+void lay(float layer, float metres, float amount, float ragged, float soft, vec2 reach, vec2 across, vec2 down, inout vec3 colour, inout vec3 surface, inout vec2 rise) {
 	vec2 at = place / metres;
 	vec2 at_x = at + across * METRES / metres * reach.x;
 	vec2 at_y = at + down * METRES / metres * reach.y;
@@ -60,13 +62,16 @@ void lay(float layer, float metres, float amount, float ragged, vec2 reach, vec2
 		return;
 	}
 	vec3 over = texture(surface_map, vec3(at, layer)).rgb;
-	float share = smoothstep(0.38, 0.62, amount + (over.r - 0.5) * ragged - (surface.r - 0.4) * ragged);
+	float painted = over.r;
+	// The real height, or shallow ripples would stand up through stones.
+	over.r /= LIFT[int(layer)];
+	float share = smoothstep(0.5 - soft, 0.5 + soft, amount + (over.r - 0.5) * ragged - (surface.r - 0.4) * ragged);
 	if (share <= 0.0) {
 		return;
 	}
 	colour = mix(colour, texture(colour_map, vec3(at, layer)).rgb, share);
 	vec2 bump = vec2(texture(surface_map, vec3(at_x, layer)).r,
-			texture(surface_map, vec3(at_y, layer)).r) - over.r;
+			texture(surface_map, vec3(at_y, layer)).r) - painted;
 	rise = mix(rise, bump / reach / LIFT[int(layer)], share);
 	surface = mix(surface, over, share);
 }
@@ -124,10 +129,17 @@ void fragment() {
 	}
 	vec2 rise = (beside - surface.r) / vec2(far_x, far_y);
 	vec2 reach = vec2(far_x, far_y);
-	lay(HEATHER, 4.0, cover.w * (1.0 - earth) + broad * 0.10 * step(0.02, cover.w), 0.35, reach, across, down, colour, surface, rise);
-	lay(SAND, 4.0, cover.y + broad * 0.12 * step(0.02, cover.y), 0.25, reach, across, down, colour, surface, rise);
-	lay(SHINGLE, 3.0, cover.z + broad * 0.15 * step(0.02, cover.z), 0.18, reach, across, down, colour, surface, rise);
-	lay(SNOW, 6.0, cover.x - broad * 0.12 * step(0.02, cover.x), 0.30, reach, across, down, colour, surface, rise);
+	lay(HEATHER, 4.0, cover.w * (1.0 - earth) + broad * 0.10 * step(0.02, cover.w), 0.35, 0.12, reach, across, down, colour, surface, rise);
+	// The tide leaves ripples. Above its reach the sand is loose, without a pattern.
+	float sandy = cover.y + (0.08 + broad * 0.12) * step(0.02, cover.y);
+	// Even below that, it leaves some of the sand smooth.
+	float smooth_patches = smoothstep(0.55, 0.80, noise(place * vec2(0.55, 0.28)));
+	float loose = max(smoothstep(0.18, 0.50, spot.y - tide + broad * 0.14), smooth_patches * 0.85);
+	lay(SAND, 4.0, sandy * step(loose, 0.99), 0.25, 0.12, reach, across, down, colour, surface, rise);
+	lay(DRY_SAND, 4.6, sandy * loose, 0.25, 0.12, reach, across, down, colour, surface, rise);
+	// Each stone is either clear of the sand or under it.
+	lay(SHINGLE, 3.0, cover.z + broad * 0.15 * step(0.02, cover.z), 0.55, 0.05, reach, across, down, colour, surface, rise);
+	lay(SNOW, 6.0, cover.x - broad * 0.12 * step(0.02, cover.x), 0.30, 0.12, reach, across, down, colour, surface, rise);
 	float snowy = smoothstep(0.38, 0.62, cover.x);
 	ALBEDO = colour * (1.0 + 0.22 * broad * (1.0 - snowy * 0.8));
 	ALBEDO *= 1.0 - 0.22 * snowy;
