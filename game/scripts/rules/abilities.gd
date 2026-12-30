@@ -24,6 +24,7 @@ enum At { ENEMY, FRIEND, GROUND, SELF }
 ## fog. Past their range some `shrink`, and some have fixed values, `far`.
 const KINDS := {
 	"attack": {"at": At.ENEMY, "loud": true, "quick": true},
+	"fire": {"at": At.ENEMY, "loud": true, "quick": true},
 	"lash": {"at": At.ENEMY, "loud": true, "quick": true},
 	"drain": {"at": At.ENEMY, "loud": true},
 	"push": {"at": At.ENEMY, "loud": true},
@@ -54,7 +55,7 @@ const KIND_SHAPE := {"at": TYPE_INT, "loud?": TYPE_BOOL, "quick?": TYPE_BOOL, "h
 ## `action` is the movement that goes with it, if not a blow or a spell.
 const ALL := {
 	"strike": {"name": "Strike", "kind": "attack", "melee": true, "mp": 4.0, "energy": 0.5, "cooldown": 0, "range": 1.7, "damage": 40},
-	"firebolt": {"name": "Firebolt", "kind": "attack", "mp": 4.0, "energy": 1.0, "cooldown": 0, "range": 18.0, "damage": 40, "bolt": "fire"},
+	"firebolt": {"name": "Firebolt", "kind": "fire", "mp": 4.0, "energy": 1.0, "cooldown": 0, "range": 18.0, "damage": 40, "bolt": "fire"},
 	"staff_bolt": {"name": "Ranged attack", "kind": "attack", "mp": 4.0, "energy": 0.5, "cooldown": 0, "range": 14.0, "damage": 20},
 	"fireball": {"name": "Fireball", "kind": "blast", "mp": 6.0, "energy": 5.0, "cooldown": 3, "range": 20.0, "damage": 90, "radius": 3.0, "structure_damage": 40},
 	"wall_of_flame": {"name": "Wall of flame", "kind": "flame", "mp": 5.0, "energy": 4.0, "cooldown": 3, "range": 16.0, "damage": 40, "turns": 3},

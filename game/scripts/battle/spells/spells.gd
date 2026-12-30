@@ -4,6 +4,7 @@ extends RefCounted
 
 static var _kinds: Dictionary[String, Spell] = {
 	"attack": StrikeSpell.new(),
+	"fire": FireSpell.new(),
 	"lash": LashSpell.new(),
 	"drain": DrainSpell.new(),
 	"push": GustSpell.new(),

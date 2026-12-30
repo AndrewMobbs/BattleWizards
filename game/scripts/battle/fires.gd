@@ -2,12 +2,15 @@ class_name Fires
 extends RefCounted
 ## Buildings and scenery on fire: what catches, how it spreads from part to part,
 ## when it brings them down, and what puts it out. Nothing here is left to
-## chance, so that the player can be told how long a house will stand.
+## chance, so that the player can be told how long a house will stand. Only
+## whether a firebolt lights anything is, and FireSpell sees to that.
 
 ## How far a gust drives a fire at once, in metres, and how much further
 ## fire reaches out of a wall of flame than it burns people.
 const WIND_CARRIES := 3.5
 const LICKS := 0.6
+## A firebolt lights only what it lands on, which is within this many metres.
+const TOUCH := 0.25
 
 var battle: Battle
 ## What can burn here. Made when the battle begins.
@@ -65,15 +68,25 @@ func would_catch(points: PackedVector3Array, reach: float) -> PackedInt32Array:
 	return _catching(kindling.near(points, reach))
 
 
+## The one part that a firebolt could light by landing there, or -1.
+func touched(at: Vector3) -> int:
+	var nearest := -1
+	for index in would_catch(PackedVector3Array([at]), TOUCH):
+		if nearest < 0 or kindling.parts[index].gap_to(at) < kindling.parts[nearest].gap_to(at):
+			nearest = index
+	return nearest
+
+
 ## Sets light to everything that burns near these points. `by` is the side to
 ## blame. Returns whether anything caught.
 func ignite(points: PackedVector3Array, reach: float, by: Unit.Team) -> bool:
 	var caught := would_catch(points, reach)
-	_light(caught, by)
+	light(caught, by)
 	return not caught.is_empty()
 
 
-func _light(caught: PackedInt32Array, by: Unit.Team) -> void:
+## Sets light to these parts, which must be able to catch.
+func light(caught: PackedInt32Array, by: Unit.Team) -> void:
 	if caught.is_empty():
 		return
 	var spread := _by_thing(caught)
@@ -337,10 +350,6 @@ func would_drive(blaze: Blaze, path: PackedVector3Array, eye: Vector3) -> Packed
 			if other not in found and (kindling.parts[other].middle - from).dot(wind) > 0.0:
 				found[other] = true
 	return _catching(found.keys())
-
-
-func drive(numbers: PackedInt32Array, by: Unit.Team) -> void:
-	_light(numbers, by)
 
 
 ## Leaves a burn on the ground, for good.

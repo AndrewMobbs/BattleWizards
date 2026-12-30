@@ -215,7 +215,7 @@ func is_fanned(path: PackedVector3Array, eye: Vector3) -> bool:
 
 func fan(_along: Array[PackedVector3Array], side: Unit.Team, path: PackedVector3Array, eye: Vector3) -> void:
 	by = side
-	_fires.drive(_fires.would_drive(self, path, eye), side)
+	_fires.light(_fires.would_drive(self, path, eye), side)
 
 
 func when_fanned() -> String:

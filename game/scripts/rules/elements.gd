@@ -17,6 +17,16 @@ enum Tinder { NONE, SLOW, QUICK }
 ## two parts, and how many turns a part burns before it falls.
 const FIRE_SPREADS := {Tinder.SLOW: 2.9, Tinder.QUICK: 4.5}
 const FIRE_LASTS := {Tinder.SLOW: 4, Tinder.QUICK: 2}
+## What the outside of something that burns is made of. That decides how easily a
+## firebolt lights it, and Tinder how it burns after that. PLANKS covers all
+## that is made of plain wood, and FRAME an oak frame that shows between plaster.
+enum Surface { STRAW, WICKER, PLANKS, DAMP, FRAME, DOOR, LIMEWASH, TILES }
+## The chance that a firebolt sets light to each. Fireballs and walls of flame
+## are so hot that they always do.
+const FIREBOLT_LIGHTS := {
+	Surface.STRAW: 0.8, Surface.WICKER: 0.65, Surface.PLANKS: 0.5, Surface.DAMP: 0.4,
+	Surface.FRAME: 0.35, Surface.DOOR: 0.3, Surface.LIMEWASH: 0.2, Surface.TILES: 0.1,
+}
 ## A building comes down once this share of what burns in it has gone.
 const FIRE_COLLAPSE := 0.3
 ## Harm to anyone this near to something on fire, in metres, in each turn.
