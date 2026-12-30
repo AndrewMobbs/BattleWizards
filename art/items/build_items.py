@@ -227,6 +227,34 @@ def boathook():
             ball((0.0, y, 0.09), 0.022, steel())
 
 
+def eel_spear():
+    """After one of the 15th century in the London Museum: seven flat blades and a riveted band."""
+    with placed((0.02, 0.02, 0), (0, 0, -45), 0.86):
+        lathe([(0, -1.40), (0.060, -1.39), (0.064, -0.42), (0, -0.41)], wood("a57a48"))
+        dark, worn = iron("6f6c69"), iron("8b8a88")
+        lathe([(0.066, -0.56), (0.088, -0.56), (0.060, -0.10), (0, -0.09)], dark)
+        plate([(-0.055, -0.14), (0.055, -0.14), (0.055, 0.32), (-0.055, 0.32)], -0.03, 0.045, dark)
+        for i, (x, y, root) in enumerate(((0, 0.93, 0), (0.185, 1.00, 0.155), (0.375, 0.99, 0.310), (0.565, 0.94, 0.460))):
+            for side in (-1, 1) if i else (1,):
+                point, foot = Vector((x * side, y, 0)), Vector((root * side, 0.28, 0))
+                along = (point - foot).normalized()
+                over = Vector((along.y, -along.x, 0)) * 0.066
+                shoulder = point.lerp(foot, 0.17)
+                plate([tuple(q)[:2] for q in (foot - over * 0.9, foot + over * 0.9, shoulder + over, point, shoulder - over)], -0.02, 0.02, worn)
+                if i:
+                    low = (0.10, -0.02, -0.14)[i - 1]
+                    turns = np.linspace(0, pi / 2, 14)
+                    line = [(side * root * cos(t), 0.28 - (0.28 - low) * sin(t)) for t in turns]
+                    rim = [(side * cos(t) * 0.044, -sin(t) * 0.044) for t in turns]
+                    outline = [(a + c, b + d) for (a, b), (c, d) in zip(line, rim)] + [(a - c, b - d) for (a, b), (c, d) in reversed(list(zip(line, rim)))]
+                    plate(outline[::side], -0.018, 0.018, dark, 0.006)
+        plate([(-0.54, 0.22), (0.54, 0.22), (0.56, 0.35), (-0.56, 0.35)], -0.04, 0.055, dark)
+        for x in (-0.46, -0.31, -0.155, 0, 0.155, 0.31, 0.46):
+            ball((x, 0.285, 0.055), 0.027, steel())
+        for y in (0.13, 0.0, -0.10):
+            ball((0, y, 0.048), 0.024, steel())
+
+
 def leaf(at, turn, long, green):
     outline = [(0, 0), (0.16, 0.22), (0.20, 0.5), (0.13, 0.8), (0, 1), (-0.13, 0.8), (-0.20, 0.5), (-0.16, 0.22)]
     with placed(at, (0, 0, turn), long):
@@ -849,7 +877,7 @@ def aqua_vitae():
         tube(curve([(-0.52, 0.28, 0.04), (-0.62, 0.62, -0.05), (-0.36, 0.94, -0.1), (0.10, 0.98, -0.12), (0.50, 0.80, -0.1), (0.52, 0.28, 0.04)]), 0.034, strap)
 
 
-ITEMS = [longsword, rapier, poniard, stiletto, shillelagh, boathook, rowan_staff, seeing_staff, black_mirror, silver_knife, moonlit_rapier, runed_sword,
+ITEMS = [longsword, rapier, poniard, stiletto, shillelagh, boathook, eel_spear, rowan_staff, seeing_staff, black_mirror, silver_knife, moonlit_rapier, runed_sword,
          buckler, chained_book, buff_coat, mail_shirt, warded_coat, warded_mail, riding_boots, silver_ring, hagstone, ember_pomander,
          healing_draught, cordial, aqua_vitae,
          tyrfing, dyrnwyn, andvaranaut, cauldron_shard, hound_collar, kelpie_bridle, twrch_comb, nuckelavee_gall, lindworm_coat, troll_heart, redcap_boots, barrow_torc, wolf_fetter]

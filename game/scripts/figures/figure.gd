@@ -17,7 +17,7 @@ const LOOKS := {
 	"herdsman": {"weapon": "shillelagh", "height": 1.06, "seems": "male"},
 	"fishwife": {"weapon": "boathook", "height": 0.95, "seems": "female"},
 	"fisherman": {"weapon": "boathook", "height": 1.04, "seems": "male"},
-	"selkie": {"weapon": "boathook", "height": 0.97, "seems": "female"},
+	"selkie": {"weapon": "eel_spear", "height": 0.97, "seems": "female"},
 	"falconer": {"weapon": "rapier", "height": 0.94},
 	# The price of what the scholar learned: nothing they stand in front of goes dark.
 	"scholar": {"weapon": "dagger", "height": 1.02, "shadow": false},
@@ -77,6 +77,7 @@ static var WEAPONS := {
 	"headsman": [_headsman, Vector3(-0.1, -0.55, 1), 0.06],
 	"shillelagh": [_shillelagh, Vector3(-0.12, 0.75, 1), 0.10],
 	"boathook": [_boathook, Vector3(-0.06, 1, 0.10), 0.12],
+	"eel_spear": [EelSpear.build, Vector3(-0.06, 1, 0.10), 0.12],
 	"rowan": [_rowan, Vector3(-0.05, 1, 0.10), 0.12],
 	"seeing_staff": [_seeing_staff, Vector3(-0.04, 1, 0.08), 0.12],
 	"mirror": [_mirror, Vector3(-0.15, 0.85, 0.45), 0.02],
@@ -607,26 +608,17 @@ static func _seeing_staff() -> Node3D:
 ## A mirror of polished black volcanic glass, like the one John Dee called up spirits in.
 static func _mirror() -> Node3D:
 	var mirror := Node3D.new()
-	var rim := CylinderMesh.new()
-	rim.top_radius = 0.105
-	rim.bottom_radius = 0.105
-	rim.height = 0.016
-	rim.radial_segments = 28
-	rim.rings = 1
-	var frame := _part(rim, Color("8f9296"), true)
-	frame.position.y = 0.20
-	frame.rotation.x = PI / 2
-	mirror.add_child(frame)
-	var glass := CylinderMesh.new()
-	glass.top_radius = 0.092
-	glass.bottom_radius = 0.092
-	glass.height = 0.020
-	glass.radial_segments = 28
-	glass.rings = 1
-	var dark := _part(glass, Color("0a0a10"), true)
-	dark.position.y = 0.20
-	dark.rotation.x = PI / 2
-	mirror.add_child(dark)
+	for disc: Array in [[0.105, 0.016, Color("8f9296")], [0.092, 0.020, Color("0a0a10")]]:
+		var mesh := CylinderMesh.new()
+		mesh.top_radius = disc[0]
+		mesh.bottom_radius = disc[0]
+		mesh.height = disc[1]
+		mesh.radial_segments = 28
+		mesh.rings = 1
+		var part := _part(mesh, disc[2], true)
+		part.position.y = 0.20
+		part.rotation.x = PI / 2
+		mirror.add_child(part)
 	_span(mirror, Vector3(0, -0.09, 0), Vector3(0, 0.10, 0), 0.011, Color("8f9296"))
 	var end := _ball(0.018, Color("8f9296"))
 	end.position.y = -0.09

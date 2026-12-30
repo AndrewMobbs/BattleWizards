@@ -86,7 +86,7 @@ func test_saving() -> void:
 ## make these files again: they are here to stay as they were written.
 func test_games_from_older_versions() -> void:
 	var now := {}
-	for name: String in ["pr10", "pr12", "pr14", "pr16", "pr20_start", "pr20", "pr28_won", "pr55", "pr64", "pr66", "pr71"]:
+	for name: String in ["pr10", "pr12", "pr14", "pr16", "pr20_start", "pr20", "pr28_won", "pr55", "pr64", "pr66", "pr71", "pr88"]:
 		var game := Realm.load_from("res://tests/saves/%s.realm" % name)
 		check(game != null, "a game from %s can be loaded" % name)
 		now[name] = _digest(game)
@@ -135,6 +135,17 @@ func test_the_augur_with_a_new_name() -> void:
 	check(found.size() == 1 and "Rafe" in game.college.known and "Corbin" not in game.college.known, "the college knows the augur by the new name, so nobody can be found twice")
 	check(found[0].story == Wizard.PEOPLE["Rafe"]["story"], "and has the new story")
 	check(ResourceLoader.exists(Vignette.PICTURES % found[0].namesake().to_snake_case()), "and the picture behind the portrait")
+
+
+## Gudrun used to be a woman, and Senara looked like a fishwife. This game was saved
+## with both of them in a group.
+func test_the_sea_witches_with_new_looks() -> void:
+	var game := Realm.load_from("res://tests/saves/pr88.realm")
+	check("Gunnar" in game.college.known and "Gudrun" not in game.college.known, "the college knows the fisherman by the new name, so nobody can be found twice")
+	for name: String in ["Gunnar", "Senara"]:
+		var found := game.groups.party.filter(func(wizard: Wizard) -> bool: return wizard.title == name)
+		check(found.size() == 1 and found[0].look == Wizard.PEOPLE[name]["look"] and found[0].story == Wizard.PEOPLE[name]["story"], "%s is still in the group, with the new look and story" % name)
+		check(ResourceLoader.exists(Vignette.PICTURES % name.to_snake_case()), "and has a picture behind the portrait")
 
 
 ## What someone would miss if it didn't come back.

@@ -12,7 +12,7 @@ const WIDE_LINES := 91
 const LARGE_SCRIPTS := {
 	"battle/battle.gd": 609,
 	"campaign/realm.gd": 695,
-	"figures/figure.gd": 722,
+	"figures/figure.gd": 714,
 	"interface/character_sheet.gd": 765,
 	"maps/buildings/building.gd": 802,
 	"maps/market_town.gd": 638,
