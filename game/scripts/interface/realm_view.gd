@@ -395,7 +395,7 @@ func _offer_orders(at: int) -> void:
 	var defending := realm.groups.must_defend()
 	if realm.groups.can_hunt():
 		var hunt := realm.mission(true)
-		_button(_actions, "Hunt down %s: %d of your wizards against %d" % [hunt.chosen[0].known_as(), hunt.party.size(), hunt.count], fight.bind(hunt))
+		_button(_actions, "Hunt down %s: %d of your wizards against %s" % [hunt.chosen[0].known_as(), hunt.party.size(), hunt.foes()], fight.bind(hunt))
 		_button(_actions, "Settle the hunt without a battle (%d%% to win)" % roundi(realm.odds(hunt) * 100), _settle_battle.bind(hunt))
 	if defending or realm.groups.can_attack():
 		if realm.is_willing(at) and not defending:
@@ -403,7 +403,7 @@ func _offer_orders(at: int) -> void:
 				realm.ask_allegiance()
 				refresh())
 		var about := realm.mission()
-		_button(_actions, "%s: %d of your wizards against %d" % ["Defend" if defending else "Attack", mini(about.party.size(), Groups.MOST_IN_PARTY), about.count], fight.bind(about))
+		_button(_actions, "%s: %d of your wizards against %s" % ["Defend" if defending else "Attack", mini(about.party.size(), Groups.MOST_IN_PARTY), about.foes()], fight.bind(about))
 		_button(_actions, "Settle it without a battle (%d%% to win)" % roundi(realm.odds(about) * 100), _settle_battle.bind(about))
 		if defending:
 			_offer_retreat(at)
