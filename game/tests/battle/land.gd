@@ -179,7 +179,7 @@ func test_mission() -> void:
 	var scratched := squad[0].wizard
 	var hurt := squad[1].wizard
 	var fallen := squad[2].wizard
-	battle.ending.fight_again()
+	battle.ending.leave()
 	check(realm.holder(12) == Faction.PLAYER, "and the hundred is taken")
 	check(scratched.is_fit(), "scratches need no rest")
 	check(not hurt.is_fit() and hurt in realm.groups.party, "the wounded need rest")

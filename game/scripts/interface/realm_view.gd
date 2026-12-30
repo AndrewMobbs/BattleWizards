@@ -57,6 +57,10 @@ func _ready() -> void:
 	add_child(_night)
 	_night.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	_night.offset_right = -PANEL_WIDTH
+	if not DebugMode.on:
+		# Godot adds "(DEBUG)" itself whenever it runs a game from its project, and does so
+		# after this, so it has to wait.
+		DisplayServer.window_set_title.call_deferred(ProjectSettings.get_setting("application/config/name"))
 	_build_panel()
 	_build_dialog()
 	sheet.visible = false

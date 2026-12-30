@@ -50,6 +50,20 @@ func test_no_key_does_two_things() -> void:
 				taken[press] = id
 
 
+func test_debug_keys_do_nothing_for_players() -> void:
+	var was := DebugMode.on
+	for on: bool in [false, true]:
+		DebugMode.on = on
+		for id: String in ["crowd", "travel", "restart"]:
+			var row: Dictionary = Keys.BATTLE[id]
+			var event := InputEventKey.new()
+			event.keycode = row["keys"][0]
+			event.pressed = true
+			check(Keys.pressed(event, Keys.BATTLE) == (id if on else ""), "the key for %s works only in debug mode" % id)
+			check((row["does"] in Keys.help(Keys.BATTLE)) == on, "and only there does the help mention it")
+	DebugMode.on = was
+
+
 func _faults_of_sides() -> PackedStringArray:
 	var faults := PackedStringArray()
 	for side: Faction.Side in Faction.Side.values():

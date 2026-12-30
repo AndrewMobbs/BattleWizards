@@ -207,3 +207,14 @@ func test_a_defender_is_told_who_is_coming() -> void:
 	realm.groups.squad_at = realm.home
 	view.select(realm.home)
 	check("Defend: " in _said() and "%d witchfinders" % realm.mission().count in _said(), "the attackers are named")
+
+
+func test_only_debug_mode_offers_test_games() -> void:
+	var was := DebugMode.on
+	for on: bool in [false, true]:
+		DebugMode.on = on
+		view.menu.show_opening()
+		var offered := view.menu.opening.find_children("*", "Button", true, false).map(func(button: Button) -> String: return button.text)
+		check("New game" in offered and ("A single battle" in offered) == on, "a single battle is only for testing")
+		check(offered.any(func(words: String) -> bool: return words.begins_with("Test game")) == on, "and so is a test game")
+	DebugMode.on = was

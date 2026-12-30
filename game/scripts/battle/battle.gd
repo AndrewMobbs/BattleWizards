@@ -90,6 +90,7 @@ func _ready() -> void:
 	hud.task_pressed.connect(do_task)
 	hud.end_turn_pressed.connect(end_turn)
 	hud.sprint_toggled.connect(toggle_sprint)
+	hud.leave_pressed.connect(ending.leave)
 	await physics_settled()
 	await FirstUse.prepare(self)
 	if not setup.is_rehearsal():
@@ -475,12 +476,12 @@ func check_over() -> void:
 		won = true
 		fallen.settle(true)
 		var gone := units.filter(func(u: Unit) -> bool: return u.fled and u.team != Unit.Team.COMMONS).size()
-		hud.set_banner("The enemy is beaten", fallen.report() + ("\n%d of them ran for it" % gone if gone else "") + commons.report() + ending.choices())
+		hud.set_banner("The enemy is beaten", fallen.report() + ("\n%d of them ran for it" % gone if gone else "") + commons.report() + ending.choices(), ending.way_out())
 	elif living(Unit.Team.WIZARDS).is_empty():
 		over = true
 		fallen.settle(false)
 		var escaped := units.any(func(u: Unit) -> bool: return u.fled and u.team == Unit.Team.WIZARDS)
-		hud.set_banner("Your squad has withdrawn" if escaped else "Your squad has fallen", fallen.report() + commons.report() + ending.choices())
+		hud.set_banner("Your squad has withdrawn" if escaped else "Your squad has fallen", fallen.report() + commons.report() + ending.choices(), ending.way_out())
 
 
 # --- Input ---
@@ -514,7 +515,7 @@ func _obey(order: String, event: InputEvent) -> void:
 	var orders := {
 		"end_turn": end_turn, "next": _select_next, "freshest": _select_freshest, "cancel": _put_away,
 		"floor_down": cutaway.step.bind(-1), "floor_up": cutaway.step.bind(1), "sheet": show_sheet, "help": hud.toggle_help,
-		"crowd": spawner.toggle_crowd, "restart": ending.fight_again, "travel": ending.travel,
+		"crowd": spawner.toggle_crowd, "restart": ending.fight_again, "travel": ending.travel, "leave": ending.leave,
 	}
 	if order in orders:
 		orders[order].call()
@@ -581,11 +582,12 @@ func click(found: Dictionary) -> void:
 
 func _process(delta: float) -> void:
 	cutaway.look_past(delta)
-	hud.set_stats("%d frames per second\n%d draw calls\n%d units\nWalkable area rebuilt in %.0f ms" % [
-		Engine.get_frames_per_second(),
-		RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME),
-		living(Unit.Team.WIZARDS).size() + living(Unit.Team.FOE).size() + crowd.size(),
-		nav.last_rebuild_ms if nav else 0.0])
+	if DebugMode.on:
+		hud.set_stats("%d frames per second\n%d draw calls\n%d units\nWalkable area rebuilt in %.0f ms" % [
+			Engine.get_frames_per_second(),
+			RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME),
+			living(Unit.Team.WIZARDS).size() + living(Unit.Team.FOE).size() + crowd.size(),
+			nav.last_rebuild_ms if nav else 0.0])
 	if nav:
 		if cutaway.open_towers():
 			cutaway.update()

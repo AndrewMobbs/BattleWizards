@@ -66,8 +66,9 @@ func show_opening() -> void:
 		choices["Continue"] = load_from.bind(last.path)
 	choices["New game"] = start_again
 	choices[TO_LOAD] = show_saved_games if last else Callable()
-	choices["Test game, with all %d wizards" % College.everyone()] = func() -> void: begun.emit(Shelf.begin_war(true))
-	choices["A single battle"] = func() -> void: get_tree().change_scene_to_file("res://scenes/main.tscn")
+	if DebugMode.on:
+		choices["Test game, with all %d wizards" % College.everyone()] = func() -> void: begun.emit(Shelf.begin_war(true))
+		choices["A single battle"] = func() -> void: get_tree().change_scene_to_file("res://scenes/main.tscn")
 	choices["Quit"] = get_tree().quit
 	opening.open(choices, "%s, week %d" % [last.about["war"], last.week] if last else "")
 
