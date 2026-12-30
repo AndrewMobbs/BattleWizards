@@ -567,7 +567,8 @@ The legend of the Cueva de Salamanca is that the devil taught black magic to sev
 
 - Wizards are individuals, with attributes, belongings and experience, and all of these change how they fight.
 - They can gain artefacts.
-- A new wizard knows only the standard attack of their class. A new spell takes three weeks of study at the college.
+- A war begins with six wizards dealt from cards, as in a board game. There is a face-up pile for each school, shuffled for every war. The top card of each is dealt, and the player chooses one more from any school. The rest are shuffled face down, and each wizard found later is the top card. Whether that deck is ever shown in the game is still open.
+- Every wizard arrives at level 0 with one attribute point to place, taken from their highest attribute. The first six know the first attack spell of their class. Those found later have to learn it, which takes three weeks, and can only fight hand to hand until then. A new spell also takes three weeks of study at the college.
 - Skilled wizards who will join the fight are scarce. Each one found costs 50 riches more than the last, from 150.
 - A wizard has at most five kinds of spell ready for a battle, from level 5. If they know more, the player chooses which to keep memorised.
 - The second level comes quickly, the third takes much longer, and each after that longer still. Wizards should grow powerful enough to take the Black Palace, but not soon.
@@ -589,6 +590,8 @@ The legend of the Cueva de Salamanca is that the devil taught black magic to sev
 - A blow between equals lands three times in four. Enemies have skill as well: a chief is good, an archer is poor.
 - Armour takes a fixed amount off blows, arrows and thrown rocks, but at least a third gets through. Spells ignore it. Chiefs, sworn blades, trolls, lindworms, draugr and Twrch Trwyth have some.
 - Everyone who comes home gains experience: a share of what the beaten enemies were worth, something for winning, and a little for their own deeds, which include healing, saving the fallen and frightening enemies off. A small squad learns faster.
+- A wizard rises to level 1 once they know their first attack and have placed their point. Experience gained before that is kept.
+- Only the top card of a pile can be chosen as the sixth. Those found later begin to learn their attack by themselves.
 - Each level gives one attribute point, and every second level a talent. The choice is between seven talents for anyone and two for each school, but not all at once. Steady hand waits until level 4, and Deep well and Quick match until level 6. A talent that improves spells can only be chosen after going up a level since learning one of them, so the first talent, at level 2, is a plain one: Hardy, Unshaken, Light feet, Keen eye or Duellist. Each of those has to help in every battle, and not only when something rare happens, such as being frightened or walking away from a fight. Ten is the highest level.
 - A small battle is worth about 30 to 50 experience to each wizard, and a large one 60 to 90. The levels take 60, 180, 300, 420, 560, 700, 850, 1,000 and 1,200, so level 3 comes after about four or five battles and level 5 after a dozen or more.
 - The five kinds of spell include the standard attack, and a wizard below level 5 has one for each level. So a beginner has no room for a spell, and studies from level 2.

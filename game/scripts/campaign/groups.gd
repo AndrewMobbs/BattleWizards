@@ -168,16 +168,18 @@ func drop_empty() -> void:
 
 
 ## Fills the group with the first wizards who are fit, one of each kind before
-## a second. Those who are studying or making something are left to it.
+## a second. Those who are studying or making something are left to it, unless the
+## college is attacked and there is nobody else.
 func muster() -> void:
 	if not can_change_party():
 		return
 	party.clear()
+	var ready := realm.fit(at_college()).filter(func(wizard: Wizard) -> bool: return not wizard.has_work())
+	if ready.is_empty() and realm.is_threatened(realm.home):
+		ready = realm.fit(at_college())
 	for second in [false, true]:
-		for wizard in realm.fit(at_college()):
-			if wizard.has_work():
-				continue
-			if party.size() < PARTY and (second or not party.any(func(other: Wizard) -> bool: return other.class_id == wizard.class_id)):
+		for wizard: Wizard in ready:
+			if party.size() < PARTY and wizard not in party and (second or not party.any(func(other: Wizard) -> bool: return other.class_id == wizard.class_id)):
 				party.append(wizard)
 
 

@@ -75,6 +75,7 @@ func _ready() -> void:
 	add_child(menu)
 	menu.begun.connect(_begin)
 	menu.returned.connect(refresh)
+	menu.gathered.connect(show_sheet)
 	menu.left.connect(_forget)
 	menu.asked.connect(_ask)
 	menu.told.connect(func(text: String) -> void: _news.text = text)
@@ -473,7 +474,7 @@ func _doing(wizard: Wizard, here: bool) -> String:
 	if here and wizard.is_in_coma():
 		return " once home"
 	if realm.college.is_studying(wizard):
-		return ", learning %s, %s left" % [Abilities.ALL[wizard.studying]["name"], Words.count(wizard.weeks_to_learn(wizard.studying), "week")]
+		return ", learning %s, %s left" % [wizard.name_of(wizard.studying), Words.count(wizard.weeks_to_learn(wizard.studying), "week")]
 	if realm.college.is_crafting(wizard):
 		return ", making a %s, %s left" % [Items.of(wizard.crafting)["name"].to_lower(), Words.count(wizard.weeks_to_craft(wizard.crafting), "week")]
 	return ", could learn a spell" if realm.college.should_study(wizard) else ", free to make something" if realm.college.could_craft(wizard) else ""

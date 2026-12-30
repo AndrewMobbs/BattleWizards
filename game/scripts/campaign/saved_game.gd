@@ -31,7 +31,7 @@ const PLAN := "plan"
 ## need more care.
 const FIELDS := ["war", "week", "riches", "threats", "plots", "questions", "news", "ending", "won", "events", "unread", "keys_hidden", "chronicle", "annals", "home"]
 ## And of its College.
-const COLLEGE_FIELDS := ["recruited", "store", "found", "known"]
+const COLLEGE_FIELDS := ["recruited", "store", "found", "known", "deck"]
 const LISTS := ["hundreds", "counties", "wizards", "chosen"]
 
 ## What variables of each class were called in older games: {"old": "new"}, or
@@ -273,6 +273,8 @@ static func _catch_up(realm: Realm, data: Dictionary) -> void:
 	_since_the_chosen(realm, data)
 	_since_everyone_is_known(realm, data)
 	_since_annals(realm, data)
+	# From before wizards were cards, or before there were as many.
+	realm.college.fill_deck()
 
 
 ## Counties used to have only their consent to the college, which started at their

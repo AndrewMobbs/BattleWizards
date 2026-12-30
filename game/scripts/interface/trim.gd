@@ -13,6 +13,11 @@ static var _leather: Texture2D = load("res://interface/leather.jpg")
 static var _parchment: Texture2D = load("res://interface/parchment.jpg")
 
 
+## Bare parchment, to be laid out as tiles.
+static func paper() -> Texture2D:
+	return _parchment
+
+
 ## For anything on leather. Panels are plain containers with this theme.
 static func leather() -> Theme:
 	var look := _lettering(PALE)

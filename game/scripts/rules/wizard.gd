@@ -55,6 +55,7 @@ var note := ""
 ## Points in each of Growth.ATTRIBUTES. Empty in games saved before there were any.
 var made := {}
 var story := ""
+## 0 for a newcomer, until they have finished their first lessons. See enrol.
 var level := 1
 ## Experience towards the next level.
 var experience := 0
@@ -62,6 +63,8 @@ var experience := 0
 var points := 0
 var picks := 0
 var talents: Array[String] = []
+## Whether they know the ranged attack of their class, which a newcomer has yet to learn.
+var has_attack := true
 ## The spells they have learned, and those they have ready for a battle.
 var spells: Array[String] = []
 var memorised: Array[String] = []
@@ -91,6 +94,14 @@ static func create(id: String, index: int) -> Wizard:
 	wizard.look = PEOPLE[wizard.namesake()]["look"]
 	wizard.become_someone(index)
 	return wizard
+
+
+## The one of this name in PEOPLE.
+static func called(name: String) -> Wizard:
+	for id: String in NAMES:
+		if name in NAMES[id]:
+			return create(id, NAMES[id].find(name))
+	return null
 
 
 ## The first of a class who looks like this, already with every spell, for a
@@ -130,6 +141,28 @@ func become_someone(index := 0) -> void:
 		made[each] = points_in[i]
 		i += 1
 	worn = who["gear"].duplicate()
+
+
+## Makes a newcomer of them. They are at level 0 and have only their weapon, and the
+## player moves a point from what they are best at to wherever it is wanted.
+func enrol() -> void:
+	level = 0
+	has_attack = false
+	made[best()] -= 1
+	points += 1
+
+
+## Their highest attribute, and the first of those that are equal.
+func best() -> String:
+	return Growth.ATTRIBUTES.keys().reduce(func(a: String, b: String) -> String: return b if made[b] > made[a] else a)
+
+
+## Newcomers reach level 1 once they know their attack and have placed their point.
+## Whatever they have learned in battle by then counts from there.
+func _finish_first_lessons() -> void:
+	if level == 0 and has_attack and points == 0:
+		level = 1
+		learn(0)
 
 
 func is_fit() -> bool:
@@ -248,26 +281,49 @@ func ability(id: String) -> Dictionary:
 
 # --- Spells ---
 
+## The ranged attack of their class.
+func attack() -> String:
+	return Beings.CLASSES[class_id]["ranged"]
+
+
+## What their class calls a spell or an attack.
+func name_of(id: String) -> String:
+	return Beings.ability_of(id, class_id)["name"]
+
+
 ## What they can do in a battle.
 func abilities() -> Array:
-	return Beings.CLASSES[class_id]["abilities"].filter(func(id: String) -> bool: return id in memorised or id not in Beings.spells_of(class_id))
+	var about: Dictionary = Beings.CLASSES[class_id]
+	return about["abilities"].filter(func(id: String) -> bool: return id == about["melee"] or id == attack() and has_attack or id in memorised)
 
 
 ## How many spells they can have ready besides their standard attack.
 func room() -> int:
-	return mini(level, Growth.MOST_SPELLS) - 1
+	return maxi(0, mini(level, Growth.MOST_SPELLS) - 1)
 
 
+## Whether they could keep what they learn next: there is always room for the attack.
+func has_room_to_learn() -> bool:
+	return not has_attack or spells.size() < room()
+
+
+## What they could learn. The attack of their class comes before anything else.
 func unknown_spells() -> Array:
+	if not has_attack:
+		return [attack()]
 	return Beings.spells_of(class_id).filter(func(id: String) -> bool: return id not in spells)
 
 
 func learn_spell(id: String) -> void:
-	spells.append(id)
-	learned_at[id] = level
 	studied.erase(id)
 	if studying == id:
 		studying = ""
+	if id == attack():
+		has_attack = true
+		_finish_first_lessons()
+		return
+	spells.append(id)
+	learned_at[id] = level
 	_fill_memory()
 
 
@@ -317,7 +373,22 @@ func has_work() -> bool:
 # --- Getting better ---
 
 func next_level() -> int:
-	return Growth.EXPERIENCE[mini(level, Growth.EXPERIENCE.size()) - 1]
+	return Growth.EXPERIENCE[clampi(level, 1, Growth.EXPERIENCE.size()) - 1]
+
+
+## What they are worth in a battle that is settled without being fought, next to a
+## beginner with nothing but the standard attacks.
+func worth() -> float:
+	return (1.0 if has_attack else Growth.WORTH_WITHOUT_ATTACK) + (level - 1) * Growth.WORTH_OF_LEVEL + memorised.size() * Growth.WORTH_OF_SPELL
+
+
+## What it will take to reach the next level, in words.
+func ahead() -> String:
+	if level >= Growth.HIGHEST_LEVEL:
+		return "Nothing left for the college to teach"
+	if level == 0:
+		return "Level 1 comes with %s" % " and ".join(PackedStringArray([] if has_attack else [name_of(attack())]) + PackedStringArray(["an attribute raised"] if points else []))
+	return "%d of %d experience for level %d" % [experience, next_level(), level + 1]
 
 
 ## Returns how many levels it took them up.
@@ -325,6 +396,8 @@ func learn(amount: int) -> int:
 	if level >= Growth.HIGHEST_LEVEL:
 		return 0
 	experience += amount
+	if level == 0:
+		return 0
 	var risen := 0
 	while level < Growth.HIGHEST_LEVEL and experience >= next_level():
 		experience -= next_level()
@@ -351,6 +424,7 @@ func raise(what: String) -> void:
 	if can_raise(what):
 		made[what] += 1
 		points -= 1
+		_finish_first_lessons()
 
 
 func take_talent(id: String) -> void:

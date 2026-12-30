@@ -134,12 +134,13 @@ static func delete(entry: Entry) -> bool:
 
 # --- New wars and old games ---
 
-## Begins a war with a name that no saved game has, if there is one left.
+## Begins a war with a name that no saved game has, if there is one left. It has
+## everyone, or else nobody until their cards are dealt.
 static func begin_war(with_everyone := false) -> Realm:
 	var taken := wars().map(func(series: Series) -> String: return series.title)
 	var realm: Realm
 	for attempt in 30:
-		realm = Realm.create(randi() % 1000000, with_everyone, taken)
+		realm = Realm.create(randi() % 1000000, with_everyone, taken, not with_everyone)
 		if realm.war not in taken:
 			break
 	return realm
