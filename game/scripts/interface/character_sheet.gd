@@ -430,9 +430,7 @@ func _list_lessons() -> void:
 	if who.studying:
 		state.text = "%s %s, %s left" % ["Learning" if busy else "Interrupted while learning", Abilities.ALL[who.studying]["name"], Words.count(who.weeks_to_learn(who.studying), "week")]
 	elif problem:
-		state.text += ". " + problem
-	elif realm.college.is_crafting(who):
-		state.text += ". It means putting down the %s" % Items.of(who.crafting)["name"].to_lower()
+		state.text += ". %s%s" % [problem, ". To stop, call them into a group" if realm.college.is_crafting(who) else ""]
 	state.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	state.add_theme_font_override("font", Fonts.italic)
 	_spells.add_child(state)
@@ -443,7 +441,7 @@ func _list_lessons() -> void:
 			refresh())
 		button.disabled = problem != "" or busy and who.studying == id
 		button.tooltip_text = "%s to go" % Words.count(who.weeks_to_learn(id), "week")
-		Trim.shrink(button, problem == "" and not busy and not realm.college.is_crafting(who))
+		Trim.shrink(button, problem == "" and not busy)
 		button.add_theme_font_size_override("font_size", 17)
 		button.custom_minimum_size = Vector2(82, 25)
 		if problem:
@@ -617,9 +615,8 @@ func _describe_workshop() -> String:
 	if realm.college.is_crafting(who):
 		return "%s is making a %s with the %s, with %s left. They can change to something else and lose nothing." % [who.title, Items.of(who.crafting)["name"].to_lower(), Items.of(who.crafting)["maker"], Words.count(who.weeks_to_craft(who.crafting), "week")]
 	if problem:
-		return "%s can't make anything now. %s." % [who.title, problem]
-	if realm.college.is_studying(who):
-		return "%s is learning %s. Making something would put that aside, but nothing learned is lost." % [who.title, Abilities.ALL[who.studying]["name"]]
+		var way_out := " To stop, call them into a group. Nothing learned is lost." if realm.college.is_studying(who) and who.is_fit() else ""
+		return "%s can't make anything now. %s.%s" % [who.title, problem, way_out]
 	return "Click something to have %s make it with the college's craftsmen. They stay at the college until it's done%s." % [who.title, ", and leave their group" if realm.groups.band_of(who) else ""]
 
 

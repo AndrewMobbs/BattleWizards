@@ -27,14 +27,16 @@ func _init(of: Realm) -> void:
 
 
 ## Why a wizard can't start to study now, or nothing. The wounded can read in
-## bed, but not those getting over a coma.
+## bed, but not those getting over a coma. Nobody can while they are making
+## something: that has to be finished first, or they have to be called away from it.
 func why_not_study(wizard: Wizard) -> String:
 	if wizard.room() < 1:
 		return "No room for one until level 2"
 	if wizard.is_in_coma():
 		return "Too weak from the coma"
-	var group := realm.groups.band_of(wizard)
-	return "" if group == null or group.at == realm.home else "They are away"
+	if not is_at_college(wizard):
+		return "They are away"
+	return "They are busy making a %s" % Items.of(wizard.crafting)["name"].to_lower() if is_crafting(wizard) else ""
 
 
 ## Sets a wizard at the college to learn a spell, taking them out of their group
@@ -82,11 +84,13 @@ func _go_on_studying(wizard: Wizard) -> void:
 
 
 ## Why a wizard can't work with the craftsmen now, or nothing. Unlike reading, it
-## can't be done in bed.
+## can't be done in bed. It can't be done while learning a spell either.
 func why_not_craft(wizard: Wizard) -> String:
 	if not is_at_college(wizard):
 		return "They are away"
-	return "" if wizard.is_fit() else "They have to be well first"
+	if not wizard.is_fit():
+		return "They have to be well first"
+	return "They are busy learning %s" % Abilities.ALL[wizard.studying]["name"] if is_studying(wizard) else ""
 
 
 ## Why they can't make this in particular, or nothing.
