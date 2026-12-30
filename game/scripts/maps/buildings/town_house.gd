@@ -69,6 +69,24 @@ func give_look(piece: Piece, named: String, draw: Callable) -> void:
 	super(piece, "%d %s" % [finish, named] if piece.outwards else named, draw)
 
 
+## Plaster keeps a firebolt from the timbers behind it, and boards don't.
+func _face(piece: Piece, level: int) -> Piece:
+	match finish:
+		Finish.LIMED, Finish.PLAIN:
+			piece.surface = Elements.Surface.LIMEWASH
+		Finish.BOARDED:
+			piece.surface = Elements.Surface.LIMEWASH if level == 0 else Elements.Surface.PLANKS
+	return piece
+
+
+func _wall(side: int, i: int, level: int, kind: String) -> Piece:
+	return _face(super(side, i, level, kind), level)
+
+
+func _gable(side: int, i: int) -> Piece:
+	return _face(super(side, i), storeys)
+
+
 func _gable_name(side: int, i: int) -> String:
 	var foot := _hip_foot(side) if side in hipped else 0.0
 	return "%s %d %d %s %.2f" % [super(side, i), side, finish, hatches and chimney != side, foot]

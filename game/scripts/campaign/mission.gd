@@ -45,6 +45,15 @@ func lord() -> String:
 	return Beings.followers(enemy, hundred.homeland()).get("lord", "")
 
 
+## Who the squad would fight, and how many: "7 bandits", "8 of the Reeve's men". Creatures
+## are counted as they are, and `count` is how many people would be as hard to beat.
+func foes() -> String:
+	if creature:
+		var kind: Dictionary = Beings.CREATURES[creature]
+		return Words.count(Beings.pack_size(creature, count), kind["title"].to_lower(), kind.get("many", ""))
+	return "%d %s" % [count, Beings.force(enemy, hundred.homeland())]
+
+
 ## How many the enemies are worth in the open, besides the Foe's five. A battle that is
 ## settled without being fought goes by this, so that the walls count for something there.
 func without_walls() -> float:

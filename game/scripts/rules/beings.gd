@@ -40,7 +40,7 @@ const FOLK := {
 ## For everybody who isn't a wizard of the college, and for creatures.
 const BEING_SHAPE := {
 	"title": TYPE_STRING, "weapon": TYPE_STRING, "hp": TYPE_INT, "colour": TYPE_COLOR, "abilities": TYPE_ARRAY,
-	"look?": TYPE_STRING, "model?": TYPE_STRING, "skill?": TYPE_INT, "armour?": TYPE_INT, "mp?": TYPE_FLOAT, "turns?": TYPE_INT, "courage?": TYPE_FLOAT,
+	"many?": TYPE_STRING, "look?": TYPE_STRING, "model?": TYPE_STRING, "skill?": TYPE_INT, "armour?": TYPE_INT, "mp?": TYPE_FLOAT, "turns?": TYPE_INT, "courage?": TYPE_FLOAT,
 	"girth?": TYPE_FLOAT, "stature?": TYPE_FLOAT, "pack?": TYPE_FLOAT, "worth?": TYPE_FLOAT, "initiate?": TYPE_STRING, "kind?": TYPE_INT,
 	"chief?": TYPE_BOOL, "fearless?": TYPE_BOOL, "animal?": TYPE_BOOL, "heavy?": TYPE_BOOL,
 }
@@ -64,20 +64,20 @@ const COMMON_KINDS := {Villager.MAN: "man", Villager.WOMAN: "woman", Villager.CH
 ## are an `animal` and a Druid sets out to panic them. `courage` is how much more
 ## nerve they have than a bandit. Those that are `heavy` can't be blown about.
 ## `skill` is as in Growth.ATTRIBUTES, and `armour` is taken off every blow and arrow.
-## People can have those too.
+## People can have those too. `many` is what several are called, if it isn't the title with an "s".
 const CREATURES := {
 	"varg": {"title": "Varg", "model": "varg", "weapon": "", "hp": 75, "skill": 6, "mp": 24.0, "colour": Color("7b7f86"), "abilities": ["bite"], "girth": 0.45, "stature": 0.65, "courage": 1.8, "animal": true, "pack": 0.9},
-	"cu_sith": {"title": "Cù-sìth", "model": "cu_sith", "weapon": "", "hp": 210, "skill": 7, "mp": 18.0, "turns": 2, "colour": Color("3f5a3c"), "abilities": ["worry", "dread_howl"], "girth": 0.6, "stature": 0.85, "fearless": true, "animal": true, "courage": 1.6, "pack": 0.32},
+	"cu_sith": {"title": "Cù-sìth", "many": "cù-sìth", "model": "cu_sith", "weapon": "", "hp": 210, "skill": 7, "mp": 18.0, "turns": 2, "colour": Color("3f5a3c"), "abilities": ["worry", "dread_howl"], "girth": 0.6, "stature": 0.85, "fearless": true, "animal": true, "courage": 1.6, "pack": 0.32},
 	"kelpie": {"title": "Kelpie", "model": "kelpie", "weapon": "", "hp": 240, "mp": 20.0, "turns": 2, "colour": Color("2f3a38"), "abilities": ["kick"], "girth": 0.65, "stature": 1.05, "fearless": true, "heavy": true, "animal": true, "courage": 1.6, "pack": 0.32},
-	"ceffyl_dwr": {"title": "Ceffyl dŵr", "model": "ceffyl_dwr", "weapon": "", "hp": 230, "mp": 24.0, "turns": 2, "colour": Color("9aa0a6"), "abilities": ["toss"], "girth": 0.65, "stature": 1.05, "fearless": true, "heavy": true, "animal": true, "courage": 1.6, "pack": 0.32},
-	"aughisky": {"title": "Aughisky", "model": "aughisky", "weapon": "", "hp": 200, "mp": 20.0, "turns": 2, "colour": Color("7a5638"), "abilities": ["devour"], "girth": 0.65, "stature": 1.05, "fearless": true, "heavy": true, "animal": true, "courage": 1.6, "pack": 0.32},
-	"cu_sidhe": {"title": "Cú sídhe", "model": "cu_sith", "weapon": "", "hp": 160, "skill": 7, "mp": 18.0, "turns": 2, "colour": Color("3f5a3c"), "abilities": ["worry", "dread_howl"], "girth": 0.6, "stature": 0.85, "fearless": true, "animal": true, "courage": 1.6, "pack": 0.32},
+	"ceffyl_dwr": {"title": "Ceffyl dŵr", "many": "ceffylau dŵr", "model": "ceffyl_dwr", "weapon": "", "hp": 230, "mp": 24.0, "turns": 2, "colour": Color("9aa0a6"), "abilities": ["toss"], "girth": 0.65, "stature": 1.05, "fearless": true, "heavy": true, "animal": true, "courage": 1.6, "pack": 0.32},
+	"aughisky": {"title": "Aughisky", "many": "aughiskies", "model": "aughisky", "weapon": "", "hp": 200, "mp": 20.0, "turns": 2, "colour": Color("7a5638"), "abilities": ["devour"], "girth": 0.65, "stature": 1.05, "fearless": true, "heavy": true, "animal": true, "courage": 1.6, "pack": 0.32},
+	"cu_sidhe": {"title": "Cú sídhe", "many": "cú sídhe", "model": "cu_sith", "weapon": "", "hp": 160, "skill": 7, "mp": 18.0, "turns": 2, "colour": Color("3f5a3c"), "abilities": ["worry", "dread_howl"], "girth": 0.6, "stature": 0.85, "fearless": true, "animal": true, "courage": 1.6, "pack": 0.32},
 	"nuckelavee": {"title": "Nuckelavee", "model": "nuckelavee", "weapon": "", "hp": 850, "mp": 15.0, "turns": 3, "colour": Color("7a2f28"), "abilities": ["long_arm", "foul_breath"], "girth": 0.8, "stature": 1.4, "fearless": true, "heavy": true, "pack": 0.12},
 	"lindworm": {"title": "Lindworm", "model": "lindworm", "weapon": "", "hp": 740, "armour": 10, "mp": 15.0, "turns": 3, "colour": Color("5c6a45"), "abilities": ["fangs", "venom"], "girth": 0.8, "stature": 1.0, "fearless": true, "heavy": true, "animal": true, "courage": 2.2, "pack": 0.12},
-	"twrch_trwyth": {"title": "Twrch Trwyth", "model": "boar", "weapon": "", "hp": 640, "armour": 8, "mp": 18.0, "turns": 3, "colour": Color("4a3b32"), "abilities": ["gore", "bristles"], "girth": 0.8, "stature": 1.1, "fearless": true, "heavy": true, "pack": 0.12},
+	"twrch_trwyth": {"title": "Twrch Trwyth", "many": "twrch trwyth", "model": "boar", "weapon": "", "hp": 640, "armour": 8, "mp": 18.0, "turns": 3, "colour": Color("4a3b32"), "abilities": ["gore", "bristles"], "girth": 0.8, "stature": 1.1, "fearless": true, "heavy": true, "pack": 0.12},
 	"troll": {"title": "Troll", "model": "troll", "weapon": "", "hp": 520, "skill": 3, "armour": 8, "mp": 11.0, "turns": 2, "colour": Color("6d6a5f"), "abilities": ["club", "hurl"], "girth": 0.8, "stature": 1.7, "fearless": true, "heavy": true, "pack": 0.22},
 	"redcap": {"title": "Redcap", "model": "redcap", "weapon": "", "hp": 100, "skill": 7, "mp": 15.0, "colour": Color("7d1f1a"), "abilities": ["pike"], "girth": 0.3, "stature": 0.7, "fearless": true, "pack": 1.1},
-	"draugr": {"title": "Draugr", "model": "draugr", "weapon": "", "hp": 130, "skill": 4, "armour": 8, "mp": 11.0, "colour": Color("4c5a66"), "abilities": ["barrow_blade", "dead_stare"], "stature": 1.1, "fearless": true, "heavy": true, "pack": 1.25},
+	"draugr": {"title": "Draugr", "many": "draugar", "model": "draugr", "weapon": "", "hp": 130, "skill": 4, "armour": 8, "mp": 11.0, "colour": Color("4c5a66"), "abilities": ["barrow_blade", "dead_stare"], "stature": 1.1, "fearless": true, "heavy": true, "pack": 1.25},
 }
 
 ## Bandits do the Foe's work abroad, because it pays them. On its own land it has
@@ -133,6 +133,12 @@ static func of(id: String) -> Dictionary:
 static func followers(side: Faction.Side, land: String, at_their_castle := false) -> Dictionary:
 	var names: Dictionary = FREE_FOLK[land] if side == Faction.NOBODY and land else Faction.SIDES[side]["followers"]
 	return names.merged({"chief": names["lord"]}, true) if at_their_castle and "lord" in names else names
+
+
+## What a side's people are called when there are several: "bandits", or "of the
+## Jarl's men" for those of a free hundred, who answer to the head of their county.
+static func force(side: Faction.Side, land: String) -> String:
+	return Faction.SIDES[side]["force"].format(followers(side, land, true))
 
 
 static func pack_size(creature: String, men: int) -> int:

@@ -163,6 +163,52 @@ func test_sheets_open_without_a_group() -> void:
 	check(view.sheet.visible and view.sheet.wizards.size() == realm.wizards.size(), "and all of their sheets can be read")
 
 
+## Everything that the screen says, on buttons and beside them.
+func _said() -> String:
+	var said := PackedStringArray()
+	for kind: String in ["Label", "Button"]:
+		for part in view.find_children("*", kind, true, false):
+			if not part.is_queued_for_deletion():
+				said.append(part.text)
+	return "\n".join(said)
+
+
+## Fighting bandits is a favour to a county, and fighting its Reeve is not.
+func test_the_player_is_told_whom_they_would_fight() -> void:
+	const BANDITS := 55
+	const REEVE := 57
+	view.select(BANDITS)
+	check("in the hands of bandits" in _said(), "it is known from afar where the bandits are")
+	view.select(REEVE)
+	check("guarded by the Reeve's men" in _said(), "and where there is a Reeve")
+	realm.groups.squad_at = BANDITS
+	view.select(BANDITS)
+	check("against %d bandits" % realm.garrison(BANDITS) in _said(), "an attack on bandits says so")
+	realm.groups.squad_at = REEVE
+	view.select(REEVE)
+	check("against %d of the Reeve's men" % realm.garrison(REEVE) in _said(), "and so does one on the Reeve")
+	realm.take(REEVE, HUNTERS)
+	view.refresh()
+	check("against %d witchfinders" % realm.garrison(REEVE) in _said(), "or on the witchfinders")
+	realm.take(REEVE, FOE)
+	view.refresh()
+	check("of the Foe's people" in _said(), "or on the Foe")
+	var lair: int = range(72).filter(func(at: int) -> bool: return realm.creature_at(at) == "draugr")[0]
+	realm.groups.squad_at = lair
+	view.select(lair)
+	check("against %d draugar" % Beings.pack_size("draugr", realm.mission().count) in _said(), "creatures are counted as they are")
+	for at in range(72):
+		if realm.hundreds[at].land and realm.holder(at) == NOBODY and realm.creature_at(at) == "":
+			check("Reeve" not in CountySheet.hold_of(realm, at), "the north and west have leaders of their own")
+
+
+func test_a_defender_is_told_who_is_coming() -> void:
+	realm.threats.assign([{"at": realm.home, "by": HUNTERS}])
+	realm.groups.squad_at = realm.home
+	view.select(realm.home)
+	check("Defend: " in _said() and "%d witchfinders" % realm.mission().count in _said(), "the attackers are named")
+
+
 func test_only_debug_mode_offers_test_games() -> void:
 	var was := DebugMode.on
 	for on: bool in [false, true]:

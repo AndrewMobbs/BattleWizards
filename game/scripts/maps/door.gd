@@ -27,7 +27,7 @@ static func hang(map: BattleMap, at: Transform3D, size: Vector2, named: String) 
 	var door := Door.new()
 	door.called = named
 	door.hp = HP
-	door.tinder = Elements.Tinder.SLOW
+	door.burns_as(Elements.Tinder.SLOW, Elements.Surface.DOOR)
 	door.wide = size.x
 	door.tall = size.y
 	# Those who hold the place see to this before anything else.

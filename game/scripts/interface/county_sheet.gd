@@ -159,7 +159,12 @@ static func rule_of(in_realm: Realm, which: int) -> String:
 static func hold_of(in_realm: Realm, at: int) -> String:
 	var holder := in_realm.holder(at)
 	if holder == Faction.NOBODY:
-		return "Independent%s" % (" castle" if Atlas.is_castle(at) else "")
+		var free := "Independent castle" if Atlas.is_castle(at) else "Independent"
+		if in_realm.creature_at(at):
+			return free
+		if Order.is_lawless(in_realm, at):
+			return free + ", but in the hands of bandits"
+		return "%s, guarded by %s" % [free, Beings.force(holder, in_realm.hundreds[at].homeland()).trim_prefix("of ")]
 	return "Held by %s%s" % [Faction.cause_of(holder), ", with the castle" if Atlas.is_castle(at) else ""]
 
 

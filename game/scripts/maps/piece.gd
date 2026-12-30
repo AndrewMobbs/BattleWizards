@@ -25,6 +25,8 @@ var stone := false
 var unbreakable := false
 ## How well it burns, for a part of a building. See Kindling for the rest.
 var tinder := Elements.Tinder.NONE
+## What a firebolt meets there, if it burns at all.
+var surface := Elements.Surface.PLANKS
 ## How much of it is burnt black, from 0 to 1.
 var charred := 0.0
 ## Whether it is always back by the next visit, because there is no other way in.
@@ -71,6 +73,11 @@ var _outline: MeshInstance3D
 func _init() -> void:
 	collision_layer = 1
 	collision_mask = 0
+
+
+func burns_as(how_well: Elements.Tinder, made_of: Elements.Surface) -> void:
+	tinder = how_well
+	surface = made_of
 
 
 ## Part of what stops people, arrows and spells. Not visible by itself.

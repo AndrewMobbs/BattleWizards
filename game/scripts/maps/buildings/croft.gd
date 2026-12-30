@@ -315,7 +315,7 @@ func _roof(side: int, i: int) -> Piece:
 	var made: Dictionary = MAKES[make]
 	var roof := new_piece(1)
 	roof.hp = 40
-	roof.tinder = tinder() if _roof_layer() != Masonry.GRASS else Elements.Tinder.NONE
+	roof.burns_as(tinder() if _roof_layer() != Masonry.GRASS else Elements.Tinder.NONE, Elements.Surface.TILES if slated else Elements.Surface.STRAW)
 	var half := size().y / 2.0
 	var left: float = made["verge"] if i == 0 else 0.0
 	var right: float = made["verge"] if i == bays.x - 1 else 0.0
