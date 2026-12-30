@@ -17,7 +17,7 @@ const LOOKS := {
 	"herdsman": {"weapon": "shillelagh", "height": 1.06, "seems": "male"},
 	"fishwife": {"weapon": "boathook", "height": 0.95, "seems": "female"},
 	"fisherman": {"weapon": "boathook", "height": 1.04, "seems": "male"},
-	"selkie": {"weapon": "boathook", "height": 0.97, "seems": "female"},
+	"selkie": {"weapon": "eel_spear", "height": 0.97, "seems": "female"},
 	"falconer": {"weapon": "rapier", "height": 0.94},
 	# The price of what the scholar learned: nothing they stand in front of goes dark.
 	"scholar": {"weapon": "dagger", "height": 1.02, "shadow": false},

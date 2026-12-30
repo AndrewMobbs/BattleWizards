@@ -642,7 +642,7 @@ def eyvind():  # Raised a fog to hide his boat from the tax collector, and it fo
     return s.finish()
 
 
-def gudrun():  # Rowed out for the drowned when nobody else would.
+def gunnar():  # Rowed out for the drowned when nobody else would.
     def land(x, z):
         return np.maximum(coast(x, z, 1, 200, 8), -4) + crag(x, z, -900, 2400, 300, 300, 240)
 
@@ -693,7 +693,7 @@ def gudrun():  # Rowed out for the drowned when nobody else would.
     return s.finish(depth=1.0)
 
 
-def senara():  # Came ashore in a barrel as a child, and has never explained it.
+def senara():  # Came ashore in a barrel as a child, wrapped in a sealskin.
     def land(x, z):
         return np.maximum(np.maximum(coast(x, z, -1, 50, 5), coast(x, z, 1, 420, 11)), -4) + crag(x, z, 500, 1700, 90, 110, 130, 0.5)
 
@@ -1372,7 +1372,7 @@ EVERYONE = {
     'muirne': muirne,
     'ronat': ronat,
     'eyvind': eyvind,
-    'gudrun': gudrun,
+    'gunnar': gunnar,
     'senara': senara,
     'old_nell': nell,
     'faolan': faolan,

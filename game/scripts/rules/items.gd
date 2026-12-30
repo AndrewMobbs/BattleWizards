@@ -39,6 +39,8 @@ const KINDS := {
 			"melee": {"damage": 34, "mp": 4.0, "range": 2.3}},
 	"charcoal_rake": {"name": "Charcoal rake", "kind": "weapon", "model": "charcoal_rake", "price": 15, "about": "Long enough to reach into a burning heap, and seven teeth to do it with.",
 			"melee": {"damage": 32, "mp": 4.0, "range": 2.2}},
+	"eel_spear": {"name": "Eel spear", "kind": "weapon", "model": "eel_spear", "price": 25, "about": "Seven blades, and none of them sharp. It is for keeping hold of things that don't want to be held.",
+			"melee": {"damage": 30, "mp": 4.0, "range": 2.3}, "boons": {"blow_aim": 0.06}},
 	"rowan_staff": {"name": "Rowan staff", "kind": "weapon", "model": "rowan", "price": 50, "maker": "carpenter", "weeks": 2, "level": 2, "about": "Cut living, and still in leaf. It gives a little strength back.",
 			"melee": {"damage": 28, "mp": 4.0, "range": 1.9}, "boons": {"breath": 0.3}},
 	"seeing_staff": {"name": "Seeress's staff", "kind": "weapon", "model": "seeing_staff", "price": 50, "maker": "brass-founder", "weeks": 2, "level": 2, "about": "Brass-knobbed and set with stones, as the sagas say.",
