@@ -5,6 +5,8 @@ extends Control
 
 ## The player has six, and this is who they are.
 signal dealt(names: Array[String])
+## Everything has been made that takes a while, and it can be opened.
+signal prepared
 
 const DEAL := "Deal the cards"
 const GO := "To the college"
@@ -75,13 +77,22 @@ func _build_strip() -> void:
 	row.add_child(_go)
 
 
-## Shuffles the piles for a war and begins to print the cards that will be seen, which
-## takes a moment. The player can read the book meanwhile.
+## Shuffles the piles for a war, and begins to print the cards and set up the table. That
+## takes a while, and the player can read the book meanwhile.
 func prepare(from_seed: int) -> void:
 	deck = Deck.new(from_seed)
 	_put_away()
 	_printer = CardPrinter.new()
 	add_child(_printer)
+	_printer.finished.connect(_check_prepared)
+	_table = CardTable.new()
+	_table.picked.connect(choose)
+	_table.pointed_at.connect(_describe)
+	_table.warmed.connect(_check_prepared)
+	add_child(_table)
+	move_child(_table, 0)
+	_table.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	_table.warm_up()
 	if "" not in _prints:
 		_order("")
 	# The tops first, and then those under them.
@@ -89,6 +100,15 @@ func prepare(from_seed: int) -> void:
 		for school: String in Deck.SCHOOLS:
 			if deep < deck.piles[school].size():
 				_order(deck.piles[school][deep])
+
+
+func is_prepared() -> bool:
+	return _table != null and _table.is_warm and not _printer.is_busy()
+
+
+func _check_prepared() -> void:
+	if is_prepared():
+		prepared.emit()
 
 
 func _order(title: String) -> void:
@@ -109,12 +129,6 @@ func _show_prints() -> void:
 
 func open() -> void:
 	visible = true
-	_table = CardTable.new()
-	_table.picked.connect(choose)
-	_table.pointed_at.connect(_describe)
-	add_child(_table)
-	move_child(_table, 0)
-	_table.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	_table.set_out(deck.piles)
 	_show_prints()
 	_show_stage()

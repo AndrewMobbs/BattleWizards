@@ -100,8 +100,11 @@ func test_dealing_on_the_table() -> void:
 	await tree.process_frame
 	view.menu.start_again()
 	var page := view.menu.dealing
+	view.menu.history.is_held = true
 	view.menu.history.close()
-	check(page.visible and view.realm.wizards.is_empty(), "the cards come after the book")
+	check(view.menu.history.visible and view.menu.history.is_waiting() and not page.visible, "whoever closes the book before the cards are ready waits with an hourglass")
+	page.prepared.emit()
+	check(not view.menu.history.visible and page.visible and view.realm.wizards.is_empty(), "the cards come after the book")
 	page.choose("magus")
 	check(page.deck.hand.is_empty(), "nothing can be taken before the deal")
 	page.go_on()

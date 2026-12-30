@@ -8,6 +8,8 @@ extends SubViewportContainer
 signal picked(school: String)
 ## The player points at somebody's card, or at none.
 signal pointed_at(title: String)
+## It has been drawn once, so it will be there at once when it is shown.
+signal warmed
 
 const PILES_Z := -1.82
 const PLACES_Z := 1.88
@@ -32,6 +34,9 @@ var is_choosing := false:
 	set(value):
 		is_choosing = value
 		_point(null)
+
+## Whether that has been done.
+var is_warm := false
 
 var _room := SubViewport.new()
 var _camera := Camera3D.new()
@@ -161,6 +166,23 @@ static func pile_place(i: int) -> Vector3:
 
 static func hand_place(i: int) -> Vector3:
 	return Vector3((i - (PLACES - 1) / 2.0) * APART, 0, PLACES_Z)
+
+
+## Draws the table with a card on it while nobody can see it. The first time takes a
+## moment, and the screen would be black for that long.
+func warm_up() -> void:
+	# Without a screen there is nothing to draw, as when the tests are run.
+	if DisplayServer.get_name() != "headless":
+		_room.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+		var card := PlayingCard.new()
+		_room.add_child(card)
+		card.lay(Vector3(0, 1, 0))
+		card.fly(Vector3(2, LOW, 1), 0.3, PI, 0.4)
+		await card.landed
+		card.queue_free()
+		_room.render_target_update_mode = SubViewport.UPDATE_WHEN_VISIBLE
+	is_warm = true
+	warmed.emit()
 
 
 # --- Moving the cards ---
