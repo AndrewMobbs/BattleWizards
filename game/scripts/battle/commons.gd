@@ -44,6 +44,9 @@ var battle: Battle
 var people: Array[Villager] = []
 ## How many were killed by each side, by Unit.Team.
 var deaths := {}
+## Those who have seen a spirit, and what that was: how much support the witchfinders
+## will gain by it if they live to tell of it.
+var _sights: Dictionary[Unit, float] = {}
 ## The numbers of those who were killed. The place is only told of them when the
 ## battle counts.
 var _dead: Array[int] = []
@@ -282,6 +285,20 @@ func is_known(unit: Unit) -> bool:
 	return unit.spotted or people.any(func(villager: Villager) -> bool: return villager.unit == unit and villager.seen_at.distance_to(unit.global_position) < 0.5)
 
 
+## Lets everybody who can see a spirit remember it.
+func behold(spirit: Unit) -> void:
+	for villager in people:
+		if villager.unit.alive and battle.watch.sees(villager.unit, spirit):
+			_sights[villager.unit] = maxf(_sights.get(villager.unit, 0.0), Beings.SPIRITS[spirit.class_id]["alarm"])
+
+
+## How much support the witchfinders gain by what people here have seen. It is only the
+## worst that counts, however many saw it, so that there is no use in silencing some.
+func alarm() -> float:
+	var tellers := _sights.keys().filter(func(unit: Unit) -> bool: return unit.alive or unit.fled)
+	return tellers.map(func(unit: Unit) -> float: return _sights[unit]).max() if tellers else 0.0
+
+
 # --- Coming to harm ---
 
 ## Those among `units` whom the squad knows to be there.
@@ -349,4 +366,6 @@ func report() -> String:
 	for by: Unit.Team in [Unit.Team.WIZARDS, Unit.Team.FOE]:
 		if deaths.get(by, 0):
 			lines += "\n%s killed by %s" % [Words.count(deaths[by], "villager"), "your squad. Their people will not forget it" if by == Unit.Team.WIZARDS else "the enemy"]
+	if alarm() > 0.0:
+		lines += "\nPeople here saw a spirit raised, and will tell the witchfinders"
 	return lines

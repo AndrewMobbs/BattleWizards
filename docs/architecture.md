@@ -52,7 +52,7 @@ The tables in `rules`, `Figure.LOOKS` and the counties have a shape beside them,
 - **An ability** that does what others do is a line in `Abilities.ALL`. Add its name to the `abilities` of a class or an enemy.
 - **A new kind of ability** is a class in `battle/spells`, a line in `Abilities.KINDS` and one in `Spells`. Extend `StrikeSpell` if it is aimed at an enemy and may miss, `PersonSpell` if it is aimed at anyone, and `GroundSpell` if it is aimed at a place. It says when it is allowed, what happens, what the player is told, and when an enemy would cast it.
 - **A kind of bolt** is a class in `effects/bolts` that extends `Bolt`, and a line in `Bolts.KINDS` and in the list below it.
-- **Something that stays** is a class in `battle/lasting`, put on the map with `Lingering.add` and found with `Lingering.of`. It says for itself what fire, wind and other spells do to it. If it hurts whoever is in it, extend `Peril`, and the enemy will keep out of it.
+- **Something that stays** is a class in `battle/lasting`, put on the map with `Lingering.add` and found with `Lingering.of`. It says for itself what fire, wind and other spells do to it. If it hurts whoever is in it, extend `Peril`, and the enemy will keep out of it. A spirit is also a `Unit`: see [decision 014](decisions/014-a-spirit-is-bound-to-its-wizard.md).
 - **A class of wizard** is a line in `Beings.CLASSES`, with names in `Wizard.NAMES`, a colour and a badge in `Emblem`. Its pile of cards is in `Deck.SCHOOLS`. Each name needs a story in `Wizard.PEOPLE` and a picture from `art/backgrounds`.
 - **A way of fighting** is a line in `Bands.TEMPERS`, given to a side in `Faction.SIDES`.
 - **An enemy** is a line in `Beings.FOLK`, or in `Beings.CREATURES` with its model in `Beast.KINDS` or `Figure.LOOKS`.

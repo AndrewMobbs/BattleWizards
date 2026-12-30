@@ -54,6 +54,8 @@ var busy := true
 var over := false
 ## How it ended, once it is over.
 var won := false
+## What the player has been warned of, and may click again to do. See Spell.doubt.
+var _warned := ""
 ## Where a wall of flame starts, once the player has chosen, or INF.
 var line_from := Vector3.INF
 
@@ -134,9 +136,9 @@ func living(team: Unit.Team) -> Array[Unit]:
 	return units.filter(func(u: Unit) -> bool: return u.alive and u.team == team)
 
 
-## The same without anyone who is only an illusion.
+## The same without illusions and spirits.
 func real(team: Unit.Team) -> Array[Unit]:
-	return living(team).filter(func(u: Unit) -> bool: return u.double_of == null)
+	return living(team).filter(func(u: Unit) -> bool: return not u.is_conjured())
 
 
 ## Where everyone else stands. With `known`, only those the player can see, so
@@ -195,7 +197,7 @@ func toggle_reserve(id: String) -> void:
 ## What a wizard can do besides use an ability: help the fallen, leave, or
 ## drink something from their belt.
 func tasks_for(unit: Unit) -> Array[Dictionary]:
-	if unit.double_of:
+	if unit.is_conjured():
 		return []
 	var list := fallen.tasks(unit) + siege.tasks(unit)
 	if unit.wizard == null or unit.dragging:
@@ -267,6 +269,7 @@ func toggle_sprint() -> void:
 ## Recalculates what the selected unit can do and redraws the previews.
 func refresh() -> void:
 	previews.forget()
+	_warned = ""
 	line_from = Vector3.INF
 	overlays.clear()
 	walks.forget()
@@ -291,28 +294,7 @@ func refresh() -> void:
 		var kept := active.reserve()
 		walks.work_out(active, Rules.max_distance(active.mp - kept.x, active.energy - kept.y, is_sprinting(active)) / pace(active), active.mp - kept.x)
 	elif not busy:
-		_show_range(active)
-
-
-## Shows how far the chosen ability reaches, with a mark on everyone it could be
-## used on from here, and on fires if it could put them out.
-func _show_range(unit: Unit) -> void:
-	var data: Dictionary = unit.ability(ability)
-	if "douses" in data or data["kind"] in ["storm", "fog"]:
-		overlays.show_fires(lingering.of(Blaze))
-	overlays.spell_range.mesh = RangeView.draw(map, unit, data)
-	for other in units:
-		var cast := Cast.new(self, unit, ability, other.global_position, other)
-		if not other.alive or not other.spotted or not cast.is_at_person() or cast.problem():
-			continue
-		if not cast.is_attack():
-			overlays.mark(other, Overlays.FRIEND_COLOUR)
-			continue
-		var there := cast.faded().data
-		var words := "%d%%" % roundi(aim.chance(unit, ability, other) * 100)
-		if there["damage"] > 0:
-			words += "  -%d" % Abilities.through_armour(there, there["damage"], other.armour)
-		overlays.mark(other, Overlays.ENEMY_COLOUR, words)
+		previews.show_range(active)
 
 
 ## Everywhere someone not under orders might walk. They keep out of fire and storms unless
@@ -444,7 +426,7 @@ func end_turn() -> void:
 	for wizard in living(Unit.Team.WIZARDS):
 		if over:
 			break
-		wizard.start_turn()
+		RaisedSpirit.start_turn(self, wizard)
 		lingering.suffer(wizard)
 		lingering.peck(wizard)
 		check_over()
@@ -565,7 +547,7 @@ func click(found: Dictionary) -> void:
 	elif ability and line_from != Vector3.INF:
 		use_ability(selected, ability, line_from, null, found["point"])
 	elif ability:
-		use_ability(selected, ability, found["point"], unit)
+		_cast_there(found["point"], unit)
 	elif unit and unit.is_down():
 		fallen.tend_to(unit)
 	elif unit and unit.team == Unit.Team.WIZARDS:
@@ -578,6 +560,17 @@ func click(found: Dictionary) -> void:
 		siege.move(found["door"])
 	elif selected and not await order_move(found["point"]):
 		hud.say("Can't reach that spot")
+
+
+## Uses the chosen ability, or first warns the player of what they may not want.
+func _cast_there(point: Vector3, unit: Unit) -> void:
+	var cast := Cast.new(self, selected, ability, point, unit)
+	var doubt := cast.spell.doubt(cast) if cast.problem() == "" else ""
+	if doubt and doubt != _warned:
+		_warned = doubt
+		hud.say("%s. Click again to do it" % doubt)
+	else:
+		perform(cast)
 
 
 func _process(delta: float) -> void:

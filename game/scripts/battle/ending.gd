@@ -111,4 +111,5 @@ func outcome() -> Outcome:
 				unit.chosen.grudge = unit.hurt_by
 	var deaths := battle.commons.deaths
 	result.wronged = {Faction.PLAYER: deaths.get(Unit.Team.WIZARDS, 0), battle.setup.mission.enemy: deaths.get(Unit.Team.FOE, 0)}
+	result.alarm = battle.commons.alarm()
 	return result

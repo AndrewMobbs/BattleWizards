@@ -30,6 +30,11 @@ func describe(_cast: Cast) -> String:
 	return ""
 
 
+## What the player should think twice about, or empty. They have to click again.
+func doubt(_cast: Cast) -> String:
+	return ""
+
+
 ## Draws where it would take effect.
 func show(_cast: Cast, _refused: bool) -> void:
 	pass

@@ -359,7 +359,8 @@ def dress(obj, outfit, rig, dense_tree, dense_weights, names, material):
                 group.add([int(v)], float(weights[v, i]), "REPLACE")
 
     if outfit in SQUAD:
-        wrap(obj)
+        if SQUAD[outfit].painted:
+            wrap(obj)
     else:
         centres = np.empty(len(mesh.polygons) * 3, np.float32)
         mesh.polygons.foreach_get("center", centres)
@@ -591,7 +592,7 @@ def build(outfits, squad_detail=SQUAD_DETAIL, others={}):
             bpy.ops.object.select_all(action="DESELECT")
             obj.select_set(True)
             rig.select_set(True)
-            if outfit in SQUAD:
+            if outfit in SQUAD and SQUAD[outfit].painted:
                 paint_squad(obj, outfit)
             path = OUT / f"{outfit}_{label}.glb"
             bpy.ops.export_scene.gltf(

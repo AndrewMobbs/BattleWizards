@@ -93,7 +93,7 @@ func _fight(which: int) -> Dictionary:
 	var lost := 0.0
 	var fell := 0
 	for unit in battle.units:
-		if unit.team == Unit.Team.WIZARDS:
+		if unit.team == Unit.Team.WIZARDS and not unit.is_conjured():
 			whole += unit.max_hp
 			lost += unit.max_hp - unit.lowest_hp
 			fell += int(unit.lowest_hp == 0)

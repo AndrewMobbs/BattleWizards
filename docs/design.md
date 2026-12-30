@@ -64,7 +64,7 @@ Each point is marked by how settled it is:
 - The theme is holding back the dark.
 - The enemy behind everything is the Foe: unknown, ethereal, and in the mould of a Lord of the Dark.
 - Early levels are against outlaws and bandits under the Foe's influence. The player does not yet know that anything connects them. (The prototype differs: the opening book and the aim of the game name the Foe from the start, and the first bandits serve nobody.)
-- As the plot unfolds, a single controlling evil becomes clear, and the enemies grow more powerful: possessed individuals, minor wizards, demons and so on.
+- As the plot unfolds, a single controlling evil becomes clear, and the enemies grow more powerful: possessed individuals, minor wizards, spirits and so on.
 
 - Three sides want three different worlds:
 
@@ -88,11 +88,11 @@ Each point is marked by how settled it is:
 | 1. Bandits | Outlaws with blades and bows | Movement, cover, melee and basic spells. Small signs that something is wrong |
 | 2. Possessed | Villagers, soldiers and former bandits | They feel no fear or pain. The squad can kill them or try to free them |
 | 3. Wizards | Minor wizards serving the Foe | Enemy magic, wards and counterspells |
-| 4. Demons | Lesser, then greater demons | Creatures that ignore normal rules, such as cover or walls |
+| 4. Named wizards | The Foe's chosen at their strongest, with spirits they have raised | Fighters that wood and fists can't hurt, and that go when their wizard falls |
 | 5. The Foe | Its chosen servants, and finally the Foe | Everything combined |
 
 - The Foe learns. It has watched the squad through its servants, so later enemies respond to the tactics the player relies on.
-- The demons that Warlocks summon come from the same darkness as the Foe, so using them has a story cost as well as an energy cost.
+- Raising a spirit has a cost in the story as well as in energy: people who see it turn to the witchfinders, most of all when a Warlock raises the dead.
 
 ### The Foe's wizards
 
@@ -274,15 +274,15 @@ These creatures are older than the Foe and owe it nothing. Some could become all
   - The gate opens on a low yard, with a tower standing in the way. A ramp leads up to the upper ward, whose terrace overlooks the yard.
   - The upper ward holds the school of dark magic: benches and a slate, chained books, specimens, a dissecting table and a summoning circle. It is the Foe's answer to the college.
 - Repairs go from the ground up, faster in a town than on a farm, and not at all in the wild or in an enslaved county. Swamp dries in two months. Trees take two years to grow back.
-- Corruption has stages, which also set what the squad meets in battle there. In the prototype, the more corrupt a county of the Foe's is, the more of its people there are wizards. The possessed and demons aren't built, and monsters keep to their lairs:
+- Corruption has stages, which also set what the squad meets in battle there. In the prototype, the more corrupt a county of the Foe's is, the more of its people there are wizards. The possessed aren't built, and monsters keep to their lairs:
 
 | Stage | What it is like | Who fights there |
 |---|---|---|
 | Untouched | Independent or ruled by the player | Bandits |
 | Tainted | Outlaws and rumours, with the Foe behind them | Bandits and a few possessed |
 | Taken | The rulers serve the Foe | Possessed and minor wizards |
-| Enslaved | Overlords rule openly and monsters roam | Wizards, monsters and lesser demons |
-| Seat of power | Magical castles and palaces | The elite and greater demons |
+| Enslaved | Overlords rule openly and monsters roam | Wizards and monsters |
+| Seat of power | Magical castles and palaces | The elite, and wizards who raise spirits |
 
 - A county that is freed keeps scars for a while, and is easier to corrupt again.
 - Every county has a level of support for the player's rule. It rises when the player protects people, and falls the longer they are ruled against their will. Wild counties that still live alongside magic consent easily. Cities are the richest, but resent magical rule the fastest.
@@ -821,7 +821,7 @@ The legend of the Cueva de Salamanca is that the devil taught black magic to sev
 - Fire is raw attack and defence, including fireballs and magical barriers.
 - Air gives flight to the caster or others, scries distant areas and summons illusions.
 - Water is primarily healing, with some attack and defence that is weaker than Fire's.
-- Spirit's main skill is summoning demons, to spy or to attack. It also helps with energy and morale, and can possess enemies.
+- Spirit's main skill is calling up the dead. It also helps with energy and morale, and can possess enemies.
 - Class names: Druid for Earth, Magus for Fire and Sea Witch for Water. Classes are not named after individuals from mythology.
 
 **Leaning**
@@ -833,8 +833,6 @@ The legend of the Cueva de Salamanca is that the devil taught black magic to sev
 
 - Water's darker side is drowning, floods and healing that has a price. The Breton and British folklore of sea and weather witches is a source to draw on.
 - Spirit also counters magic and speaks to the dead.
-- A summoned demon costs its Warlock energy every turn, and each Warlock can hold only one at a time.
-- If the Warlock is knocked out or runs out of energy, the demon breaks free and attacks whoever is nearest.
 - The most powerful spells of each school can only be learned by its own wizards.
 - Sample spells for each school. Those in the prototype are described further down, and not all of these are among them:
 
@@ -844,7 +842,7 @@ The legend of the Cueva de Salamanca is that the devil taught black magic to sev
 | Fire | Magus | Firebolt, light or douse flames | Fireball, wall of flame, ward against missiles | Firestorm | Endangers allies and buildings |
 | Air | Augur (leaning) | Gust that pushes, feather fall | Fly, scry | Storm that grounds flyers and blocks missiles, squad-wide illusion | Little direct damage |
 | Water | Sea Witch | Mend a wound, douse | Healing mist, ice patch, fog bank | Raise a storm by the sea, flood, bring back a fallen ally | Weak attack |
-| Spirit | Warlock (leaning) | Summon an imp to spy, unsettle | Give or drain energy, dispel, a double of oneself, summon a lesser demon | Summon a greater demon, possess an enemy | Demons drain energy and can break free |
+| Spirit | Warlock (leaning) | Unsettle | Give or drain energy, dispel, a double of oneself | Raise the dead, possess an enemy | People fear it more than any other school |
 
 - Each class has its own basic ranged attack. They look nothing alike, but the numbers are the same for all but the Magus, whose attack hits harder and costs more:
   - **Firebolt (Magus):** a ragged tongue of flame that clings for a moment to whoever it hits. It doesn't burst, so it can't be mistaken for a fireball.
@@ -872,6 +870,19 @@ The legend of the Cueva de Salamanca is that the devil taught black magic to sev
 - **Break stone (Druid)** replaces Raise earth, which nobody had a reason to cast. It strikes stone, brick and the walls of houses within 16 m: one casting knocks a hole in a house, two castings breach a castle wall, and three bring down a tower or part of a gatehouse. It can be cast every other turn, so that a castle isn't opened in one. It takes away the cover of walls and boulders, and the splinters do 25 damage to anyone beside them. It does nothing to roofs, fences or people in the open. Damaged stone cracks where it was struck, more widely the nearer it is to breaking, and stays cracked between battles until it is mended. Each piece keeps its last two marks.
 - **Drain (Warlock)** gives back health as well as energy: 36 damage, for 24 health and 3 energy. It is how a warlock stays in a long fight.
 - **Doppelgänger (Warlock):** a likeness of the Warlock that the player moves, for this turn and the next. The squad sees what it sees. **Decided:** the enemy believe in it, everything loosed at it misses, and a blow that lands shatters it. It has no attacks, spells or belongings. It takes three turns to come back, so there is never more than one. It has all of a turn's movement when it appears, is gone if the Warlock falls or leaves, and is quiet to cast. The Foe's warlock doesn't use it yet.
+- **Raise spirit (every school).** **Decided:** a level 7 spell, cast once a battle by each wizard, so nobody has more than one. It takes the place of demons, and a spirit only ever fades: it never breaks free, and can't be sent away, because raising it is a pact.
+
+| Spirit | Raised by | From | How it differs |
+|---|---|---|---|
+| Logi, wildfire in the Norse tales | Magus | A fire that has spread to three things within 4 m, which goes out | Fire does it no harm |
+| Woodwose, the wild man of English carvings | Druid | A living tree within 3 m, which still stands | The hardest to kill, and the slowest |
+| Morgen, a water spirit of Wales and Brittany | Sea Witch | Water or swamp within 3 m, unless frozen | |
+| Kári, the Norse wind | Augur | Open sky, with no roof, wall or tree within 4 m | The fastest and the frailest. It blows apart under a roof |
+| Sending, a corpse sent to kill in Icelandic tales | Warlock | Anyone dead for no more than three turns, whose body is used up. A dying friend will do, and then can't be saved | Horrifies whoever sees it |
+
+  - **Decided:** they look like smoke in the shape of a person, in a colour of their own. They have a strong blow and no ranged attack. The spell costs energy to cast and more each turn, less with a talent, and the spirit goes if its wizard falls or has none left. Iron, arrowheads, bullets, magic, monsters, vargs and rowan hurt them, and other wood doesn't. Ordinary animals flee.
+  - **Decided:** only the Foe's named wizards raise them among the enemy, from the squad's dead too. Villagers who see one and live swing their hundred to the witchfinders, whoever raised it: heavily for a Sending, and mildly for the others. It counts once, however many saw it, so killing witnesses one by one gains little.
+  - **Being tried:** 5 energy to raise and 2 a turn, or 1 with Good terms. 48 damage a blow, for 5 movement. 15 points of support for the witchfinders after a Sending, and 5 after the others. Silver does half as much harm again. The Foe's wizards raise them from level 7, and leave the dying alone.
 - Nobody can stand in deep water. Someone who falls in takes half the damage of the fall, climbs out on the nearest bank and moves half as far in their next turn.
 - **Fly (Augur):** gives one wizard within arm's reach, or the Augur, a single flight, to be used by the end of their next turn. It crosses walls, towers and water in a straight line, at half a point of movement for each metre and no energy, so a fresh wizard goes 24 m. It takes five turns to come back, so it puts one wizard over a wall and not a squad. Nobody can land under a roof, or on a rooftop or rock with no way down, where nothing could reach them. Enemies can strike at someone taking off and shoot at them on the way. The Foe's augur doesn't use it yet.
 - Gust also tears a gap about 3 m wide through fog, up to 12 m from the Augur, that lasts as long as the fog.
@@ -987,8 +998,8 @@ The first was a grey-box battle, with one house, simple figures and no art. It s
 
 Everything here is in this document, but not in the prototype as of 2026-12-30. Some of it is decided, and the rest is proposed.
 
-- **Story:** the possessed, and any way to free them. Demons. Learning the Foe's reason by degrees. A Foe that learns from the player's tactics.
-- **Magic:** learning spells from another school. Summoning demons, possessing enemies, illusions, dispelling and wards. Earth that builds or levels the ground: Raise earth was taken out for Break stone. Ice, floods and bringing back the fallen. Spells that take a turn to cast. A price for dangerous shortcuts to a spell.
+- **Story:** the possessed, and any way to free them. Learning the Foe's reason by degrees. A Foe that learns from the player's tactics.
+- **Magic:** learning spells from another school. Possessing enemies, illusions, dispelling and wards. Earth that builds or levels the ground: Raise earth was taken out for Break stone. Ice, floods and bringing back the fallen. Spells that take a turn to cast. A price for dangerous shortcuts to a spell.
 - **Creatures:** meeting the Cailleach, the washer or the huldra. Bargains with creatures. What is special about each, such as sunlight on trolls. The Foe's wizards controlling monsters.
 - **People:** guns that are slow to reload, go through armour or make smoke that blocks sight. Iron that weakens magic.
 - **Battles:** jobs such as breaking a ritual, freeing a prisoner or an ambush, and time limits. People striking more than once in a turn. Snapping to cover. Weather and time of day that change: each kind of land has its own light.

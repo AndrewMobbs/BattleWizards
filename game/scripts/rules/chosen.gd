@@ -73,9 +73,9 @@ static func every() -> Array[Chosen]:
 	return all
 
 
-## The Foe holds nothing back from them.
+## The Foe holds nothing back from them that they are strong enough for.
 func abilities() -> Array:
-	return Beings.CLASSES[class_id]["abilities"]
+	return Beings.CLASSES[class_id]["abilities"].filter(is_ready_for)
 
 
 func max_hp() -> int:

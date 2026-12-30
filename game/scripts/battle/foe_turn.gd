@@ -13,7 +13,7 @@ func _init(for_battle: Battle) -> void:
 func play() -> void:
 	battle.watch.forget_glimpses()
 	for foe in battle.living(Unit.Team.FOE):
-		foe.start_turn()
+		RaisedSpirit.start_turn(battle, foe)
 	battle.watch.beware_of_fog()
 	battle.pack.confer()
 	await battle.siege.guns.fire()
@@ -46,7 +46,7 @@ func _take_turn(foe: Unit) -> void:
 	if not foe.alert:
 		await _stand_guard(foe)
 		return
-	if battle.siege.given_up:
+	if battle.siege.given_up and foe.bound_to == null:
 		await battle.morale.flee(foe)
 		battle.check_over()
 		return
@@ -94,7 +94,7 @@ func _say(foe: Unit, words: String) -> void:
 func has_had_enough(foe: Unit) -> bool:
 	if battle.setup.mission and battle.setup.mission.cornered:
 		return false
-	return foe.leaving or foe.hp < foe.max_hp * Chosen.LEAVES_AT or not battle.living(Unit.Team.FOE).any(func(other: Unit) -> bool: return other.chosen == null)
+	return foe.leaving or foe.hp < foe.max_hp * Chosen.LEAVES_AT or not battle.living(Unit.Team.FOE).any(func(other: Unit) -> bool: return other.chosen == null and other.bound_to == null)
 
 
 func _withdraw(foe: Unit) -> void:
@@ -178,8 +178,8 @@ func shoot_blind(foe: Unit, id: String, mark: Vector3) -> void:
 	await battle.rig.frame(foe.global_position, mark + Vector3.DOWN * 1.1)
 	await foe.perform(id)
 	var struck: Unit = null
-	for wizard in battle.real(Unit.Team.WIZARDS):
-		if battle.aim.passes(foe.eye(), mark, wizard, Bands.BLIND_WIDTH) and battle.rng.randf() < battle.aim.exposure_of(foe.eye(), wizard, true) \
+	for wizard in battle.living(Unit.Team.WIZARDS):
+		if wizard.double_of == null and battle.aim.passes(foe.eye(), mark, wizard, Bands.BLIND_WIDTH) and battle.rng.randf() < battle.aim.exposure_of(foe.eye(), wizard, true) \
 				and (struck == null or foe.global_position.distance_to(wizard.global_position) < foe.global_position.distance_to(struck.global_position)):
 			struck = wizard
 	var data := foe.ability(id)
@@ -188,9 +188,9 @@ func shoot_blind(foe: Unit, id: String, mark: Vector3) -> void:
 	await (shot.spell as StrikeSpell).loose(shot, end, struck != null)
 	if struck:
 		data = Abilities.faded(data, foe.global_position.distance_to(struck.global_position))
-		var damage := Abilities.through_armour(data, data["damage"], struck.armour)
+		var damage := struck.harm_from(data)
 		battle.hud.say("%s shoots into the fog, and hits %s for %d" % [foe.title, struck.title, damage])
-		battle.fx.bolts.blood(end)
+		battle.harm.show_wound(struck, end)
 		battle.harm.hurt(struck, damage)
 		if struck.alive:
 			battle.watch.known[struck] = struck.global_position

@@ -31,6 +31,12 @@ func hurt(target: Unit, damage: int, by := culprit) -> void:
 		return
 	battle.fx.floating_text(target.eye(), "-%d" % damage, Color("ff8d70"))
 	target.change_hp(-damage)
+	if target.bound_to and not target.alive:
+		# It came from nowhere, and nobody mourns it.
+		battle.hud.say("%s is gone" % target.title)
+		return
+	if not target.alive:
+		target.died_in = battle.turn
 	if not target.alive and target.team == Unit.Team.WIZARDS:
 		battle.fallen.go_down(target)
 	if target.alive:
@@ -46,14 +52,24 @@ func hurt(target: Unit, damage: int, by := culprit) -> void:
 ## The same when somebody did it, who gets the credit if that beat an enemy.
 func strike(by: Unit, target: Unit, damage: int) -> void:
 	hurt(target, damage, by.team)
+	# Whatever a spirit does is put down to whoever raised it.
+	var doer := by.bound_to if by.bound_to else by
 	if target.chosen and target.team != by.team:
-		target.hurt_by = by.title
-	if target.alive or target.team in [by.team, Unit.Team.COMMONS]:
+		target.hurt_by = doer.title
+	if target.alive or target.bound_to or target.team in [by.team, Unit.Team.COMMONS]:
 		return
-	by.kills += 1
-	by.deeds += Growth.DEED_KILL
+	doer.kills += 1
+	doer.deeds += Growth.DEED_KILL
 	if by.wizard:
 		by.energy = minf(by.max_energy, by.energy + by.wizard.boon("reaping"))
+
+
+## Shows that somebody has been wounded: blood, or some of the smoke that a spirit is.
+func show_wound(target: Unit, at: Vector3) -> void:
+	if target.bound_to:
+		battle.fx.bolts.dark_cloud(at, Beings.SPIRITS[target.class_id]["colour"])
+	else:
+		battle.fx.bolts.blood(at)
 
 
 ## Slides a unit away in a straight line. It can go over an edge. If something
@@ -81,7 +97,7 @@ func push(target: Unit, from: Vector3, distance: float, dash := 0.0) -> void:
 	var tween := battle.create_tween()
 	tween.tween_property(target, "global_position", end, 0.25).set_ease(Tween.EASE_OUT)
 	await tween.finished
-	if stopped * dash >= 1.0:
+	if stopped * dash >= 1.0 and target.bound_to == null:
 		# Thrown against a wall, a rock or somebody else.
 		battle.fx.floating_text(target.eye() + Vector3.UP * 0.4, "Dashed against it", Color("ffd34d"))
 		hurt(target, roundi(stopped * dash))
@@ -127,7 +143,8 @@ func beneath(falling: Array[Piece]) -> Dictionary[Unit, int]:
 	for piece in falling:
 		rids.append(piece.get_rid())
 	for unit in battle.units:
-		if not unit.alive:
+		# Spirits don't mind what falls on them.
+		if not unit.alive or unit.bound_to:
 			continue
 		var head := unit.global_position + Vector3.UP * Unit.HEIGHT * unit.stature
 		for piece in falling:
@@ -196,7 +213,8 @@ func settle() -> void:
 		for unit: Unit in falls:
 			var wet := battle.map.is_deep(unit.global_position)
 			# Water breaks a fall, though not kindly.
-			hurt(unit, Rules.fall_damage(falls[unit]) / (2 if wet else 1))
+			if unit.bound_to == null:
+				hurt(unit, Rules.fall_damage(falls[unit]) / (2 if wet else 1))
 			if wet and (unit.alive or unit.team == Unit.Team.WIZARDS):
 				await _climb_out(unit)
 

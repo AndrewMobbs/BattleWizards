@@ -46,9 +46,11 @@ const LOOKS := {
 	"cailleach": {"weapon": "frost_staff", "height": 1.80, "seems": "female"},
 	"washer": {"weapon": "", "height": 0.88, "seems": "female"},
 	"huldra": {"weapon": "", "height": 1.0, "seems": "female"},
+	# Smoke in the shape of a person, for the spirits that wizards raise.
+	"spirit": {"weapon": "", "height": 1.12, "shadow": false, "smoke": true},
 }
 
-const LOOK_SHAPE := {"weapon": TYPE_STRING, "height": TYPE_FLOAT, "seems?": TYPE_STRING, "shadow?": TYPE_BOOL}
+const LOOK_SHAPE := {"weapon": TYPE_STRING, "height": TYPE_FLOAT, "seems?": TYPE_STRING, "shadow?": TYPE_BOOL, "smoke?": TYPE_BOOL}
 
 ## Bandits share one model, told apart by dye, weapon and gear.
 const BANDIT_DYES: Array[Color] = [
@@ -89,14 +91,10 @@ func setup(outfit: String, colour: Color, weapon: String, variety := -1, swapped
 	blend = 0.12
 	var model := _load_model(MODEL % [outfit, count], look.get("height", 1.0))
 	_skeleton = model.find_children("*", "Skeleton3D", true, false)[0]
-	if look:
+	if look and not look.get("smoke", false):
 		body.material_override = _paint("human/" + outfit)
 	else:
-		if _material == null:
-			_material = ShaderMaterial.new()
-			_material.shader = load("res://shaders/figure.gdshader")
-		body.material_override = _material
-		body.set_instance_shader_parameter("cloth", colour)
+		_tint(colour, not look.is_empty())
 	_rest_after_actions()
 	if outfit == "bandit" and variety >= 0:
 		body.set_instance_shader_parameter("cloth", BANDIT_DYES[variety % BANDIT_DYES.size()])
@@ -133,6 +131,37 @@ func setup(outfit: String, colour: Color, weapon: String, variety := -1, swapped
 		Soaring.teach(_player, _skeleton)
 	_player.play("idle")
 	_player.seek(randf() * _player.current_animation_length, true)
+
+
+## Colours somebody who has no paint of their own.
+func _tint(colour: Color, smoke: bool) -> void:
+	if _material == null:
+		_material = ShaderMaterial.new()
+		_material.shader = load("res://shaders/figure.gdshader")
+	body.material_override = Matter.shaded("spirit") if smoke else _material
+	body.set_instance_shader_parameter("tint" if smoke else "cloth", colour)
+
+
+## For somebody made of smoke: comes together out of nothing in so many seconds.
+func gather(seconds: float) -> void:
+	_blow(1.0, 0.0, seconds)
+
+
+## And blows away again. Returns the seconds that it takes.
+func scatter(seconds: float) -> float:
+	_blow(0.0, 1.0, seconds)
+	return seconds
+
+
+func _blow(from: float, to: float, seconds: float) -> void:
+	var share := func(gone: float) -> void: body.set_instance_shader_parameter("gone", gone)
+	share.call(from)
+	create_tween().tween_method(share, from, to, seconds)
+
+
+## Has it burn from within, as only a spirit of fire does.
+func glow() -> void:
+	body.set_instance_shader_parameter("glow", 1.0)
 
 
 ## The gun stands on its butt like a staff, until it is levelled at someone.

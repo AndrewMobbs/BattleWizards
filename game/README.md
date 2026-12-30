@@ -102,6 +102,10 @@ Controls are shown at the top of the screen. Shift+Tab goes to the wizard with t
 - **Unsettle (Warlock):** takes 5 nerve, as much as two or three bolts, and cover is no help against it as long as you can see some of the target. A bandit with no nerve left runs. Those near their chief lose only half as much.
 - **Doppelgänger (Warlock):** a pale blue double of the Warlock appears right beside them, wherever you click. Choose it and walk it about like a wizard: the squad sees what it sees. It can't attack, cast or use anything. The enemy think that it is real and go for it. Arrows, spells and fire pass through it, but a blow that lands shatters it. Otherwise it lasts this turn and the next, or until the Warlock falls. It can be cast again after three turns.
 - **Working together:** once the Augur has scried a bandit, a Warlock within 5 m of the Augur can Unsettle or Drain him through any wall. The Augur's Gust, aimed at fog, blows a gap that you can see through.
+- **Raise spirit:** at level 7 every wizard can learn to raise a spirit, once in a battle. Each needs something near it to be raised from. A Magus raises Logi from a fire that has spread, with at least three things burning close together. A Druid raises a Woodwose beside a living tree, and a Sea Witch a Morgen beside water or swamp. An Augur raises Kári under the open sky, with no roof, wall or tree within 4 m. A Warlock raises a Sending from the body of anyone who has died in the last three turns. The fire goes out and the body is used up. If it is one of your own wizards who is still dying, they can't be saved after that, so you are warned and have to click twice.
+  - You move it like a wizard. It only strikes hand to hand, but hard. It costs its wizard 5 energy, then 2 in each of their turns, or 1 with the Good terms talent, open from level 8. It is gone when the energy runs out or the wizard falls. You can't send it away. Kári blows apart under a roof.
+  - Iron, bullets, arrows, spells, monsters and rowan hurt a spirit, and silver half as much again. Other wood and bare hands go straight through it. Logi doesn't burn. Animals flee from them all.
+  - Villagers who see one and live turn to the witchfinders, and far more of them if it was a Sending. The Foe's named wizards can raise spirits too, once they are strong enough.
 - **Hidden enemies:** bandits marked "unaware" haven't noticed you. Come from behind, or use walls. An enemy who goes out of sight in your turn stays on the screen until the turn ends, grey and half see-through, and can't be aimed at. A wizard stops walking for each enemy who comes into view, but only once a turn for each. After that a question mark is where one was last seen.
 - **Reactions:** end a turn with movement points left, and your wizards attack bandits that move in view. Bandits do the same to you. Walking away from one in reach gives it a free blow.
 
@@ -153,7 +157,7 @@ godot --headless --path game --script res://scripts/tools/campaigns.gd -- --plan
 
 ## Not in it yet
 
-Snapping to cover, wind-up spells, demons and sound.
+Snapping to cover, wind-up spells and sound.
 
 ## Tests and code
 

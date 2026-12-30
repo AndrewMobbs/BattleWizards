@@ -4,6 +4,8 @@ extends PersonSpell
 
 
 func unfit(cast: Cast) -> String:
+	if cast.target.bound_to:
+		return "Crows won't go near a spirit"
 	return "Already mobbed by crows" if cast.target.mobbed else cast.battle.lingering.keeps_crows_off(cast.target.global_position)
 
 

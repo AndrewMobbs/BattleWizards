@@ -41,6 +41,8 @@ class Look:
     man: float = 0.0
     woman: float = 0.0
     grown: bool = True
+    # False for whoever the game draws with a shader of its own, and no textures.
+    painted: bool = True
 
     def face(self, p):
         """Where a point would be on a head of the usual size."""

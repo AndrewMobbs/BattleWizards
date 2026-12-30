@@ -212,7 +212,7 @@ func reaction(watcher: Unit, mover: Unit) -> String:
 		if not Abilities.is_kind(watcher.ability(id), "quick") or watcher.why_not(id):
 			continue
 		var chance := battle.aim.chance(watcher, id, mover) * (1.0 if watcher.has_boon("steady_hand") else Rules.REACTION_AIM)
-		var damage: int = Abilities.faded(watcher.ability(id), watcher.global_position.distance_to(mover.global_position))["damage"]
+		var damage := mover.harm_from(Abilities.faded(watcher.ability(id), watcher.global_position.distance_to(mover.global_position)))
 		if chance >= Rules.REACTION_MIN_CHANCE and chance * damage > best_value:
 			best = id
 			best_value = chance * damage
@@ -223,7 +223,7 @@ func reaction(watcher: Unit, mover: Unit) -> String:
 func holds(watcher: Unit, mover: Unit, at: Vector3) -> bool:
 	return watcher.alert and not watcher.nerve.broken and not watcher.mobbed and watcher.dragging == null and watcher.melee() != "" \
 			and watcher.global_position.distance_to(at) <= watcher.ability(watcher.melee())["range"] \
-			and battle.aim.exposure_of(watcher.eye(), mover) > 0.0
+			and mover.harm_from(watcher.ability(watcher.melee())) > 0 and battle.aim.exposure_of(watcher.eye(), mover) > 0.0
 
 
 func _set_spotted(foe: Unit, now: bool) -> void:

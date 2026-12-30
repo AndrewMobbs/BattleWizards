@@ -8,6 +8,12 @@ const RUN_SPEED := 4.4
 ## How many times the Foe's chosen act in a turn.
 const CHOSEN_TURNS := 2
 
+## For those who are alive, or whose bodies nobody can use.
+const NOT_DEAD := -1
+
+## It has fallen, or left the battle.
+signal gone
+
 ## Those who live here take no side. See Commons.
 enum Team { WIZARDS, FOE, COMMONS }
 
@@ -99,6 +105,12 @@ var aloft := false
 var fled := false
 ## Whom this is only a likeness of, or null for real people. See Doppelganger.
 var double_of: Unit
+## The wizard who raised it, if it is a spirit. See RaisedSpirit.
+var bound_to: Unit
+## Whether fire does it no harm.
+var fireproof := false
+## The turn of the battle in which it died, or NOT_DEAD.
+var died_in := NOT_DEAD
 ## Whether the player can see it.
 var spotted := true:
 	set(value):
@@ -148,6 +160,8 @@ var _nameplate: Nameplate
 var _shape: CollisionShape3D
 ## Its abilities as it does them, by name.
 var _own := {}
+## What it has done that can only be done once.
+var _done := {}
 
 
 ## Becomes one of Beings.of. `who` is the wizard it is, or nobody in particular.
@@ -167,6 +181,7 @@ func setup(id: String, unit_team: Team, model := "", who: Wizard = null) -> void
 	nerve.fearless = data.get("fearless", false) or team == Team.COMMONS
 	animal = data.get("animal", false)
 	heavy = data.get("heavy", false)
+	fireproof = data.get("fireproof", false)
 	max_mp = data.get("mp", Rules.MOVE_POINTS)
 	parry = (data.get("skill", Growth.AVERAGE) - Growth.AVERAGE) * Growth.AIM_PER_SKILL
 	armour = data.get("armour", 0)
@@ -256,6 +271,19 @@ func is_known() -> bool:
 	return spotted or remembered
 
 
+## Whether some wizard made it, and it is nobody that anyone will miss.
+func is_conjured() -> bool:
+	return double_of != null or bound_to != null
+
+
+## The health that somebody who is hit by this loses.
+func harm_from(data: Dictionary) -> int:
+	if fireproof and data["kind"] == "fire":
+		return 0
+	var damage := Abilities.through_armour(data, data["damage"], armour)
+	return Abilities.against_spirit(data, damage) if bound_to else damage
+
+
 ## Whether the player should be told that something would hurt them.
 func is_at_risk() -> bool:
 	return spotted and team != Team.COMMONS and double_of == null
@@ -338,6 +366,7 @@ func leave() -> void:
 	spotted = false
 	visible = false
 	collision_layer = 0
+	gone.emit()
 
 
 ## The attack it makes on someone within arm's reach, or "".
@@ -380,6 +409,8 @@ func why_not(id: String) -> String:
 	var data := ability(id)
 	if dragging:
 		return "hands full"
+	if id in _done:
+		return "only once a battle"
 	if data.get("coastal", false) and (place == null or not place.coastal):
 		return "only by the sea"
 	if cooldowns.get(id, 0) > 0:
@@ -410,6 +441,8 @@ func pay(id: String) -> void:
 	energy -= data["energy"]
 	if data["cooldown"] > 0:
 		cooldowns[id] = data["cooldown"]
+	if data.get("once", false):
+		_done[id] = true
 
 
 func change_hp(amount: int) -> void:
@@ -422,6 +455,7 @@ func change_hp(amount: int) -> void:
 		_nameplate.visible = false
 		figure.act("fall")
 		lie()
+		gone.emit()
 	elif amount < 0 and alive:
 		figure.act("hit")
 

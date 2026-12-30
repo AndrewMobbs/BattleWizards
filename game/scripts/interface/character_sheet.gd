@@ -418,7 +418,7 @@ func _list_spells() -> void:
 
 ## The spells they could still learn, under a line about how that's going.
 func _list_lessons() -> void:
-	var lessons := who.unknown_spells()
+	var lessons := who.unknown_spells() + who.later_spells()
 	if lessons.is_empty():
 		return
 	var problem := realm.college.why_not_study(who)
@@ -437,12 +437,15 @@ func _list_lessons() -> void:
 		var button := Trim.choice("Learning" if busy and who.studying == id else "Learn", func() -> void:
 			realm.college.study(who, id)
 			refresh())
-		button.disabled = problem != "" or busy and who.studying == id
-		button.tooltip_text = "%s to go" % Words.count(who.weeks_to_learn(id), "week")
-		Trim.shrink(button, problem == "" and not busy)
+		var early := id in who.later_spells()
+		if early:
+			button.text = "Level %d" % Abilities.ALL[id]["level"]
+		button.disabled = problem != "" or early or busy and who.studying == id
+		button.tooltip_text = "They have to reach that level first" if early else "%s to go" % Words.count(who.weeks_to_learn(id), "week")
+		Trim.shrink(button, problem == "" and not busy and not early)
 		button.add_theme_font_size_override("font_size", 17)
 		button.custom_minimum_size = Vector2(82, 25)
-		if problem:
+		if problem or early:
 			row.modulate.a = 0.75
 		row.add_child(button)
 		_spells.add_child(row)
@@ -468,6 +471,8 @@ func _spell_row(id: String, brief := false) -> HBoxContainer:
 		parts.append("every %d turns" % data["cooldown"] if data["cooldown"] > 1 else "once a turn")
 	if data.get("coastal", false):
 		parts.append("only by the sea")
+	if "upkeep" in data:
+		parts.append("%s energy a turn, once a battle" % String.num(data["upkeep"], 1).trim_suffix(".0"))
 	var row := HBoxContainer.new()
 	row.custom_minimum_size.y = 26
 	for text: String in [data["name"], ", ".join(parts)]:

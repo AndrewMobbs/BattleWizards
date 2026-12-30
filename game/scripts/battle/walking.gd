@@ -46,6 +46,7 @@ func along(unit: Unit, path: PackedVector3Array, sprinting := false) -> void:
 		if unit.spotted:
 			# Animals that ran from someone hidden would give them away.
 			battle.map.disturb(unit.global_position)
+		RaisedSpirit.look_up(battle, unit)
 		battle.lingering.suffer(unit, suffered)
 		if not unit.alive:
 			return

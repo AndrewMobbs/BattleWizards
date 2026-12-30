@@ -66,6 +66,10 @@ static func plan(battle: Battle, unit: Unit) -> Plan:
 			best.path = out
 			if trapped:
 				best.target = null
+	var safe := RaisedSpirit.safe_part(battle, unit, best.path)
+	if safe.size() < best.path.size():
+		best.path = safe
+		best.target = null
 	return best
 
 

@@ -1,11 +1,12 @@
 """Creatures of the old stories that are shaped like people: the draugr, the Cailleach, the washer at the ford and the huldra.
+A raised spirit is the bare shape of a person, with no face or paint, since the game draws it as smoke.
 
 See squad.py for how these work, and art/beasts/README.md for the folklore each one follows.
 """
 
 import numpy as np
 
-from body import ANKLE, ARM, BALL, ELBOW, SHOULDER, WRIST, blend, body, ellipsoid, limb, skirt
+from body import ANKLE, ARM, BALL, ELBOW, KNEE, SHOULDER, TOE, WRIST, blend, body, ellipsoid, limb, skirt
 from paint import PAINTS, clouds, noise, step
 from squad import Look, along_arm, bare_feet, box, union, with_x, within
 
@@ -338,9 +339,30 @@ def leafy(p, n, c, grain):
     return c * (1 + 0.55 * clouds(p, 0.014, 335) + 0.25 * noise(p, 0.004, 336))[:, None], 0.0008 * noise(p, 0.004, 336), 0.70, 0.0, 1.0
 
 
+def spirit(p, across):
+    """Smoke in the shape of a person: a whole body, with no face, no clothes and nothing to tell a man from a woman."""
+    b = body(p)
+    legs = blend([
+        b.legs,
+        limb(p, KNEE, ANKLE, 0.052, 0.036),
+        limb(p, ANKLE + (0, 0.012, -0.045), BALL, 0.036, 0.030),
+        limb(p, BALL, TOE, 0.030, 0.022),
+    ], 0.035)
+    legs = np.maximum(legs, -p[..., 2])
+    head = blend([
+        ellipsoid(p, (0, 0.012, 1.668), (0.077, 0.096, 0.100)),
+        ellipsoid(p, (0, -0.028, 1.612), (0.058, 0.064, 0.084)),
+        limb(p, (0, 0.018, 1.45), (0, 0.004, 1.57), 0.055, 0.051),
+    ], 0.035)
+    # Only the hint of where eyes would be.
+    head = -blend([-head, ellipsoid(p, (0.031, -0.100, 1.645), (0.020, 0.018, 0.014))], 0.022)
+    return {"skin": blend([b.torso, b.upper_arm, b.forearm, b.hand, legs, head], 0.022)}
+
+
 PAINTS.update({f.__name__: f for f in (corpse, winter_skin, corpse_light, hag_eye, mail, rusted, plaid, wicker, soaked, bloodied, webbing, leafy)})
 
 OTHERFOLK = {
+    "spirit": Look(spirit, two_eyes=False, painted=False),
     "draugr": Look(draugr, {
         "skin": (0.040, 0.058, 0.085), "hair": (0.300, 0.290, 0.250), "cloth": (0.055, 0.040, 0.030), "cloak": (0.075, 0.022, 0.018), "mail": (0.1, 0.1, 0.1), "hose": (0.050, 0.044, 0.036),
         "helm": (0.120, 0.115, 0.110), "gold": (0.300, 0.190, 0.070), "leather": (0.035, 0.024, 0.017), "nail": (0.030, 0.026, 0.022), "teeth": (0.260, 0.200, 0.110),
