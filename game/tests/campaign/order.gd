@@ -65,6 +65,33 @@ func test_fighting_for_order_costs_order() -> void:
 	check(realm.hundreds[38].order == Order.LAWLESS, "whoever takes it brings some order")
 
 
+func _take_a_castle(county: int, lord_killed: bool) -> void:
+	realm = Realm.create(1)
+	realm.groups.squad_at = Atlas.castle_of(county)
+	var outcome := Outcome.of(true)
+	outcome.lord_killed = lord_killed
+	realm.finish_battle(realm.mission(), outcome)
+
+
+func test_a_dead_lord_is_missed() -> void:
+	for each: Array in [[3, YOU, "Jarl"], [6, HUNTERS, "Reeve"]]:
+		var county: int = each[0]
+		_take_a_castle(county, false)
+		check(not realm.annals.any(func(entry: Dictionary) -> bool: return entry["what"] == "lord_killed"), "nobody has died if he got away")
+		var order := realm.hundreds[county * 6 + 2].order
+		var support := Allegiance.of_county(realm, county)
+		_take_a_castle(county, true)
+		check(is_equal_approx(realm.hundreds[county * 6 + 2].order, maxf(Order.LAWLESS, order - Aftermath.LEADERLESS)), "there is less order in the county of a dead %s" % each[2])
+		check(Allegiance.of_county(realm, county)[each[1]] > support[each[1]] + 5.0, "and more support for %s" % Faction.cause_of(each[1]))
+		check("The college's wizards killed the %s of %s at %s" % [each[2], Atlas.COUNTIES[county]["name"], Atlas.name_of(county * 6)] in Annals.of_county(realm, county)[0]["told"], "and it is written down")
+
+
+func test_lords_keep_to_their_castles() -> void:
+	for each: Array in [[18, "Jarl"], [36, "Reeve"], [38, ""], [12, ""], [60, ""]]:
+		realm.groups.squad_at = each[0]
+		check(realm.mission().lord() == each[1], "'%s' is at %s" % [each[1], Atlas.name_of(each[0])])
+
+
 func test_order_comes_back() -> void:
 	realm.hundreds[1].order = 30.0
 	realm.hundreds[38].order = 50.0

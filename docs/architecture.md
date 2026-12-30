@@ -68,7 +68,7 @@ The tables in `rules`, `Figure.LOOKS` and the counties have a shape beside them,
 - **A name for a war** is a line in `War.CAUSES`, with the hundred where the Foe strikes first and the story of what happened there. The Foe can only begin where `Attacks.wants` allows, and a test checks that each of those places has several names. Names are saved in games, so don't change one.
 - **A chapter of the book** is a block in `History.CHAPTERS`, with a woodcut from `art/backgrounds/opening.py`. A test checks that every page fits.
 - **A question for the player** is a block in `Questions`, asked with `Realm.ask`.
-- **Something that happens** in a hundred or a county is told with one call to `Realm.record`, which passes it to the annals, the treaty's chronicle and the week's news. Say in `Annals._words` how it reads.
+- **Something that happens** in a hundred or a county is told with one call to `Realm.record`, which passes it to the annals, the treaty's chronicle and the week's news. Say how it reads in `Annals.OF_A_PLACE`, or in `Annals._words` if there is more to it than where it was.
 - **A side** is a row in `Faction.SIDES`. What each county is like when the war begins, and who rules it, is in `Atlas.COUNTIES`.
 - **A change to the realm** from outside goes through one of its methods. Nothing else sets its variables.
 - **A variable of the campaign** is saved if it is in `SavedGame.FIELDS`. Variables of wizards, counties and hundreds are saved without that. Read the top of `saved_game.gd` before renaming any, or any id in the tables.

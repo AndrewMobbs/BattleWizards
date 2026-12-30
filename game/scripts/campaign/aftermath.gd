@@ -20,6 +20,9 @@ const BLOOD_PRICE := 15.0
 const ILL_REPUTE := 3.0
 const HATED := 25.0
 const TURNED_TO := 6.0
+## Order that goes from a county when its Reeve or Jarl is killed, and the support by
+## which people there become surer of what they already thought of the college.
+const LEADERLESS := 10.0
 ## Corruption that goes from a county when the Foe's servants are driven out.
 const ROOTED_OUT := 15.0
 ## Chance of finding something ordinary after a battle.
@@ -52,6 +55,8 @@ func settle() -> void:
 	band.steps = 0
 	_come_round()
 	_meet_their_fates()
+	if outcome.lord_killed:
+		_after_their_lord()
 	if about.defending:
 		_after_defending()
 	elif about.hunting:
@@ -174,6 +179,25 @@ func _after_defending() -> void:
 	var heir := Attacks.falls_to(realm, at, about.enemy)
 	Annals.record_fall(realm, at, about.enemy, Faction.PLAYER, heir == about.enemy)
 	realm.take(at, heir)
+
+
+## The head of the county is dead. Those who like the college look to it instead, and
+## those who don't turn to the witchfinders. This comes before anything else that the
+## battle does to what people think, which would muddle who likes it. Next door, it
+## never leaves a place lawless, for the same reason as in Order.overrun.
+func _after_their_lord() -> void:
+	var friendly := Allegiance.likes_the_college(Allegiance.of_county(realm, county))
+	for i: int in Atlas.hundreds_of(county):
+		var hundred := realm.hundreds[i]
+		if realm.holder(i) == Faction.NOBODY:
+			Order.stir(hundred, -LEADERLESS, Order.LAWLESS)
+		if Allegiance.likes_the_college(hundred.support):
+			Allegiance.sway(hundred.support, Faction.PLAYER, LEADERLESS * Dominion.share(realm))
+		else:
+			Allegiance.sway(hundred.support, Faction.WITCHFINDERS, LEADERLESS)
+	var who := "the %s of %s" % [about.lord(), Atlas.COUNTIES[county]["name"]]
+	var views := "People there look to the college instead" if friendly else "People there hate the college all the more for it"
+	realm.record("lord_killed", at, {"who": who}, "%s is dead, and there is less order all over the county. %s" % [who.left(1).to_upper() + who.substr(1), views])
 
 
 func _after_the_hunt(at_work: bool) -> void:

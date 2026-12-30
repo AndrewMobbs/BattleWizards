@@ -24,6 +24,8 @@ var beaten := 0.0
 var deeds := {}
 ## The Parting of each of the Foe's chosen who was there.
 var servants := {}
+## Whether the Reeve or Jarl was there and was killed. See Mission.lord.
+var lord_killed := false
 ## How many villagers each side killed, by faction. A creature's count as nobody's.
 var wronged := {}
 

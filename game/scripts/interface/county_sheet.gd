@@ -164,7 +164,7 @@ static func hold_of(in_realm: Realm, at: int) -> String:
 			return free
 		if Order.is_lawless(in_realm, at):
 			return free + ", but in the hands of bandits"
-		return "%s, guarded by %s" % [free, Beings.force(holder, in_realm.hundreds[at].land).trim_prefix("of ")]
+		return "%s, guarded by %s" % [free, Beings.force(holder, in_realm.hundreds[at].homeland()).trim_prefix("of ")]
 	return "Held by %s%s" % [Faction.cause_of(holder), ", with the castle" if Atlas.is_castle(at) else ""]
 
 

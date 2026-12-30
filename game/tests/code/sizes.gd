@@ -21,7 +21,6 @@ const LARGE_SCRIPTS := {
 const LONG_FUNCTIONS := {
 	"battle/nav_field.gd, flood": 69,
 	"battle/view/daylight.gd, _init": 55,
-	"campaign/annals.gd, _words": 60,
 	"campaign/chosen_plans.gd, plan": 53,
 	"interface/hud.gd, _ready": 80,
 	"maps/buildings/building.gd, _draw_framed": 74,

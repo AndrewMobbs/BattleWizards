@@ -76,7 +76,7 @@ func _go_home() -> void:
 	if _is_leaving:
 		return
 	battle.leave_marks()
-	Realm.current.finish_battle(battle.setup.mission, _outcome())
+	Realm.current.finish_battle(battle.setup.mission, outcome())
 	_leave_for(HOME, null)
 
 
@@ -90,22 +90,25 @@ func _leave_for(scene: String, next: Setup) -> void:
 	battle.get_tree().change_scene_to_file(scene)
 
 
-func _outcome() -> Outcome:
-	var outcome := Outcome.new()
-	outcome.victory = battle.won
+## What the campaign is told of the battle.
+func outcome() -> Outcome:
+	var result := Outcome.new()
+	result.victory = battle.won
 	var fates := battle.fallen.fates
 	for unit: Unit in fates:
-		outcome.fates[unit.wizard] = fates[unit]
-		outcome.health[unit.wizard] = Fallen.soundness(unit)
-		outcome.deeds[unit.wizard] = minf(unit.deeds, Growth.MOST_FOR_DEEDS)
+		result.fates[unit.wizard] = fates[unit]
+		result.health[unit.wizard] = Fallen.soundness(unit)
+		result.deeds[unit.wizard] = minf(unit.deeds, Growth.MOST_FOR_DEEDS)
 		unit.wizard.kills += unit.kills
 	for unit in battle.units:
 		if unit.team == Unit.Team.FOE and not unit.alive:
-			outcome.beaten += Beings.worth(unit.class_id) if unit.chosen == null else Growth.WORTH_OF_CHOSEN * (0.4 if unit.fled else 1.0)
+			result.beaten += Beings.worth(unit.class_id) if unit.chosen == null else Growth.WORTH_OF_CHOSEN * (0.4 if unit.fled else 1.0)
+			if unit.class_id == "chief" and not unit.fled and battle.setup.mission.lord():
+				result.lord_killed = true
 		if unit.chosen:
-			outcome.servants[unit.chosen] = Outcome.Parting.of(not unit.alive and not unit.fled, float(unit.hp) / unit.max_hp)
+			result.servants[unit.chosen] = Outcome.Parting.of(not unit.alive and not unit.fled, float(unit.hp) / unit.max_hp)
 			if unit.hurt_by:
 				unit.chosen.grudge = unit.hurt_by
 	var deaths := battle.commons.deaths
-	outcome.wronged = {Faction.PLAYER: deaths.get(Unit.Team.WIZARDS, 0), battle.setup.mission.enemy: deaths.get(Unit.Team.FOE, 0)}
-	return outcome
+	result.wronged = {Faction.PLAYER: deaths.get(Unit.Team.WIZARDS, 0), battle.setup.mission.enemy: deaths.get(Unit.Team.FOE, 0)}
+	return result

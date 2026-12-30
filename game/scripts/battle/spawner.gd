@@ -26,8 +26,8 @@ func everyone() -> void:
 	for foe in _enemies(places, Beings.USUAL_ENEMIES):
 		var unit := spawn(foe["class"], Unit.Team.FOE, foe["at"], foe.get("exact", false))
 		_keep_watch(unit, foe)
-		if battle.setup.hundred and battle.setup.hundred.land:
-			unit.title = Beings.followers(Faction.NOBODY, battle.setup.hundred.land)[foe["class"]]
+		if battle.setup.hundred and battle.setup.hundred.homeland():
+			unit.title = Beings.followers(Faction.NOBODY, battle.setup.hundred.homeland(), _at_their_castle())[foe["class"]]
 			unit.refresh_label()
 
 
@@ -50,7 +50,7 @@ func _spawn_for_mission(places: Array[Vector3]) -> void:
 	for foe in _enemies(places, battle.setup.mission.count):
 		var unit := spawn(foe["class"], Unit.Team.FOE, foe["at"], foe.get("exact", false), Faction.SIDES[battle.setup.mission.enemy].get("livery", {}).get(foe["class"], ""))
 		_keep_watch(unit, foe)
-		unit.title = Beings.followers(battle.setup.mission.enemy, battle.setup.hundred.land)[foe["class"]]
+		unit.title = Beings.followers(battle.setup.mission.enemy, battle.setup.hundred.homeland(), _at_their_castle())[foe["class"]]
 		unit.refresh_label()
 
 
@@ -141,6 +141,11 @@ func spawn(id: String, team: Unit.Team, at: Vector3, exact_height := false, look
 		unit.face(at + Vector3.FORWARD.rotated(Vector3.UP, battle.rng.randf() * TAU))
 		unit.refresh_label()
 	return unit
+
+
+## Whether the enemy hold a castle, and haven't come to take one.
+func _at_their_castle() -> bool:
+	return battle.setup.hundred.kind == Hundred.Kind.CASTLE and not (battle.setup.mission and battle.setup.mission.defending)
 
 
 ## How somebody fights goes by whom they serve.

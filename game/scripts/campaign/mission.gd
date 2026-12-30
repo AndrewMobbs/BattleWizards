@@ -37,13 +37,21 @@ func for_the_walls() -> int:
 	return TO_STORM if defending and hundred.kind == Hundred.Kind.CASTLE else 1
 
 
+## What the head of the county is called, if they are there to defend their castle, or
+## nothing.
+func lord() -> String:
+	if enemy != Faction.NOBODY or defending or hundred.kind != Hundred.Kind.CASTLE:
+		return ""
+	return Beings.followers(enemy, hundred.homeland()).get("lord", "")
+
+
 ## Who the squad would fight, and how many: "7 bandits", "8 of the Reeve's men". Creatures
 ## are counted as they are, and `count` is how many people would be as hard to beat.
 func foes() -> String:
 	if creature:
 		var kind: Dictionary = Beings.CREATURES[creature]
 		return Words.count(Beings.pack_size(creature, count), kind["title"].to_lower(), kind.get("many", ""))
-	return "%d %s" % [count, Beings.force(enemy, hundred.land)]
+	return "%d %s" % [count, Beings.force(enemy, hundred.homeland())]
 
 
 ## How many the enemies are worth in the open, besides the Foe's five. A battle that is

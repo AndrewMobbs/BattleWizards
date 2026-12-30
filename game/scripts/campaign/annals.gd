@@ -7,10 +7,21 @@ extends RefCounted
 ## Each entry is saved as what happened, in which week, in which hundred, and where
 ## it matters which side did it ("by"), to which side ("from"), to whom ("who") and
 ## how many ("count"). What is about a whole county is put down under its castle. To
-## add a kind, call Realm.record where it happens and say in `_words` how it reads.
+## add a kind, call Realm.record where it happens and say how it reads, in OF_A_PLACE
+## or in `_words`.
 
 ## What the annals don't say, as whatever came of it says as much.
 const LEFT_OUT := ["won"]
+## How it reads if there is nothing to say but where it was.
+const OF_A_PLACE := {
+	"joined": "%s declared for the college",
+	"monster": "the college's wizards drove the monsters out of %s",
+	"lawless": "bandits took over %s",
+	"cleared": "the college's wizards rid %s of its bandits",
+	"restored": "the Reeve's men drove the bandits out of %s",
+	"kept": "the college took %s under its protection",
+	"returned": "the college gave %s back to its own Reeve",
+}
 
 
 ## A hundred has changed hands, or been freed by the witchfinders.
@@ -42,6 +53,8 @@ static func _words(entry: Dictionary) -> String:
 	var county: String = Atlas.COUNTIES[Atlas.county_of(entry["at"])]["name"]
 	var by: String = Faction.cause_of(entry.get("by", Faction.OUTLAWS))
 	var from: String = Faction.cause_of(entry.get("from", Faction.OUTLAWS))
+	if entry["what"] in OF_A_PLACE:
+		return OF_A_PLACE[entry["what"]] % place
 	match entry["what"]:
 		"fell":
 			return "%s took %s%s" % [by, place, "" if entry["from"] == Faction.NOBODY else " from %s" % from]
@@ -51,20 +64,6 @@ static func _words(entry: Dictionary) -> String:
 			return "%s held out against %s" % [place, by] if entry["from"] == Faction.NOBODY else "%s kept %s from %s" % [from, place, by]
 		"saved":
 			return "the college's wizards saved %s from %s" % [place, by]
-		"joined":
-			return "%s declared for the college" % place
-		"monster":
-			return "the college's wizards drove the monsters out of %s" % place
-		"lawless":
-			return "bandits took over %s" % place
-		"cleared":
-			return "the college's wizards rid %s of its bandits" % place
-		"restored":
-			return "the Reeve's men drove the bandits out of %s" % place
-		"kept":
-			return "the college took %s under its protection" % place
-		"returned":
-			return "the college gave %s back to its own Reeve" % place
 		"won":
 			return "the college won %s" % county
 		"ruled":
@@ -91,6 +90,8 @@ static func _words(entry: Dictionary) -> String:
 			return "%s settled down under its own Reeve" % county if entry["by"] == Faction.NOBODY else "%s went over to %s" % [county, by]
 		"turned":
 			return "one of the Foe's wizards won people over in %s" % place
+		"lord_killed":
+			return "the college's wizards killed %s at %s" % [entry["who"], place]
 		"slain":
 			return "%s was killed at %s" % [entry["who"], place]
 		"killed":
