@@ -1,7 +1,7 @@
 # Battle Wizards: design document
 
-Status: early design, with a first [playable prototype](../game/README.md). The squad, a farmland house, a market town and horses have their first real art.
-Last updated: 2026-12-26
+Status: a [playable prototype](../game/README.md) of the whole campaign and its battles, from the first week to the treaty. What has been designed but not built is listed under [Not in the game yet](#not-in-the-game-yet).
+Last checked against the game: 2026-12-30
 
 Each point is marked by how settled it is:
 
@@ -63,7 +63,7 @@ Each point is marked by how settled it is:
 
 - The theme is holding back the dark.
 - The enemy behind everything is the Foe: unknown, ethereal, and in the mould of a Lord of the Dark.
-- Early levels are against outlaws and bandits under the Foe's influence. The player does not yet know that anything connects them.
+- Early levels are against outlaws and bandits under the Foe's influence. The player does not yet know that anything connects them. (The prototype differs: the opening book and the aim of the game name the Foe from the start, and the first bandits serve nobody.)
 - As the plot unfolds, a single controlling evil becomes clear, and the enemies grow more powerful: possessed individuals, minor wizards, demons and so on.
 
 - Three sides want three different worlds:
@@ -153,17 +153,17 @@ There are five named servants, called the Foe's chosen: one for each school of m
 |---|---|---|
 | Nuckelavee | The sea-loch at Skaldic, in Hrafnmark, where no river runs | Its breath sickens everyone downwind. It can't cross fresh water, so a Sea Witch can hold it off |
 | Kelpie | The river in Glenshiel, in Drummoor | Looks like a stray horse. Whoever touches it is stuck fast, and it makes for the water |
-| Ceffyl dŵr | Llyn Luan, in Caer Luan | The Welsh water horse. It carries people off and drops them |
+| Ceffyl dŵr | Nant Gwyllt, beside Llyn Luan, in Caer Luan | The Welsh water horse. It carries people off and drops them |
 | Aughisky | The sea-loch at Sealstrand, in Inishgarve | The Irish water horse. A fine mount until it smells the sea, and then it eats its rider |
 | Cú sídhe | Cloghmor, in Inishgarve | The cù-sìth as the Irish know it |
 | Cù-sìth | Drummoor | It barks twice as a warning. On the third bark, anyone out in the open is struck with terror |
 | Twrch Trwyth | The shore at Morfa Ddu, in Caer Luan, where he swam in from Ireland | Charges straight through walls. The treasures in its crest are worth having |
 | Cailleach | The high moors, in winter | Too strong to fight. She freezes the ground each turn, and can be bargained with |
 | Washer at the ford | Any river crossing | Not an enemy. The shirt she washes belongs to one of the squad, which warns the player |
-| Redcap | Ruined castles | Quick for his size. His cap must stay wet, so he hunts whoever is bleeding |
-| Draugr | The barrows of Skarnholt | Ignores wounds until it is beheaded or burned. Meeting its eyes costs morale |
+| Redcap | A ruined tower at Withy Moss, in Drummoor | Quick for his size. His cap must stay wet, so he hunts whoever is bleeding |
+| Draugr | The barrows at Frostheim, in Skarnholt, and Bleakrigg, in Jotnafell | Ignores wounds until it is beheaded or burned. Meeting its eyes costs morale |
 | Troll | Troll's Stair, in Jotnafell | Slow, and as hard as rock. Sunlight, or a good imitation of it, turns it to stone |
-| Varg | Ulfdal and Varghol, in Skarnholt | Hunts in packs, and drags away the wounded |
+| Varg | Ulfdal and Varghol, in Skarnholt, and Hvitfell, in Jotnafell | Hunts in packs, and drags away the wounded |
 | Lindworm | Ormsness, in Hrafnmark | Spits venom that blinds, and coils round one victim |
 | Huldra | Hollow Pines, in Blackwold | Lures one wizard away. She repays kindness, and an insult |
 
@@ -209,7 +209,7 @@ These creatures are older than the Foe and owe it nothing. Some could become all
 - If the college falls, the game is lost. It also falls when the college holds fewer than three hundreds of Caer Luan, because the county then breaks away.
 - The game is won by taking or freeing every county, including the Foe's base. That lies in a dark forest beside tall mountains, at the edge of civilization.
 - Learning new spells means staying at the college and missing missions. So does making magic items, which gives those who stay behind something to do.
-- The strategy side (world map, college, recovery and learning) is built after the tactical game. The battles have now proved the basic idea, so work on them is paused and the strategy side is next.
+- The strategy side (world map, college, recovery and learning) is built after the tactical game. Both are now playable.
 
 **Proposed**
 
@@ -221,15 +221,15 @@ These creatures are older than the Foe and owe it nothing. Some could become all
 - The world map is turn-based. The Foe's forces move and spread while the groups travel.
 - The roster grows to about 12 to 16 wizards, so that injuries and study force real choices about who goes.
 - The first strategy version is playable. Its rules are below as a starting point to tune:
-  - A turn is a week. Each group has three steps, and takes at most one action. A hundred takes one step to enter, or two if the Foe or the witchfinders hold it or if its people have less than 40% consent to magic. Two groups can't stop in the same hundred, except at the college.
-  - A ruled county pays 10 riches a week for each level of its people. Unwilling people pay half. Riches buy gifts, garrisons and new wizards.
+  - A turn is a week. Each group has three steps, and takes at most one action. A hundred takes one step to enter, or two if the Foe or the witchfinders hold it or if nobody holds it and less than 16% of its county supports the college. Two groups can't stop in the same hundred, except at the college.
+  - A ruled county pays 10 riches a week for each level of its people. Unwilling people pay half. The college brings in 15 a week of its own, and each wizard costs 3 to keep. Riches buy gifts, garrisons, new wizards, goods and the materials for magic items.
   - Attacks by the Foe and the witchfinders are shown a week ahead, so the player chooses which to meet.
-  - Hundreds where the college has enough support join without a fight.
+  - Independent hundreds where at least 40% support the college, and more than support the Foe and the witchfinders together, join without a fight.
   - Every castle the player holds is a hidden door to the college and to the others. Going through takes a group's whole week, so it must start the week at one of them. The lamp only shines through, so that bigger groups can go further, once the player rules the county. Groups are only made and changed at the college itself.
   - A group in a hundred that is attacked can defend it or retreat. Retreating takes the rest of its week, brings the comatose along, and leaves the garrison to its usual chance. A group with no friendly or neutral hundred to go to has to fight, and so does one at the college.
   - If the college is attacked while fit wizards are idle there, they must form a group to defend it.
   - Rebellion has three answers: independence, gifts, or force. Force adds 30 to corruption, and at 75 the county goes to the Foe.
-- In simulated campaigns, doing nothing loses in about 70 weeks. Ruling only the counties that accept magic and freeing the rest won most often. Ruling everything by force hardly ever won, because it feeds the Foe. A win took about 90 weeks and 60 battles. These figures are from before the Foe had wizards, and the long game is harder now.
+- In simulated campaigns, doing nothing loses in about 88 weeks, as measured on 2026-12-28. The rest of these figures are from before the Foe had wizards, and the long game is harder now. Ruling only the counties that accept magic and freeing the rest won most often. Ruling everything by force hardly ever won, because it feeds the Foe. A win took about 90 weeks and 60 battles.
 - To win, the player must also kill all five of the Foe's chosen. If the Foe loses all its land they hide, heal, and come back somewhere together. Once all five are dead and the Foe rules no county, the hundreds it still holds go free.
 - **Decided:** each campaign is a war with a name of its own, which its saved games go under. There are two autosaves for each war, the latest and the previous, and those that the player makes are named by the week.
 - A new campaign opens with a book by a late medieval clerk, Odo of Averel: the land and its old agreement with the wild, the new learning and the witchfinders, the college and its lamp, the lord of Blackwold and the Foe, what each side would have, and the cause of this war. The war is named after the Foe's first blow, which is planned before the book is written. There are 25 such names, five for each place where the Foe can begin. Odo doesn't know who the Foe's chosen are, and says so.
@@ -241,9 +241,8 @@ These creatures are older than the Foe and owe it nothing. Some could become all
 - A simulated good player who marched straight on Blackwold won 16 games in 16 before the Foe's wizards and the lamp, usually by week 12. Now they win 5 in 16, none before week 25.
 - **Decided:** difficulty goes up in small steps, each one played before the next.
   - Step 1: half as many enemies again when attacking hostile country, up to 16. That is land held by the Foe or the witchfinders, or where few people support the college. The simulated march on Blackwold then wins 0 in 16.
-  - Step 2: enemies who fight hand to hand strike more than once in a turn. Until then, they are usually brought down after one blow or none.
+  - Step 2, not built yet: people who fight hand to hand strike more than once in a turn. Until then, they are usually brought down after one blow or none. Only big creatures and the Foe's chosen act more than once so far.
 - Castles are fought over on a map of their own: a moat, a causeway and gatehouse, a footbridge to a back gate, and walls that can be walked along or breached. In kinder country the corner towers are open to the sky, with a winding stair up from the wall walk, and archers may stand on them. On moors, wastes and mountains they have pointed roofs and are solid. The stone, roofs and banners change with the county and its holder.
-- Still to come: varied towns and study.
 
 ### Counties and hundreds
 
@@ -269,18 +268,18 @@ These creatures are older than the Foe and owe it nothing. Some could become all
 - The castle stands in one of the county's hundreds.
 - Not every hundred needs a battle. Those that welcome magic, or that the player has protected, can declare for them.
 - The castle can be attacked at any time, but each hundred taken weakens its garrison.
-- The castle shows who rules: a plain keep at first, and a magical palace once the Foe has held it for long. The Foe's palace has a map of its own, after Corvin Castle: uneven towers with steep roofs, on a rock with a ravine round it.
+- The castle shows who rules: a plain keep at first, and a magical palace once the Foe has held it for long. So far only Blackwold has a palace, and other castles change their banners. The Foe's palace has a map of its own, after Corvin Castle: uneven towers with steep roofs, on a rock with a ravine round it.
   - Its seven walls are all different lengths and none of its corners match, so that it doesn't play like a plain castle with another skin.
   - The bridge goes to an outwork on a pinnacle and bends there before the gate, in view of the walls all the way. A watchtower stands over the bend, with a winding stair inside and two of the enemy on top, so the outwork has to be fought for first. There is no other way in, so the bridges are always rebuilt between battles, even where nothing else is. Two more stand on a balcony over the gate and cover the first bridge and the outwork, but not the second bridge, which is too close beneath them.
   - The gate opens on a low yard, with a tower standing in the way. A ramp leads up to the upper ward, whose terrace overlooks the yard.
   - The upper ward holds the school of dark magic: benches and a slate, chained books, specimens, a dissecting table and a summoning circle. It is the Foe's answer to the college.
-- Repairs go from the ground up, faster in a town than on a farm, and not at all in the wild or in an enslaved county. Raised earth wears away in about five months and swamp dries in two. Trees take two years to grow back.
-- Corruption has stages, which also set what the squad meets in battle there:
+- Repairs go from the ground up, faster in a town than on a farm, and not at all in the wild or in an enslaved county. Swamp dries in two months. Trees take two years to grow back.
+- Corruption has stages, which also set what the squad meets in battle there. In the prototype, the more corrupt a county of the Foe's is, the more of its people there are wizards. The possessed and demons aren't built, and monsters keep to their lairs:
 
 | Stage | What it is like | Who fights there |
 |---|---|---|
 | Untouched | Independent or ruled by the player | Bandits |
-| Infiltrated | Outlaws and rumours, with the Foe behind them | Bandits and a few possessed |
+| Tainted | Outlaws and rumours, with the Foe behind them | Bandits and a few possessed |
 | Taken | The rulers serve the Foe | Possessed and minor wizards |
 | Enslaved | Overlords rule openly and monsters roam | Wizards, monsters and lesser demons |
 | Seat of power | Magical castles and palaces | The elite and greater demons |
@@ -353,7 +352,7 @@ These creatures are older than the Foe and owe it nothing. Some could become all
 
 - Only hundreds that touch the sea on the county map have a shore, with its boats, nets and jetty. Villages further inland have none, and the creatures that come out of the sea live on the coast. (Playable in the prototype.)
 - Bogs that are part of the land slow people down as a Druid's swamp does. People wade through both slowly, bent forward and up to their knees.
-- Four things vary from battle to battle:
+- Four things vary from battle to battle. The enemy, the land and the damage from before do so in the prototype. The only jobs so far are to take a place, defend one, or hunt down one of the Foe's chosen:
 
 | What varies | Examples |
 |---|---|
@@ -386,7 +385,7 @@ These creatures are older than the Foe and owe it nothing. Some could become all
 - Dragging takes twice the movement and rules out spells and sprinting. Winning the battle saves everyone who is dying or in a coma, without dragging.
 - Any wizard within 2 m of the edge of the map can leave the battle, but can't come back to it.
 - Bandits leave the fallen alone. Later enemies may not.
-- A comatose wizard who is left behind isn't dead. The Foe takes them, and they can be rescued or come back possessed.
+- A comatose wizard who is left behind isn't dead. The Foe takes them, and they can be rescued or come back possessed. (In the prototype they are lost for good.)
 - Losing up to 30 health in a battle needs no rest. Beyond that, the rest needed goes by the lowest a wizard's health fell, not by what it was at the end. Mending someone before they are hit again still saves them weeks, but there is nothing to gain from drawing out a battle to heal everyone.
 - Recovery takes days for wounds, and far longer for a coma, which may leave a lasting mark.
 
@@ -450,7 +449,7 @@ The legend of the Cueva de Salamanca is that the devil taught black magic to sev
 
 - Realistic proportions with rich but simplified surfaces, in place of low-poly or voxel-style. Timber framing, tiles, thatch and turf need more detail than those styles give, and tests show the reference machine can draw it.
 - Characters are painted with real materials of the period: velvet, figured silk, lace, wool, felt, leather, fur and gold braid. Each squad member has one set of 2048-pixel textures.
-- Buildings and landscape share one sheet of 24 painted materials, such as lime plaster, oak, brick, rubble stone, clay tile, cobbles, grass, turf, thatch and snow. New building types should reuse it, and add a material only when a county needs one.
+- Buildings and landscape share one sheet of 26 painted materials, such as lime plaster, oak, brick, rubble stone, clay tile, cobbles, grass, turf, thatch and snow. New building types should reuse it, and add a material only when a county needs one.
 - One building kit makes shops, inns, market halls, town houses, barns and churches from 2 m pieces. It varies their size, storeys, wall and roof materials, colours, doors, shop fronts and chimneys. The map generator can use the same kit.
 - Town houses, farmhouses and cottages look as Pieter Bruegel painted them. Some hide their timbers under limewash, red ochre or yellow ochre, which has fallen from the daub in places. Many roofs are cut back at the ends, lofts have a hatch, and shops have a pentice of boards. There are no stepped gables, which are too Dutch for the rest of the game (Andrew). About half are half-timbered in the manner of eastern England, with close studs, curved braces, leaded lights and white limewash between, and on a few the limewash covers the timbers too.
 - A chimney at the end of a house has a hearth on the other side of the wall, and no window behind it.
@@ -476,9 +475,9 @@ The legend of the Cueva de Salamanca is that the devil taught black magic to sev
 
 - The view can be rotated, zoomed (to at least some extent) and seen from above.
 
-**Open**
+**Proposed, and playable in the prototype**
 
-- Whether the player can tilt the camera freely or the tilt is limited or fixed. 3D supports all of these.
+- The player tilts the camera freely, from low over the ground to nearly straight down.
 
 ## Map
 
@@ -491,7 +490,7 @@ The legend of the Cueva de Salamanca is that the devil taught black magic to sev
 **Proposed**
 
 - Height steps of about 0.25 m, with walkable surfaces allowed above one another. Stairs, slopes, ledges and upper floors then all use one system.
-- Terrain and buildings assembled from a modular kit of pieces. The pieces snap to a square grid in the map editor, which players never see.
+- Terrain and buildings assembled from a modular kit of pieces. Maps are [built by code from a seed](decisions/001-the-map-is-built-by-code.md), so there is no map editor.
 - A hidden fine grid tracks spreading effects such as fire, smoke and gas.
 - Building pieces tagged by floor, so the roof and upper storeys can be hidden depending on the camera or selected wizard.
 
@@ -510,7 +509,7 @@ The legend of the Cueva de Salamanca is that the devil taught black magic to sev
 
 **Proposed**
 
-- A first six, built as rough models in the [prototype](../game/README.md). Each can be recognised by outline alone at normal zoom:
+- The six that a campaign starts with. Each can be recognised by outline alone at normal zoom:
 
 | Class | Who they are | Outline | Weapon |
 |---|---|---|---|
@@ -558,7 +557,7 @@ The legend of the Cueva de Salamanca is that the devil taught black magic to sev
 | Magus | Hob, a charcoal burner's apprentice | Red kerchief, scorched jerkin over rolled sleeves, sacking apron with a burnt edge, clogs, sooty arms and shins, a tall basket on his back with a coal or two still glowing | A charcoal rake |
 
 - Sidony's book hangs shut from her hand, with the end of its chain and a splinter of the desk. When she casts a spell she holds it up open and reads from it. It is an off hand item, the unchained book: more Craft and a stronger Drain, for a little nerve.
-- The witchfinders have a look of their own. **Proposed**: a leader in a tall hat and falling collar with a pricking staff, gunners in morions with arquebuses, and shaven zealots in buff coats with hammers. They carry only a little iron each: a horseshoe, or a nail on a cord. For now they fight by the bandits' rules.
+- The witchfinders have a look of their own. **Proposed**: a leader in a tall hat and falling collar with a pricking staff, gunners in morions with arquebuses, and shaven zealots in buff coats with hammers. They carry only a little iron each: a horseshoe, or a nail on a cord. They fight as fanatics (see [How people fight together](#how-people-fight-together)) and bring a bombard against castles, but a gun still works just as a bow does.
 - **The Foe's wizards** share black cloth and a cold green mark, and otherwise look like people with a former life. **Proposed**: hooded acolytes with veiled mouths, sworn blades in blackened armour, and a shaven adept with a silver circlet. Lady Rohese wears red velvet with a burning hem, Brother Fenn a habit grown over with moss and ivy, the Widow Carrow a widow's barbe and a wrecker's lantern, Piers Gaunt a star-strewn blue mantle, and Master Crake the fur-trimmed gown and spectacles of a scholar.
 - No warlock casts a shadow, after the legend of the Marquis of Villena. The game never explains it, and leaves the player to notice.
 
@@ -588,7 +587,7 @@ The legend of the Cueva de Salamanca is that the devil taught black magic to sev
 
 - Twenty-six named wizards each have their own attributes, a line of history and starting belongings. Their attributes add up to the same, so nobody starts out better than anyone else.
 - A blow between equals lands three times in four. Enemies have skill as well: a chief is good, an archer is poor.
-- Armour takes a fixed amount off blows, arrows and thrown rocks, but at least a third gets through. Spells ignore it. Chiefs, trolls, lindworms and draugr have some.
+- Armour takes a fixed amount off blows, arrows and thrown rocks, but at least a third gets through. Spells ignore it. Chiefs, sworn blades, trolls, lindworms, draugr and Twrch Trwyth have some.
 - Everyone who comes home gains experience: a share of what the beaten enemies were worth, something for winning, and a little for their own deeds, which include healing, saving the fallen and frightening enemies off. A small squad learns faster.
 - Each level gives one attribute point, and every second level a talent. The choice is between seven talents for anyone and two for each school, but not all at once. Steady hand waits until level 4, and Deep well and Quick match until level 6. A talent that improves spells can only be chosen after going up a level since learning one of them, so the first talent, at level 2, is a plain one: Hardy, Unshaken, Light feet, Keen eye or Duellist. Each of those has to help in every battle, and not only when something rare happens, such as being frightened or walking away from a fight. Ten is the highest level.
 - A small battle is worth about 30 to 50 experience to each wizard, and a large one 60 to 90. The levels take 60, 180, 300, 420, 560, 700, 850, 1,000 and 1,200, so level 3 comes after about four or five battles and level 5 after a dozen or more.
@@ -607,7 +606,7 @@ The legend of the Cueva de Salamanca is that the devil taught black magic to sev
 **Open**
 
 - Enemies don't get stronger as the squad does, apart from the numbers that already grow with time.
-- There are only two or three spells to learn in each school so far. See [Schools of magic](#schools-of-magic).
+- There are only two to four spells to learn in each school so far: two for the Magus, three for the Sea Witch and the Augur, and four for the Druid and the Warlock. See [Schools of magic](#schools-of-magic).
 
 ## Turns
 
@@ -673,7 +672,8 @@ The legend of the Cueva de Salamanca is that the devil taught black magic to sev
 | Who | Minds being shot at | Fright from magic | Falls back when they have less than |
 |---|---|---|---|
 | Independent people | 1.1 | 1.4 | 0.7 of the squad's strength |
-| Bandits | 1 | 1 | 0.65 |
+| Bandits in the Foe's pay | 1 | 1 | 0.65 |
+| Bandits who serve nobody | 1 | 1.2 | 0.65 |
 | The Foe's wizards | 0.9 | 0.4 | 0.6 |
 | Witchfinders | 0.6 | 0.6 | 0.25 |
 
@@ -752,7 +752,7 @@ The legend of the Cueva de Salamanca is that the devil taught black magic to sev
 - Movement points are spent by distance in metres.
 - Each unit occupies a small circle, so units can't overlap and can block doorways.
 - Before the player commits, the game previews the reachable area, path, cover, line of sight and the targets a spell will hit.
-- Destinations snap to good cover spots, and range edges are forgiving, so players don't have to hunt for the perfect position.
+- Range edges are forgiving, so players don't have to hunt for the perfect position. Destinations would also snap to good cover spots, which isn't built.
 - Enemy AI generates and scores a limited set of candidate positions. People weigh how much of them the squad could see there, against how much of the squad they could.
 
 ## Cover and line of sight
@@ -775,8 +775,8 @@ The legend of the Cueva de Salamanca is that the devil taught black magic to sev
 **Proposed**
 
 - Movement points refill every turn. Energy carries over between turns and recovers slowly.
-- Only major spells have cool-offs. Minor spells are limited by energy alone.
-- The most powerful spells take time to cast: they start on one turn and land on the next, and can be interrupted.
+- Basic attacks, Mend, Steady and Unsettle are limited by energy alone. Every other spell also has a cool-off, from one turn for Gust and Drain to five for Fog, Raise storm and Fly.
+- The most powerful spells take time to cast: they start on one turn and land on the next, and can be interrupted. (Not built.)
 
 ### Range
 
@@ -814,7 +814,7 @@ The legend of the Cueva de Salamanca is that the devil taught black magic to sev
 - A summoned demon costs its Warlock energy every turn, and each Warlock can hold only one at a time.
 - If the Warlock is knocked out or runs out of energy, the demon breaks free and attacks whoever is nearest.
 - The most powerful spells of each school can only be learned by its own wizards.
-- Sample spells for each school:
+- Sample spells for each school. Those in the prototype are described further down, and not all of these are among them:
 
 | School | Class | Minor spells | Standard spells | Major spells | Weakness |
 |---|---|---|---|---|---|
@@ -831,7 +831,7 @@ The legend of the Cueva de Salamanca is that the devil taught black magic to sev
   - **Stoop (Augur):** a falcon made of wind climbs, folds its wings and drops on its mark. It can also be sent after anyone whom the Augur's own birds are watching, with no line of sight. It flies over the walls, or in by the door if they are under a roof, and they can't tell where it came from. The Foe's augur can do the same.
   - **Long shadow (Warlock):** a shadow reaches out over the ground as an arm, and the hand closes on its victim.
 - Schools interact through the world. Fire burns thickets, wind spreads fire, water on fire makes steam that blocks sight, and cold freezes standing water.
-- Similar effects have different jobs. An earth wall is solid and lasts, a fire barrier harms whoever crosses it and fades, and fog only blocks sight.
+- Similar effects have different jobs. An earth wall would be solid and last, a fire barrier harms whoever crosses it and fades, and fog only blocks sight.
 
 **Proposed, and playable in the prototype**
 
@@ -959,27 +959,30 @@ The expected limits are:
 
 ## Prototypes
 
-**Built, and fast enough on the reference machine**: a [grey-box battle](../game/README.md), built before making much art and meant to run on the reference machine. It contains:
+The first was a grey-box battle, with one house, simple figures and no art. It showed that the idea was fast enough and could be played without a grid. The [game](../game/README.md) has grown out of it. The map generator, which was to be a second prototype, was built straight into that.
 
-- one two-storey building on sloped terrain
-- about 30 animated placeholder units
-- a free camera
-- freeform movement, with previews of reach and cover
-- one large fireball effect
-- one patch of ground that can be raised, and one wall that can be destroyed, to time how long walkable areas take to rebuild
+## Not in the game yet
 
-Performance is acceptable, and walkable areas rebuild in about 9 ms after a wall falls. Playing it should show whether multi-floor buildings are readable, and whether moving and taking cover feel clear without a grid.
+Everything here is in this document, but not in the prototype as of 2026-12-30. Some of it is decided, and the rest is proposed.
 
-**Proposed second**: a map generator test using the same grey-box pieces. It should show whether generated maps are varied, fair and fun to fight on.
+- **Story:** the possessed, and any way to free them. Demons. Learning the Foe's reason by degrees. A Foe that learns from the player's tactics.
+- **Magic:** learning spells from another school. Summoning demons, possessing enemies, illusions, dispelling and wards. Earth that builds or levels the ground: Raise earth was taken out for Break stone. Ice, floods and bringing back the fallen. Spells that take a turn to cast. A price for dangerous shortcuts to a spell.
+- **Creatures:** meeting the Cailleach, the washer or the huldra. Bargains with creatures. What is special about each, such as sunlight on trolls. The Foe's wizards controlling monsters.
+- **People:** guns that are slow to reload, go through armour or make smoke that blocks sight. Iron that weakens magic.
+- **Battles:** jobs such as breaking a ritual, freeing a prisoner or an ambush, and time limits. People striking more than once in a turn. Snapping to cover. Weather and time of day that change: each kind of land has its own light.
+- **Campaign:** rescuing wizards who were taken. Palaces that grow where the Foe has ruled for long.
+- **Sound.**
 
 ## Open questions
 
-1. **How destructible and changeable is the world?** Mostly static, X-Com style (walls and floors break piece by piece), or fully carvable. Proposed: X-Com style, with intact, damaged and destroyed versions of each piece.
-2. **Which rendering style?** The setting decides what things look like, but not how they are drawn. Proposed: realistic proportions with painterly surfaces.
-3. **How much camera tilt?** Free, limited or fixed.
-4. **How do turns and combat work in detail?** Turn order, reactions, hit chances, damage and injury.
-5. **How do energy and cool-offs work in detail?** Costs, recovery rate and cool-off lengths.
-6. **How much minor magic is there?** Wizards can fight with weapons between major spells, but cheap utility spells are undecided.
+The prototype has an answer to the first six, which can still be changed.
+
+1. **How destructible and changeable is the world?** In the prototype, walls and floors break piece by piece, and buildings burn and fall in. The ground can only be turned to swamp.
+2. **Which rendering style?** Built as proposed under [Visual approach](#visual-approach): realistic proportions with painterly surfaces.
+3. **How much camera tilt?** Free, within limits. See [Camera](#camera).
+4. **How do turns and combat work in detail?** See [Turns](#turns), [Morale](#morale) and [Character sheets](#character-sheets). Still open: whether enemies should strike more than once in a turn, and get stronger as the squad does.
+5. **How do energy and cool-offs work in detail?** See [Magic](#magic).
+6. **How much minor magic is there?** Each class has a cheap ranged attack of its own. There are no cheap utility spells.
 7. **What is the college's backstory?** Deliberately left for later.
-8. **What does the truce look like?** Proposed: the ending depends on how the land is divided. A win with almost every county under magic looks like the Foe's world, one with almost none looks like ours, and a real balance is the best ending.
-9. **Can the player side with the Foe, or keep part of what it was protecting?** This decides how far the moral tension goes.
+8. **What does the truce look like?** There are three treaties, which depend on how many counties the college rules. See [Campaign](#campaign). Still open: whether the game should say that one ending is the best.
+9. **Can the player side with the Foe, or keep part of what it was protecting?** This decides how far the moral tension goes. The prototype has no way to do either.
