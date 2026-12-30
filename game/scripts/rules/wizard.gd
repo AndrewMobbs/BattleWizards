@@ -54,6 +54,9 @@ var class_id := ""
 var look := ""
 ## Days until they can fight again.
 var recovery := 0.0
+## The week that they were last hurt in, or -1. Nobody heals in the week of their
+## battle, which is already spent, or else a week of rest would cost nothing.
+var hurt_in := -1
 ## Anything worth knowing: COMA, or taken by the enemy.
 var note := ""
 ## Points in each of Growth.ATTRIBUTES. Empty in games saved before there were any.
@@ -183,8 +186,18 @@ func describe() -> String:
 	var kind: String = Beings.CLASSES[class_id]["title"]
 	if is_fit():
 		return "%s, %s, level %d" % [title, kind, level]
-	var weeks := ceili(recovery / 7.0)
+	var weeks := weeks_to_heal(recovery)
 	return "%s, %s, level %d: %s, %d %s" % [title, kind, level, note if note else "wounded", weeks, "week" if weeks == 1 else "weeks"]
+
+
+## The days of recovery that a week of rest takes off.
+func healed_in_a_week() -> float:
+	return 7.0 * (1.0 + boon("healing"))
+
+
+## The weeks that they can't fight in, if they need so many days. Some heal faster.
+func weeks_to_heal(days: float) -> int:
+	return ceili(days / healed_in_a_week())
 
 
 # --- What it all adds up to ---
