@@ -11,18 +11,18 @@ const PALACE_ENEMIES := 15
 ## The classes of wizard. `melee` and `ranged` are the abilities that everyone in
 ## a class knows, and the rest are spells to be learned. `ranged_as` is what is
 ## different about theirs, with one of Bolts.KINDS. Keys 1 to 9 follow the order
-## of `abilities`.
+## of `abilities`. `spirit` is the one of SPIRITS that they can raise.
 const CLASSES := {
-	"magus": {"title": "Magus", "look": "mercenary", "weapon": "staff", "hp": 120, "colour": Color("b5402e"), "melee": "strike", "ranged": "firebolt", "abilities": ["strike", "firebolt", "fireball", "wall_of_flame"]},
-	"druid": {"title": "Druid", "look": "herdsman", "weapon": "staff", "hp": 140, "colour": Color("5c7a3a"), "melee": "strike", "ranged": "staff_bolt", "ranged_as": {"name": "Elf-shot", "bolt": "flint"}, "abilities": ["strike", "staff_bolt", "break_stone", "swamp", "crows", "panic_beasts"]},
-	"sea_witch": {"title": "Sea Witch", "look": "fishwife", "weapon": "staff", "hp": 120, "colour": Color("2f6f82"), "melee": "strike", "ranged": "staff_bolt", "ranged_as": {"name": "Brine lash", "kind": "lash", "bolt": "water", "douses": 2.2}, "abilities": ["strike", "staff_bolt", "mend", "fog", "raise_storm"]},
-	"augur": {"title": "Augur", "look": "falconer", "weapon": "staff", "hp": 100, "colour": Color("b9b48f"), "melee": "strike", "ranged": "staff_bolt", "ranged_as": {"name": "Stoop", "bolt": "falcon", "guided": true}, "abilities": ["strike", "staff_bolt", "gust", "scry", "fly"]},
-	"warlock": {"title": "Warlock", "look": "scholar", "weapon": "staff", "hp": 120, "colour": Color("5b3a73"), "melee": "strike", "ranged": "staff_bolt", "ranged_as": {"name": "Long shadow", "bolt": "shadow"}, "abilities": ["strike", "staff_bolt", "drain", "unsettle", "hearten", "doppelganger"]},
+	"magus": {"title": "Magus", "look": "mercenary", "weapon": "staff", "hp": 120, "colour": Color("b5402e"), "melee": "strike", "ranged": "firebolt", "abilities": ["strike", "firebolt", "fireball", "wall_of_flame", "raise_spirit"], "spirit": "logi"},
+	"druid": {"title": "Druid", "look": "herdsman", "weapon": "staff", "hp": 140, "colour": Color("5c7a3a"), "melee": "strike", "ranged": "staff_bolt", "ranged_as": {"name": "Elf-shot", "bolt": "flint"}, "abilities": ["strike", "staff_bolt", "break_stone", "swamp", "crows", "panic_beasts", "raise_spirit"], "spirit": "woodwose"},
+	"sea_witch": {"title": "Sea Witch", "look": "fishwife", "weapon": "staff", "hp": 120, "colour": Color("2f6f82"), "melee": "strike", "ranged": "staff_bolt", "ranged_as": {"name": "Brine lash", "kind": "lash", "bolt": "water", "douses": 2.2}, "abilities": ["strike", "staff_bolt", "mend", "fog", "raise_storm", "raise_spirit"], "spirit": "morgen"},
+	"augur": {"title": "Augur", "look": "falconer", "weapon": "staff", "hp": 100, "colour": Color("b9b48f"), "melee": "strike", "ranged": "staff_bolt", "ranged_as": {"name": "Stoop", "bolt": "falcon", "guided": true}, "abilities": ["strike", "staff_bolt", "gust", "scry", "fly", "raise_spirit"], "spirit": "kari"},
+	"warlock": {"title": "Warlock", "look": "scholar", "weapon": "staff", "hp": 120, "colour": Color("5b3a73"), "melee": "strike", "ranged": "staff_bolt", "ranged_as": {"name": "Long shadow", "bolt": "shadow"}, "abilities": ["strike", "staff_bolt", "drain", "unsettle", "hearten", "doppelganger", "raise_spirit"], "spirit": "sending"},
 }
 
 const CLASS_SHAPE := {
 	"title": TYPE_STRING, "look": TYPE_STRING, "weapon": TYPE_STRING, "hp": TYPE_INT, "colour": TYPE_COLOR,
-	"melee": TYPE_STRING, "ranged": TYPE_STRING, "ranged_as?": TYPE_DICTIONARY, "abilities": TYPE_ARRAY,
+	"melee": TYPE_STRING, "ranged": TYPE_STRING, "ranged_as?": TYPE_DICTIONARY, "abilities": TYPE_ARRAY, "spirit": TYPE_STRING,
 }
 
 ## Everyone else who fights on foot. `worth` is the experience shared out for
@@ -43,6 +43,7 @@ const BEING_SHAPE := {
 	"many?": TYPE_STRING, "look?": TYPE_STRING, "model?": TYPE_STRING, "skill?": TYPE_INT, "armour?": TYPE_INT, "mp?": TYPE_FLOAT, "turns?": TYPE_INT, "courage?": TYPE_FLOAT,
 	"girth?": TYPE_FLOAT, "stature?": TYPE_FLOAT, "pack?": TYPE_FLOAT, "worth?": TYPE_FLOAT, "initiate?": TYPE_STRING, "kind?": TYPE_INT,
 	"chief?": TYPE_BOOL, "fearless?": TYPE_BOOL, "animal?": TYPE_BOOL, "heavy?": TYPE_BOOL,
+	"source?": TYPE_STRING, "alarm?": TYPE_FLOAT, "fireproof?": TYPE_BOOL, "needs_sky?": TYPE_BOOL,
 }
 
 ## The kinds of people who live where a battle is fought.
@@ -78,6 +79,18 @@ const CREATURES := {
 	"troll": {"title": "Troll", "model": "troll", "weapon": "", "hp": 520, "skill": 3, "armour": 8, "mp": 11.0, "turns": 2, "colour": Color("6d6a5f"), "abilities": ["club", "hurl"], "girth": 0.8, "stature": 1.7, "fearless": true, "heavy": true, "pack": 0.22},
 	"redcap": {"title": "Redcap", "model": "redcap", "weapon": "", "hp": 100, "skill": 7, "mp": 15.0, "colour": Color("7d1f1a"), "abilities": ["pike"], "girth": 0.3, "stature": 0.7, "fearless": true, "pack": 1.1},
 	"draugr": {"title": "Draugr", "many": "draugar", "model": "draugr", "weapon": "", "hp": 130, "skill": 4, "armour": 8, "mp": 11.0, "colour": Color("4c5a66"), "abilities": ["barrow_blade", "dead_stare"], "stature": 1.1, "fearless": true, "heavy": true, "pack": 1.25},
+}
+
+## What wizards can raise. `source` is what each comes out of: see Wellspring. `alarm`
+## is the support that the witchfinders gain in a hundred whose people have seen one,
+## and lived. People mind the dead walking far more than the rest. One that
+## `needs_sky` blows apart under a roof.
+const SPIRITS := {
+	"logi": {"title": "Logi", "look": "spirit", "weapon": "", "hp": 130, "skill": 7, "mp": 13.0, "turns": 2, "colour": Color("ff7a24"), "abilities": ["spirit_blow"], "fearless": true, "source": "fire", "alarm": 5.0, "fireproof": true},
+	"woodwose": {"title": "Woodwose", "look": "spirit", "weapon": "", "hp": 160, "skill": 6, "mp": 12.0, "turns": 2, "colour": Color("86c25a"), "abilities": ["spirit_blow"], "fearless": true, "source": "tree", "alarm": 5.0},
+	"morgen": {"title": "Morgen", "look": "spirit", "weapon": "", "hp": 140, "skill": 7, "mp": 13.0, "turns": 2, "colour": Color("2f8fa8"), "abilities": ["spirit_blow"], "fearless": true, "source": "water", "alarm": 5.0},
+	"kari": {"title": "Kári", "look": "spirit", "weapon": "", "hp": 90, "skill": 7, "mp": 19.0, "turns": 2, "colour": Color("d5e4f2"), "abilities": ["spirit_blow"], "fearless": true, "source": "sky", "alarm": 5.0, "needs_sky": true},
+	"sending": {"title": "Sending", "look": "spirit", "weapon": "", "hp": 140, "skill": 7, "mp": 13.0, "turns": 2, "colour": Color("7d6aa0"), "abilities": ["spirit_blow"], "fearless": true, "source": "corpse", "alarm": 15.0},
 }
 
 ## Bandits do the Foe's work abroad, because it pays them. On its own land it has
@@ -117,7 +130,7 @@ static func ability_of(id: String, class_id: String) -> Dictionary:
 	return data
 
 
-## The spells that a class can learn, in order.
+## The spells that a class can learn, in order, some of them only from a higher level.
 static func spells_of(class_id: String) -> Array:
 	var about: Dictionary = CLASSES[class_id]
 	return about["abilities"].filter(func(id: String) -> bool: return id not in [about["melee"], about["ranged"]])
@@ -125,7 +138,7 @@ static func spells_of(class_id: String) -> Array:
 
 ## A class of person or a kind of creature.
 static func of(id: String) -> Dictionary:
-	return CREATURES[id] if id in CREATURES else FOLK[id] if id in FOLK else COMMONERS[id] if id in COMMONERS else CLASSES[id]
+	return CREATURES[id] if id in CREATURES else SPIRITS[id] if id in SPIRITS else FOLK[id] if id in FOLK else COMMONERS[id] if id in COMMONERS else CLASSES[id]
 
 
 ## What those who fight for a side are called. The head of a county sends others to

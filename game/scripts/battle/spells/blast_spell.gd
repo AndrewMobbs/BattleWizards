@@ -94,7 +94,7 @@ func options(cast: Cast, wizards: Array[Unit]) -> Array[Cast]:
 static func victims(battle: Battle, at: Vector3, data: Dictionary) -> Dictionary[Unit, int]:
 	var caught: Dictionary[Unit, int] = {}
 	for unit in battle.units:
-		if unit.alive:
+		if unit.alive and not unit.fireproof:
 			var distance := at.distance_to(unit.global_position + Vector3.UP * 0.9)
 			if distance < data["radius"] + 0.5:
 				var damage := Abilities.blast_damage(data["damage"], maxf(0.0, distance - 0.5), data["radius"], battle.aim.exposure_of(at, unit, true))

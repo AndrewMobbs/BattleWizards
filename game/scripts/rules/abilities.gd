@@ -43,15 +43,21 @@ const KINDS := {
 	"scry": {"at": At.GROUND, "shrinks": true},
 	"swamp": {"at": At.GROUND, "shrinks": true},
 	"double": {"at": At.SELF},
+	"raise": {"at": At.GROUND, "loud": true},
 }
 const KIND_SHAPE := {"at": TYPE_INT, "loud?": TYPE_BOOL, "quick?": TYPE_BOOL, "heals?": TYPE_BOOL, "line?": TYPE_BOOL, "shrinks?": TYPE_BOOL, "far?": TYPE_DICTIONARY}
 
 ## `kind` is one of KINDS. Those with `turns` stay that many turns of the bandits.
 ## Those that are `guided` can reach past any wall with an Augur's help. Cover is
 ## no help against those that reach `past_cover`, if any of the target shows.
-## Those that need a `touch` reach no further than an arm, as blows do.
+## Those that need a `touch` reach no further than an arm, as blows do. Those that
+## are `whole` don't weaken past their range either: they work, or they don't.
 ## Those that are `coastal` only work in a hundred by the sea.
 ## `douses` is how far from where it lands it puts out fire, in metres.
+## `level` is the one a wizard must reach before they can learn it. What can only be
+## done `once` can't be done again in the same battle. `upkeep` is the energy that a
+## spirit costs whoever raised it in each of their turns. A blow or a shot does
+## `to_spirits` times its usual harm to a spirit, which is all of it unless it says so.
 ## `action` is the movement that goes with it, if not a blow or a spell.
 const ALL := {
 	"strike": {"name": "Strike", "kind": "attack", "melee": true, "mp": 4.0, "energy": 0.5, "cooldown": 0, "range": 1.7, "damage": 40},
@@ -73,6 +79,8 @@ const ALL := {
 	"hearten": {"name": "Steady", "kind": "hearten", "mp": 4.0, "energy": 2.0, "cooldown": 0, "range": 12.0, "damage": 0, "heart": 6.0},
 	"fly": {"name": "Fly", "kind": "fly", "touch": true, "mp": 4.0, "energy": 4.0, "cooldown": 5, "range": 1.7, "damage": 0, "turns": 2},
 	"doppelganger": {"name": "Doppelgänger", "kind": "double", "touch": true, "mp": 4.0, "energy": 4.0, "cooldown": 3, "range": 1.7, "damage": 0, "turns": 2},
+	"raise_spirit": {"name": "Raise spirit", "kind": "raise", "whole": true, "level": 7, "once": true, "mp": 5.0, "energy": 5.0, "cooldown": 0, "range": 8.0, "radius": 0.6, "damage": 0, "upkeep": 2.0},
+	"spirit_blow": {"name": "Strike", "kind": "attack", "melee": true, "mp": 5.0, "energy": 0.0, "cooldown": 0, "range": 1.8, "damage": 48},
 	"sword": {"name": "Strike", "kind": "attack", "melee": true, "mp": 4.0, "energy": 0.0, "cooldown": 0, "range": 1.7, "damage": 40},
 	"great_axe": {"name": "Great axe", "kind": "attack", "melee": true, "mp": 5.0, "energy": 0.0, "cooldown": 0, "range": 1.9, "damage": 55},
 	"bite": {"name": "Bite", "kind": "attack", "melee": true, "mp": 4.0, "energy": 0.0, "cooldown": 0, "range": 1.8, "damage": 34},
@@ -106,6 +114,7 @@ const SHAPE := {
 	"damage?": TYPE_INT, "structure_damage?": TYPE_INT, "radius?": TYPE_FLOAT, "turns?": TYPE_INT, "fright?": TYPE_FLOAT, "heart?": TYPE_FLOAT, "gain?": TYPE_FLOAT, "life?": TYPE_INT,
 	"distance?": TYPE_FLOAT, "throws?": TYPE_FLOAT, "dash?": TYPE_FLOAT, "douses?": TYPE_FLOAT, "bolt?": TYPE_STRING, "action?": TYPE_STRING,
 	"melee?": TYPE_BOOL, "thrown?": TYPE_BOOL, "touch?": TYPE_BOOL, "guided?": TYPE_BOOL, "past_cover?": TYPE_BOOL, "coastal?": TYPE_BOOL,
+	"whole?": TYPE_BOOL, "level?": TYPE_INT, "once?": TYPE_BOOL, "upkeep?": TYPE_FLOAT, "to_spirits?": TYPE_FLOAT,
 }
 
 
@@ -119,9 +128,9 @@ static func is_kind(ability: Dictionary, what: String) -> bool:
 	return KINDS[ability["kind"]].get(what, false)
 
 
-## Whether an ability reaches only as far as an arm or a weapon does.
+## Whether an ability stops at its range, as an arm or a weapon does.
 static func is_close(ability: Dictionary) -> bool:
-	return ability.get("melee", false) or ability.get("touch", false)
+	return ability.get("melee", false) or ability.get("touch", false) or ability.get("whole", false)
 
 
 ## How strong an ability is at a distance: 1 up to its range, then falling to 0,
@@ -165,6 +174,12 @@ static func through_armour(ability: Dictionary, damage: int, armour: int) -> int
 	if damage <= 0 or not (ability.get("melee", false) or ability.get("thrown", false)):
 		return damage
 	return maxi(ceili(damage * LEAST_THROUGH_ARMOUR), damage - armour)
+
+
+## What is left of a blow or a shot against a spirit. Iron, silver, rowan and magic hurt
+## them, and other wood goes through them like smoke.
+static func against_spirit(ability: Dictionary, damage: int) -> int:
+	return roundi(damage * ability.get("to_spirits", 1.0))
 
 
 ## exposure is the share of the target's body the attacker can see, 0 to 1, and

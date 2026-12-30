@@ -135,6 +135,20 @@ func test_magic_frightens_people() -> void:
 	check(_support(7)[HUNTERS] > before, "and so does one by the Foe")
 
 
+func test_spirits_frighten_people() -> void:
+	for alarm: float in [0.0, 5.0, 15.0]:
+		var at := AVERELSHIRE * 6 + 3
+		realm.groups.squad_at = at
+		var outcome := Outcome.of(false)
+		outcome.alarm = alarm
+		var support: Dictionary = realm.hundreds[at].support
+		var before: float = support[HUNTERS]
+		var next_door: float = realm.hundreds[at + 1].support[HUNTERS]
+		realm.finish_battle(realm.mission(), outcome)
+		check(is_equal_approx(realm.hundreds[at].support[HUNTERS] - before, alarm), "%d more of those who saw it look to the witchfinders" % alarm)
+		check(realm.hundreds[at + 1].support[HUNTERS] == next_door, "and nobody next door does")
+
+
 func test_witchfinders_stay_where_they_are_wanted() -> void:
 	check(Attacks.falls_to(realm, OLDMINSTER * 6, HUNTERS) == HUNTERS and Attacks.falls_to(realm, 0, HUNTERS) == NOBODY, "and free everywhere else")
 

@@ -352,7 +352,8 @@ func _spells() -> void:
 	for last: bool in [false, true]:
 		for unit in battle.living(Unit.Team.WIZARDS):
 			for id: String in unit.abilities:
-				if id != "strike" and (unit.ability(id)["kind"] == "fog") == last:
+				# Only an Augur has what they need for a spirit here.
+				if id != "strike" and (id != "raise_spirit" or unit.class_id == "augur") and (unit.ability(id)["kind"] == "fog") == last:
 					known[unit.ability(id)["name"]] = [unit, id]
 	for spell: String in known:
 		var unit: Unit = known[spell][0]
@@ -370,6 +371,8 @@ func _spells() -> void:
 		var data := unit.ability(id)
 		var target: Unit = null if data["kind"] == "double" or Abilities.is_at(data, Abilities.At.GROUND) else battle.units[1 if unit == battle.units[0] else 0] if data["kind"] in ["heal", "hearten"] else unit if data["kind"] == "fly" else foes[1]
 		var at: Vector3 = target.global_position if target else house * Vector3(9, 0.8, 8.1) if data["kind"] == "break" else wall if data["kind"] == "blast" else house * Vector3(6, 0.1, 11)
+		if data["kind"] == "raise":
+			at = unit.global_position + unit.facing()
 		var end: Vector3 = house * Vector3(10, 0.1, 12) if Abilities.is_kind(data, "line") else Vector3.INF
 		await _measure("spells: %s" % data["name"].to_lower(), _cast.bind(unit, id, at, target, end))
 	await _measure("spells: all that last", _rest.bind(3.0))

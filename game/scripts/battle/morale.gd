@@ -98,7 +98,7 @@ func rallying(chief: Unit) -> String:
 ## How a stranger would point out a wizard. The enemy don't know their names,
 ## only their craft, what they look like and where they are.
 func by_sight(wizard: Unit) -> String:
-	var craft: String = Beings.CLASSES[wizard.class_id]["title"].to_lower()
+	var craft: String = "spirit" if wizard.bound_to else Beings.CLASSES[wizard.class_id]["title"].to_lower()
 	var where := battle.map.whereabouts(wizard.global_position)
 	var alike := battle.watch.targets().filter(func(other: Unit) -> bool: return other != wizard and other.class_id == wizard.class_id)
 	if alike.is_empty():
@@ -164,7 +164,7 @@ func fallen(unit: Unit) -> void:
 
 ## Called when someone dies or runs. Losing half the side shakes the rest.
 func lost(team: Unit.Team) -> void:
-	var side := battle.units.filter(func(u: Unit) -> bool: return u.team == team and u.double_of == null)
+	var side := battle.units.filter(func(u: Unit) -> bool: return u.team == team and not u.is_conjured())
 	var left := battle.real(team)
 	if side.size() - left.size() == ceili(side.size() / 2.0):
 		for unit in left:

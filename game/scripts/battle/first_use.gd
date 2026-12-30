@@ -14,6 +14,7 @@ static func prepare(battle: Battle) -> void:
 	battle.add_child(rehearsal)
 	battle.fx.kept_ready = rehearsal.rehearse(at + Vector3.UP)
 	_show_doubles(battle, rehearsal, at)
+	_show_spirits(battle, rehearsal, at)
 	await battle.get_tree().create_timer(0.3).timeout
 	rehearsal.queue_free()
 	battle.hud.set_loading(false)
@@ -27,3 +28,14 @@ static func _show_doubles(battle: Battle, under: Node3D, at: Vector3) -> void:
 			figure.reparent(under)
 			figure.turn_to_mist()
 			figure.global_position = at
+
+
+## The same for the spirits that anyone here could raise.
+static func _show_spirits(battle: Battle, under: Node3D, at: Vector3) -> void:
+	for who in battle.units:
+		if who.abilities.any(func(id: String) -> bool: return who.ability(id)["kind"] == "raise"):
+			var spirit := Unit.new()
+			spirit.setup(Beings.CLASSES[who.class_id]["spirit"], who.team)
+			under.add_child(spirit)
+			spirit.figure = Likeness.of(spirit, 0)
+			spirit.global_position = at

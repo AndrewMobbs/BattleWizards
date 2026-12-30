@@ -188,7 +188,7 @@ func suffer(unit: Unit, already: Array[Peril] = []) -> void:
 	for crows: CrowMob in of(CrowMob).duplicate():
 		crows.leave_if_they_must()
 	for peril in perils_at(unit.global_position):
-		if peril in already or not unit.alive:
+		if peril in already or not unit.alive or unit.fireproof and peril is not StormCloud:
 			continue
 		already.append(peril)
 		if unit.spotted:

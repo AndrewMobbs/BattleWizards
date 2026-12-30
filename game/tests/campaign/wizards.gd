@@ -141,6 +141,23 @@ func test_learning() -> void:
 	check(lost in realm.college.store, "and the belongings of the dead come home")
 
 
+func test_some_spells_need_a_level() -> void:
+	var wizard := Wizard.create("magus", 0)
+	wizard.know_everything()
+	check("raise_spirit" not in wizard.spells and wizard.later_spells() == ["raise_spirit"], "raising a spirit is beyond a beginner")
+	wizard.level = 1
+	wizard.spells.clear()
+	Reports.praise(realm, wizard)
+	check("raise a spirit" not in realm.events[-1]["text"], "so nobody mentions it")
+	wizard.know_everything()
+	wizard.level = 6
+	check(wizard.unknown_spells().is_empty(), "and at level 6")
+	wizard.level = 7
+	check(wizard.unknown_spells() == ["raise_spirit"] and wizard.later_spells().is_empty(), "but not at level 7")
+	Reports.praise(realm, wizard)
+	check("raise a spirit" in realm.events[-1]["text"], "and the register says so")
+
+
 func test_talents_wait() -> void:
 	var who := Wizard.create("magus", 1)
 	who.learn(60)

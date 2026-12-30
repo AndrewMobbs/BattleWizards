@@ -147,6 +147,8 @@ static func praise(realm: Realm, wizard: Wizard) -> void:
 		choices.append("a talent to choose")
 	if wizard.studying == "" and wizard.spells.size() < wizard.room() and not wizard.unknown_spells().is_empty():
 		choices.append("room for another spell")
+	if wizard.unknown_spells().any(func(id: String) -> bool: return Abilities.ALL[id].get("level", 0) == wizard.level):
+		choices.append("the strength to raise a spirit, once they have learned how")
 	if not choices.is_empty():
 		var last: String = choices.pop_back()
 		text += " They have %s." % (last if choices.is_empty() else ", ".join(choices) + " and " + last)

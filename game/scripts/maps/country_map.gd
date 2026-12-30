@@ -101,6 +101,11 @@ func _shore(p: Vector3) -> float:
 	return minf(how_far_inland(p), river.out(Vector2(p.x, p.z))) if river else how_far_inland(p)
 
 
+## Whether all the water here is under ice.
+func is_frozen() -> bool:
+	return river.frozen if river else water == "ice"
+
+
 func _from_bogs(p: Vector3) -> float:
 	return bogs.reduce(func(least: float, bog: Dictionary) -> float: return minf(least, Vector2(bog["at"].x - p.x, bog["at"].z - p.z).length() - bog["radius"]), INF)
 

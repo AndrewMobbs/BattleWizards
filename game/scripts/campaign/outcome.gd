@@ -28,6 +28,9 @@ var servants := {}
 var lord_killed := false
 ## How many villagers each side killed, by faction. A creature's count as nobody's.
 var wronged := {}
+## The support that the witchfinders gain in the hundred, because of a spirit that
+## people there saw. See Beings.SPIRITS.
+var alarm := 0.0
 
 
 static func of(won: bool, with_fates := {}, with_health := {}, worth := 0.0, with_deeds := {}, with_servants := {}) -> Outcome:

@@ -36,6 +36,8 @@ static func _person(unit: Unit, variety: int) -> Figure:
 	person.setup(unit.look, data["colour"], data["weapon"], -1 if chief else variety, wizard.held() if wizard else null)
 	if wizard and "offhand" in wizard.worn and "wear" in Items.of(wizard.worn["offhand"]):
 		person.wear(Items.of(wizard.worn["offhand"])["wear"])
+	if data.get("fireproof", false):
+		person.glow()
 	if chief and unit.look == "bandit":
 		person.wear_as_chief()
 	return person

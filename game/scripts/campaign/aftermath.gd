@@ -20,6 +20,8 @@ const BLOOD_PRICE := 15.0
 const ILL_REPUTE := 3.0
 const HATED := 25.0
 const TURNED_TO := 6.0
+## Alarm from which people speak of horror, and not only of something strange.
+const HORROR := 10.0
 ## Order that goes from a county when its Reeve or Jarl is killed, and the support by
 ## which people there become surer of what they already thought of the college.
 const LEADERLESS := 10.0
@@ -72,6 +74,7 @@ func settle() -> void:
 		else:
 			_after_a_conquest()
 	_answer_for_the_dead()
+	_answer_for_spirits()
 	if not outcome.victory:
 		realm.groups.fall_back(band)
 	realm.groups.put_to_bed(band)
@@ -235,6 +238,15 @@ func _after_a_conquest() -> void:
 	realm.tell("%s is taken" % place)
 	Annals.record_fall(realm, at, Faction.PLAYER, about.enemy)
 	realm.take(at, Faction.PLAYER)
+
+
+## Those who have seen a spirit raised want somebody to keep such things away, whichever
+## side it fought for.
+func _answer_for_spirits() -> void:
+	if outcome.alarm <= 0.0:
+		return
+	Allegiance.sway(realm.hundreds[at].support, Faction.WITCHFINDERS, outcome.alarm)
+	realm.tell("People in %s saw %s. %s to the witchfinders" % [place, "the dead walk" if outcome.alarm >= HORROR else "a spirit raised", "Many turn" if outcome.alarm >= HORROR else "Some turn"])
 
 
 ## The people turn against whoever killed their neighbours, whether or not it was

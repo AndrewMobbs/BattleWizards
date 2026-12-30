@@ -10,7 +10,7 @@ const SLOTS := {
 }
 
 ## Striking with nothing in hand.
-const BARE_HANDS := {"name": "Bare hands", "damage": 20, "mp": 3.0, "range": 1.5}
+const BARE_HANDS := {"name": "Bare hands", "damage": 20, "mp": 3.0, "range": 1.5, "to_spirits": 0.0}
 
 ## kind: where it goes, or "draught" for what is drunk in battle and used up.
 ## `melee` replaces the wizard's basic strike. `model` is a weapon that Figure
@@ -34,7 +34,7 @@ const KINDS := {
 	"billhook": {"name": "Billhook", "kind": "weapon", "model": "billhook", "price": 30, "about": "Lays hedges, cuts hazel, and settles arguments.",
 			"melee": {"damage": 38, "mp": 4.0, "range": 1.6}, "boons": {"blow_aim": 0.03}},
 	"shillelagh": {"name": "Shillelagh", "kind": "weapon", "model": "shillelagh", "price": 30, "about": "Blackthorn, cured in the chimney for two winters.",
-			"melee": {"damage": 42, "mp": 4.0, "range": 1.7}},
+			"melee": {"damage": 42, "mp": 4.0, "range": 1.7, "to_spirits": 0.0}},
 	"boathook": {"name": "Boathook", "kind": "weapon", "model": "boathook", "price": 25, "about": "Keeps trouble at a distance.",
 			"melee": {"damage": 34, "mp": 4.0, "range": 2.3}},
 	"charcoal_rake": {"name": "Charcoal rake", "kind": "weapon", "model": "charcoal_rake", "price": 15, "about": "Long enough to reach into a burning heap, and seven teeth to do it with.",
@@ -44,11 +44,11 @@ const KINDS := {
 	"rowan_staff": {"name": "Rowan staff", "kind": "weapon", "model": "rowan", "price": 50, "maker": "carpenter", "weeks": 2, "level": 2, "about": "Cut living, and still in leaf. It gives a little strength back.",
 			"melee": {"damage": 28, "mp": 4.0, "range": 1.9}, "boons": {"breath": 0.3}},
 	"seeing_staff": {"name": "Seeress's staff", "kind": "weapon", "model": "seeing_staff", "price": 50, "maker": "brass-founder", "weeks": 2, "level": 2, "about": "Brass-knobbed and set with stones, as the sagas say.",
-			"melee": {"damage": 28, "mp": 4.0, "range": 1.9}, "boons": {"aim": 0.04}},
+			"melee": {"damage": 28, "mp": 4.0, "range": 1.9, "to_spirits": 0.0}, "boons": {"aim": 0.04}},
 	"black_mirror": {"name": "Black mirror", "kind": "weapon", "model": "mirror", "price": 50, "maker": "gem-cutter", "weeks": 2, "level": 2, "about": "Polished obsidian from across the ocean. Something looks back.",
 			"melee": {"damage": 22, "mp": 3.0, "range": 1.5}, "boons": {"spells": {"unsettle": {"fright": 1.0}}}},
 	"silver_knife": {"name": "Silver knife", "kind": "weapon", "model": "dagger", "price": 80, "maker": "silversmith", "weeks": 3, "level": 3, "about": "Too soft to hold an edge, and yet it does.",
-			"melee": {"damage": 34, "mp": 3.0, "range": 1.5}, "boons": {"blow_aim": 0.08, "energy": 0.5}},
+			"melee": {"damage": 34, "mp": 3.0, "range": 1.5, "to_spirits": 1.5}, "boons": {"blow_aim": 0.08, "energy": 0.5}},
 	"moonlit_rapier": {"name": "Moonlit rapier", "kind": "weapon", "model": "rapier", "price": 140, "maker": "swordsmith", "weeks": 4, "level": 4, "about": "Quenched at midnight in a bucket with the moon in it.",
 			"melee": {"damage": 42, "mp": 3.0, "range": 1.9}, "boons": {"blow_aim": 0.12, "parry": 0.07}},
 	"runed_sword": {"name": "Runed sword", "kind": "weapon", "model": "longsword", "price": 200, "maker": "swordsmith", "weeks": 5, "level": 5, "about": "Nobody will say what the runes mean.",
@@ -104,7 +104,7 @@ const KINDS := {
 const SHAPE := {
 	"name": TYPE_STRING, "kind": TYPE_STRING, "about": TYPE_STRING, "model?": TYPE_STRING, "wear?": TYPE_STRING,
 	"price?": TYPE_INT, "maker?": TYPE_STRING, "weeks?": TYPE_INT, "level?": TYPE_INT, "artefact?": TYPE_BOOL, "boons?": TYPE_DICTIONARY,
-	"melee?": {"damage": TYPE_INT, "mp": TYPE_FLOAT, "range": TYPE_FLOAT},
+	"melee?": {"damage": TYPE_INT, "mp": TYPE_FLOAT, "range": TYPE_FLOAT, "to_spirits?": TYPE_FLOAT},
 	"drink?": {"health?": TYPE_FLOAT, "energy?": TYPE_FLOAT, "nerve?": TYPE_FLOAT},
 }
 
@@ -160,5 +160,7 @@ static func describe(id: String) -> PackedStringArray:
 	var lines := PackedStringArray()
 	if "melee" in item:
 		lines.append("%d damage, %d movement, reaches %.1f m" % [item["melee"]["damage"], item["melee"]["mp"], item["melee"]["range"]])
+		if "to_spirits" in item["melee"]:
+			lines.append("Does spirits half as much harm again" if item["melee"]["to_spirits"] > 1.0 else "Does spirits no harm")
 	lines.append_array(Growth.describe_boons(item.get("boons", {})))
 	return lines

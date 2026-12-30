@@ -11,6 +11,7 @@ func test_no_table_has_a_stray_entry() -> void:
 	faults.append_array(Shape.faults("Beings.FOLK", Beings.FOLK, Beings.BEING_SHAPE))
 	faults.append_array(Shape.faults("Beings.COMMONERS", Beings.COMMONERS, Beings.BEING_SHAPE))
 	faults.append_array(Shape.faults("Beings.CREATURES", Beings.CREATURES, Beings.BEING_SHAPE))
+	faults.append_array(Shape.faults("Beings.SPIRITS", Beings.SPIRITS, Beings.BEING_SHAPE))
 	faults.append_array(Shape.faults("Bands.TEMPERS", Bands.TEMPERS, Bands.TEMPER_SHAPE))
 	faults.append_array(Shape.faults("Bolts.KINDS", Bolts.KINDS, Bolts.SHAPE))
 	faults.append_array(Shape.faults("Items.KINDS", Items.KINDS, Items.SHAPE))
@@ -108,7 +109,7 @@ func test_abilities_are_whole() -> void:
 
 
 func test_everyone_has_abilities() -> void:
-	for beings: Dictionary in [Beings.CLASSES, Beings.FOLK, Beings.CREATURES]:
+	for beings: Dictionary in [Beings.CLASSES, Beings.FOLK, Beings.CREATURES, Beings.SPIRITS]:
 		for id: String in beings:
 			check(beings[id]["abilities"].size() > 0 and beings[id]["abilities"].all(func(ability: String) -> bool: return ability in Abilities.ALL), "%s can use what it has" % id)
 			check("title" in beings[id] and "hp" in beings[id] and "colour" in beings[id], "%s has a name, health and a colour" % id)
@@ -157,7 +158,8 @@ func test_items_and_talents_change_real_things() -> void:
 					check(spell == "ranged" or what in Abilities.ALL[spell], "%s changes the %s of %s, which it has" % [id, what, spell])
 	for id: String in Talents.ALL:
 		for spell: String in Talents.ALL[id]["boons"].get("spells", {}):
-			check(spell in Beings.spells_of(Talents.ALL[id]["school"]), "%s improves %s, which its school can learn" % [id, spell])
+			for school: String in [Talents.ALL[id]["school"]] if "school" in Talents.ALL[id] else Beings.CLASSES.keys():
+				check(spell in Beings.spells_of(school), "%s improves %s, which its school can learn" % [id, spell])
 
 
 func test_every_item_has_a_picture() -> void:

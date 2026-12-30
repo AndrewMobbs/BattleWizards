@@ -73,10 +73,10 @@ func _init(for_battle: Battle) -> void:
 	battle = for_battle
 
 
-## Whether somebody fights as one of a band. Creatures don't, and nor do the
-## Foe's chosen, though they lead one.
+## Whether somebody fights as one of a band. Creatures and spirits don't, and
+## nor do the Foe's chosen, though they lead one.
 func has_place_for(unit: Unit) -> bool:
-	return battle.setup.tactics and not unit.is_creature and unit.chosen == null
+	return battle.setup.tactics and not unit.is_creature and unit.chosen == null and unit.bound_to == null
 
 
 ## Whether the enemy live here or were set to guard it, and not to roam.
@@ -184,7 +184,8 @@ func _call_the_others() -> void:
 ## Everyone who can fight, in groups that are near enough to act as one. A
 ## leader's voice carries further than theirs.
 func in_companies() -> Array[Array]:
-	var left := battle.living(Unit.Team.FOE).filter(func(foe: Unit) -> bool: return foe.alert and not foe.is_creature and not foe.nerve.broken and not foe.leaving and not battle.siege.guns.serves(foe))
+	var left := battle.real(Unit.Team.FOE).filter(func(foe: Unit) -> bool:
+		return foe.alert and not foe.is_creature and not foe.nerve.broken and not foe.leaving and not battle.siege.guns.serves(foe))
 	var companies: Array[Array] = []
 	while not left.is_empty():
 		var men: Array[Unit] = [left.pop_back()]

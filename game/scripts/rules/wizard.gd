@@ -315,7 +315,17 @@ func has_room_to_learn() -> bool:
 func unknown_spells() -> Array:
 	if not has_attack:
 		return [attack()]
-	return Beings.spells_of(class_id).filter(func(id: String) -> bool: return id not in spells)
+	return Beings.spells_of(class_id).filter(func(id: String) -> bool: return id not in spells and is_ready_for(id))
+
+
+## What they will be able to learn once they have risen further.
+func later_spells() -> Array:
+	return Beings.spells_of(class_id).filter(func(id: String) -> bool: return has_attack and not is_ready_for(id))
+
+
+## Whether they have risen far enough to learn a spell at all.
+func is_ready_for(id: String) -> bool:
+	return level >= Abilities.ALL[id].get("level", 0)
 
 
 func learn_spell(id: String) -> void:

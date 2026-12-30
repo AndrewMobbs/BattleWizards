@@ -48,6 +48,8 @@ func at(point: Vector3, target: Unit) -> String:
 		return "%s\nLives here, and takes no side" % target.title
 	if target and target.double_of:
 		return "%s\nOnly a likeness, %s" % [target.title, Doppelganger.of(battle, target).left()]
+	if target and target.bound_to:
+		return "%s  %d/%d\n%s" % [target.title, target.hp, target.max_hp, RaisedSpirit.of(battle, target).terms()]
 	if target:
 		return "%s  %d/%d%s" % [target.title, target.hp, target.max_hp, ("" if target.alert else "\nUnaware of you") + ("\nOut of sight now" if target.remembered else "")] + ("\n" + battle.lingering.crows_left(target) if target.mobbed else "")
 	var path := battle.walks.route(point)
@@ -72,6 +74,8 @@ func at(point: Vector3, target: Unit) -> String:
 			break
 	if Array(path).any(battle.nav.is_mired):
 		text += "\nWading through swamp"
+	if RaisedSpirit.safe_part(battle, battle.selected, path).size() < path.size():
+		text += "\nIT BLOWS APART UNDER A ROOF"
 	return text + lasting + "\n" + cover(path[path.size() - 1])
 
 
@@ -103,3 +107,24 @@ func _of_ability(point: Vector3, target: Unit) -> String:
 	if battle.line_from != Vector3.INF:
 		cast = cast.at(battle.line_from, null, point)
 	return cast.spell.preview(cast)
+
+
+## Shows how far the chosen ability reaches, with a mark on everyone it could be
+## used on from here, and on fires if it could put them out or draw on them.
+func show_range(unit: Unit) -> void:
+	var data: Dictionary = unit.ability(battle.ability)
+	if "douses" in data or data["kind"] in ["storm", "fog"] or data["kind"] == "raise" and unit.class_id == "magus":
+		battle.overlays.show_fires(battle.lingering.of(Blaze))
+	battle.overlays.spell_range.mesh = RangeView.draw(battle.map, unit, data)
+	for other in battle.units:
+		var cast := Cast.new(battle, unit, battle.ability, other.global_position, other)
+		if not other.alive or not other.spotted or not cast.is_at_person() or cast.problem():
+			continue
+		if not cast.is_attack():
+			battle.overlays.mark(other, Overlays.FRIEND_COLOUR)
+			continue
+		var there := cast.faded().data
+		var words := "%d%%" % roundi(battle.aim.chance(unit, battle.ability, other) * 100)
+		if there["damage"] > 0:
+			words += "  -%d" % other.harm_from(there)
+		battle.overlays.mark(other, Overlays.ENEMY_COLOUR, words)

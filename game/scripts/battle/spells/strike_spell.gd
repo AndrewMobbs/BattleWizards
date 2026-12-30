@@ -17,12 +17,18 @@ func goes_with_moving() -> bool:
 
 ## What it would take from somebody who is hit, in health.
 func harm(data: Dictionary, target: Unit) -> float:
-	return Abilities.through_armour(data, data["damage"], target.armour)
+	return target.harm_from(data)
 
 
 ## The most that it could take from anyone.
 func most_harm(data: Dictionary) -> float:
 	return data["damage"]
+
+
+func unfit(cast: Cast) -> String:
+	if cast.target.bound_to == null or cast.data["damage"] <= 0 or cast.target.harm_from(cast.data) > 0:
+		return ""
+	return "Fire does %s no harm" % cast.target.title if cast.data["kind"] == "fire" else "%s goes straight through a spirit" % cast.data["name"]
 
 
 ## What an enemy would get out of it besides.
@@ -98,7 +104,7 @@ func _shatter(cast: Cast) -> void:
 func _hit_instead(cast: Cast, struck: Unit) -> void:
 	var damage := roundi(cast.data["damage"])
 	cast.battle.hud.say(_attempt(cast) + "missed, and hit %s for %d" % [struck.title if struck.class_id != "child" else "a child", damage])
-	cast.battle.fx.bolts.blood(chest(struck))
+	cast.battle.harm.show_wound(struck, chest(struck))
 	cast.battle.harm.strike(cast.unit, struck, damage)
 
 
@@ -176,16 +182,16 @@ func loose(cast: Cast, to: Vector3, hit: bool) -> void:
 
 ## What a hit does.
 func landed(cast: Cast) -> void:
-	var damage := Abilities.through_armour(cast.data, cast.data["damage"], cast.target.armour)
+	var damage := cast.target.harm_from(cast.data)
 	cast.battle.hud.say(_attempt(cast) + "hit for %d" % damage)
 	cast.battle.harm.strike(cast.unit, cast.target, damage)
-	cast.battle.fx.bolts.blood(chest(cast.target))
+	cast.battle.harm.show_wound(cast.target, chest(cast.target))
 	if "throws" in cast.data and cast.target.alive and not cast.target.heavy:
 		await cast.battle.harm.push(cast.target, cast.unit.global_position, cast.data["throws"], cast.data.get("dash", 0.0))
 
 
 func describe(cast: Cast) -> String:
-	var through := Abilities.through_armour(cast.data, cast.data["damage"], cast.target.armour)
+	var through := cast.target.harm_from(cast.data)
 	return "%s: %d%% to hit, %d damage%s" % [cast.target.title, chance(cast), through, " through armour" if through < cast.data["damage"] else ""] + guide(cast)
 
 

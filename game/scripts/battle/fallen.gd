@@ -32,6 +32,7 @@ func pass_turn() -> void:
 		if unit.dying > 0:
 			unit.dying -= 1
 			if unit.dying == 0:
+				unit.died_in = battle.turn
 				battle.hud.say("%s has died" % unit.title)
 				battle.fx.floating_text(unit.global_position + Vector3.UP, "Dead", Color("ff8d70"))
 
@@ -138,7 +139,7 @@ func leave(unit: Unit) -> void:
 ## Settles what became of every wizard. Winning saves everyone who was not dead.
 func settle(won: bool) -> void:
 	for unit in battle.units:
-		if unit.team != Unit.Team.WIZARDS or unit.double_of:
+		if unit.team != Unit.Team.WIZARDS or unit.is_conjured():
 			continue
 		if unit.is_down():
 			var home := won or unit.fled

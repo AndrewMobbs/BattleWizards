@@ -9,7 +9,7 @@
 | `newcomers.py` | The second druid, sea witch, augur and warlock, the third sea witch and augur, and the younger druid, warlock and magus |
 | `witchfinders.py` | The witchfinder, his gunners and his zealots |
 | `darkfolk.py` | The Foe's wizards: acolyte, sworn blade, adept, and the five named ones |
-| `otherfolk.py` | Creatures shaped like people: the draugr, the Cailleach, the washer at the ford and the huldra (see [art/beasts](../beasts/README.md)) |
+| `otherfolk.py` | Creatures shaped like people: the draugr, the Cailleach, the washer at the ford and the huldra (see [art/beasts](../beasts/README.md)), and the smooth figure of every raised spirit, which `game/shaders/spirit.gdshader` turns to smoke |
 | `villagers.py` | One man, one woman and one child, and the hats, hoods, caps and beard that turn them into a crowd |
 | `build_villagers.py` | Builds those at 8k triangles with 1024-pixel textures, and adds a cowering animation |
 | `paint.py` | The squad's textures: velvet, silk, lace, gold, skin and so on, painted from the original shapes |

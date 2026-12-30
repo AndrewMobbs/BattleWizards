@@ -71,7 +71,7 @@ static func describe_boons(boons: Dictionary) -> PackedStringArray:
 			for id: String in boons[what]:
 				for part: String in boons[what][id]:
 					var more: float = boons[what][id][part]
-					var name: String = {"damage": "healing" if Abilities.is_kind(Abilities.ALL[id], "heals") else "damage", "cooldown": "turns to wait", "gain": "energy gained", "radius": "m wider", "distance": "m further"}.get(part, part)
+					var name: String = {"damage": "healing" if Abilities.is_kind(Abilities.ALL[id], "heals") else "damage", "cooldown": "turns to wait", "gain": "energy gained", "radius": "m wider", "distance": "m further", "upkeep": "energy a turn"}.get(part, part)
 					lines.append("%s: %s%s %s" % [Abilities.ALL[id]["name"], "+" if more > 0.0 else "", String.num(more, 1).trim_suffix(".0"), name])
 		elif what in ATTRIBUTES:
 			lines.append("%+d %s" % [boons[what], what])

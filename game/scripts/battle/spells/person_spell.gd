@@ -11,6 +11,8 @@ func problem(cast: Cast) -> String:
 		return "%s has no part in this" % cast.target.title
 	if friendly and cast.target.double_of:
 		return "There is nobody there, only a likeness"
+	if friendly and cast.target.bound_to:
+		return "That does nothing for a spirit"
 	if (cast.target.team == cast.unit.team) != friendly:
 		return "Choose an ally" if friendly else "Choose an enemy"
 	if cast.strength() <= 0.0:

@@ -23,6 +23,7 @@ static var _kinds: Dictionary[String, Spell] = {
 	"scry": ScrySpell.new(),
 	"swamp": SwampSpell.new(),
 	"double": DoubleSpell.new(),
+	"raise": RaiseSpell.new(),
 }
 
 
