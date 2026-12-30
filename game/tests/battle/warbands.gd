@@ -145,6 +145,21 @@ func test_tempers_go_with_sides() -> void:
 	check(battle.warband.is_guarding(), "a castle is")
 
 
+func test_the_head_of_a_county_keeps_to_the_castle() -> void:
+	var mission := Mission.new()
+	mission.party = [Wizard.create("magus", 0)]
+	mission.count = 5
+	# Whether the enemy hold a castle or a farm, and whether they came to take it.
+	for each: Array in [["", Hundred.Kind.FARM, false, "Serjeant"], ["", Hundred.Kind.CASTLE, false, "Reeve"], ["", Hundred.Kind.CASTLE, true, "Serjeant"],
+			["waste", Hundred.Kind.FARM, false, "Hersir"], ["waste", Hundred.Kind.CASTLE, false, "Jarl"], ["coast", Hundred.Kind.CASTLE, false, "Chieftain"]]:
+		mission.hundred = Hundred.create("T", each[1], 5)
+		mission.hundred.land = each[0]
+		mission.defending = each[2]
+		await go_to_mission(mission)
+		var leaders := battle.living(Unit.Team.FOE).filter(func(foe: Unit) -> bool: return foe.is_chief).map(func(foe: Unit) -> String: return foe.title)
+		check(leaders == [each[3]], "%s leads them, not %s" % [each[3], leaders])
+
+
 func test_outlaws_keep_apart() -> void:
 	var men := await _band(["brute", "brute"], 1, 14.0)
 	men[1].global_position = men[0].global_position + Vector3(Bands.BAND_LINK * 0.8, 0, 0)

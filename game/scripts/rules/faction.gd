@@ -19,14 +19,15 @@ const OUTLAWS := Side.OUTLAWS
 ##
 ## Those that the squad can fight have a `temper`, one of Bands.TEMPERS, and names
 ## for their `followers`, with the looks they wear if they dress for the part
-## (`livery`). `care` is what harm to a bystander counts for with them, against as
+## (`livery`). A `lord` is whoever the chief answers to, and only fights for their
+## own castle. `care` is what harm to a bystander counts for with them, against as
 ## much harm to a wizard: those who answer to the people take care, and the rest
 ## don't. `conquest` is the support that the college wins in a county by taking a
 ## hundred from them. `plots` is what is said where they mean to attack.
 const SIDES := {
 	NOBODY: {"name": "Independent", "cause": "independence", "wash": Color(0, 0, 0, 0), "banners": [Color("8a2f2a"), Color("d8b55a")],
 		"temper": "folk", "care": 1.0, "conquest": -10.0,
-		"followers": {"brute": "Militiaman", "archer": "Archer", "chief": "Reeve"}},
+		"followers": {"brute": "Militiaman", "archer": "Archer", "chief": "Serjeant", "lord": "Reeve"}},
 	PLAYER: {"name": "The college", "cause": "the college", "wash": Color(0.24, 0.46, 0.68, 0.46), "banners": [Color("2a5cb8"), Color("f0e6c8")]},
 	FOE: {"name": "The Foe", "cause": "the Foe", "wash": Color(0.24, 0.10, 0.28, 0.62), "banners": [Color("4a1458"), Color("0c0a10")],
 		"temper": "bandit", "care": 0.0, "conquest": 8.0,
@@ -48,7 +49,7 @@ const SIDES := {
 		"temper": "outlaw", "care": 0.2, "conquest": 5.0,
 		"followers": {"brute": "Bandit", "archer": "Poacher", "chief": "Bandit chief"}},
 }
-const RANKS := {"brute": TYPE_STRING, "archer": TYPE_STRING, "chief": TYPE_STRING}
+const RANKS := {"brute": TYPE_STRING, "archer": TYPE_STRING, "chief": TYPE_STRING, "lord?": TYPE_STRING}
 ## What every side has, and what those that the squad can fight have as well.
 const SHAPE := {"name": TYPE_STRING, "cause": TYPE_STRING, "wash": TYPE_COLOR, "banners": TYPE_ARRAY}
 const ENEMY_SHAPE := {"temper": TYPE_STRING, "care": TYPE_FLOAT, "conquest": TYPE_FLOAT, "followers": RANKS, "livery?": RANKS, "plots?": TYPE_ARRAY}

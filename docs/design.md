@@ -299,7 +299,8 @@ These creatures are older than the Foe and owe it nothing. Some could become all
 
 **Decided**
 
-- Each hundred has order. Where it is low the land is lawless, and the enemies are bandits and outlaws. Where it is higher they are the Reeve or Jarl and their people. Whoever holds a county raises order, whichever side they are on.
+- Each hundred has order. Where it is low the land is lawless, and the enemies are bandits and outlaws. Where it is higher they are the Reeve's or Jarl's people. Whoever holds a county raises order, whichever side they are on.
+- A Reeve or Jarl is the head of a whole county, so they only fight in defence of its castle. Elsewhere a Serjeant leads the Reeve's men, and a Hersir the Jarl's.
 - Bandits number about three quarters of the forces of order, and are less co-ordinated.
 - Beating the forces of order lowers it, and beating bandits raises it.
 - Bandits are on nobody's side, though the Foe can buy some. On its own land the Foe has people pressed to fight for it.
@@ -668,7 +669,7 @@ The legend of the Cueva de Salamanca is that the devil taught black magic to sev
 
 - People make use of cover, attack as a group, and fall back within the battle to regroup when the odds are bad. That isn't running away: only those whose nerve goes do that.
 - Nobody goes on standing guard when one of their own is hurt or killed in front of them.
-- A band whose commander is alive fights better than one without. The commander is the one they already have: a Reeve, Jarl, Chieftain, Witchfinder, bandit chief or adept, or one of the Foe's chosen.
+- A band whose commander is alive fights better than one without. The commander is the one they already have: a Serjeant, Hersir, Chieftain, Witchfinder, bandit chief or adept, or one of the Foe's chosen.
 - Each side has a character. Witchfinders are fanatics, and care less for their own safety than bandits do. Those who hold a town or a castle are defensive but determined. Magic troubles independent people more than it does the witchfinders or the Foe's wizards.
 
 **Proposed, and playable in the prototype**

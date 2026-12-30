@@ -84,10 +84,11 @@ const CREATURES := {
 ## the people who live there, whether they like it or not.
 const PRESSED := {"brute": "Pressed man", "archer": "Pressed archer", "chief": "Overseer"}
 
-## And in the north and west, those who serve nobody.
+## And in the north and west, those who serve nobody. A clan has nobody above its
+## chieftain. See Faction.SIDES for the `lord`.
 const FREE_FOLK := {
-	"waste": {"brute": "Housecarl", "archer": "Bowman", "chief": "Jarl"},
-	"mountain": {"brute": "Housecarl", "archer": "Bowman", "chief": "Jarl"},
+	"waste": {"brute": "Housecarl", "archer": "Bowman", "chief": "Hersir", "lord": "Jarl"},
+	"mountain": {"brute": "Housecarl", "archer": "Bowman", "chief": "Hersir", "lord": "Jarl"},
 	"coast": {"brute": "Clansman", "archer": "Bowman", "chief": "Chieftain"},
 	"moor": {"brute": "Clansman", "archer": "Bowman", "chief": "Chieftain"},
 }
@@ -127,8 +128,11 @@ static func of(id: String) -> Dictionary:
 	return CREATURES[id] if id in CREATURES else FOLK[id] if id in FOLK else COMMONERS[id] if id in COMMONERS else CLASSES[id]
 
 
-static func followers(side: Faction.Side, land: String) -> Dictionary:
-	return FREE_FOLK[land] if side == Faction.NOBODY and land else Faction.SIDES[side]["followers"]
+## What those who fight for a side are called. The head of a county sends others to
+## do the fighting, and only leads it `at_their_castle`.
+static func followers(side: Faction.Side, land: String, at_their_castle := false) -> Dictionary:
+	var names: Dictionary = FREE_FOLK[land] if side == Faction.NOBODY and land else Faction.SIDES[side]["followers"]
+	return names.merged({"chief": names["lord"]}, true) if at_their_castle and "lord" in names else names
 
 
 static func pack_size(creature: String, men: int) -> int:
