@@ -58,7 +58,7 @@ The tables in `rules`, `Figure.LOOKS` and the counties have a shape beside them,
 - **An enemy** is a line in `Beings.FOLK`, or in `Beings.CREATURES` with its model in `Beast.KINDS` or `Figure.LOOKS`.
 - **A way of finishing a house** goes in `TownHouse`, which changes only how a `Building` looks. Give the shapes of its pieces a name of their own, since houses share them by name.
 - **A building** extends `Building`. It says whether people can stand on it, whether it opens to view, where lookouts go and how it is dressed for whoever holds it, so that maps don't have to know what it is.
-- **Something that burns** is a line in `Kindling.SCENERY`, or a building whose `tinder()` says so. How fast fire spreads and how long things last are in `Rules`, by `Tinder`.
+- **Something that burns** is a line in `Kindling.SCENERY`, or a building whose `tinder()` says so. Its `Surface` says how likely a firebolt is to light it, in `Elements.FIREBOLT_LIGHTS`. How fast fire spreads and how long things last are in `Rules`, by `Tinder`.
 - **An item or a talent** is a line in `items.gd` or `talents.gd`. An item with a `maker` is made at the college, and one with only a `price` is sold there.
 - **A key** is a row in `Keys`, under the screen that answers to it. The help in a battle is made from those rows.
 - **Something that only helps to test the game** asks `DebugMode.on` first, which `play.cmd --debug` sets. A key for it is a row with `"debug": true`.

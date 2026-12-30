@@ -62,7 +62,7 @@ func strike(cast: Cast, aim_factor := 1.0) -> void:
 			to += Vector3(battle.rng.randf_range(-1, 1), battle.rng.randf_range(0.4, 1.0), battle.rng.randf_range(-1, 1))
 			if not unseen:
 				struck = _astray(cast, to)
-				to = chest(struck) if struck else battle.aim.first_met(unit.eye(), to)
+				to = chest(struck) if struck else wide(cast, to)
 		if unseen and Bolts.KINDS[cast.data["bolt"]].get("find_a_way", false):
 			if not hit:
 				to = battle.aim.first_met(chest(target), to)
@@ -124,6 +124,11 @@ func _turn_aside(cast: Cast) -> void:
 ## they were sent for.
 func can_stray(cast: Cast) -> bool:
 	return cast.data["damage"] > 0 and not cast.data.get("melee", false) and not cast.data.get("guided", false)
+
+
+## Where a shot that has missed, and is going towards `to`, is seen to end.
+func wide(cast: Cast, to: Vector3) -> Vector3:
+	return cast.battle.aim.first_met(cast.unit.eye(), to)
 
 
 ## The first villager in the way of a shot that has missed, and is going towards
@@ -189,4 +194,4 @@ static func chest(target: Unit) -> Vector3:
 
 
 func _attempt(cast: Cast) -> String:
-	return "%s attacks %s%s: " % [cast.unit.title, cast.target.title, " with %s" % cast.data["name"].to_lower() if cast.data["kind"] in ["attack", "lash"] and "bolt" in cast.data and not cast.data.get("thrown", false) else ""]
+	return "%s attacks %s%s: " % [cast.unit.title, cast.target.title, " with %s" % cast.data["name"].to_lower() if cast.data["kind"] in ["attack", "fire", "lash"] and "bolt" in cast.data and not cast.data.get("thrown", false) else ""]

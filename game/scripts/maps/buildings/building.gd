@@ -347,7 +347,7 @@ func _wall(side: int, i: int, level: int, kind: String) -> Piece:
 	if made != Walls.FRAMED:
 		wall.hp = 45
 	else:
-		wall.tinder = tinder()
+		wall.burns_as(tinder(), Elements.Surface.FRAME)
 	match kind:
 		"solid", "church":
 			wall.add_block(Vector3(2, WALL, 0.2), Vector3(0, WALL / 2, 0))
@@ -615,7 +615,7 @@ func _draw_floor(m: Masonry) -> void:
 func _roof(side: int, i: int) -> Piece:
 	var roof := new_piece(storeys)
 	roof.hp = 45
-	roof.tinder = tinder()
+	roof.burns_as(tinder(), Elements.Surface.TILES)
 	var half := size().y / 2.0
 	var last := bays.x - 1
 	# The roof runs on past the end walls.
@@ -669,7 +669,7 @@ func _gable(side: int, i: int) -> Piece:
 	var middle := _under_roof(i, 0.0)
 	gable.add_block(Vector3(2, middle, 0.2), Vector3(0, middle / 2, 0))
 	if upper == Walls.FRAMED:
-		gable.tinder = tinder()
+		gable.burns_as(tinder(), Elements.Surface.FRAME)
 	give_look(gable, _gable_name(side, i), _draw_gable.bind(side, i))
 	return gable
 

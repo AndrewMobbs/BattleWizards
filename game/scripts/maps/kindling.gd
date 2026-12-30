@@ -4,15 +4,18 @@ extends RefCounted
 ## alight. Parts go by their number on the map, because they are gone once they
 ## have burned down.
 
-## Scenery that burns, by what it is called. Living trees are too green to, and
-## bridges too wet.
+## Scenery that burns, by what it is called, and what it is made of. Living trees
+## are too green to, and bridges too wet.
 const SCENERY := {
-	"hay": Elements.Tinder.QUICK, "hayrick": Elements.Tinder.QUICK, "beehives": Elements.Tinder.QUICK, "hen house": Elements.Tinder.QUICK, "stall": Elements.Tinder.QUICK,
-	"creels": Elements.Tinder.QUICK, "nets": Elements.Tinder.QUICK,
-	"woodpile": Elements.Tinder.SLOW, "peat stack": Elements.Tinder.SLOW, "cart": Elements.Tinder.SLOW, "barrel": Elements.Tinder.SLOW, "crates": Elements.Tinder.SLOW,
-	"beast pens": Elements.Tinder.SLOW, "sheepfold": Elements.Tinder.SLOW, "drying rack": Elements.Tinder.SLOW, "driftwood": Elements.Tinder.SLOW, "fallen tree": Elements.Tinder.SLOW,
-	"boat": Elements.Tinder.SLOW, "upturned boat": Elements.Tinder.SLOW, "longship": Elements.Tinder.SLOW,
+	"hay": Elements.Surface.STRAW, "hayrick": Elements.Surface.STRAW, "beehives": Elements.Surface.STRAW,
+	"hen house": Elements.Surface.WICKER, "stall": Elements.Surface.WICKER, "creels": Elements.Surface.WICKER, "nets": Elements.Surface.WICKER,
+	"woodpile": Elements.Surface.PLANKS, "cart": Elements.Surface.PLANKS, "barrel": Elements.Surface.PLANKS, "crates": Elements.Surface.PLANKS,
+	"beast pens": Elements.Surface.PLANKS, "sheepfold": Elements.Surface.PLANKS, "drying rack": Elements.Surface.PLANKS,
+	"boat": Elements.Surface.PLANKS, "upturned boat": Elements.Surface.PLANKS, "longship": Elements.Surface.PLANKS,
+	"peat stack": Elements.Surface.DAMP, "driftwood": Elements.Surface.DAMP, "fallen tree": Elements.Surface.DAMP,
 }
+## Scenery made of these burns quickly, and the rest slowly.
+const LIGHT_STUFF := [Elements.Surface.STRAW, Elements.Surface.WICKER]
 ## Parts are looked up by squares of the map this wide, in metres.
 const SQUARE := 5.0
 ## Fire climbs, so whatever is above it counts as this much nearer.
@@ -88,7 +91,16 @@ func _init(map: BattleMap) -> void:
 static func of(piece: Piece) -> Elements.Tinder:
 	if piece.unbreakable:
 		return Elements.Tinder.NONE
-	return piece.tinder if piece.building or piece is Door else SCENERY.get(piece.called, Elements.Tinder.NONE)
+	if piece.building or piece is Door:
+		return piece.tinder
+	if piece.called not in SCENERY:
+		return Elements.Tinder.NONE
+	return Elements.Tinder.QUICK if SCENERY[piece.called] in LIGHT_STUFF else Elements.Tinder.SLOW
+
+
+## What the outside of a piece that burns is made of.
+static func surface_of(piece: Piece) -> Elements.Surface:
+	return piece.surface if piece.building or piece is Door else SCENERY[piece.called]
 
 
 static func _square(p: Vector3) -> Vector2i:

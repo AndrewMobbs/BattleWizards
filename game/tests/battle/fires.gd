@@ -82,14 +82,75 @@ func test_what_lights_a_fire() -> void:
 	var part := part_of("house")
 	await battle.harm.ground_changed(part.middle, 1.0)
 	await place(foe, beside(part))
+	hardy(foe)
+	mage.global_position = foe.global_position + away(foe.global_position, part) * 3.0
+	await battle.physics_settled()
 	var bolt := Cast.new(battle, mage, "firebolt", foe.global_position, foe)
-	for i in 3:
-		await bolt.spell.happen(bolt)
-	check(battle.fires.blazes().is_empty(), "a firebolt never sets light to a house")
+	await bolt.spell.loose(bolt, battle.aim.mark(mage.eye(), foe), true)
+	check(battle.fires.blazes().is_empty(), "a firebolt that hits somebody lights nothing")
 	await cast_at("fireball", part.middle)
 	check(battle.fires.blazes().size() == 1, "a fireball does")
 	check(battle.fires.blazes()[0].thing == battle.map.buildings[0], "to the building that it hit")
 	check(battle.fires.blazes()[0].alight.size() < battle.fires.kindling.things[battle.map.buildings[0]].size() / 2.0, "but only to the part that it reached")
+
+
+## Puts the mage where they can throw a firebolt at a wall, and aims at that.
+func aim_at_wall(called: String) -> Cast:
+	var part := part_of(called)
+	var mage := battle.units[0]
+	var at := beside(part)
+	await place(mage, at + away(at, part) * 4.0)
+	return Cast.new(battle, mage, "firebolt", part.middle)
+
+
+func test_firebolt_lights_one_place() -> void:
+	only([battle.units[0], lone_foe()])
+	battle.living(Unit.Team.FOE)[0].global_position = Vector3(0, 60, 0)
+	var cast := await aim_at_wall("house")
+	check(cast.problem() == "", "a house can be aimed at, with nobody there: " + cast.problem())
+	check("35% to set fire to the house" in cast.spell.describe(cast), "and the player is told the chance: " + cast.spell.describe(cast))
+	check(Cast.new(battle, cast.unit, "firebolt", cast.unit.global_position + Vector3(0.5, 0, 0)).problem() != "", "but not bare ground")
+	var lit := 0
+	const THROWS := 60
+	for i in THROWS:
+		await cast.spell.loose(cast, cast.spell.landing(cast), true)
+		if battle.fires.blazes().is_empty():
+			continue
+		lit += 1
+		check(battle.fires.blazes()[0].alight.size() == 1, "only one part catches")
+		battle.fires.put_out(PackedInt32Array(battle.fires.blazes()[0].alight.keys()))
+		battle.fires.wet.clear()
+	check(lit > THROWS * 0.15 and lit < THROWS * 0.55, "about a third of them light it: %d of %d" % [lit, THROWS])
+	battle.fires.light(PackedInt32Array([battle.fires.touched(cast.spell.landing(cast))]), Unit.Team.WIZARDS)
+	await burn()
+	check(battle.fires.blazes()[0].alight.size() > 1, "and it spreads from there")
+
+
+func test_firebolt_that_misses() -> void:
+	var foe := lone_foe()
+	only([battle.units[0], foe])
+	var cast := await aim_at_wall("house")
+	var part := part_of("house")
+	await place(foe, beside(part) + away(beside(part), part) * 1.5)
+	cast.target = foe
+	var at: Vector3 = cast.spell.wide(cast, battle.aim.mark(cast.unit.eye(), foe) + Vector3.UP * 0.4)
+	check(battle.fires.touched(at) >= 0, "one that misses goes on to the wall behind")
+
+
+func test_what_firebolts_light() -> void:
+	await farm()
+	var made := {}
+	for part: Kindling.Part in battle.fires.kindling.parts.values():
+		var called := part.piece.building.called if part.piece.building else part.piece.called
+		made[[called, part.piece.level, Kindling.surface_of(part.piece)]] = true
+	check(["barn", 1, Elements.Surface.STRAW] in made and ["barn", 0, Elements.Surface.PLANKS] in made, "a barn has thatch over boards")
+	check(["hayrick", Piece.OUTSIDE, Elements.Surface.STRAW] in made, "a hayrick is straw")
+	var limed := TownHouse.new()
+	limed.finish = TownHouse.Finish.PLAIN
+	limed.build(battle.map)
+	var wall: Piece = battle.map.pieces.filter(func(piece: Piece) -> bool: return piece.building == limed and piece.outwards != Vector3.ZERO)[0]
+	check(Kindling.surface_of(wall) == Elements.Surface.LIMEWASH, "limewash covers the timbers of a town house")
+	check(Elements.FIREBOLT_LIGHTS.size() == Elements.Surface.size(), "every surface has a chance")
 
 
 func test_wall_of_flame_lights_a_house() -> void:
