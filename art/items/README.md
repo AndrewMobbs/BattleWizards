@@ -6,6 +6,7 @@
 |---|---|
 | `studio.py` | The tools: shapes, paints, the light and the camera |
 | `build_items.py` | One function for each item, named after it in `game/scripts/rules/items.gd` |
+| `build_icon.py` | The game's icon, for the program, its window and the taskbar. It writes `game/interface/icon.png` and `icon.ico` |
 
 ```
 pip install bpy scikit-image matplotlib pillow

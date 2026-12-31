@@ -1,16 +1,9 @@
 name: Beta
 
-# Builds the game for people who don't have Godot. Start it by hand, on GitHub's
-# Actions page, to publish the next beta. A pull request that changes how it is
-# built tries it too, and keeps the result for a few days without publishing it.
+# Builds the game for people who don't have Godot, and publishes it as the next beta.
+# It only ever runs when somebody starts it by hand, on GitHub's Actions page.
 on:
   workflow_dispatch:
-  pull_request:
-    paths:
-      - .github/workflows/beta.yml
-      - .github/beta.txt
-      - game/export_presets.cfg
-      - game/project.godot
 
 permissions:
   contents: read
@@ -33,7 +26,7 @@ jobs:
       # The stable branch only has versions that passed every check.
       - uses: actions/checkout@v4
         with:
-          ref: ${{ github.event_name == 'workflow_dispatch' && 'stable' || '' }}
+          ref: stable
       - name: Look for the prepared game
         uses: actions/cache/restore@v4
         with:
@@ -120,7 +113,6 @@ jobs:
           if (Select-String -Path $log -Pattern "ERROR" -CaseSensitive -Quiet) { throw "It reported an error" }
 
   publish:
-    if: github.event_name == 'workflow_dispatch'
     needs: [build, try]
     runs-on: ubuntu-latest
     timeout-minutes: 10
