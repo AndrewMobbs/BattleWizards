@@ -15,6 +15,7 @@ const KINDS := {
 	# Dead leaves and grass.
 	"leaf": {"albedo_color": Color(0.40, 0.33, 0.15), "cull_mode": BaseMaterial3D.CULL_DISABLED},
 	"spark": {"albedo_color": Color("ffc56b"), "emission_enabled": true, "emission": Color("ffc56b"), "emission_energy_multiplier": 5.0},
+	"mote": {"albedo_color": Color(1.0, 0.80, 0.42), "shading_mode": BaseMaterial3D.SHADING_MODE_UNSHADED},
 	"splinter": {"albedo_color": Color("d8b27c"), "roughness": 0.8},
 	"gore": {"albedo_color": Color(0.30, 0.012, 0.012), "roughness": 0.25},
 }
