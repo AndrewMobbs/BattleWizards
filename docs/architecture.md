@@ -43,7 +43,7 @@ The campaign hands a battle a `Mission` and gets an `Outcome` back. Neither side
 
 What it looks like is in `effects`, which knows nothing of the rules. `effects.gd` has a part for each subject: `bolts.gd`, `fire_view.gd`, `skies.gd` for fog, storms and birds, and `rubble.gd`. `Particles` makes every cloud of particles, and `Matter` what they and the bolts are made of. Marks that stay on the ground belong to the map, since they are saved with it.
 
-A map is put together by `battle_map.gd` and whatever extends it. What several kinds of place have in common is in parts of its own: `props.gd` for trees, carts and walls, `watercourse.gd`, `livestock.gd`, `remains.gd` and `buildings/`. Put new things there, and not in a map that others extend.
+A map is put together by `battle_map.gd` and whatever extends it. What several kinds of place have in common is in parts of its own: `props.gd` for trees, carts and walls, `watercourse.gd`, `river_marsh.gd`, `livestock.gd`, `remains.gd` and `buildings/`. Put new things there, and not in a map that others extend.
 
 ### To add something
 

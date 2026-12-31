@@ -60,6 +60,8 @@ var across := Vector2.RIGHT
 var bridges: Array[Dictionary] = []
 ## Places in the river that can be waded.
 var fords: Array[Vector2] = []
+## Where its banks are low and wet.
+var marshes: Array[RiverMarsh] = []
 var _offset := 0.0
 var _turn := Vector2.ZERO
 var _half_size := 0.0
@@ -125,8 +127,21 @@ func _over(p: Vector2) -> float:
 
 ## Metres from the water's edge, or less than 0 in the water.
 func out(p: Vector2) -> float:
-	var along := p.dot(flow)
-	return absf(_over(p)) - half * (1.0 + 0.10 * sin(along * 0.23 + _turn.y))
+	return absf(_over(p)) - _half_at(p.dot(flow))
+
+
+func _half_at(along: float) -> float:
+	return half * (1.0 + 0.10 * sin(along * 0.23 + _turn.y))
+
+
+## The place so many metres from the water's edge, on the far `side` (1) or the near one (-1).
+func bank(along: float, side: float, gap: float) -> Vector2:
+	return middle(along) + across * side * (_half_at(along) + gap)
+
+
+## From 1 on the inside of a bend, where the water is slowest, to -1 on the outside.
+func inside_bend(along: float, side: float) -> float:
+	return clampf((_bend(along + 6.0) + _bend(along - 6.0) - 2.0 * _bend(along)) * side, -1.0, 1.0)
 
 
 ## Metres from the line of the nearest bridge, but only near its ends.
@@ -144,6 +159,11 @@ func _from_ford(p: Vector2) -> float:
 	return nearest
 
 
+## Metres from the nearest bridge or ford, seen along the river.
+func from_crossing(p: Vector2) -> float:
+	return minf(_from_bridge(p), _from_ford(p) - FORD)
+
+
 ## The height of the ground with the river cut into it.
 func carve(p: Vector2, height: float) -> float:
 	var gap := out(p)
@@ -155,13 +175,27 @@ func carve(p: Vector2, height: float) -> float:
 	height = lerpf(height, level + DECK - 0.04, ends)
 	if gap >= 0.0:
 		var slope := lerpf(1.0, BANK, smoothstep(0.3, 2.5, to_bridge))
-		return lerpf(level - (0.04 if frozen else 0.0), maxf(height, level + WADING), smoothstep(0.0, slope, gap))
+		var land := maxf(height, level + WADING)
+		var bank_there := lerpf(level - (0.04 if frozen else 0.0), land, smoothstep(0.0, slope, gap))
+		return _with_marsh(p, gap, bank_there, land)
 	if frozen:
 		return level - 0.04
 	var bed := SHALLOW
 	if deep:
 		bed = lerpf(SHALLOW, DEEP, smoothstep(FORD, FORD + 1.8, to_ford))
 	return level - bed * smoothstep(0.0, minf(half * 0.6, 1.5), -gap)
+
+
+## The height of a bank, lowered wherever there is marsh.
+func _with_marsh(p: Vector2, gap: float, height: float, land: float) -> float:
+	var most := 0.0
+	var lowered := height
+	for marsh in marshes:
+		var share := marsh.share(p.dot(flow), signf(_over(p)))
+		if share > most:
+			most = share
+			lowered = marsh.shape(gap, level, land)
+	return lerpf(height, minf(lowered, height), most)
 
 
 ## Where a pool belongs that was to lie at `pool`. A pond beside a river wouldn't
@@ -300,7 +334,7 @@ func is_waded(p: Vector3) -> bool:
 ## Whether nothing should stand here, because it is wet or on the way across.
 func is_in_the_way(p: Vector2, room := 1.5) -> bool:
 	var gap := out(p)
-	return gap < room or gap < 6.0 and minf(_from_bridge(p), _from_ford(p) - FORD) < room
+	return gap < room or gap < 6.0 and from_crossing(p) < room
 
 
 # --- What is seen ---
@@ -401,7 +435,7 @@ func grow_reeds(map: BattleMap, rng: RandomNumberGenerator) -> void:
 		var side := 1.0 if rng.randf() < 0.5 else -1.0
 		var p := middle(along) + across * side * (half + rng.randf_range(-0.9, 0.9))
 		# They grow in beds, with open bank between.
-		if maxf(absf(p.x), absf(p.y)) > _half_size - 0.4 or sin(along * 0.45 + _turn.x + side) < 0.0 or minf(_from_bridge(p), _from_ford(p) - FORD) < 0.7:
+		if maxf(absf(p.x), absf(p.y)) > _half_size - 0.4 or sin(along * 0.45 + _turn.x + side) < 0.0 or from_crossing(p) < 0.7:
 			continue
 		var at := Vector3(p.x, 0, p.y)
 		at.y = map.surface_height(at)

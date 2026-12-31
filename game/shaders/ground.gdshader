@@ -16,8 +16,10 @@ const float SHINGLE = 20.0;
 const float HEATHER = 22.0;
 const float DRY_SAND = 26.0;
 
-// Swamps: the middle of each, seen from above, then its radius.
-uniform vec3 swamps[12];
+// Swamps: the two ends of each, seen from above, and how far it reaches from the
+// line between them. A round one has both ends in the middle.
+uniform vec4 swamps[24];
+uniform float swamp_radii[24];
 uniform int swamp_count = 0;
 
 // The height of the sea. Ground just above it is wet.
@@ -153,7 +155,10 @@ void fragment() {
 	// Swamp: a ragged edge of soaked ground, then mud with pools between tussocks.
 	float wet = 0.0;
 	for (int i = 0; i < swamp_count; i++) {
-		wet = max(wet, 1.0 - distance(place, swamps[i].xy) / max(swamps[i].z, 0.001));
+		vec2 from = place - swamps[i].xy;
+		vec2 stretch_of = swamps[i].zw - swamps[i].xy;
+		float part = clamp(dot(from, stretch_of) / max(dot(stretch_of, stretch_of), 0.0001), 0.0, 1.0);
+		wet = max(wet, 1.0 - length(from - stretch_of * part) / max(swamp_radii[i], 0.001));
 	}
 	float pool = 0.0;
 	if (wet > 0.0) {

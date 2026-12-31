@@ -19,6 +19,13 @@ static func metres_from(at: Vector2, way: PackedVector2Array) -> float:
 	return nearest
 
 
+## The same to a straight stretch that reaches `reach` to either side of its middle.
+static func from_stretch(p: Vector3, middle: Vector3, reach: Vector3) -> float:
+	var at := Vector2(p.x - middle.x, p.z - middle.z)
+	var half := Vector2(reach.x, reach.z)
+	return at.distance_to(Geometry2D.get_closest_point_to_segment(at, -half, half))
+
+
 static func length_of(way: PackedVector3Array) -> float:
 	var total := 0.0
 	for i in range(1, way.size()):
