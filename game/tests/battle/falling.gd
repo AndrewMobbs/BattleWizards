@@ -66,21 +66,77 @@ func test_dragged_off_the_map() -> void:
 	check(gone > 2.5 and absf(before - two[0].mp - gone * 2) < 1.0, "walking costs twice as much: %.1f for %.1f m" % [before - two[0].mp, gone])
 	await tree.create_timer(0.5).timeout
 	check(flat_gap(two[0].global_position, two[1].global_position) < 1.8, "and the sleeper comes along")
-	var edge := Vector3.INF
-	for z in range(-20, 21):
-		var p := battle.nav.ground_below(Vector3(battle.map.half_size - 1.5, 6, z))
-		if battle.nav.node_at(p) >= 0:
-			edge = p
-			break
-	two[0].global_position = edge
+	await battle.do_task(1)
+	await battle.do_task(1)
+	check(two[0].alive and "edge of the map" in battle.hud.said(), "they are told that they can only leave at the edge")
+	var edge := near_edge(3.5)
+	await place(two[0], edge)
+	await place(two[1], edge + Vector3.LEFT * 1.1)
+	two[0].start_turn()
+	# Nobody comes into view and stops them.
+	battle.setup.reactions = false
 	battle.refresh()
-	var tasks := battle.fallen.tasks(two[0])
-	check(tasks.size() == 2, "at the edge they can let go or leave")
-	await battle.do_task(1)
-	check(two[0].alive, "leaving has to be confirmed")
-	await battle.do_task(1)
+	var out := battle.nav.ground_below(edge + Vector3.RIGHT * 2.0)
+	check(two[1].title in battle.previews.at(out, null), "the player is told that both can leave from there")
+	await battle.order_move(out)
+	check(battle.map.at_edge(two[0].global_position) and battle.fallen.tasks(two[0])[1]["reason"] == "", "at the edge they can leave")
+	battle.fallen.tend_to(two[1])
+	check(two[0].alive and "%s can't come back" % two[1].title in battle.hud.said(), "leaving has to be confirmed, and says who goes too")
+	battle.fallen.tend_to(two[1])
 	check(two[0].fled and two[1].fled and battle.over, "then both are gone, and the battle ends")
 	check(battle.fallen.fates[two[1]] == Fate.COMA and battle.fallen.fates[two[0]] == Fate.UNHURT, "one in a coma and one unhurt")
+
+
+## Somewhere to stand this far from the east side of the map.
+func near_edge(gap: float) -> Vector3:
+	for z in range(-20, 21):
+		var p := battle.nav.ground_below(Vector3(battle.map.half_size - gap, 6, z))
+		if battle.nav.node_at(p) >= 0:
+			return p
+	return Vector3.INF
+
+
+func test_carried_out_while_others_fight_on() -> void:
+	var two: Array[Unit] = await pair()
+	var third := wizard("augur")
+	third.alive = true
+	battle.harm.hurt(two[1], 500)
+	two[1].dying = 0
+	two[1].asleep = true
+	await place(two[1], near_edge(1.9))
+	await place(two[0], near_edge(0.8))
+	await battle.do_task(1)
+	check(two[0].alive and "leaves %s behind" % two[1].title in battle.hud.said(), "nobody forgets a sleeper beside them")
+	await place(two[0], near_edge(3.0))
+	await battle.do_task(0)
+	check(two[0].dragging == two[1], "whoever lies at the edge can be taken hold of")
+	await battle.do_task(1)
+	check(two[0].alive, "which means being asked again")
+	await battle.do_task(1)
+	await tree.process_frame
+	check(two[0].fled and two[1].fled and not battle.over and not two[1].visible, "and it's near enough for both to leave")
+	third.alive = false
+	battle.check_over()
+	check(battle.over and battle.fallen.fates[two[1]] == Fate.COMA, "so they are safe, though the others lose")
+
+
+## The last button must not be under the one that ends the turn.
+func test_leaving_stays_in_view() -> void:
+	var two: Array[Unit] = await pair()
+	two[1].alive = false
+	two[1].asleep = true
+	two[0].dragging = two[1]
+	two[0].abilities = Beings.CLASSES["druid"]["abilities"]
+	battle.refresh()
+	await tree.process_frame
+	var way_out: Button
+	var end: Button
+	for button: Button in battle.hud.find_children("*", "Button", true, false):
+		if button.text == "End turn":
+			end = button
+		elif not button.find_children("*", "Label", true, false).filter(func(label: Label) -> bool: return "Leave with" in label.text).is_empty():
+			way_out = button
+	check(way_out != null and end != null and not way_out.get_global_rect().intersects(end.get_global_rect()), "whoever has many spells can still press the button to leave")
 
 
 func test_withdrawing() -> void:

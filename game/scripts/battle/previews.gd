@@ -79,6 +79,9 @@ func at(point: Vector3, target: Unit) -> String:
 		text += "\nWading through water"
 	if RaisedSpirit.safe_part(battle, battle.selected, path).size() < path.size():
 		text += "\nIT BLOWS APART UNDER A ROOF"
+	var prospect := battle.fallen.prospect(battle.selected, path[path.size() - 1])
+	if prospect:
+		text += "\n" + prospect
 	return text + lasting + "\n" + cover(path[path.size() - 1])
 
 

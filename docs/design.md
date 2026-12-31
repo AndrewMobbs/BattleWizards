@@ -397,7 +397,7 @@ These creatures are older than the Foe and owe it nothing. Some could become all
 
 - Every wizard carries the thorn. It takes an arm's reach and half a turn's movement.
 - Dragging takes twice the movement and rules out spells and sprinting. Winning the battle saves everyone who is dying or in a coma, without dragging.
-- Any wizard within 2 m of the edge of the map can leave the battle, but can't come back to it.
+- Any wizard within 2 m of the edge of the map can leave the battle, but can't come back to it. They take whoever they are dragging with them, and it is enough for either of the two to be that near.
 - Bandits leave the fallen alone. Later enemies may not.
 - A comatose wizard who is left behind isn't dead. The Foe takes them, and they can be rescued or come back possessed. (In the prototype they are lost for good.)
 - Losing up to 30 health in a battle needs no rest. Beyond that, the rest needed goes by the lowest a wizard's health fell, not by what it was at the end. Mending someone before they are hit again still saves them weeks, but there is nothing to gain from drawing out a battle to heal everyone.
