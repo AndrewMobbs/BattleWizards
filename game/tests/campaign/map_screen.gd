@@ -72,6 +72,17 @@ func test_nothing_moves_on_an_untouched_map() -> void:
 	tree.root.add_child(view)
 
 
+## Nor should the opening screen, however long it is left open.
+func test_nothing_moves_on_the_opening_screen() -> void:
+	var rims := view.find_children("*", "GiltRim", true, false)
+	for rim: GiltRim in rims:
+		rim.show()
+	var tweens := tree.get_processed_tweens()
+	view.menu.put_away()
+	check(view.menu.opening.visible and rims and rims.all(func(rim: GiltRim) -> bool: return not rim.is_processing()), "nothing shimmers behind it")
+	check(tree.get_processed_tweens().all(func(tween: Tween) -> bool: return tween in tweens), "and nothing on it begins to move")
+
+
 func _choices() -> Array:
 	return view._dialog_buttons.get_children().filter(func(button: Node) -> bool: return not button.is_queued_for_deletion()).map(func(button: Node) -> String: return button.text)
 
