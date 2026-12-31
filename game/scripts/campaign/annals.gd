@@ -20,6 +20,7 @@ const OF_A_PLACE := {
 	"cleared": "the college's wizards rid %s of its bandits",
 	"restored": "the Reeve's men drove the bandits out of %s",
 	"kept": "the college took %s under its protection",
+	"preached": "a witchfinder preached in %s, and people listened",
 	"returned": "the college gave %s back to its own Reeve",
 }
 

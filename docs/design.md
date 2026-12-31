@@ -325,7 +325,12 @@ These creatures are older than the Foe and owe it nothing. Some could become all
 - Beating the Foe's or the witchfinders' men in a county loosens their grip on it and gives people heart, so a few raids can bring Saltmarch to rise.
 - The grip of the Foe or the witchfinders on a county tightens each week and jumps after a failed rising. An independent-minded county resists for about three months, and its movement is crushed after that. A county that has always wanted its ruler doesn't resist.
 - Any ruler can face a rising when another cause has more support, and sooner where there is little order. Against the Foe or the witchfinders about four in ten succeed. Simulated campaigns have about three risings each, and more than half are put down.
-- After a rising there is no law for four weeks. Then the county goes over to whoever has most support: its own Reeve, the witchfinders, the Foe, or the college if it wants it. The witchfinders also keep a hundred they have freed if its people want them.
+- After a rising there is no law for four weeks. Then the county goes over to whoever has most support: its own Reeve, the witchfinders, the Foe, or the college if it wants it.
+- The witchfinders convert people as well as freeing them from magic. All of it was asked for on 2026-12-31, and the numbers are Claude's:
+  - Freeing a hundred from the college or the Foe wins them 10 points of support there and 5 in the rest of the county, but only in hundreds where that magic was disliked: where fewer were for it than for the witchfinders and the other magical side together. Where it was popular they win nothing.
+  - They stay in a hundred they have freed if at least 30% there are for them, and otherwise leave it to itself. Oppression does the rest.
+  - Each county they rule sends out one preacher a week, to any independent hundred, with no plan. A sermon wins a fifth of the support that the witchfinders have always had there, so it works best in Averelshire and Harrowdene. Sermons can never add more than 10 points to that, which is too little to win a county over. They still never attack independent land.
+  - In 400 simulated campaigns of 100 weeks where the college plays, they gained a new county in 77% instead of 25%, and ruled 2.3 counties at the end instead of 1.8. The college fell in 12% instead of 10%, which may be chance.
 - People only rise for the Foe if one of its chosen is there to lead them, so that Blackwold doesn't go back to it for ever.
 - Nobody thanks the college for ending disorder that its own rule caused, for 20 weeks.
 

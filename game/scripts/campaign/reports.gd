@@ -26,6 +26,8 @@ const SIGNS := {
 }
 ## One of the Foe's wizards on the road.
 const PASSING := ["A stranger went by on foot %s, and every dog lay down until they had gone.", "Somebody asked for a bed at the inn %s, and the fire went out when they came in. They were gone by morning.", "A traveller was seen on the road %s at dusk. They cast no shadow, and seemed to be in a hurry."]
+## One of the witchfinders' preachers has found people who would listen.
+const SERMONS := ["A man in a tall hat has been preaching against magic %s. More people stayed to the end than he had expected.", "Printed sermons are being passed from hand to hand %s. Nobody will say who left them.", "A witchfinder stood on a barrel and preached for three hours %s. Some have hung iron over their doors since."]
 const SIGHTINGS := {
 	"nuckelavee": ["Something with no skin came out of the sea %s. The barley died where it breathed.", "The fishing boats %s haven't put out for a week. The men say something is standing in the shallows, and that it's too tall."],
 	"redcap": ["A pedlar was found %s, without his head. The redcaps are dyeing their caps again.", "Lights have been seen in the ruined tower %s. Nobody who lives nearby will say who is home."],
@@ -83,6 +85,9 @@ static func _all(realm: Realm) -> Array:
 			tales.append({"about": "chosen", "texts": texts, "at": who.at, "subject": who.title, "who": who, "weight": 3.0})
 		elif who.errand == Chosen.Errand.HIDE and who.met and not who.is_fit():
 			tales.append({"about": "chosen", "texts": [who.title + " is hurt, and has gone to ground. Not even the Foe's people know where."], "at": -1, "subject": who.title, "who": who, "weight": 1.0})
+	for entry in realm.annals:
+		if entry["what"] == "preached" and entry["week"] == realm.week:
+			tales.append({"about": "sermon", "texts": SERMONS, "at": entry["at"], "weight": 0.7})
 	for at in realm.hundreds.size():
 		var count := realm.garrison(at)
 		if realm.holder(at) == Faction.PLAYER:
