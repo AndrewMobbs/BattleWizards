@@ -242,7 +242,7 @@ These creatures are older than the Foe and owe it nothing. Some could become all
 - **Decided:** difficulty goes up in small steps, each one played before the next.
   - Step 1: half as many enemies again when attacking hostile country, up to 16. That is land held by the Foe or the witchfinders, or where few people support the college. The simulated march on Blackwold then wins 0 in 16.
   - Step 2, not built yet: people who fight hand to hand strike more than once in a turn. Until then, they are usually brought down after one blow or none. Only big creatures and the Foe's chosen act more than once so far.
-- Castles are fought over on a map of their own: a moat, a causeway and gatehouse, a footbridge to a back gate, and walls that can be walked along or breached. In kinder country the corner towers are open to the sky, with a winding stair up from the wall walk, and archers may stand on them. On moors, wastes and mountains they have pointed roofs and are solid. The stone, roofs and banners change with the county and its holder.
+- Castles are fought over on a map of their own: a moat, a causeway and gatehouse, a footbridge to a back gate, and walls that can be walked along or breached. The gatehouse is the same on both sides, so that the walk goes on through it, over the balcony. In kinder country the corner towers are open to the sky, with a winding stair up from the wall walk, and archers may stand on them. On moors, wastes and mountains they have pointed roofs and are solid. The stone, roofs and banners change with the county and its holder.
 
 ### Counties and hundreds
 

@@ -17,8 +17,8 @@ const RECESS := 1.0
 const GALLERY := 2.0
 const OUT := 0.6
 ## The storey with the balcony over the gate, which is reached from the walk on the
-## wall to the left through a room in the tower between them, how far it stands out from the towers, and the
-## thickness of the walls round the room behind it.
+## wall on either side through a room in the tower between them, how far it stands out from the towers, and the
+## thickness of the walls round those rooms.
 const BALCONY := 2
 const BEYOND := 1.5
 const SKIN := 0.5
@@ -93,13 +93,13 @@ func build(map: BattleMap) -> void:
 				block.transform = _at(side * (HALF + WIDE / 2) / 2, level * STOREY, front)
 				block.hp = 140
 				block.remains = "rubble" if level == 0 else ""
-				var hollow := level == BALCONY and side < 0.0
-				for box: AABB in _room(front, wide) if hollow else [AABB(Vector3(-wide / 2, 0, -DEEP / 4), Vector3(wide, STOREY, DEEP / 2))]:
+				var hollow := level == BALCONY
+				for box: AABB in _room(front, side, wide) if hollow else [AABB(Vector3(-wide / 2, 0, -DEEP / 4), Vector3(wide, STOREY, DEEP / 2))]:
 					block.add_block(box.size, box.get_center())
 				block.support = below.get(Vector2(side, front))
 				below[Vector2(side, front)] = block
 				if hollow:
-					give_look(block, "gate room %d %s" % [front, glow], _draw_room.bind(front, wide))
+					give_look(block, "gate room %d %d %s" % [front, side, glow], _draw_room.bind(front, side, wide))
 				else:
 					give_look(block, "gate tower %d %d %d" % [level, front, side], _draw_tower.bind(level, front, side, wide))
 		for front in 2:
@@ -140,16 +140,17 @@ func build(map: BattleMap) -> void:
 			give_look(roof, "gate roof %d %.1f" % [front, spire], _draw_roof_half.bind(1.0 if front else -1.0))
 
 
-## The walls of the back or front half of the room, about the middle of it. The
-## back has a door to the walk on the wall, and the front one to the balcony.
-func _room(front: int, wide: float) -> Array:
+## The walls of the back or front half of the room in the tower on one side, about
+## the middle of it. The back has a door to the walk on the wall, and the front one
+## to the balcony.
+func _room(front: int, tower: float, wide: float) -> Array:
 	var x := wide / 2
 	var z := DEEP / 4
 	var outer := z - SKIN if front else -z
 	var boxes := [AABB(Vector3(-x, 0, outer), Vector3(wide, STOREY, SKIN))]
 	var from := -z if front else -z + SKIN
 	var to := z - SKIN if front else z
-	var door_side := 1.0 if front else -1.0
+	var door_side := -tower if front else tower
 	var door := -0.2 if front else 0.3
 	var half: float = DOORS[front]
 	for side: float in [-1.0, 1.0]:
@@ -163,13 +164,13 @@ func _room(front: int, wide: float) -> Array:
 	return boxes
 
 
-func _draw_room(m: Masonry, front: int, wide: float) -> void:
-	for box: AABB in _room(front, wide):
+func _draw_room(m: Masonry, front: int, tower: float, wide: float) -> void:
+	for box: AABB in _room(front, tower, wide):
 		m.box(box.size, box.get_center(), Masonry.ASHLAR)
 	m.box(Vector3(wide - 0.1, 0.04, DEEP / 2), Vector3.ZERO, Masonry.FLAGS)
 	if front:
 		_draw_light(m, Transform3D(Basis(), Vector3(0, 1.5, DEEP / 4)))
-		_draw_light(m, Transform3D(Basis(Vector3.UP, -PI / 2), Vector3(-wide / 2, 1.5, 0)))
+		_draw_light(m, Transform3D(Basis(Vector3.UP, tower * PI / 2), Vector3(tower * wide / 2, 1.5, 0)))
 	else:
 		_draw_light(m, Transform3D(Basis(Vector3.UP, PI), Vector3(0, 1.5, -DEEP / 4)))
 

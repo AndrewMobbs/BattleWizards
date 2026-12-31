@@ -205,6 +205,25 @@ func test_gate_balcony() -> void:
 	check(guards.all(func(foe: Unit) -> bool: return foe.alert or foe.facing().dot(foe.global_position.direction_to(bank)) > 0.6), "and go on looking")
 
 
+## From the walk on one side, through both rooms and over the balcony, to the walk
+## on the other. The distances are too short for any other way round.
+func test_through_the_gatehouse() -> void:
+	for style: String in ["lowland", "moor", "palace"]:
+		var hundred := Hundred.create("Castle", Hundred.Kind.CASTLE)
+		hundred.style = style
+		await go_to(hundred)
+		var gate: Gatehouse = battle.map.buildings.filter(func(building: Building) -> bool: return building is Gatehouse)[0]
+		var up := Gatehouse.BALCONY * Building.STOREY
+		var middle := Gatehouse.WIDE / 2
+		var balcony := gate.place * Vector3(middle, up, Gatehouse.DEEP - 0.8)
+		for side: float in [-1.0, 1.0]:
+			var room := gate.place * Vector3(middle + side * 3.3, up, Gatehouse.DEEP / 2)
+			var walk := gate.place * Vector3(middle + side * (middle + 1.2), up, 1.8)
+			check(reaches(walk, room, 6.0), "%s: from the wall into the room on side %d" % [style, side])
+			check(reaches(room, balcony, 7.0), "%s: and from there to the balcony" % style)
+		check(reaches(gate.place * Vector3(-1.2, up, 1.8), gate.place * Vector3(Gatehouse.WIDE + 1.2, up, 1.8), 20.0), "%s: and right through, from wall to wall" % style)
+
+
 ## A place on the stair, so many times round from its foot.
 func on_stair(tower: WatchTower, turns: float) -> Vector3:
 	return tower.place * (Vector3(sin(turns * TAU), 0, cos(turns * TAU)) + Vector3.UP * turns * Building.STOREY)
