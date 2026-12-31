@@ -56,8 +56,6 @@ func heat(points: PackedVector3Array, reach: float) -> bool:
 func change_ground() -> void:
 	battle.lingering.find_slow_ground()
 	battle.lingering.paint_swamps()
-	for light: BogLight in battle.lingering.of(BogLight).duplicate():
-		light.keep_to_bog()
 
 
 ## Grows from nothing to its full size.

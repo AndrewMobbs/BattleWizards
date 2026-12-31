@@ -26,6 +26,8 @@ var half_size: float
 ## Nobody can stand lower than this, such as in the sea.
 var lowest := BOTTOM
 var count: int
+## The same for single columns, by number, where a flood stands for now.
+var sunk: Dictionary[int, float] = {}
 var last_rebuild_ms := 0.0
 ## Goes up whenever the ground has changed.
 var version := 0
@@ -158,7 +160,7 @@ func _scan_column(x: int, z: int) -> PackedFloat32Array:
 	var heights := PackedFloat32Array()
 	var at := Vector3((x + 1) * CELL - half_size, TOP, (z + 1) * CELL - half_size)
 	_ray.from = at + OFF_SEAM
-	_ray.to = Vector3(at.x, lowest, at.z) + OFF_SEAM
+	_ray.to = Vector3(at.x, maxf(lowest, sunk.get(z * count + x, lowest)), at.z) + OFF_SEAM
 	var above := INF
 	for i in LAYERS * 2:
 		var hit := _space.intersect_ray(_ray)
@@ -264,6 +266,14 @@ func node_at(p: Vector3, tolerance := 0.6) -> int:
 	if c.x < 0 or c.y < 0 or c.x >= count or c.y >= count:
 		return -1
 	return layer_near(c.y * count + c.x, p.y, tolerance)
+
+
+## Has nobody stand lower than that in the column at a point, once it is next scanned.
+func sink(p: Vector3, height: float) -> void:
+	var c := _cell_of(p)
+	if c.x >= 0 and c.y >= 0 and c.x < count and c.y < count:
+		var column := c.y * count + c.x
+		sunk[column] = maxf(height, sunk.get(column, height))
 
 
 ## Every node above or below a point, on whatever floor.

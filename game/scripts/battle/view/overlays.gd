@@ -8,6 +8,8 @@ const CALM_COLOUR := Color(0.7, 0.85, 1.0, 0.3)
 const REFUSED_COLOUR := Color(0.9, 0.12, 0.1, 0.4)
 const REACH_COLOUR := Color(0.35, 0.65, 1.0, 0.28)
 const REACH_EDGE_COLOUR := Color(0.65, 0.85, 1.0, 0.75)
+const DEEP_COLOUR := Color(0.06, 0.20, 0.48, 0.62)
+const SHALLOW_COLOUR := Color(0.60, 0.85, 1.0, 0.38)
 const ENEMY_COLOUR := Color("ff5a3c")
 const WARNING_COLOUR := Color("ffd12e")
 const FRIEND_COLOUR := Color("7ff0b0")
@@ -26,6 +28,8 @@ var warnings: Array[Node3D] = []
 var _on_fire: Array[MeshInstance3D] = []
 ## Where water would land, seen on the ground.
 var _splash := Decal.new()
+## Where a flood would be too deep, and where people could wade it.
+var _waters := MeshInstance3D.new()
 var _path := MeshInstance3D.new()
 var _area := MeshInstance3D.new()
 var _line := MeshInstance3D.new()
@@ -35,6 +39,9 @@ func _ready() -> void:
 	_overlay(reach, Color.WHITE)
 	reach.material_override.vertex_color_use_as_albedo = true
 	reach.material_override.vertex_color_is_srgb = true
+	_overlay(_waters, Color.WHITE)
+	_waters.material_override.vertex_color_use_as_albedo = true
+	_waters.material_override.vertex_color_is_srgb = true
 	_overlay(_path, Color(1.0, 0.95, 0.7, 0.9), true)
 	_overlay(_area, HARM_COLOUR)
 	_overlay(_line, HARM_COLOUR, true)
@@ -66,6 +73,7 @@ func clear() -> void:
 func clear_preview() -> void:
 	_path.mesh = null
 	_line.mesh = null
+	_waters.mesh = null
 	_area.visible = false
 	_splash.visible = false
 	Masonry.material("dousing").set_shader_parameter("reach", 0.0)
@@ -122,6 +130,23 @@ func show_dousing(at: Vector3, radius: float, falls := false) -> void:
 	_splash.global_position = at
 	_splash.size = Vector3(radius * 2.0, radius * 2.0, radius * 2.0)
 	_splash.visible = not falls
+
+
+## Lays the height that a flood would reach over the ground: dark where nobody could
+## stand in it.
+func show_waters(map: BattleMap, waters: Inundation) -> void:
+	var vertices := PackedVector3Array()
+	var colours := PackedColorArray()
+	for square in waters.squares():
+		for off in Inundation.SQUARE:
+			var corner := square + off
+			var p := Inundation.corner_point(map, corner)
+			var colour := DEEP_COLOUR if waters.is_too_deep(corner) else SHALLOW_COLOUR
+			if corner not in waters.land and corner not in waters.channel:
+				colour.a = 0.0
+			vertices.append(Vector3(p.x, waters.surface(p) + 0.05, p.z))
+			colours.append(colour)
+	_waters.mesh = Ribbon.mesh(vertices, colours)
 
 
 ## A strip along the ground, or a square around a single point.

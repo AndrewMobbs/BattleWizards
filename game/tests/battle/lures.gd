@@ -157,9 +157,9 @@ func test_neither_wind_nor_fog() -> void:
 func test_what_ends_it() -> void:
 	await set_out()
 	await cast_at(ID, bog, magus)
-	battle.lingering.pass_turn()
+	await battle.lingering.pass_turn()
 	check(light() != null, "it is there for a second turn")
-	battle.lingering.pass_turn()
+	await battle.lingering.pass_turn()
 	check(light() == null and not foe.lured, "and then no longer")
 	await cast_at(ID, bog, magus)
 	battle.lingering.heat(PackedVector3Array([bog]), 1.0)
