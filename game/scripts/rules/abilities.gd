@@ -79,7 +79,7 @@ const ALL := {
 	"hearten": {"name": "Steady", "kind": "hearten", "mp": 4.0, "energy": 2.0, "cooldown": 0, "range": 12.0, "damage": 0, "heart": 6.0},
 	"fly": {"name": "Fly", "kind": "fly", "touch": true, "mp": 4.0, "energy": 4.0, "cooldown": 5, "range": 1.7, "damage": 0, "turns": 2},
 	"doppelganger": {"name": "Doppelgänger", "kind": "double", "touch": true, "mp": 4.0, "energy": 4.0, "cooldown": 3, "range": 1.7, "damage": 0, "turns": 2},
-	"raise_spirit": {"name": "Raise spirit", "kind": "raise", "whole": true, "level": 7, "once": true, "mp": 5.0, "energy": 5.0, "cooldown": 0, "range": 8.0, "radius": 0.6, "damage": 0, "upkeep": 2.0},
+	"raise_spirit": {"name": "Raise spirit", "kind": "raise", "whole": true, "level": 6, "once": true, "mp": 5.0, "energy": 5.0, "cooldown": 0, "range": 8.0, "radius": 0.6, "damage": 0, "upkeep": 2.0},
 	"spirit_blow": {"name": "Strike", "kind": "attack", "melee": true, "mp": 5.0, "energy": 0.0, "cooldown": 0, "range": 1.8, "damage": 48},
 	"sword": {"name": "Strike", "kind": "attack", "melee": true, "mp": 4.0, "energy": 0.0, "cooldown": 0, "range": 1.7, "damage": 40},
 	"great_axe": {"name": "Great axe", "kind": "attack", "melee": true, "mp": 5.0, "energy": 0.0, "cooldown": 0, "range": 1.9, "damage": 55},

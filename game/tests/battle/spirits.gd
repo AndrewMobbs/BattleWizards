@@ -10,7 +10,7 @@ var foe: Unit
 func adept(class_id: String) -> Unit:
 	var who := wizard(class_id)
 	who.wizard = Wizard.create(class_id, 0)
-	who.wizard.level = 7
+	who.wizard.level = 6
 	who.wizard.has_attack = true
 	who.wizard.learn_spell("raise_spirit")
 	who.setup(who.class_id, who.team, who.look, who.wizard)
@@ -86,12 +86,12 @@ func test_it_costs_energy() -> void:
 
 func test_a_talent_makes_it_cheaper() -> void:
 	summoner = adept("augur")
-	summoner.wizard.level = 8
+	summoner.wizard.level = 7
 	check(Talents.why_not(summoner.wizard, "good_terms") == "", "those who can raise one can learn to")
 	summoner.wizard.talents.append("good_terms")
 	check(summoner.wizard.ability("raise_spirit")["upkeep"] == 1.0, "it costs 1 a turn")
 	var novice := Wizard.looking("magus", "mercenary")
-	novice.level = 8
+	novice.level = 7
 	check(Talents.why_not(novice, "good_terms") != "", "nobody can before they know the spell")
 
 
@@ -261,7 +261,7 @@ func test_the_foes_wizards_do_it_too() -> void:
 	var at := await huddle(2)
 	var who: Chosen = Chosen.every().filter(func(each: Chosen) -> bool: return each.title == "Piers Gaunt")[0]
 	check("raise_spirit" not in who.abilities(), "not before they are strong enough")
-	who.level = 7
+	who.level = 6
 	var unit := battle.spawner.spawn(who.class_id, Unit.Team.FOE, at, true, who.look, who)
 	unit.alert = true
 	await place(unit, at + Vector3(0, 0, -5))

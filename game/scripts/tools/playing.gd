@@ -67,7 +67,8 @@ func _mission(about: Dictionary) -> Mission:
 	return mission
 
 
-## One of the squad after a few battles, with every spell they have room for.
+## One of the squad after a few battles, with as many spells as anyone can have ready, so
+## that there is plenty to draw.
 func _wizard(index: int) -> Wizard:
 	var who: Array = (Realm.FIRST_WIZARDS + [["druid", 2], ["sea_witch", 3]])[index]
 	var wizard := Wizard.create(who[0], who[1])
@@ -76,6 +77,7 @@ func _wizard(index: int) -> Wizard:
 	for what: String in ["craft", "vigour", "will", "speed", "skill", "might"]:
 		while wizard.can_raise(what):
 			wizard.raise(what)
+	wizard.least_room = Growth.SPELL_LEVELS.size()
 	for id: String in wizard.unknown_spells().slice(0, wizard.room()):
 		wizard.learn_spell(id)
 	return wizard

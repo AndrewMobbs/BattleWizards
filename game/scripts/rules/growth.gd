@@ -30,9 +30,12 @@ const NERVE_PER_WILL := 1.0
 ## battle or so, and each after that takes longer.
 const EXPERIENCE := [60, 180, 300, 420, 560, 700, 850, 1000, 1200]
 const HIGHEST_LEVEL := 10
-## The most kinds of spell anyone can have ready for a battle, counting their
-## ranged attack. Below this level it's one for each level.
-const MOST_SPELLS := 5
+## The levels that bring a wizard a new spell, besides their ranged attack. Each adds
+## one that they can learn, and room to have it ready for a battle.
+const SPELL_LEVELS := [2, 4, 6, 8]
+## Those that bring a talent. The second level brings both, and after that they take
+## turns, so there is always something to look forward to.
+const TALENT_LEVELS := [2, 3, 5, 7, 9]
 ## How much a level, and each spell they have memorised, adds to what a wizard is
 ## worth in a battle that is settled without being fought, and what is left of that
 ## for someone who has yet to learn their first attack.

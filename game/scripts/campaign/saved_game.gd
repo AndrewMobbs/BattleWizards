@@ -21,7 +21,7 @@ extends RefCounted
 ## a new file, because they refuse it.
 const VERSION := 2
 ## How many of the steps in _make_modern a game that is written now has had.
-const WRITTEN := 5
+const WRITTEN := 6
 ## What has been in every game since the first, and its type.
 const ALWAYS := {"rng": TYPE_ARRAY, "week": TYPE_INT, "riches": TYPE_INT, "hundreds": TYPE_ARRAY, "counties": TYPE_ARRAY, "wizards": TYPE_ARRAY, "bands": TYPE_ARRAY}
 ## Where a hundred has the plan that its damage was done to.
@@ -130,7 +130,7 @@ static func _read_data(path: String) -> Dictionary:
 ## ones at the end and raise WRITTEN. From there on `written` says which a game has
 ## had. Before that, only what is missing from it does.
 static func _make_modern(data: Dictionary) -> void:
-	var steps: Array[Callable] = [_since_several_bands, _since_the_college_is_a_castle, _since_rafe, _since_gunnar, _since_the_cards]
+	var steps: Array[Callable] = [_since_several_bands, _since_the_college_is_a_castle, _since_rafe, _since_gunnar, _since_the_cards, _since_spells_are_spread_out]
 	for i in range(clampi(data.get("written", 0), 0, steps.size()), steps.size()):
 		steps[i].call(data)
 
@@ -198,6 +198,23 @@ static func _since_the_cards(data: Dictionary) -> void:
 		"Blind from birth, and has read every book in the college. The raven turns the pages.": Wizard.PEOPLE["Sibyl"]["story"],
 		"Nobody at the college has seen what is under the mask, and one of them asked.": Wizard.PEOPLE["Hester"]["story"],
 	})
+
+
+## There used to be room for another spell at every level from 2 to 5. Whoever has more
+## than there is room for now keeps them, with the one that they are learning. The oldest
+## games don't say who knew what, so everyone there keeps all the room that they had.
+## Talents came at every second level, so at an odd one they are a talent behind.
+static func _since_spells_are_spread_out(data: Dictionary) -> void:
+	# What is missing or damaged is for _missing to find.
+	for packed: Variant in data["wizards"] if data.get("wizards") is Array else []:
+		if not packed is Dictionary or not packed.get("class_id") in Beings.CLASSES:
+			continue
+		if packed.get("memorised") is Array:
+			packed["least_room"] = packed["memorised"].size() + int(packed.get("studying", "") in Beings.spells_of(packed["class_id"]))
+		else:
+			packed["least_room"] = clampi(packed.get("level", 1), 1, 5) - 1
+		if packed.get("level", 1) in [3, 5, 7, 9]:
+			packed["picks"] = packed.get("picks", 0) + 1
 
 
 ## Changes some words wherever they are in what was saved: {"old": "new"}.

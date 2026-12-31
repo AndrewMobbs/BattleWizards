@@ -33,8 +33,8 @@ func _init(of: Realm) -> void:
 ## bed, but not those getting over a coma. Nobody can while they are making
 ## something: that has to be finished first, or they have to be called away from it.
 func why_not_study(wizard: Wizard) -> String:
-	if wizard.has_attack and wizard.room() < 1:
-		return "No room for one until level 2"
+	if wizard.next_spell_level() > 0:
+		return "Their next comes at level %d" % wizard.next_spell_level()
 	if wizard.is_in_coma():
 		return "Too weak from the coma"
 	if not is_at_college(wizard):
