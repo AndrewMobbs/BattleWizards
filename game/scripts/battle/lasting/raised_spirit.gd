@@ -60,7 +60,7 @@ func terms() -> String:
 	if who.team == Unit.Team.FOE:
 		return "Raised by %s, and gone if they fall" % who.title
 	var words := "Raised by %s, and costs them %s energy a turn" % [who.title, String.num(upkeep, 1).trim_suffix(".0")]
-	return words if minf(who.max_energy, who.energy + who.energy_per_turn) >= upkeep else words + "\nGONE NEXT TURN, as they won't have that much"
+	return words if who.energy_next(battle.lingering.chokes(who, who.global_position)) >= upkeep else words + "\nGONE NEXT TURN, as they won't have that much"
 
 
 func end() -> void:
@@ -102,9 +102,13 @@ static func of(in_battle: Battle, who: Unit) -> RaisedSpirit:
 	return null
 
 
-## Begins somebody's turn. Whoever has raised a spirit pays for it.
+## Begins somebody's turn. Smoke chokes them, and whoever has raised a spirit pays
+## for it.
 static func start_turn(in_battle: Battle, who: Unit) -> void:
-	who.start_turn()
+	var choking := in_battle.lingering.chokes(who, who.global_position)
+	if choking and who.spotted:
+		in_battle.hud.say("%s chokes on the smoke" % who.title)
+	who.start_turn(choking)
 	var spirit := of(in_battle, who)
 	if spirit and who == spirit.unit.bound_to:
 		spirit._take_its_due()

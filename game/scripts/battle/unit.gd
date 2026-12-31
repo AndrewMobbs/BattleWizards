@@ -403,13 +403,23 @@ func perform(id: String) -> void:
 	await get_tree().create_timer(seconds).timeout
 
 
-func start_turn() -> void:
+## The energy that it will have when its next turn starts, there or in smoke.
+func energy_next(choking := false) -> float:
+	return maxf(0.0, energy - Elements.SMOKE_CHOKES) if choking else minf(energy + energy_per_turn, max_energy)
+
+
+## Whether anything it can do takes energy. Beasts and most soldiers never need any.
+func needs_energy() -> bool:
+	return abilities.any(func(id: String) -> bool: return ability(id)["energy"] > 0.0)
+
+
+func start_turn(choking := false) -> void:
 	answered.clear()
 	reserved = ""
 	flying = maxi(0, flying - 1)
 	mp = max_mp * (Elements.STUCK if stuck else 1.0)
 	stuck = false
-	energy = minf(energy + energy_per_turn, max_energy)
+	energy = energy_next(choking)
 	for id: String in cooldowns.keys():
 		cooldowns[id] = maxi(0, cooldowns[id] - 1)
 

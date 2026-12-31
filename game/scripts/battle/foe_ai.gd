@@ -347,6 +347,9 @@ static func _score(battle: Battle, unit: Unit, at: Vector3, cost: float, wizards
 		var exposure := battle.aim.exposure(at + Vector3.UP * unit.eye_height(), wizard.global_position)
 		danger += exposure
 		best_attack = weigh(battle, unit, wizard, distance, exposure, usable, best_attack, out)
+	if battle.lingering.chokes(unit, at):
+		# What the smoke takes, and what they would have got back.
+		burning += (Elements.SMOKE_CHOKES + unit.energy_per_turn) * ENERGY * HARM
 	if unit.chosen:
 		# Near enough to cast, and no nearer.
 		nearest = maxf(0.0, nearest - CHOSEN_GAP.y) + CHOSEN_TOO_NEAR * maxf(0.0, CHOSEN_GAP.x - nearest)
