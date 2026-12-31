@@ -433,6 +433,77 @@ func test_the_workshop_page() -> void:
 	await tree.process_frame
 
 
+func _mouse(screen: Viewport, event: InputEventMouse, at: Vector2) -> void:
+	event.position = at
+	event.global_position = at
+	screen.push_input(event, true)
+
+
+func _button(screen: Viewport, at: Vector2, down: bool) -> void:
+	var event := InputEventMouseButton.new()
+	event.button_index = MOUSE_BUTTON_LEFT
+	event.button_mask = MOUSE_BUTTON_MASK_LEFT if down else 0
+	event.pressed = down
+	_mouse(screen, event, at)
+
+
+## Presses the button at `from` and lets go of it at `to`, as a player would.
+func _drag(screen: Viewport, from: Vector2, to: Vector2) -> void:
+	_mouse(screen, InputEventMouseMotion.new(), from)
+	_button(screen, from, true)
+	for i in 5:
+		var event := InputEventMouseMotion.new()
+		event.button_mask = MOUSE_BUTTON_MASK_LEFT
+		event.relative = (to - from) / 4.0
+		_mouse(screen, event, from.lerp(to, i / 4.0))
+	_button(screen, to, false)
+	await tree.process_frame
+
+
+## Where the squares of a sheet are on the screen, by what is in those from the
+## stores and by the names of the others.
+func _squares(sheet: CharacterSheet) -> Dictionary:
+	var at := {}
+	for square: ItemSlot in sheet.find_children("*", "ItemSlot", true, false):
+		at[square.slot if square.slot else square.id] = square.get_global_rect().get_center()
+	return at
+
+
+func test_dressing_with_the_mouse() -> void:
+	var who := realm.groups.party[0]
+	var screen := SubViewport.new()
+	screen.size = Vector2i(1600, 900)
+	tree.root.add_child(screen)
+	var sheet := CharacterSheet.new()
+	screen.add_child(sheet)
+	await tree.process_frame
+	sheet.open(realm.wizards, who, realm)
+	await tree.process_frame
+	var at := _squares(sheet)
+	var spots := {
+		"its own square": at["offhand"],
+		"another square": at["boots"],
+		"the portrait": (at["weapon"] + at["offhand"]) / 2.0,
+		"a gap between squares": at["offhand"] + Vector2(0, 46),
+	}
+	for spot: String in spots:
+		who.worn.clear()
+		realm.college.store.assign(["cordial", "buckler"])
+		sheet.open(realm.wizards, who, realm)
+		await tree.process_frame
+		await _drag(screen, _squares(sheet)["buckler"], spots[spot])
+		check(who.worn == {"offhand": "buckler"} and realm.college.store == ["cordial"], "a buckler dropped on %s goes in the off hand" % spot)
+	await _drag(screen, spots["its own square"], spots["another square"])
+	check(who.worn == {"offhand": "buckler"}, "what is worn stays put if it's dropped where it doesn't fit")
+	await tree.process_frame
+	var cordial: Vector2 = _squares(sheet)["cordial"]
+	_button(screen, cordial, true)
+	_button(screen, cordial, false)
+	check(who.worn.get("belt_1") == "cordial", "and a click still puts something on")
+	screen.queue_free()
+	await tree.process_frame
+
+
 func test_everyone_has_a_picture_behind_them() -> void:
 	for id: String in Wizard.NAMES:
 		for i in Wizard.NAMES[id].size() + 1:

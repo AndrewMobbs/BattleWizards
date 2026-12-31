@@ -14,6 +14,9 @@ const NAMES_WIDE := 262.0
 const LEAVES := Rect2(NAMES_WIDE + 14, 18, 1268, 832)
 const FOLD := 922.0
 const PORTRAIT := Rect2(436, 204, 330, 334)
+## The portrait and the squares either side of it. Something from the stores can
+## be dropped anywhere here.
+const PERSON := Rect2(306, 190, 590, 362)
 
 ## What is laid out below the portrait: what the college owns, what merchants
 ## sell, or what its craftsmen can help to make.
@@ -107,6 +110,8 @@ func _build_person() -> void:
 		square.received.connect(_put_on.bind(slot))
 		_slots[slot] = square
 		i += 1
+	# The book gets whatever is dropped between the squares or on the portrait.
+	_book.set_drag_forwarding(Callable(), _could_put_on, func(_at: Vector2, data: Variant) -> void: _put_on(data, ""))
 
 
 func _build_store() -> void:
@@ -644,12 +649,18 @@ func _describe_item(id: String) -> void:
 
 # --- Changing things ---
 
-## Puts an item on, in the first free place it fits if none is named.
+func _could_put_on(at: Vector2, data: Variant) -> bool:
+	return PERSON.has_point(at) and _can_dress() and data is ItemSlot and data.slot == ""
+
+
+## Puts an item on, in the first free place it fits if none is named or it
+## doesn't fit there.
 func _put_on(from: ItemSlot, slot: String) -> void:
 	if not _can_dress() or from.id == "":
 		return
 	var id := from.id
-	if slot == "":
+	if not Items.fits(id, slot):
+		slot = ""
 		for each: String in Items.SLOTS:
 			if Items.fits(id, each) and (slot == "" or slot in who.worn and each not in who.worn):
 				slot = each
@@ -673,7 +684,14 @@ func _build_portrait() -> void:
 	_put(_vignette, PORTRAIT)
 	_put(frame, PORTRAIT)
 	frame.add_child(_studio)
-	frame.gui_input.connect(func(event: InputEvent) -> void:
+	# A picture of another scene keeps the mouse to itself, and nothing could be
+	# dropped on it. So what is in front of it listens, and passes drops on to the
+	# book.
+	frame.mouse_filter = MOUSE_FILTER_IGNORE
+	var front := Control.new()
+	front.mouse_filter = MOUSE_FILTER_PASS
+	_put(front, PORTRAIT)
+	front.gui_input.connect(func(event: InputEvent) -> void:
 		if event is InputEventMouseMotion and event.button_mask & MOUSE_BUTTON_MASK_LEFT:
 			_studio.stand.rotation.y += event.relative.x * 0.01)
 	# Or the figure would go on breathing behind the closed book.
