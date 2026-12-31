@@ -26,6 +26,8 @@ var tag := ""
 var in_hand := false
 var locked := false
 var _lit := false
+## Whether what is being dragged could go here.
+var _wanted := false
 var _picture: Texture2D
 
 static var _boxes := {
@@ -67,6 +69,17 @@ func _gui_input(event: InputEvent) -> void:
 		pressed.emit()
 
 
+## Shows where something can go for as long as it's being dragged.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_DRAG_BEGIN:
+		var data: Variant = get_viewport().gui_get_drag_data()
+		_wanted = slot != "" and not locked and data is ItemSlot and data != self and Items.fits(data.id, slot)
+		queue_redraw()
+	elif what == NOTIFICATION_DRAG_END:
+		_wanted = false
+		queue_redraw()
+
+
 func _get_drag_data(_at: Vector2) -> Variant:
 	if id == "" or locked or tag:
 		return null
@@ -77,8 +90,10 @@ func _get_drag_data(_at: Vector2) -> Variant:
 	return self
 
 
+## Anything from the store can be dropped on any part of a wizard, and the sheet
+## puts it where it belongs.
 func _can_drop_data(_at: Vector2, data: Variant) -> bool:
-	return data is ItemSlot and data != self and not locked and tag == "" and (Items.fits(data.id, slot) if slot else data.slot != "")
+	return data is ItemSlot and data != self and not locked and tag == "" and (data.slot == "" or Items.fits(data.id, slot) if slot else data.slot != "")
 
 
 func _drop_data(_at: Vector2, data: Variant) -> void:
@@ -89,6 +104,8 @@ func _draw() -> void:
 	var box := Rect2(Vector2.ZERO, Vector2(SIDE, SIDE))
 	var rare: bool = id != "" and Items.of(id).get("artefact", false)
 	draw_style_box(_boxes["empty" if id == "" else "rare" if rare else "full"], box)
+	if _wanted:
+		draw_rect(box.grow(-1.5), Chart.GOLD, false, 4.0)
 	if _lit:
 		draw_rect(box.grow(-3), Color(1.0, 0.95, 0.75, 0.35))
 	if id:
