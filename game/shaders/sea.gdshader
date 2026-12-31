@@ -7,6 +7,9 @@ render_mode depth_draw_opaque;
 instance uniform float calm = 0.0;
 // Metres a second that a river carries its ripples.
 instance uniform vec2 current = vec2(0.0);
+// How much of its rise a flood has yet to make or has lost again, from 0 to 1. The
+// vertex colour's blue holds that rise in metres, and is 0 for all other water.
+instance uniform float ebb = 0.0;
 
 varying vec3 place;
 varying float deep;
@@ -35,8 +38,9 @@ float swell(vec2 at) {
 }
 
 void vertex() {
+	VERTEX.y -= COLOR.b * ebb;
 	place = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
-	deep = COLOR.r * 3.0 - 0.2;
+	deep = COLOR.r * 3.0 - 0.2 - COLOR.b * ebb;
 	strength = COLOR.g;
 	top = step(0.5, NORMAL.y);
 }

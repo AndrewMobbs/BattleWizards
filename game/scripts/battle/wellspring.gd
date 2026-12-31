@@ -112,6 +112,8 @@ func _is_by_water(at: Vector3) -> bool:
 	if battle.lingering.of(Swamp).any(func(swamp: Swamp) -> bool: return swamp.gap_to(at) < WATER_REACH):
 		return true
 	var map := battle.map
+	if battle.lingering.of(Flood).any(func(flood: Flood) -> bool: return _around(at, WATER_REACH).any(flood.covers)):
+		return true
 	if map is CountryMap and (map as CountryMap).is_frozen():
 		return false
 	return _around(at, WATER_REACH).any(func(p: Vector3) -> bool: return map.surface_height(p) < maxf(map.tide, map.deepest))

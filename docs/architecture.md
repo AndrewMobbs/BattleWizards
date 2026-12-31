@@ -43,7 +43,7 @@ The campaign hands a battle a `Mission` and gets an `Outcome` back. Neither side
 
 What it looks like is in `effects`, which knows nothing of the rules. `effects.gd` has a part for each subject: `bolts.gd`, `fire_view.gd`, `skies.gd` for fog, storms and birds, and `rubble.gd`. `Particles` makes every cloud of particles, and `Matter` what they and the bolts are made of. Marks that stay on the ground belong to the map, since they are saved with it.
 
-A map is put together by `battle_map.gd` and whatever extends it. What several kinds of place have in common is in parts of its own: `props.gd` for trees, carts and walls, `watercourse.gd`, `river_marsh.gd`, `livestock.gd`, `remains.gd` and `buildings/`. Put new things there, and not in a map that others extend.
+A map is put together by `battle_map.gd` and whatever extends it. What several kinds of place have in common is in parts of its own: `props.gd` for trees, carts and walls, `watercourse.gd`, `river_marsh.gd`, `inundation.gd` for what a flood covers, `livestock.gd`, `remains.gd` and `buildings/`. Put new things there, and not in a map that others extend.
 
 ### To add something
 
@@ -52,7 +52,7 @@ The tables in `rules`, `Figure.LOOKS` and the counties have a shape beside them,
 - **An ability** that does what others do is a line in `Abilities.ALL`. Add its name to the `abilities` of a class or an enemy.
 - **A new kind of ability** is a class in `battle/spells`, a line in `Abilities.KINDS` and one in `Spells`. Extend `StrikeSpell` if it is aimed at an enemy and may miss, `PersonSpell` if it is aimed at anyone, and `GroundSpell` if it is aimed at a place. It says when it is allowed, what happens, what the player is told, and when an enemy would cast it.
 - **A kind of bolt** is a class in `effects/bolts` that extends `Bolt`, and a line in `Bolts.KINDS` and in the list below it.
-- **Something that stays** is a class in `battle/lasting`, put on the map with `Lingering.add` and found with `Lingering.of`. It says for itself what fire, wind and other spells do to it. If it hurts whoever is in it, extend `Peril`, and the enemy will keep out of it. A spirit is also a `Unit`: see [decision 014](decisions/014-a-spirit-is-bound-to-its-wizard.md). So is a `Semblance`, which is a double or a fylgja: a shape that the player walks about and that nothing but a blow can end.
+- **Something that stays** is a class in `battle/lasting`, put on the map with `Lingering.add` and found with `Lingering.of`. It says for itself what fire, wind and other spells do to it. If it leaves something when its turns run out, say so in `leave_behind`. If nobody can stand on the ground while it is there, `NavField.sink` that ground and call `Harm.ground_changed`, as `Flood` does. If it hurts whoever is in it, extend `Peril`, and the enemy will keep out of it. A spirit is also a `Unit`: see [decision 014](decisions/014-a-spirit-is-bound-to-its-wizard.md). So is a `Semblance`, which is a double or a fylgja: a shape that the player walks about and that nothing but a blow can end.
 - **A class of wizard** is a line in `Beings.CLASSES`, with names in `Wizard.NAMES`, a colour and a badge in `Emblem`. Its pile of cards is in `Deck.SCHOOLS`. Each name needs a story in `Wizard.PEOPLE` and a picture from `art/backgrounds`.
 - **A druid** also needs a `fylgja` in `Wizard.PEOPLE` that no other has. A new one is a line in `Beings.FYLGJUR` and in `SpiritBeast.KINDS`.
 - **A way of fighting** is a line in `Bands.TEMPERS`, given to a side in `Faction.SIDES`.

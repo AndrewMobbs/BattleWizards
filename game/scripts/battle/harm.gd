@@ -5,6 +5,10 @@ extends RefCounted
 
 ## Longest time to spend on rubble in each frame.
 const CRUMBLE_USEC := 6000
+## The furthest that a flood carries anyone, in metres, and the least ground that it
+## leaves them on, in nodes of the walkable area.
+const ASHORE := 9.0
+const ROOM_ASHORE := 60
 
 var battle: Battle
 ## Whose doing it is when nobody in particular strikes the blow, such as when a
@@ -87,12 +91,12 @@ func push(target: Unit, from: Vector3, distance: float, dash := 0.0) -> void:
 		var next := end + direction * 0.25
 		var landing := battle.nav.ground_below(next, 0.6)
 		var id := battle.nav.node_at(landing)
-		var into_water := end.y - landing.y > 0.5 and battle.map.is_deep(landing)
+		var into_water := end.y - landing.y > 0.5 and battle.map.is_deep(landing) or battle.lingering.is_drowned(landing)
 		if landing.y - end.y > 0.35 or (id < 0 and not into_water) or blocked.has(id):
 			stopped = distance - i * 0.25
 			break
 		end = Vector3(next.x, maxf(landing.y, end.y - 0.2) if end.y - landing.y < 0.5 else end.y, next.z)
-		if end.y - landing.y > 0.5:
+		if end.y - landing.y > 0.5 or into_water:
 			break
 	var tween := battle.create_tween()
 	tween.tween_property(target, "global_position", end, 0.25).set_ease(Tween.EASE_OUT)
@@ -217,6 +221,9 @@ func settle() -> void:
 				hurt(unit, Rules.fall_damage(falls[unit]) / (2 if wet else 1))
 			if wet and (unit.alive or unit.team == Unit.Team.WIZARDS):
 				await _climb_out(unit)
+	for unit in battle.units:
+		if not unit.fled and (unit.alive or unit.team == Unit.Team.WIZARDS) and battle.lingering.is_drowned(unit.global_position):
+			await _climb_out(unit)
 
 
 ## Nobody stays in deep water. They come out on the nearest bank that can be
@@ -224,16 +231,17 @@ func settle() -> void:
 ## unless they are at home in it.
 func _climb_out(unit: Unit) -> void:
 	var here := unit.global_position
-	var land := battle.nav.flood(battle.map.squad_start()[0], 500.0, battle.positions_except(unit))
-	var best := Vector3.INF
-	for id: int in land.cost:
-		var p := battle.nav.position_of(id)
-		# A steep climb counts for more than a swim.
-		if not land.blocked.has(id) and _swim(here, p) < _swim(here, best):
-			best = p
+	var best := _nearest_shore(unit) if battle.lingering.is_drowned(here) else Vector3.INF
+	if best == Vector3.INF:
+		var land := battle.nav.flood(battle.map.squad_start()[0], 500.0, battle.positions_except(unit))
+		for id: int in land.cost:
+			var p := battle.nav.position_of(id)
+			# A steep climb counts for more than a swim.
+			if not land.blocked.has(id) and _swim(here, p) < _swim(here, best):
+				best = p
 	if best == Vector3.INF:
 		return
-	battle.fx.burst(Vector3(here.x, battle.map.deepest + 0.4, here.z), Color("9fc4cf"), 30, 3.5, 0.2, 0.8)
+	battle.fx.burst(Vector3(here.x, maxf(battle.map.deepest, here.y) + 0.4, here.z), Color("9fc4cf"), 30, 3.5, 0.2, 0.8)
 	var tween := battle.create_tween()
 	tween.tween_property(unit, "global_position", battle.nav.ground_below(best), 0.8).set_ease(Tween.EASE_IN_OUT)
 	await tween.finished
@@ -241,6 +249,29 @@ func _climb_out(unit: Unit) -> void:
 	if unit.alive:
 		battle.fx.floating_text(unit.eye(), "Climbs out, soaked", Color("9fc4cf"))
 		battle.hud.say("%s climbs out of the water" % unit.title)
+
+
+## Where a flood would leave somebody. It may cut the map in two, so either bank will
+## do as long as there is room to walk about on it.
+func _nearest_shore(unit: Unit) -> Vector3:
+	var here := unit.global_position
+	var others := battle.positions_except(unit)
+	var blocked := battle.nav.blocked_by(others)
+	var size := Vector3(ASHORE, 3.0, ASHORE)
+	var near := Array(battle.nav.nodes_within(here - size, here + size)).filter(func(id: int) -> bool: return not blocked.has(id))
+	var gaps := {}
+	for id: int in near:
+		gaps[id] = _swim(here, battle.nav.position_of(id))
+	near.sort_custom(func(a: int, b: int) -> bool: return gaps[a] < gaps[b])
+	var too_small := {}
+	for id: int in near:
+		if id in too_small:
+			continue
+		var land := battle.nav.flood(battle.nav.position_of(id), ASHORE, others)
+		if land.cost.size() >= ROOM_ASHORE:
+			return battle.nav.position_of(id)
+		too_small.merge(land.cost)
+	return Vector3.INF
 
 
 static func _swim(from: Vector3, to: Vector3) -> float:

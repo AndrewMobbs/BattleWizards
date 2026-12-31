@@ -21,6 +21,9 @@ var _perils: Array[Peril] = []
 var hot := {}
 ## Places on the grid where the river runs, once they have been looked for.
 var _riverbed := PackedVector3Array()
+## See waters_from.
+var _waters: Inundation
+var _waters_version := 0
 
 
 func _init(for_battle: Battle) -> void:
@@ -65,13 +68,15 @@ func of(kind: Script) -> Array:
 	return _by_kind[kind]
 
 
-## Counts down at the start of each of the player's turns.
+## Counts down at the start of each of the player's turns. This takes a few frames if
+## the ground changes, and none if it doesn't.
 func pass_turn() -> void:
 	for spell in every():
 		if spell.turns != LastingSpell.FOREVER:
 			spell.turns -= 1
 			if spell.turns <= 0:
 				remove(spell)
+				await spell.leave_behind()
 
 
 ## What there is at a spot, for the player.
@@ -270,12 +275,15 @@ func hides(from: Vector3, to: Vector3) -> bool:
 	return thickness > Elements.FOG_SIGHT
 
 
-## The swamps that somebody made, as {"at", "radius"}, and not those of the land.
+## The swamps that somebody made, as {"at", "radius"}, and not those of the land. A
+## flood that hasn't gone yet will have left its own.
 func made_swamps() -> Array[Dictionary]:
 	var made: Array[Dictionary] = []
 	for swamp: Swamp in of(Swamp):
 		if not swamp.natural:
 			made.append({"at": swamp.at, "radius": swamp.radius})
+	for flood: Flood in of(Flood):
+		made.append_array(flood.marshes())
 	return made
 
 
@@ -291,6 +299,8 @@ func make_swamp(at: Vector3, radius: float, natural := false, along := Vector3.Z
 ## what can be waded.
 func find_slow_ground() -> void:
 	var found := _shallows()
+	for flood: Flood in of(Flood):
+		flood.find_shallows(found)
 	for swamp: Swamp in of(Swamp):
 		var r := ceili((swamp.radius + swamp.along.length()) / NavField.CELL)
 		for dz in range(-r, r + 1):
@@ -324,6 +334,22 @@ func _shallows() -> Dictionary:
 			if river.is_waded(battle.nav.position_of(id)):
 				found[id] = Elements.WADE_COST
 	return found
+
+
+# --- Flood ---
+
+## What a flood of that size would do round a place. The player asks this again with
+## every move of the mouse, so the last answer is kept while the ground is the same.
+func waters_from(at: Vector3, radius: float) -> Inundation:
+	if _waters == null or _waters.at != at or _waters.radius != radius or _waters_version != battle.nav.version:
+		_waters = Inundation.new(battle.map, at, radius)
+		_waters_version = battle.nav.version
+	return _waters
+
+
+## Whether a flood is too deep to stand in there, whatever the water was before.
+func is_drowned(p: Vector3) -> bool:
+	return of(Flood).any(func(flood: Flood) -> bool: return flood.waters.drowns(p))
 
 
 ## What the player is told about ground that takes so many times the movement.
