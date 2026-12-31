@@ -54,11 +54,12 @@ func test_only_the_armed_parry() -> void:
 
 func test_a_guard_is_lowered_again() -> void:
 	var figure := (await duel(1.4))[1].figure
+	var player: AnimationPlayer = figure.find_children("*", "AnimationPlayer", true, false)[0]
 	figure.rest("idle")
 	for guard: String in [Parrying.WITH_WEAPON, Parrying.WITH_BUCKLER]:
-		figure._player.play(guard, Parrying.RAISING)
+		player.play(guard, Parrying.RAISING)
 		await tree.create_timer(Parrying.LENGTH + 0.3).timeout
-		check(figure._player.current_animation == "idle", "%s is done once, and then they stand as before" % guard)
+		check(player.current_animation == "idle", "%s is done once, and then they stand as before" % guard)
 
 
 func test_magic_and_arrows_are_not_parried() -> void:
