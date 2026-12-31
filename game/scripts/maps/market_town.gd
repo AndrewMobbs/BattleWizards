@@ -33,7 +33,6 @@ const GOODS := ["fruit", "bread", "cloth", "pots"]
 var plan: TownPlan
 ## See Lie.
 var lie := {}
-var river: Watercourse
 var wealth := 1
 ## The pens of the beast market, which nobody waits in.
 var pens: Array[PackedVector2Array] = []

@@ -245,7 +245,7 @@ func _run(villager: Villager, path: PackedVector3Array, running: Array[Unit]) ->
 	if unit.spotted:
 		unit.set_moving(true)
 		for i in range(1, path.size()):
-			await unit.step_to(path[i], 1.0, battle.nav.is_mired(path[i]))
+			await unit.step_to(path[i], 1.0, battle.nav.drag_at(path[i]))
 		unit.set_moving(false)
 	else:
 		unit.global_position = end

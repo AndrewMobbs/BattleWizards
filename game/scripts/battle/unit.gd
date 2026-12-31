@@ -318,17 +318,23 @@ func set_moving(on: bool) -> void:
 	figure.rest("idle" if not on else "soar" if aloft and figure.can("soar") else "run")
 
 
-## Seconds that a stride takes. Through a swamp it is slow and heavy.
-func time_to(point: Vector3, slower := 1.0, wading := false) -> float:
-	return global_position.distance_to(point) * slower * (Wading.CYCLE / Wading.GROUND if wading else 1.0 / RUN_SPEED)
+## Whether swamp and water are no slower for it than firm ground.
+func is_at_home_in_water() -> bool:
+	return look in Elements.AT_HOME_IN_WATER
 
 
-func step_to(point: Vector3, slower := 1.0, wading := false) -> void:
+## Seconds that a stride takes. Through a swamp it is slow and heavy. `drag` is
+## from NavField.drag_at.
+func time_to(point: Vector3, slower := 1.0, drag := 1.0) -> float:
+	return global_position.distance_to(point) * slower * (Wading.CYCLE / Wading.GROUND if drag >= Elements.MIRE_COST else drag / RUN_SPEED)
+
+
+func step_to(point: Vector3, slower := 1.0, drag := 1.0) -> void:
 	face(point)
 	if moving:
-		figure.travel(wading)
+		figure.travel(drag)
 	var tween := create_tween()
-	tween.tween_property(self, "global_position", point, time_to(point, slower, wading))
+	tween.tween_property(self, "global_position", point, time_to(point, slower, drag))
 	await tween.finished
 
 

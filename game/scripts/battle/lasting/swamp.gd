@@ -22,7 +22,9 @@ func covers(p: Vector3) -> bool:
 
 
 func describe(p: Vector3) -> String:
-	return "Swamp: %d times the movement to cross" % roundi(Elements.MIRE_COST) if battle.nav.is_mired(p) else ""
+	if not battle.nav.is_mired(p):
+		return ""
+	return battle.lingering.slowness("Swamp", Elements.MIRE_COST)
 
 
 func smothers_fire() -> bool:
@@ -44,7 +46,7 @@ func heat(points: PackedVector3Array, reach: float) -> bool:
 
 
 func change_ground() -> void:
-	battle.lingering.find_mire()
+	battle.lingering.find_slow_ground()
 	battle.lingering.paint_swamps()
 
 

@@ -351,7 +351,7 @@ These creatures are older than the Foe and owe it nothing. Some could become all
 - Battlefields follow the county map. (Playable in the prototype.)
   - A river lies on its real side of the farm, village, lair or town, is as wide as it is there, and runs the same way. In a village by the sea it runs down to the shore.
   - Roads leave in their real directions and cross by a bridge: stone in the tamer counties, timber in the north and west. Every bridge goes straight over, and the road bends to meet it. Where no road crosses, there is a footbridge or a ford.
-  - Streams can be waded. Rivers are too deep, except at a ford. A ford beside a bridge is rare, and only ever beside a footbridge, for carts when the water is low. The wreck of a broken bridge can be waded, so that breaking one changes the battle but never cuts the map in two. Mountain rivers are frozen.
+  - Streams can be waded, at twice the movement, and so can fords and the wrecks of bridges. Rivers are too deep, except at a ford. A ford beside a bridge is rare, and only ever beside a footbridge, for carts when the water is low. A broken bridge leaves a wreck that can be waded, so that breaking one changes the battle but never cuts the map in two. Mountain rivers are frozen.
   - A pond lies well away from a river, or the river runs through it, because floods would soon silt up or break into one on the bank. No open river runs through a frozen pond, since moving water is the last to freeze.
   - The great lakes, the bogs and the fens are there too. Castles and Market Averel keep their own maps, without the river.
 - The north and west have four kinds of land, each with its own villages, weather and lairs. (Playable in the prototype.)
@@ -561,6 +561,7 @@ The legend of the Cueva de Salamanca is that the devil taught black magic to sev
 | Sea Witch | Ronat, a selkie who was kept ashore, and isn't now | Long hair of wet kelp with its floats, a short dress of dappled sealskin on one strap, with the hind flippers still hanging behind, a cord belt with shells, bare feet, eyes nearly all dark | Eel spear, after one of the 15th century in the London Museum: seven flat blades and a riveted band |
 
 - So that the six sea witches don't look alike, there are two of each kind, as Andrew asked: Muirne and Old Nell are fishwives, Eyvind and Gunnar fishermen, Ronat and Senara selkies. Gunnar used to be a woman called Gudrun, with the same story. Senara always came ashore in a barrel. Now there was a sealskin in it too.
+- Water never slows a selkie, as Andrew asked. Ronat and Senara cross streams, fords, bogs and swamp as if they were firm ground, and lose no movement after being thrown into either or into deep water. They still can't stand in deep water.
 
 - A younger druid, warlock and magus, asked for by Andrew and chosen by him from sketches. All three have run off with their work, or it has run off with them. Verderers were the officers who kept the law of a royal forest, and a hazel that is cut sprouts again from the stump. Convents chained their books, and some girls were put into them who had no wish to go. Charcoal burners lived in the woods beside their heaps and sat up with them night and day, because a heap that broke into flame was lost.
 

@@ -214,8 +214,11 @@ func guards_with_steel() -> bool:
 	return _shield != null or strikes_with_steel()
 
 
-func travel(wading: bool) -> void:
-	rest(Wading.NAME if wading else "run")
+func travel(drag: float) -> void:
+	if drag >= Elements.MIRE_COST:
+		rest(Wading.NAME)
+	else:
+		super(drag)
 
 
 func depth_in_mire() -> float:

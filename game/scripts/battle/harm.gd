@@ -103,7 +103,7 @@ func push(target: Unit, from: Vector3, distance: float, dash := 0.0) -> void:
 		hurt(target, roundi(stopped * dash))
 	await settle()
 	battle.lingering.suffer(target)
-	if target.alive and battle.nav.is_mired(target.global_position):
+	if target.alive and battle.nav.is_mired(target.global_position) and not target.is_at_home_in_water():
 		target.stuck = true
 		battle.fx.floating_text(target.eye(), "Stuck in the mire", Color("b9c27a"))
 
@@ -185,7 +185,7 @@ func ground_changed(at: Vector3, extent: float) -> void:
 	battle.nav.use_scan(cells, found)
 	await battle.fires.feel_ground()
 	battle.lingering.find_hot_ground()
-	battle.lingering.find_mire()
+	battle.lingering.find_slow_ground()
 	await settle()
 
 
@@ -220,7 +220,8 @@ func settle() -> void:
 
 
 ## Nobody stays in deep water. They come out on the nearest bank that can be
-## walked to from where the squad began, and spend their next turn getting dry.
+## walked to from where the squad began, and spend their next turn getting dry,
+## unless they are at home in it.
 func _climb_out(unit: Unit) -> void:
 	var here := unit.global_position
 	var land := battle.nav.flood(battle.map.squad_start()[0], 500.0, battle.positions_except(unit))
@@ -236,7 +237,7 @@ func _climb_out(unit: Unit) -> void:
 	var tween := battle.create_tween()
 	tween.tween_property(unit, "global_position", battle.nav.ground_below(best), 0.8).set_ease(Tween.EASE_IN_OUT)
 	await tween.finished
-	unit.stuck = true
+	unit.stuck = not unit.is_at_home_in_water()
 	if unit.alive:
 		battle.fx.floating_text(unit.eye(), "Climbs out, soaked", Color("9fc4cf"))
 		battle.hud.say("%s climbs out of the water" % unit.title)

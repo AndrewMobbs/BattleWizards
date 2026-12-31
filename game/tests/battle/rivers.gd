@@ -135,6 +135,57 @@ func test_rivers_can_be_crossed() -> void:
 		check_crossing("in %s without a bridge" % called)
 
 
+## A hundred whose river has to be waded: a stream, or a ford in a deep one.
+func _to_wade(deep: bool) -> Hundred:
+	for hundred: Hundred in watered():
+		for i in 5:
+			hundred.seed += i
+			var map := hundred.make_map()
+			map.lay_ground()
+			var found: bool = not map.river.frozen and map.river.deep == deep and (not deep or not map.river.fords.is_empty())
+			map.free()
+			if found:
+				return hundred
+	return null
+
+
+func test_wading_takes_twice_the_movement() -> void:
+	for deep: bool in [false, true]:
+		var what := "a ford" if deep else "a stream"
+		await go_to(_to_wade(deep))
+		var river := battle.map.river
+		var at: Vector2 = river.fords[0] if deep else river.middle(0.0)
+		for along in range(-20, 21):
+			var here := river.middle(along)
+			if not deep and river.bridges.all(func(bridge: Dictionary) -> bool: return here.distance_to(bridge["at"]) > 6.0):
+				at = here
+		var wet := battle.nav.ground_below(Vector3(at.x, 8, at.y))
+		check(battle.nav.drag_at(wet) == Elements.WADE_COST and not battle.nav.is_mired(wet), "%s is slow, but no swamp" % what)
+		check(battle.nav.drag_at(wet, true) == 1.0, "though not for a selkie")
+		var dry := at + river.across * (river.half + 3.0)
+		check(battle.nav.drag_at(battle.nav.ground_below(Vector3(dry.x, 8, dry.y))) == 1.0, "nor is the bank beside %s" % what)
+		var next := wet + Vector3(river.flow.x, 0, river.flow.y) * 0.5
+		check(is_equal_approx(battle.nav.effort(wet, next), 1.0) and is_equal_approx(battle.nav.effort(wet, next, true), 0.5), "half a metre of %s costs one" % what)
+		battle.selected.look = "mercenary"
+		check("2 times" in battle.lingering.describe(wet), "the player is told so")
+		var by := battle.nav.position_of(battle.nav.nearest_node(wet))
+		for swims: bool in [false, true]:
+			var reach := battle.nav.flood(by, 30.0, [] as Array[Vector3], {}, INF, true, swims)
+			var over := battle.nav.nearest_node(battle.nav.ground_below(Vector3(dry.x, 8, dry.y)))
+			var gap := by.distance_to(battle.nav.position_of(over))
+			var extra: float = reach.cost.get(over, INF) - gap
+			check(extra < 1.0 if swims else extra > river.half * 0.6 and extra < river.half * 1.6, "wading out of %s costs %.1f m more than the %.1f m it is" % [what, extra, gap])
+
+
+func test_bridges_and_ice_are_not_slow() -> void:
+	await go_to(the_one("Millbridge"))
+	var at: Vector2 = battle.map.river.bridges[0]["at"]
+	var deck := battle.nav.ground_below(Vector3(at.x, 8, at.y))
+	check(battle.nav.node_at(deck) >= 0 and battle.nav.drag_at(deck) == 1.0, "a bridge is dry")
+	await go_to(the_one("Hvitfell"))
+	check(battle.map.river.frozen and not battle.nav.slow.values().has(Elements.WADE_COST), "nobody wades through ice")
+
+
 func test_roads_lead_out() -> void:
 	for called: String in ["Millbridge", "Barrowdene", "Kaldvik", "Nant Gwyllt"]:
 		var map := planned(the_one(called))

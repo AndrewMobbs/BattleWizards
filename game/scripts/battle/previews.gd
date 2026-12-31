@@ -63,7 +63,7 @@ func at(point: Vector3, target: Unit) -> String:
 	if battle.walks.is_flight(point):
 		return "Fly: %.1f movement" % Rules.flight_cost(Flying.distance_to(battle.walks.landing, point)) + ("\nTHROUGH DANGER" if battle.flying.is_perilous(path) else "") + lasting + "\n" + cover(point)
 	var on_foot := "On foot, and can still fly afterwards\n" if battle.walks.landing else ""
-	var cost := Rules.move_cost(battle.nav.effort_of(path) * battle.pace(battle.selected), battle.is_sprinting(battle.selected))
+	var cost := Rules.move_cost(battle.nav.effort_of(path, battle.selected.is_at_home_in_water()) * battle.pace(battle.selected), battle.is_sprinting(battle.selected))
 	var text := on_foot + "%.1f movement" % Rules.tenths(cost.x)
 	if cost.y > 0:
 		text += ", %.1f energy" % Rules.tenths(cost.y)
@@ -72,8 +72,11 @@ func at(point: Vector3, target: Unit) -> String:
 		if not perils.is_empty():
 			text += "\nTHROUGH THE %s" % ("STORM" if perils[0] is StormCloud else "FIRE")
 			break
-	if Array(path).any(battle.nav.is_mired):
+	var drags := Array(path).map(battle.nav.drag_at.bind(battle.selected.is_at_home_in_water()))
+	if Elements.MIRE_COST in drags:
 		text += "\nWading through swamp"
+	if Elements.WADE_COST in drags:
+		text += "\nWading through water"
 	if RaisedSpirit.safe_part(battle, battle.selected, path).size() < path.size():
 		text += "\nIT BLOWS APART UNDER A ROOF"
 	return text + lasting + "\n" + cover(path[path.size() - 1])

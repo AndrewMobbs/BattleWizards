@@ -34,9 +34,9 @@ var _changes: Array[Rect2i] = []
 ## Searches at work on other threads, and whether they should give up.
 var _tasks: Array[int] = []
 var _closing := false
-## Nodes that are swamp, and slow to cross. Replaced, never changed, because
-## other threads read it.
-var mire := {}
+## How many times the movement it takes to cross the nodes that are swamp or
+## shallow water. Replaced, never changed, because other threads read it.
+var slow := {}
 var _columns: Array[PackedFloat32Array] = []
 ## The height of the first thing below the sky in each column.
 var _tops := PackedFloat32Array()
@@ -75,6 +75,8 @@ class Reach:
 	var limit := INF
 	## Nodes that are on fire or in a storm. Paths only go through them if they have to.
 	var hot := {}
+	## Whether swamp and water are no slower than firm ground for whoever this is for.
+	var swims := false
 
 
 func _init(space: PhysicsDirectSpaceState3D, map_half_size: float, deepest := BOTTOM) -> void:
@@ -358,22 +360,24 @@ func blocked_by(others: Array[Vector3]) -> Dictionary:
 
 ## Finds everything within a walking distance. Other units block the way.
 ## Stepping into any of the `hot` nodes counts as `dread` metres more. `exact`
-## allows for more directions, which takes longer but measures more truly.
-func flood(start: Vector3, max_distance: float, others: Array[Vector3], hot := {}, dread := INF, exact := false) -> Reach:
+## allows for more directions, which takes longer but measures more truly. Swamp
+## and water don't slow anyone who `swims`. What it reads is kept at hand, because this is
+## the game's busiest loop.
+func flood(start: Vector3, max_distance: float, others: Array[Vector3], hot := {}, dread := INF, exact := false, swims := false) -> Reach:
 	finish_ways()
 	var reach := Reach.new()
 	reach.start = start
 	reach.blocked = blocked_by(others)
 	reach.hot = hot
+	reach.swims = swims
 	var first := nearest_node(start)
 	if first < 0:
 		return reach
 	reach.cost[first] = 0.0
-	# Kept at hand, because this is the game's busiest loop.
 	var cost := reach.cost
 	var previous := reach.previous
 	var blocked := reach.blocked
-	var is_boggy := not mire.is_empty()
+	var is_boggy := not (swims or slow.is_empty())
 	var buckets: Array[PackedInt32Array] = []
 	buckets.resize(ceili(max_distance / BUCKET) + 2)
 	buckets[0].append(first)
@@ -390,14 +394,14 @@ func flood(start: Vector3, max_distance: float, others: Array[Vector3], hot := {
 			continue
 		var ways := _ways[id]
 		var is_hot := hot.has(id)
-		var drag := _drag(id) if is_boggy else 1.0
+		var drag: float = slow.get(id, 1.0) if is_boggy else 1.0
 		for i in ways.near.size():
 			var next := ways.near[i]
 			if blocked.has(next):
 				continue
 			var length := ways.lengths[i]
 			if is_boggy:
-				length *= (drag + (Elements.MIRE_COST if mire.has(next) else 1.0)) / 2.0
+				length *= (drag + slow.get(next, 1.0)) / 2.0
 			var total := so_far + length
 			if not is_hot and hot.has(next):
 				total += dread
@@ -414,7 +418,7 @@ func flood(start: Vector3, max_distance: float, others: Array[Vector3], hot := {
 				continue
 			var length := ways.slanting_lengths[i]
 			if is_boggy:
-				length *= (drag + (Elements.MIRE_COST if mire.has(next) else 1.0)) / 2.0
+				length *= (drag + slow.get(next, 1.0)) / 2.0
 			var total := so_far + length
 			if not is_hot and hot.has(next):
 				total += dread
@@ -432,12 +436,12 @@ func flood(start: Vector3, max_distance: float, others: Array[Vector3], hot := {
 
 ## As flood, but on another thread, so the picture keeps moving. The world must
 ## not be rebuilt until it returns.
-func flood_in_background(tree: SceneTree, start: Vector3, max_distance: float, others: Array[Vector3], hot := {}, dread := INF, exact := false) -> Reach:
+func flood_in_background(tree: SceneTree, start: Vector3, max_distance: float, others: Array[Vector3], hot := {}, dread := INF, exact := false, swims := false) -> Reach:
 	await ways_found(tree)
 	# Only the main thread may do this, before others search.
 	finish_ways()
 	var result: Array[Reach] = [null]
-	var task := WorkerThreadPool.add_task(func() -> void: result[0] = flood(start, max_distance, others, hot, dread, exact))
+	var task := WorkerThreadPool.add_task(func() -> void: result[0] = flood(start, max_distance, others, hot, dread, exact, swims))
 	_tasks.append(task)
 	while task in _tasks and not WorkerThreadPool.is_task_completed(task):
 		await tree.process_frame
@@ -485,7 +489,7 @@ func path_to(reach: Reach, destination: Vector3) -> PackedVector3Array:
 func _line_is_clear(a: Vector3, b: Vector3, reach: Reach) -> bool:
 	var steps := ceili(a.distance_to(b) / 0.2)
 	var y := a.y
-	var wading := is_mired(a)
+	var drag := drag_at(a)
 	var last := -1
 	for i in range(1, steps + 1):
 		var p := a.lerp(b, float(i) / steps)
@@ -500,8 +504,8 @@ func _line_is_clear(a: Vector3, b: Vector3, reach: Reach) -> bool:
 			continue
 		last = column
 		var id := layer_near(column, y, 0.45)
-		# A route that goes round a swamp mustn't be straightened through it.
-		if id < 0 or reach.blocked.has(id) or reach.hot.has(id) or mire.has(id) != wading:
+		# A route that goes round a swamp or a stream mustn't be straightened through it.
+		if id < 0 or reach.blocked.has(id) or reach.hot.has(id) or (slow.get(id, 1.0) != drag and not reach.swims):
 			return false
 		y = _columns[id / LAYERS][id % LAYERS]
 	return absf(y - b.y) < 0.6
@@ -525,24 +529,25 @@ func ground_below(p: Vector3, lift := 0.9, depth := 30.0) -> Vector3:
 	return p if hit.is_empty() else Vector3(p.x, hit.position.y, p.z)
 
 
+## Whether this is swamp, and not only water.
 func is_mired(p: Vector3) -> bool:
-	return not mire.is_empty() and mire.has(node_at(p))
+	return drag_at(p) >= Elements.MIRE_COST
 
 
-func _drag(id: int) -> float:
-	return Elements.MIRE_COST if mire.has(id) else 1.0
+## How many times the usual movement it takes to walk here.
+func drag_at(p: Vector3, swims := false) -> float:
+	return 1.0 if swims or slow.is_empty() else slow.get(node_at(p), 1.0)
 
 
 ## What a short straight walk costs, as metres of firm ground.
-func effort(from: Vector3, to: Vector3) -> float:
-	var length := from.distance_to(to)
-	return length if mire.is_empty() else length * (_drag(node_at(from)) + _drag(node_at(to))) / 2.0
+func effort(from: Vector3, to: Vector3, swims := false) -> float:
+	return from.distance_to(to) * (drag_at(from, swims) + drag_at(to, swims)) / 2.0
 
 
-func effort_of(path: PackedVector3Array) -> float:
+func effort_of(path: PackedVector3Array, swims := false) -> float:
 	var total := 0.0
 	for i in range(1, path.size()):
-		total += effort(path[i - 1], path[i])
+		total += effort(path[i - 1], path[i], swims)
 	return total
 
 

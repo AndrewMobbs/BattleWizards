@@ -29,7 +29,7 @@ func along(unit: Unit, path: PackedVector3Array, sprinting := false) -> void:
 		if unit.team == Unit.Team.WIZARDS and hidden_at(point):
 			# There is somebody there after all.
 			break
-		walked += Rules.move_cost(battle.nav.effort(unit.global_position, point) * battle.pace(unit), sprinting)
+		walked += Rules.move_cost(battle.nav.effort(unit.global_position, point, unit.is_at_home_in_water()) * battle.pace(unit), sprinting)
 		var due := Vector2(Rules.tenths(walked.x), Rules.tenths(walked.y))
 		unit.mp = maxf(least.x, unit.mp - (due.x - paid.x))
 		unit.energy = maxf(least.y, unit.energy - (due.y - paid.y))
@@ -37,7 +37,7 @@ func along(unit: Unit, path: PackedVector3Array, sprinting := false) -> void:
 		if unit.spotted:
 			if unit.dragging:
 				battle.fallen.haul(unit, point)
-			await unit.step_to(point, battle.pace(unit), battle.nav.is_mired(point))
+			await unit.step_to(point, battle.pace(unit), battle.nav.drag_at(point, unit.is_at_home_in_water()))
 		else:
 			unit.face(point)
 			unit.global_position = point
