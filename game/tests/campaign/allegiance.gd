@@ -151,6 +151,41 @@ func test_spirits_frighten_people() -> void:
 
 func test_witchfinders_stay_where_they_are_wanted() -> void:
 	check(Attacks.falls_to(realm, OLDMINSTER * 6, HUNTERS) == HUNTERS and Attacks.falls_to(realm, 0, HUNTERS) == NOBODY, "and free everywhere else")
+	realm.hand_over(AVERELSHIRE, FOE)
+	var at := AVERELSHIRE * 6 + 2
+	check(Attacks.falls_to(realm, at, HUNTERS) == HUNTERS, "a solid following is enough, though more would rule themselves")
+	check(Allegiance.strongest(realm.hundreds[at].support) == NOBODY, "as they still would")
+
+
+func test_people_thank_whoever_rids_them_of_unwanted_magic() -> void:
+	for ruler: Faction.Side in [YOU, FOE]:
+		realm.hand_over(AVERELSHIRE, ruler)
+		var at := AVERELSHIRE * 6 + 2
+		var before := realm.hundreds[at].support[HUNTERS] as float
+		var next_door := realm.hundreds[at + 1].support[HUNTERS] as float
+		Allegiance.deliver(realm, at)
+		check(is_equal_approx(realm.hundreds[at].support[HUNTERS] - before, Allegiance.DELIVERANCE), "people are grateful to be free of magic they never wanted")
+		check(is_equal_approx(realm.hundreds[at + 1].support[HUNTERS] - next_door, Allegiance.EXAMPLE), "and their neighbours hear of it")
+	for county: int in [0, 1, 2, BLACKWOLD]:
+		realm.hand_over(county, FOE if county == BLACKWOLD else YOU)
+		var before: float = _support(county)[HUNTERS]
+		Allegiance.deliver(realm, county * 6 + 1)
+		check(is_equal_approx(_support(county)[HUNTERS], before), "nobody in %s is, as they liked it" % Atlas.COUNTIES[county]["name"])
+	check(_is_whole(), "and it all adds up")
+
+
+func test_preaching_wins_no_county() -> void:
+	var before: float = _support(AVERELSHIRE)[HUNTERS]
+	for sermon in 200:
+		for at in realm.hundreds.size():
+			if realm.holder(at) == NOBODY:
+				Allegiance.preach_at(realm, at)
+	check(_support(AVERELSHIRE)[HUNTERS] > before, "people listen, where some always did")
+	check(_support(2)[HUNTERS] < _support(AVERELSHIRE)[HUNTERS] / 2.0, "but hardly in Drummoor")
+	for county: int in realm.ruled_by(NOBODY):
+		check(Allegiance.strongest(_support(county)) == NOBODY, "%s would still rule itself, however long they preach" % Atlas.COUNTIES[county]["name"])
+	check(realm.annals.any(func(entry: Dictionary) -> bool: return entry["what"] == "preached"), "and it goes into the annals")
+	check(_is_whole(), "and it all adds up")
 
 
 func test_words_not_numbers() -> void:

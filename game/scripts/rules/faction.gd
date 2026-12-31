@@ -42,7 +42,7 @@ const SIDES := {
 		"temper": "zealot", "care": 0.5, "conquest": -5.0,
 		"force": "witchfinders", "followers": {"brute": "Zealot", "archer": "Gunner", "chief": "Witchfinder"}, "livery": {"brute": "zealot", "archer": "gunner", "chief": "witchfinder"},
 		"plots": [
-			"A witchfinder has been preaching %s. He has asked how many stakes there are in the timber yard.",
+			"A witchfinder has taken a room %s. He has asked how many stakes there are in the timber yard.",
 			"The witchfinders are drawing up a list of names %s.",
 			"Pikes and printed sermons have been delivered by night %s. The witchfinders are coming.",
 		]},
