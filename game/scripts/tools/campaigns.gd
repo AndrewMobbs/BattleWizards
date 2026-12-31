@@ -13,6 +13,9 @@ extends SceneTree
 ##   --stop=12       how many counties to rule before turning on Blackwold
 ##   --rebels=pay    what rebels get: `pay` buys them off if there are riches, or else
 ##                   crushes them if that wouldn't lose the county. `free` lets them go
+##   --study=no      whether wizards learn spells: `no`, or `resting` for only those who
+##                   are at the college anyway, or `eager`, which brings the group home
+##                   as soon as half of it could learn something
 ## Each game has a line of its own, and the last lines sum up how the games ended, how many counties the college ruled
 ## as time went by, how it lost them, and how the chance of losing one changed with
 ## the number that it ruled.
@@ -36,7 +39,7 @@ var realm: Realm
 ## The group that attacks, and the one that defends.
 var spear: Band
 var shield: Band
-var _asked := {"plan": "hold", "prowess": "3.5", "games": "100", "from": "0", "weeks": "200", "soldiers": "2", "stop": "12", "rebels": "pay"}
+var _asked := {"plan": "hold", "prowess": "3.5", "games": "100", "from": "0", "weeks": "200", "soldiers": "2", "stop": "12", "rebels": "pay", "study": "no"}
 
 
 func _initialize() -> void:
@@ -63,6 +66,7 @@ func _play(which: int) -> Dictionary:
 	var ruled := []
 	var foes := []
 	var content := []
+	var best := {"levels": [], "spells": [], "at_books": 0}
 	var most := 0
 	# For each band, the weeks that counties were ruled, and how many were lost.
 	var kept := {}
@@ -74,6 +78,7 @@ func _play(which: int) -> Dictionary:
 		var before := realm.week
 		var had := realm.ruled_by(Faction.PLAYER)
 		_play_a_week()
+		best["at_books"] += realm.wizards.filter(realm.college.is_studying).size()
 		if realm.week == before and realm.ending == "":
 			printerr("game %d is stuck in week %d" % [which, before])
 			break
@@ -93,6 +98,8 @@ func _play(which: int) -> Dictionary:
 		if realm.week % EVERY == 0:
 			ruled.append(now)
 			foes.append(realm.ruled_by(Faction.FOE).size())
+			best["levels"].append(_mean(_best_group().map(func(wizard: Wizard) -> int: return wizard.level)))
+			best["spells"].append(_mean(_best_group().map(func(wizard: Wizard) -> int: return wizard.memorised.size())))
 			content.append(realm.ruled_by(Faction.PLAYER).filter(func(county: int) -> bool: return Allegiance.unrest(realm, county) == 0.0).size())
 	var lost := {}
 	for entry in realm.annals:
@@ -100,7 +107,7 @@ func _play(which: int) -> Dictionary:
 			lost[entry["what"]] = lost.get(entry["what"], 0) + 1
 	var end := "won" if realm.won else "lost" if realm.ending else "going on"
 	return {"end": end, "week": realm.week, "most": most, "last": realm.ruled_by(Faction.PLAYER).size(),
-			"ruled": ruled, "foes": foes, "content": content, "events": lost, "kept": kept, "gone": gone, "heirs": heirs}
+			"ruled": ruled, "foes": foes, "content": content, "events": lost, "kept": kept, "gone": gone, "heirs": heirs}.merged(best)
 
 
 func _sum_up(results: Array[Dictionary]) -> void:
@@ -118,8 +125,10 @@ func _sum_up(results: Array[Dictionary]) -> void:
 	for i in int(_asked["weeks"]) / EVERY:
 		var going := results.filter(func(result: Dictionary) -> bool: return result["ruled"].size() > i)
 		if not going.is_empty():
-			var counts := ["ruled", "content", "foes"].map(func(what: String) -> float: return _mean(going.map(func(result: Dictionary) -> int: return result[what][i])))
-			print("  week %d: %d games, the college rules %.1f counties, of which %.1f are content, and the Foe %.1f" % ([(i + 1) * EVERY, going.size()] + counts))
+			var counts := ["ruled", "content", "foes", "levels", "spells"].map(func(what: String) -> float: return _mean(going.map(func(result: Dictionary) -> float: return result[what][i])))
+			print("  week %d: %d games, the college rules %.1f counties, of which %.1f are content, and the Foe %.1f. Its best six are at level %.1f with %.1f spells" % (
+					[(i + 1) * EVERY, going.size()] + counts))
+	print("  weeks that wizards spent learning, in each game: %.1f" % _mean(results.map(func(result: Dictionary) -> int: return result["at_books"])))
 	var kept := _add_up(results, "kept")
 	var gone := _add_up(results, "gone")
 	for few: int in BANDS:
@@ -129,6 +138,14 @@ func _sum_up(results: Array[Dictionary]) -> void:
 		var sum := _add_up(results, what)
 		var told := sum.keys().map(func(each: String) -> String: return "%s %.1f" % [each, sum[each] / results.size()])
 		print("  %s: %s" % ["in each game" if what == "events" else "who rules those lost, %d weeks later" % AFTER, ", ".join(told)])
+
+
+## The most seasoned wizards, as many as make a group. Those found late would hide how
+## far the others have come.
+func _best_group() -> Array[Wizard]:
+	var all: Array[Wizard] = realm.wizards.duplicate()
+	all.sort_custom(func(a: Wizard, b: Wizard) -> bool: return a.level > b.level)
+	return all.slice(0, Groups.PARTY)
 
 
 static func _add_up(results: Array[Dictionary], what: String) -> Dictionary:
@@ -196,6 +213,11 @@ func _form_groups() -> void:
 		spear = null
 	if shield not in realm.groups.all:
 		shield = null
+	if _asked["study"] != "no":
+		_send_to_books()
+		# A group that they all left is gone.
+		spear = spear if spear in realm.groups.all else null
+		shield = shield if shield in realm.groups.all else null
 	for band in [spear, shield]:
 		if band != null and band.at == realm.home:
 			realm.groups.turn_to(band)
@@ -206,15 +228,36 @@ func _form_groups() -> void:
 		shield = realm.groups.band
 
 
+## Whoever is at the college and has something to learn begins on it, unless the
+## college is about to be attacked. The resting leave the group that they are in alone.
+func _send_to_books() -> void:
+	if realm.is_threatened(realm.home):
+		return
+	for wizard in realm.wizards:
+		if realm.college.should_study(wizard) and (_asked["study"] == "eager" or realm.groups.band_of(wizard) == null or not wizard.is_fit()):
+			realm.college.study(wizard, wizard.unknown_spells()[0])
+
+
+## Whether enough of a group could learn something for it to be worth going home.
+func _is_eager_to_learn(band: Band) -> bool:
+	var ready := band.wizards.filter(func(wizard: Wizard) -> bool: return wizard.has_room_to_learn() and not wizard.unknown_spells().is_empty())
+	return _asked["study"] == "eager" and ready.size() * 2 >= band.wizards.size()
+
+
+## Those at the college who could go with a group.
+func _idle() -> Array[Wizard]:
+	return realm.fit(realm.groups.at_college()).filter(func(wizard: Wizard) -> bool: return _asked["study"] == "no" or not wizard.has_work())
+
+
 func _spare() -> int:
-	return realm.fit(realm.groups.at_college()).size()
+	return _idle().size()
 
 
 func _top_up() -> void:
 	for wizard in realm.groups.band.wizards.duplicate():
 		if not wizard.is_fit():
 			realm.groups.swap(wizard)
-	for wizard in realm.fit(realm.groups.at_college()):
+	for wizard in _idle():
 		if realm.groups.party.size() < Groups.PARTY:
 			realm.groups.swap(wizard)
 
@@ -278,7 +321,7 @@ func _advance() -> void:
 
 
 func _is_worn_out(band: Band) -> bool:
-	return not band.carried().is_empty() or band.wizards.size() < 5 and _spare() > 0
+	return not band.carried().is_empty() or _is_eager_to_learn(band) or band.wizards.size() < 5 and _spare() > 0
 
 
 func _dares(hunt: bool, at: int) -> bool:

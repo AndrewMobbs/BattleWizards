@@ -75,6 +75,9 @@ var has_attack := true
 ## The spells they have learned, and those they have ready for a battle.
 var spells: Array[String] = []
 var memorised: Array[String] = []
+## Spells they can have ready whatever their level. There used to be room for more at
+## low levels, and nobody in an older game loses a spell by the change.
+var least_room := 0
 ## The level they were at when they learned each spell. Those they have always
 ## known, or learned in games saved before this was, aren't in it.
 var learned_at := {}
@@ -116,7 +119,8 @@ static func called(name: String) -> Wizard:
 static func looking(id: String, like: String) -> Wizard:
 	var first: int = NAMES[id].find_custom(func(name: String) -> bool: return PEOPLE[name]["look"] == like)
 	var wizard := create(id, first)
-	wizard.level = Growth.MOST_SPELLS
+	wizard.level = 5
+	wizard.least_room = Growth.SPELL_LEVELS.size()
 	wizard.know_everything()
 	return wizard
 
@@ -316,12 +320,19 @@ func abilities() -> Array:
 
 ## How many spells they can have ready besides their standard attack.
 func room() -> int:
-	return maxi(0, mini(level, Growth.MOST_SPELLS) - 1)
+	return maxi(least_room, Growth.SPELL_LEVELS.filter(func(from: int) -> bool: return level >= from).size())
 
 
 ## Whether they could keep what they learn next: there is always room for the attack.
 func has_room_to_learn() -> bool:
 	return not has_attack or spells.size() < room()
+
+
+## The level that they must reach before they can learn another spell, or 0 if they
+## can now. Whoever has all the room there is can learn everything that is left, and
+## choose what to have ready.
+func next_spell_level() -> int:
+	return 0 if has_room_to_learn() or room() >= Growth.SPELL_LEVELS.size() else Growth.SPELL_LEVELS[room()]
 
 
 ## What they could learn. The attack of their class comes before anything else.

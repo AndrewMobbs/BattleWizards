@@ -86,7 +86,7 @@ func test_saving() -> void:
 ## make these files again: they are here to stay as they were written.
 func test_games_from_older_versions() -> void:
 	var now := {}
-	for name: String in ["pr10", "pr12", "pr14", "pr16", "pr20_start", "pr20", "pr28_won", "pr55", "pr64", "pr66", "pr71", "pr88", "pr98"]:
+	for name: String in ["pr10", "pr12", "pr14", "pr16", "pr20_start", "pr20", "pr28_won", "pr55", "pr64", "pr66", "pr71", "pr88", "pr98", "pr118"]:
 		var game := Realm.load_from("res://tests/saves/%s.realm" % name)
 		check(game != null, "a game from %s can be loaded" % name)
 		now[name] = _digest(game)
@@ -162,6 +162,24 @@ func test_a_newcomer_and_the_deck() -> void:
 	var who := game.wizards[-1]
 	check(who.title == "Leonor" and who.level == 0 and not who.has_attack and who.weeks_to_learn(who.attack()) == 2, "the newcomer has two weeks left to study")
 	check(game.college.deck.size() == College.everyone() - 7 and "Leonor" not in game.college.deck, "and the others are still in the deck")
+
+
+## This game is from when there was room for another spell at every level up to 5.
+func test_nobody_loses_a_spell() -> void:
+	var game := Realm.load_from("res://tests/saves/pr118.realm")
+	var called := func(name: String) -> Wizard: return game.wizards.filter(func(wizard: Wizard) -> bool: return wizard.title == name)[0]
+	var bran: Wizard = called.call("Bran")
+	check(bran.level == 5 and bran.memorised.size() == 4 and bran.room() == 4, "whoever had four spells ready at level 5 still does")
+	bran.memorise("crows")
+	bran.memorise("crows")
+	check(bran.memorised.size() == 4, "and can change their mind about one")
+	var muirne: Wizard = called.call("Muirne")
+	check(muirne.level == 3 and muirne.memorised == ["mend"] and muirne.studying == "fog", "one was in the middle of learning a second")
+	for i in 2:
+		game.threats.clear()
+		game.end_week()
+	check(muirne.memorised == ["mend", "fog"], "and has room for it when it is done")
+	check(muirne.next_spell_level() == 7 and called.call("Faolan").room() == 0, "but no more than that")
 
 
 ## What someone would miss if it didn't come back.
