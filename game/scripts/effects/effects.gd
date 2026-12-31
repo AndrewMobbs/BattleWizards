@@ -180,7 +180,8 @@ func rehearse(at: Vector3) -> Array[Material]:
 	skies.lightning(at)
 	add_child(skies.birds(at, 2.0))
 	add_child(Reeds.at(PackedVector3Array([at])))
-	for kind: String in ["scenery_cut", "cut_outline", "dousing"]:
+	# A flood is drawn as the sea is, even where a moat is not.
+	for kind: String in ["scenery_cut", "cut_outline", "dousing", "sea"]:
 		var cut := MeshInstance3D.new()
 		cut.mesh = Masonry.shape("rehearsal", func(m: Masonry) -> void: m.box(Vector3.ONE * 0.2, Vector3.ZERO, Masonry.OAK))
 		cut.material_override = Masonry.material(kind)

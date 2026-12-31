@@ -446,10 +446,10 @@ func end_turn() -> void:
 	if not over:
 		await fires.burn()
 		check_over()
+	turn += 1
+	await lingering.pass_turn()
 	busy = false
 	player_turn = true
-	turn += 1
-	lingering.pass_turn()
 	watch.look()
 	check_over()
 	if not over:

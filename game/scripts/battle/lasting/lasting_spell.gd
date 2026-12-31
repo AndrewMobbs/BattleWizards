@@ -82,5 +82,10 @@ func vanish() -> void:
 	view.queue_free()
 
 
+## Called when its turns have run out, once it has been taken away.
+func leave_behind() -> void:
+	pass
+
+
 func left() -> String:
 	return "gone after this turn" if turns <= 1 else "%d turns left" % turns
