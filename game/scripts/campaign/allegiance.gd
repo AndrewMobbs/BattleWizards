@@ -25,6 +25,19 @@ const CRUSHING := 1.5
 const RESISTANCE := 0.02
 ## Support that the witchfinders gain in a county when magic comes to conquer it.
 const ALARM := 4.0
+## Support that the witchfinders gain where they free people from magic that wasn't
+## wanted: in that hundred, and in the rest of the county. With this much support in a
+## hundred they stay there, and otherwise leave it to itself.
+const DELIVERANCE := 10.0
+const EXAMPLE := 5.0
+const FOLLOWING := 30.0
+## What a sermon wins them, for each point of support that they have always had there,
+## and the most that sermons can ever add to that. It has to be too little to win a
+## county over, however long they preach.
+const SERMON := 0.2
+const MOST_BY_PREACHING := 10.0
+## Support won by a sermon that people talk about afterwards.
+const STIRRING := 3.0
 ## Support that the Foe gains each week where one of its chosen is at work.
 const WHISPERS := 2.0
 ## Chance each week of a rising, for each point by which another cause has more
@@ -127,7 +140,12 @@ static func strongest(support: Dictionary, but_for: Array = []) -> Faction.Side:
 ## Whether more of them are for the college than for those who are against it. Most
 ## people only want to be left alone, and don't count either way.
 static func likes_the_college(support: Dictionary) -> bool:
-	return support[Faction.PLAYER] > support[Faction.WITCHFINDERS] + support[Faction.FOE]
+	return is_liked(support, Faction.PLAYER)
+
+
+## The same of the college or the Foe.
+static func is_liked(support: Dictionary, magical: Faction.Side) -> bool:
+	return support[magical] > support[Faction.WITCHFINDERS] + support[Faction.FOE if magical == Faction.PLAYER else Faction.PLAYER]
 
 
 ## Whether people there could rise for the Foe: only if one of its chosen is
@@ -251,6 +269,39 @@ static func _settle(realm: Realm, county: int) -> void:
 					realm.take(i, side, true)
 
 
+# --- What the witchfinders win by ---
+
+## The witchfinders have beaten whoever held a hundred by magic. People thank them for
+## it only where they didn't care for that magic. Call this before it changes hands.
+static func deliver(realm: Realm, at: int) -> void:
+	var beaten := realm.holder(at)
+	if not Faction.is_magical(beaten):
+		return
+	for i: int in Atlas.hundreds_of(Atlas.county_of(at)):
+		var support := realm.hundreds[i].support
+		if not is_liked(support, beaten):
+			sway(support, Faction.WITCHFINDERS, DELIVERANCE if i == at else EXAMPLE)
+
+
+## Each county that the witchfinders rule sends out a preacher every week. Nobody tells
+## them where to go, so they turn up anywhere that is independent, wanted or not.
+static func _preach(realm: Realm) -> void:
+	var places := range(realm.hundreds.size()).filter(func(i: int) -> bool: return realm.holder(i) == Faction.NOBODY and realm.hundreds[i].lair == "")
+	if places.is_empty():
+		return
+	for preacher in realm.ruled_by(Faction.WITCHFINDERS).size():
+		preach_at(realm, places[realm.rng.randi() % places.size()])
+
+
+static func preach_at(realm: Realm, at: int) -> void:
+	var support := realm.hundreds[at].support
+	var always: float = roots(realm, at)[Faction.WITCHFINDERS]
+	var won := clampf(always + MOST_BY_PREACHING - support[Faction.WITCHFINDERS], 0.0, always * SERMON)
+	sway(support, Faction.WITCHFINDERS, won)
+	if won >= STIRRING:
+		realm.record("preached", at)
+
+
 # --- Week by week ---
 
 static func pass_week(realm: Realm) -> void:
@@ -269,6 +320,7 @@ static func pass_week(realm: Realm) -> void:
 			state.settling -= 1
 			if state.settling == 0:
 				_settle(realm, county)
+	_preach(realm)
 
 
 ## A week goes by in a hundred, and its people come to see things differently.

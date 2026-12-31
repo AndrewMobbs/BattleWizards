@@ -42,12 +42,13 @@ static func resolve(realm: Realm) -> void:
 
 
 ## Who holds a hundred once this side has beaten whoever held it. The witchfinders
-## came to free it from magic, and only stay if its people want them.
+## came to free it from magic, and only stay if enough of its people are for them.
 static func falls_to(realm: Realm, at: int, by: Faction.Side) -> Faction.Side:
 	if by == Faction.FOE:
 		Allegiance.sway_county(realm, Atlas.county_of(at), Faction.WITCHFINDERS, Allegiance.ALARM)
 		return Faction.FOE
-	return Faction.WITCHFINDERS if Allegiance.strongest(realm.hundreds[at].support) == Faction.WITCHFINDERS else Faction.NOBODY
+	Allegiance.deliver(realm, at)
+	return Faction.WITCHFINDERS if realm.hundreds[at].support[Faction.WITCHFINDERS] >= Allegiance.FOLLOWING else Faction.NOBODY
 
 
 ## Chance that a hundred falls to an attack that the squad doesn't meet.
