@@ -91,20 +91,19 @@ func along(unit: Unit, landing: Landing, destination: Vector3) -> void:
 	unit.set_moving(true)
 	var whole := Paths.length_of(way)
 	battle.fx.bolts.wind.slipstream(way, whole / SPEED)
-	var reacted := {}
 	var suffered := battle.lingering.perils_at(unit.global_position)
 	var found: Array[Unit] = []
 	var strides := maxi(1, ceili(whole / STRIDE))
 	for i in strides:
 		var point := Paths.along(way, whole * (i + 1) / strides) if i + 1 < strides else destination
-		await battle.walking.break_away(unit, point, reacted)
+		await battle.walking.break_away(unit, point)
 		if unit.alive:
 			await _glide(unit, point)
 			battle.lingering.suffer(unit, suffered)
 		if unit.alive:
 			if battle.setup.reactions:
 				found.append_array(battle.watch.notice(unit))
-				await battle.walking.draw_fire(unit, reacted)
+				await battle.walking.draw_fire(unit)
 		if not unit.alive:
 			await _drop(unit, landing)
 			return

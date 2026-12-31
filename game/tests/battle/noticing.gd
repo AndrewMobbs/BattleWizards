@@ -186,7 +186,8 @@ func test_parting_blow() -> void:
 	for i in 8:
 		await place(pair[0], pair[1].global_position + Vector3(0, 0, 1.4))
 		pair[0].hp = pair[0].max_hp
-		pair[0].mp = 12.0
+		# Each try is in a turn of its own, as nobody strikes twice in one.
+		pair[0].start_turn()
 		battle.refresh()
 		await battle.order_move(battle.nav.ground_below(pair[0].global_position + Vector3(0, 0, 2)))
 		if pair[0].hp < pair[0].max_hp:
