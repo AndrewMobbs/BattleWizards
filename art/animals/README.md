@@ -3,9 +3,9 @@
 The ordinary beasts of the land, tame and wild. `build_animal.py` builds them into `game/models/animals` with the same tools as [the creatures of the old stories](../beasts/README.md).
 
 ```
-python art/animals/build_animal.py                 # all twelve
+python art/animals/build_animal.py                 # all thirteen
 python art/animals/build_animal.py cow stag        # only these
-PAINT_SIZE=512 python art/animals/build_animal.py fox hen cock
+PAINT_SIZE=512 python art/animals/build_animal.py fox hen cock eagle
 ```
 
 | File | What it holds |
@@ -13,10 +13,13 @@ PAINT_SIZE=512 python art/animals/build_animal.py fox hen cock
 | `shared.py` | Legs, hooves, hides, and how grazing animals stand, eat, start and run |
 | `farm.py` | The cow, the black hill cow, two breeds of sheep, and the pig |
 | `fowls.py` | The hen and the cock, which have a skeleton of their own |
+| `raptors.py` | The eagle, which is only ever on the wing |
 | `wild.py` | The wolf, the fox, the stag, the hind and the bear |
 | `build_animal.py` | Builds them |
 
-They have 2,600 to 9,000 triangles and 1024-pixel textures, or 512 for the fox and the fowls. All of them can idle, graze (or sniff, or peck), walk, run and start at a noise. All are modelled near the size of a large dog. Their real sizes are in `game/scripts/figures/animal.gd`, and where they live is in `game/scripts/maps/livestock.gd`.
+They have 2,600 to 9,000 triangles and 1024-pixel textures, or 512 for the fox, the fowls and the eagle. All but the eagle can idle, graze (or sniff, or peck), walk, run and start at a noise. All but the eagle are modelled near the size of a large dog. Their real sizes are in `game/scripts/figures/animal.gd`, and where they live is in `game/scripts/maps/livestock.gd`.
+
+The eagle is a golden eagle of its true size, with a skeleton of its own. It hovers, flies and strikes with its talons. So far it is seen only as [a Druid's fylgja](../../game/scripts/figures/spirit_beast.gd), in mist, so nobody has yet seen its colours in the game.
 
 ## What they are based on
 

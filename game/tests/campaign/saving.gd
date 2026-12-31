@@ -263,3 +263,28 @@ func test_each_kind_of_place_has_its_own_plan() -> void:
 		packed[SavedGame.PLAN] -= 1
 		packed["ruined"] = {5: 1.0, "barn: 20 0 45": 2.0}
 		check(SavedGame.unpack_hundred(packed, place.coastal, place.lie).ruined == {"barn: 20 0 45": 2.0}, "but if its kind of map has a new plan, only what is known by name")
+
+
+## Druids used to panic animals.
+func test_panic_beasts_became_the_fylgja() -> void:
+	const PATH := "user://test_fylgja.realm"
+	var druid: Wizard = realm.wizards.filter(func(wizard: Wizard) -> bool: return wizard.class_id == "druid")[0]
+	druid.level = 8
+	druid.spells.assign(["crows", "fylgja"])
+	druid.memorised.assign(["fylgja"])
+	realm.save(PATH)
+	var file := FileAccess.open(PATH, FileAccess.READ)
+	var data: Dictionary = file.get_var()
+	data["written"] = 6
+	var packed: Dictionary = data["wizards"][realm.wizards.find(druid)]
+	packed["spells"] = ["crows", "panic_beasts"]
+	packed["memorised"] = ["panic_beasts"]
+	packed["learned_at"] = {"panic_beasts": 4}
+	packed["studied"] = {"panic_beasts": 2}
+	file = FileAccess.open(PATH, FileAccess.WRITE)
+	file.store_var(data)
+	file.close()
+	var again: Wizard = Realm.load_from(PATH).wizards[realm.wizards.find(druid)]
+	DirAccess.remove_absolute(PATH)
+	check(again.spells == (["crows", "fylgja"] as Array[String]) and "fylgja" in again.abilities(), "whoever knew the one knows the other")
+	check(again.learned_at == {"fylgja": 4} and again.studied == {"fylgja": 2}, "since when they did, and with the weeks they had spent")

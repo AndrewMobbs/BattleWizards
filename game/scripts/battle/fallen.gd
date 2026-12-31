@@ -20,7 +20,7 @@ func _init(for_battle: Battle) -> void:
 ## Called when a wizard has no health left.
 func go_down(unit: Unit) -> void:
 	let_go(unit)
-	Doppelganger.dispel(battle, unit)
+	Semblance.dispel(battle, unit)
 	unit.dying = Rules.DYING_TURNS
 	battle.hud.say("%s is dying" % unit.title)
 
@@ -131,7 +131,7 @@ func leave(unit: Unit) -> void:
 	if unit.dragging:
 		unit.dragging.leave()
 	let_go(unit)
-	Doppelganger.dispel(battle, unit)
+	Semblance.dispel(battle, unit)
 	unit.leave()
 	battle.hud.say("%s has left the battle" % unit.title)
 

@@ -7,6 +7,8 @@ extends RefCounted
 static func of(unit: Unit, variety: int) -> AnimatedModel:
 	if unit.team == Unit.Team.COMMONS:
 		return _villager(unit, variety)
+	if unit.class_id in Beings.FYLGJUR:
+		return _spirit_beast(unit)
 	if unit.look in Beast.KINDS:
 		return _beast(unit, variety)
 	return _person(unit, variety)
@@ -23,6 +25,13 @@ static func _beast(unit: Unit, variety: int) -> Beast:
 	var beast := Beast.new()
 	unit.add_child(beast)
 	beast.setup(unit.look, fposmod(variety * 0.37, 1.0))
+	return beast
+
+
+static func _spirit_beast(unit: Unit) -> SpiritBeast:
+	var beast := SpiritBeast.new()
+	unit.add_child(beast)
+	beast.setup(unit.look)
 	return beast
 
 

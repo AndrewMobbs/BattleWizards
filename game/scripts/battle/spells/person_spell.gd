@@ -9,7 +9,7 @@ func problem(cast: Cast) -> String:
 		return "Choose a target"
 	if cast.target.team == Unit.Team.COMMONS:
 		return "%s has no part in this" % cast.target.title
-	if friendly and cast.target.double_of:
+	if friendly and cast.target.sent_by:
 		return "There is nobody there, only a likeness"
 	if friendly and cast.target.bound_to:
 		return "That does nothing for a spirit"

@@ -34,7 +34,6 @@ const KINDS := {
 	"hearten": {"at": At.FRIEND},
 	"fly": {"at": At.FRIEND},
 	"blast": {"at": At.GROUND, "loud": true},
-	"panic": {"at": At.GROUND, "loud": true},
 	"break": {"at": At.GROUND, "loud": true},
 	"blight": {"at": At.GROUND, "loud": true},
 	"flame": {"at": At.GROUND, "loud": true, "line": true},
@@ -43,6 +42,7 @@ const KINDS := {
 	"scry": {"at": At.GROUND, "shrinks": true},
 	"swamp": {"at": At.GROUND, "shrinks": true},
 	"double": {"at": At.SELF},
+	"fylgja": {"at": At.SELF},
 	"raise": {"at": At.GROUND, "loud": true},
 }
 const KIND_SHAPE := {"at": TYPE_INT, "loud?": TYPE_BOOL, "quick?": TYPE_BOOL, "heals?": TYPE_BOOL, "line?": TYPE_BOOL, "shrinks?": TYPE_BOOL, "far?": TYPE_DICTIONARY}
@@ -58,6 +58,7 @@ const KIND_SHAPE := {"at": TYPE_INT, "loud?": TYPE_BOOL, "quick?": TYPE_BOOL, "h
 ## done `once` can't be done again in the same battle. `upkeep` is the energy that a
 ## spirit costs whoever raised it in each of their turns. A blow or a shot does
 ## `to_spirits` times its usual harm to a spirit, which is all of it unless it says so.
+## What `daunts` frightens even the animals that fear nothing else.
 ## `action` is the movement that goes with it, if not a blow or a spell.
 const ALL := {
 	"strike": {"name": "Strike", "kind": "attack", "melee": true, "mp": 4.0, "energy": 0.5, "cooldown": 0, "range": 1.7, "damage": 40},
@@ -71,7 +72,8 @@ const ALL := {
 	"break_stone": {"name": "Break stone", "kind": "break", "mp": 5.0, "energy": 3.0, "cooldown": 2, "range": 16.0, "radius": 1.6, "damage": 25, "structure_damage": 60},
 	"swamp": {"name": "Swamp", "kind": "swamp", "mp": 5.0, "energy": 4.0, "cooldown": 2, "range": 18.0, "radius": 4.0},
 	"crows": {"name": "Crows", "kind": "crows", "mp": 4.0, "energy": 3.0, "cooldown": 3, "range": 18.0, "damage": 5, "fright": 2.0, "turns": 2, "guided": true},
-	"panic_beasts": {"name": "Panic beasts", "kind": "panic", "mp": 5.0, "energy": 4.0, "cooldown": 3, "range": 18.0, "radius": 4.0, "damage": 0, "fright": 8.0},
+	"fylgja": {"name": "Fylgja", "kind": "fylgja", "touch": true, "mp": 4.0, "energy": 4.0, "cooldown": 3, "range": 1.7, "damage": 0, "fright": 4.0, "turns": 2},
+	"daunt": {"name": "Daunt", "kind": "fright", "melee": true, "mp": 4.0, "energy": 0.0, "cooldown": 0, "range": 1.8, "damage": 0, "fright": 4.0, "daunts": true},
 	"mend": {"name": "Mend", "kind": "heal", "mp": 4.0, "energy": 3.0, "cooldown": 0, "range": 8.0, "damage": 25},
 	"gust": {"name": "Gust", "kind": "push", "mp": 4.0, "energy": 2.0, "cooldown": 1, "range": 12.0, "damage": 10, "distance": 5.0, "dash": 8.0, "bolt": "wind"},
 	"drain": {"name": "Drain", "kind": "drain", "mp": 4.0, "energy": 0.0, "cooldown": 1, "range": 12.0, "damage": 36, "gain": 3.0, "life": 24, "guided": true, "bolt": "drain"},
@@ -114,7 +116,7 @@ const SHAPE := {
 	"damage?": TYPE_INT, "structure_damage?": TYPE_INT, "radius?": TYPE_FLOAT, "turns?": TYPE_INT, "fright?": TYPE_FLOAT, "heart?": TYPE_FLOAT, "gain?": TYPE_FLOAT, "life?": TYPE_INT,
 	"distance?": TYPE_FLOAT, "throws?": TYPE_FLOAT, "dash?": TYPE_FLOAT, "douses?": TYPE_FLOAT, "bolt?": TYPE_STRING, "action?": TYPE_STRING,
 	"melee?": TYPE_BOOL, "thrown?": TYPE_BOOL, "touch?": TYPE_BOOL, "guided?": TYPE_BOOL, "past_cover?": TYPE_BOOL, "coastal?": TYPE_BOOL,
-	"whole?": TYPE_BOOL, "level?": TYPE_INT, "once?": TYPE_BOOL, "upkeep?": TYPE_FLOAT, "to_spirits?": TYPE_FLOAT,
+	"whole?": TYPE_BOOL, "level?": TYPE_INT, "once?": TYPE_BOOL, "upkeep?": TYPE_FLOAT, "to_spirits?": TYPE_FLOAT, "daunts?": TYPE_BOOL,
 }
 
 
@@ -198,11 +200,3 @@ static func blast_damage(base: float, distance: float, radius: float, exposure: 
 	if distance >= radius or exposure <= 0.0:
 		return 0
 	return maxi(1, roundi(base * lerpf(1.0, 0.4, distance / radius) * lerpf(0.4, 1.0, exposure)))
-
-
-## Nerve taken by a fright that spreads from a point. Cover doesn't lessen it, but
-## it doesn't pass through walls.
-static func blast_fright(base: float, distance: float, radius: float, exposure: float) -> float:
-	if distance >= radius or exposure <= 0.0:
-		return 0.0
-	return base * lerpf(1.0, 0.5, distance / radius)

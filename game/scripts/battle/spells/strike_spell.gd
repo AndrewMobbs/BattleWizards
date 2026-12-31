@@ -57,7 +57,7 @@ func strike(cast: Cast, aim_factor := 1.0) -> void:
 		battle.watch.alarm(target, target.global_position if unseen else unit.global_position)
 	var luck := battle.rng.randf()
 	# Whatever is loosed at an illusion goes through it.
-	var is_real := target.double_of == null
+	var is_real := target.sent_by == null
 	var hit: bool = luck < likely and (is_real or cast.data.get("melee", false))
 	# It would have hit someone who parries no better than most.
 	var parried: bool = is_real and not hit and luck < Abilities.hit_chance(cast.data, distance, showing) * steady
@@ -93,11 +93,11 @@ func strike(cast: Cast, aim_factor := 1.0) -> void:
 		battle.fx.floating_text(target.eye(), "Miss", Color("dddddd"))
 
 
-## A blow lands on somebody's double, and that is the end of it.
+## A blow lands on a double or a fylgja, and that is the end of it.
 func _shatter(cast: Cast) -> void:
 	cast.battle.hud.say(_attempt(cast) + "nobody was there")
 	cast.battle.fx.floating_text(cast.target.eye(), "Shattered", Color("bfe3ff"))
-	Doppelganger.dispel(cast.battle, cast.target)
+	Semblance.dispel(cast.battle, cast.target)
 
 
 ## A shot that missed its mark hurts whoever it met.

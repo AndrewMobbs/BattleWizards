@@ -106,8 +106,11 @@ var flying := 0:
 var aloft := false
 ## Whether it ran off the map.
 var fled := false
-## Whom this is only a likeness of, or null for real people. See Doppelganger.
-var double_of: Unit
+## The wizard who sent it out, if it is only a shape that a blow would end: their double
+## or their fylgja. See Semblance.
+var sent_by: Unit
+## Whether the enemy pay no attention to it. That is over once it has attacked anyone.
+var unheeded := false
 ## The wizard who raised it, if it is a spirit. See RaisedSpirit.
 var bound_to: Unit
 ## Whether fire does it no harm.
@@ -266,7 +269,12 @@ func seems() -> String:
 
 ## The name of whoever the enemy think that this is.
 func taken_for() -> String:
-	return double_of.title if double_of else title
+	return sent_by.title if sent_by and wizard else title
+
+
+## Who gets the credit for what it does.
+func master() -> Unit:
+	return bound_to if bound_to else sent_by if sent_by else self
 
 
 ## Whether the player knows that it is there: they see it, or did this turn.
@@ -276,7 +284,7 @@ func is_known() -> bool:
 
 ## Whether some wizard made it, and it is nobody that anyone will miss.
 func is_conjured() -> bool:
-	return double_of != null or bound_to != null
+	return sent_by != null or bound_to != null
 
 
 ## The health that somebody who is hit by this loses.
@@ -289,7 +297,7 @@ func harm_from(data: Dictionary) -> int:
 
 ## Whether the player should be told that something would hurt them.
 func is_at_risk() -> bool:
-	return spotted and team != Team.COMMONS and double_of == null
+	return spotted and team != Team.COMMONS and sent_by == null
 
 
 func eye() -> Vector3:
@@ -455,6 +463,7 @@ func is_spent() -> bool:
 
 func pay(id: String) -> void:
 	var data := ability(id)
+	unheeded = false
 	if id == reserved:
 		reserved = ""
 	mp -= data["mp"]

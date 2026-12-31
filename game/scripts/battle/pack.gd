@@ -33,7 +33,7 @@ func hunters() -> Array[Unit]:
 func quarry() -> Array[Unit]:
 	var pack := hunters()
 	return battle.living(Unit.Team.WIZARDS).filter(func(wizard: Unit) -> bool:
-		return wizard in battle.watch.exposed or (not battle.lingering.in_fog(wizard.global_position)
+		return wizard in battle.watch.exposed or (not wizard.unheeded and not battle.lingering.in_fog(wizard.global_position)
 				and pack.any(func(foe: Unit) -> bool: return foe.global_position.distance_to(wizard.global_position) < Bands.SCENT)))
 
 

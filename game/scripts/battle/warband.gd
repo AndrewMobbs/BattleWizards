@@ -118,7 +118,7 @@ func _look_further() -> void:
 	if objective == Vector3.INF or not battle.watch.known.is_empty():
 		return
 	if battle.living(Unit.Team.FOE).any(func(foe: Unit) -> bool: return foe.global_position.distance_to(objective) < Bands.CHIEF_CORNERED):
-		var squad := battle.living(Unit.Team.WIZARDS)
+		var squad := battle.heeded()
 		objective = squad[battle.rng.randi() % squad.size()].global_position
 
 

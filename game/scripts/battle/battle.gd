@@ -142,6 +142,12 @@ func real(team: Unit.Team) -> Array[Unit]:
 	return living(team).filter(func(u: Unit) -> bool: return not u.is_conjured())
 
 
+## The squad, as far as the enemy care about it: all but a fylgja that has done nothing
+## to them.
+func heeded() -> Array[Unit]:
+	return living(Unit.Team.WIZARDS).filter(func(u: Unit) -> bool: return not u.unheeded)
+
+
 ## Where everyone else stands. With `known`, only those the player can see, so
 ## that nothing on the screen gives away the rest.
 func positions_except(unit: Unit, known := false) -> Array[Vector3]:

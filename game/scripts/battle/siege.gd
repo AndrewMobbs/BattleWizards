@@ -226,7 +226,7 @@ func confer() -> void:
 
 func _find_shut_out() -> void:
 	var met: Dictionary[Unit, bool] = {}
-	for wizard in battle.living(Unit.Team.WIZARDS):
+	for wizard in battle.heeded():
 		if wizard in met:
 			continue
 		var reach := await _reach_of(wizard)
