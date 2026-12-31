@@ -2,19 +2,15 @@ class_name OpeningScreen
 extends Control
 ## What the game opens on: a few wizards coming over a hill at dusk, and the title
 ## page of a book beside them, with what can be done. art/backgrounds/opening.py
-## paints the picture, and leaves the side quiet where the page goes.
+## paints the picture, and leaves the side quiet where the page goes. Nothing on it
+## moves, so that it costs the graphics card nothing while it waits (see RealmView).
 
 const PAGE := Vector2(470, 0)
 const FROM_THE_EDGE := 78.0
-## The picture drifts a little towards what the wizards have seen, over this many
-## seconds.
-const DRIFT := 40.0
-const CLOSER := 1.05
 
 var _picture := TextureRect.new()
 var _page := PanelContainer.new()
 var _column := VBoxContainer.new()
-var _drift: Tween
 
 
 func _ready() -> void:
@@ -24,7 +20,6 @@ func _ready() -> void:
 	_picture.texture = load("res://interface/opening.webp")
 	_picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	_picture.pivot_offset_ratio = Vector2(0.86, 0.2)
 	add_child(_picture)
 	_picture.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	_page.theme = Trim.parchment()
@@ -61,11 +56,6 @@ func open(choices: Dictionary, last := "") -> void:
 	if edition:
 		_write("Version of %s" % edition, Fonts.roman, 15).modulate.a = 0.7
 	visible = true
-	if _drift:
-		_drift.kill()
-	_picture.scale = Vector2.ONE
-	_drift = create_tween()
-	_drift.tween_property(_picture, "scale", Vector2.ONE * CLOSER, DRIFT).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 
 
 ## Whether the whole page can be seen.

@@ -169,6 +169,8 @@ func _build_dialog() -> void:
 # --- Starting ---
 
 func _forget() -> void:
+	# It would go on shimmering behind the opening screen, where nobody sees it.
+	_rim.visible = false
 	realm = null
 	Realm.current = null
 
