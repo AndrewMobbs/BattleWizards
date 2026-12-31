@@ -84,7 +84,7 @@ func _play(which: int) -> Dictionary:
 			break
 		var now := realm.ruled_by(Faction.PLAYER).size()
 		most = maxi(most, now)
-		var few: int = BANDS.filter(func(least: int) -> bool: return had.size() >= least).max()
+		var few: int = BANDS.filter(func(least: int) -> bool: return maxi(1, had.size()) >= least).max()
 		kept[few] = kept.get(few, 0) + had.size()
 		for county: int in had:
 			if realm.counties[county].ruler != Faction.PLAYER:
