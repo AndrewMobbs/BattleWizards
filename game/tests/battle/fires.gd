@@ -375,6 +375,30 @@ func test_smoke_hides() -> void:
 	check(battle.lingering.of(FogBank).is_empty(), "and then it is gone")
 
 
+func test_smoke_chokes() -> void:
+	await farm()
+	var mage := battle.units[0]
+	var foe := lone_foe("brute")
+	only([mage, foe])
+	var barn := light("barn")
+	await battle.fires.burn()
+	var at := barn.smoke.at
+	mage.global_position = at
+	mage.energy = 5.0
+	RaisedSpirit.start_turn(battle, mage)
+	check(is_equal_approx(mage.energy, 5.0 - Elements.SMOKE_CHOKES), "it costs energy to start a turn in smoke: %.1f are left" % mage.energy)
+	mage.energy = 1.0
+	RaisedSpirit.start_turn(battle, mage)
+	check(is_zero_approx(mage.energy), "but never more than there is")
+	check("costs 1.5 energy" in battle.lingering.describe(at), "the player is told")
+	check(not battle.lingering.chokes(foe, at), "a soldier who needs no energy has none to lose")
+	mage.global_position = at + Vector3.RIGHT * (barn.smoke.radius + 1.0)
+	RaisedSpirit.start_turn(battle, mage)
+	check(is_equal_approx(mage.energy, mage.energy_per_turn), "out of the smoke they get their breath back")
+	battle.lingering.spread_fog(mage.global_position, Abilities.ALL["fog"])
+	check(not battle.lingering.chokes(mage, mage.global_position), "and fog chokes nobody")
+
+
 func test_scorching_is_remembered() -> void:
 	var place_name := Hundred.create("Trial", Hundred.Kind.FARM)
 	await go_to(place_name)

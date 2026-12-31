@@ -1,7 +1,7 @@
 class_name SmokeBank
 extends FogBank
 ## Smoke round something that is on fire. Nobody can see through it, as with
-## fog, but it doesn't put anything out. It grows with the fire, drifts a little
+## fog, but it chokes people and doesn't put anything out. It grows with the fire, drifts a little
 ## with the wind, and clears once the fire has died down.
 
 ## Which way the wind blows it, and by how much of its width.
@@ -58,7 +58,7 @@ func smothers_fire() -> bool:
 
 
 func describe(p: Vector3) -> String:
-	return "Smoke: nobody can see through it" if covers(p) else ""
+	return "Smoke: nobody can see through it\nStarting a turn here costs %s energy, and gives none back" % String.num(Elements.SMOKE_CHOKES, 1).trim_suffix(".0") if covers(p) else ""
 
 
 ## The fire would only make more of it.

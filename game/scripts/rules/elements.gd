@@ -36,6 +36,9 @@ const FIRE_HEAT := 1.2
 const SOAKED := 2
 ## How far smoke hides people round a fire, at the least and most, in metres.
 const SMOKE := Vector2(1.8, 5.0)
+## The energy that somebody loses by starting a turn in smoke, when they would
+## otherwise have got some back.
+const SMOKE_CHOKES := 1.5
 ## How many metres out of their way people go rather than walk through a fire or
 ## a storm.
 const FLAME_DREAD := 10.0
