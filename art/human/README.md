@@ -12,6 +12,7 @@
 | `otherfolk.py` | Creatures shaped like people: the draugr, the Cailleach, the washer at the ford and the huldra (see [art/beasts](../beasts/README.md)), and the smooth figure of every raised spirit, which `game/shaders/spirit.gdshader` turns to smoke |
 | `villagers.py` | One man, one woman and one child, and the hats, hoods, caps and beard that turn them into a crowd |
 | `build_villagers.py` | Builds those at 8k triangles with 1024-pixel textures, and adds a cowering animation |
+| `build_wisp.py` | Builds the will-o'-the-wisp, a small child of pale gold flame in a hooded smock, at 8k triangles and without textures. It has two movements of its own, hovering and beckoning. Its points carry the numbers that `game/shaders/wisp.gdshader` turns into flame |
 | `paint.py` | The squad's textures: velvet, silk, lace, gold, skin and so on, painted from the original shapes |
 | `build_human.py` | The plain wizard and the bandit (1k, 3k, 8k, 20k and 50k triangles), the skeleton, the animations and the export |
 
@@ -19,6 +20,7 @@
 pip install bpy scikit-image scipy pillow
 python art/human/build_human.py                  # everyone
 python art/human/build_human.py lady falconer     # only these
+python art/human/build_wisp.py                   # the will-o'-the-wisp
 ```
 
 `bpy` is Blender as a Python package. Version 5.3.1 needs Python 3.13. Each squad member takes a few minutes, mostly for painting. Set `PAINT_SIZE=512` for a quick, rough look.

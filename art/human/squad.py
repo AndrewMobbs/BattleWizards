@@ -32,6 +32,8 @@ class Look:
     two_eyes: bool = True
     # Extra room behind, in metres, for something on the back.
     behind: float = 0.0
+    # And above, for something tall on the head.
+    above: float = 0.0
     # Regions that the game colours for each person, and the channel that says how much.
     dyes: dict = field(default_factory=dict)
     # How much larger the head is than on everyone else. It grows from the neck.
@@ -43,6 +45,8 @@ class Look:
     grown: bool = True
     # False for whoever the game draws with a shader of its own, and no textures.
     painted: bool = True
+    # For the same: what its shader needs to know about each point, as the four numbers of a colour.
+    marks: Callable | None = None
 
     def face(self, p):
         """Where a point would be on a head of the usual size."""

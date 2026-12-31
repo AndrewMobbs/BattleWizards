@@ -103,7 +103,7 @@ def surface(outfit):
     reach = np.arange(0, 0.80, VOXEL, np.float32)
     xs = np.concatenate([-reach[:0:-1], reach]) if outfit in SQUAD else reach
     ys = np.arange(-0.39, 0.39 + (SQUAD[outfit].behind if outfit in SQUAD else 0), VOXEL, np.float32)
-    zs = np.arange(-0.03, 2.12, VOXEL, np.float32)
+    zs = np.arange(-0.03, 2.12 + (SQUAD[outfit].above if outfit in SQUAD else 0), VOXEL, np.float32)
     field = np.empty((len(xs), len(ys), len(zs)), np.float32)
     for i in range(0, len(xs), 16):
         p = np.stack(np.meshgrid(xs[i:i + 16], ys, zs, indexing="ij"), -1)
@@ -361,6 +361,10 @@ def dress(obj, outfit, rig, dense_tree, dense_weights, names, material):
     if outfit in SQUAD:
         if SQUAD[outfit].painted:
             wrap(obj)
+        elif SQUAD[outfit].marks:
+            layer = mesh.color_attributes.new("Color", "FLOAT_COLOR", "POINT")
+            layer.data.foreach_set("color", SQUAD[outfit].marks(p).astype(np.float32).ravel())
+            mesh.color_attributes.active_color = layer
     else:
         centres = np.empty(len(mesh.polygons) * 3, np.float32)
         mesh.polygons.foreach_get("center", centres)
@@ -555,9 +559,9 @@ def animations():
     }
 
 
-def animate(rig, others):
+def animate(rig, moves):
     rig.animation_data_create()
-    for name, (seconds, pose_at) in {**animations(), **others}.items():
+    for name, (seconds, pose_at) in moves.items():
         action = bpy.data.actions.new(name)
         action.use_fake_user = True
         rig.animation_data.action = action
@@ -569,14 +573,15 @@ def animate(rig, others):
 
 # --- Export ------------------------------------------------------------------
 
-def build(outfits, squad_detail=SQUAD_DETAIL, others={}):
-    """`others` are movements that only these people have, as in animations()."""
+def build(outfits, squad_detail=SQUAD_DETAIL, others={}, usual=True):
+    """`others` are movements that only these people have, as in animations(). Without the
+    `usual` ones, they have no others."""
     bpy.ops.wm.read_factory_settings(use_empty=True)
     bpy.context.scene.render.fps = FPS
     OUT.mkdir(parents=True, exist_ok=True)
     material = bpy.data.materials.new("Human")
     rig = build_armature()
-    animate(rig, others)
+    animate(rig, {**(animations() if usual else {}), **others})
     for outfit in outfits:
         dense = make_mesh(outfit, *surface(outfit))
         drop_pockets(dense)
