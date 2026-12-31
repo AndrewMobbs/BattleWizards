@@ -96,45 +96,30 @@ func _druid_among(kind: String, count: int) -> Vector3:
 	return at
 
 
-func test_animals_can_be_panicked() -> void:
-	var at := await _druid_among("varg", 3)
-	var druid := wizard("druid")
-	var pack := battle.living(Unit.Team.FOE)
-	await place(pack[2], at + Vector3(6, 0, 0))
-	pack[0].nerve.left = 5.0
-	var cast := Cast.new(battle, druid, "panic_beasts", at)
-	check("enough to break" in cast.spell.preview(cast), "the player is told what it would do")
-	var before := druid.nerve.left
-	check(await battle.use_ability(druid, "panic_beasts", at, null), "it is cast")
-	check(pack[0].nerve.broken, "a nervous varg breaks")
-	check(pack[1].nerve.left < 7.0 and pack[1].nerve.left > 3.0 and pack[1].nerve.is_shaken() and not pack[1].nerve.broken, "a bold one is shaken: %.1f" % pack[1].nerve.left)
-	check(pack[2].nerve.left == 12.0, "and one outside it feels nothing")
-	check(pack.all(func(foe: Unit) -> bool: return foe.hp == foe.max_hp), "nobody is hurt")
-	check(pack[0].alert and pack[1].alert, "they know there is a fight")
-	check(druid.deeds >= Growth.DEED_ROUT, "the druid gets the credit")
-	await cast_at("panic_beasts", druid.global_position, druid)
-	check(druid.nerve.left == before and druid.hp == druid.max_hp, "it does nothing to people")
+## Sends the druid's fylgja at somebody, and has it land that many blows.
+func _daunt(druid: Unit, foe: Unit, times: int) -> void:
+	if Semblance.of(battle, druid) == null:
+		await cast_at("fylgja", druid.global_position, druid)
+	var beast := Semblance.of(battle, druid).unit
+	battle.watch.alarm(foe, beast.global_position)
+	for i in times:
+		var cast := Cast.new(battle, beast, beast.melee(), foe.global_position, foe)
+		await (cast.spell as FrightSpell).landed(cast)
 
 
-func test_walls_keep_panic_out() -> void:
-	check(Abilities.blast_fright(8.0, 0.0, 4.0, 1.0) == 8.0 and Abilities.blast_fright(8.0, 0.0, 4.0, 0.2) == 8.0, "cover is no help")
-	check(Abilities.blast_fright(8.0, 1.0, 4.0, 0.0) == 0.0 and Abilities.blast_fright(8.0, 4.0, 4.0, 1.0) == 0.0, "but a wall is, and distance")
-	check(Abilities.blast_fright(8.0, 3.0, 4.0, 1.0) < Abilities.blast_fright(8.0, 1.0, 4.0, 1.0), "it is worst in the middle")
-
-
-## The big ones fear nothing else, but this can drive them off.
-func test_great_beasts_can_be_panicked() -> void:
+## The big ones fear nothing else, but a fylgja can drive them off.
+func test_great_beasts_fear_a_fylgja() -> void:
 	for kind: String in Beings.CREATURES:
-		var at := await _druid_among(kind, 1)
+		await _druid_among(kind, 1)
 		var druid := wizard("druid")
 		var foe := battle.living(Unit.Team.FOE)[0]
-		await cast_at("panic_beasts", at, druid)
+		await _daunt(druid, foe, 2)
 		check((foe.nerve.left < 12.0) == Beings.CREATURES[kind].get("animal", false), "%s: %.1f nerve left" % [kind, foe.nerve.left])
 		if not foe.animal or not foe.nerve.fearless:
 			continue
-		check(foe.nerve.is_shaken() and not foe.nerve.broken, kind + " is shaken by the first")
-		await cast_at("panic_beasts", at, druid)
-		check(foe.nerve.broken, kind + " is broken by the second")
+		check(foe.nerve.is_shaken() and not foe.nerve.broken, kind + " is shaken by two blows")
+		await _daunt(druid, foe, 1)
+		check(foe.nerve.broken and druid.deeds >= Growth.DEED_ROUT, kind + " is broken by the third, to the druid's credit")
 		druid.mp = 0.0
 		for i in 8:
 			if battle.over:

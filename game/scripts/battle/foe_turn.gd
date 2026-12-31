@@ -179,7 +179,7 @@ func shoot_blind(foe: Unit, id: String, mark: Vector3) -> void:
 	await foe.perform(id)
 	var struck: Unit = null
 	for wizard in battle.living(Unit.Team.WIZARDS):
-		if wizard.double_of == null and battle.aim.passes(foe.eye(), mark, wizard, Bands.BLIND_WIDTH) and battle.rng.randf() < battle.aim.exposure_of(foe.eye(), wizard, true) \
+		if wizard.sent_by == null and battle.aim.passes(foe.eye(), mark, wizard, Bands.BLIND_WIDTH) and battle.rng.randf() < battle.aim.exposure_of(foe.eye(), wizard, true) \
 				and (struck == null or foe.global_position.distance_to(wizard.global_position) < foe.global_position.distance_to(struck.global_position)):
 			struck = wizard
 	var data := foe.ability(id)

@@ -369,7 +369,7 @@ func _spells() -> void:
 			await get_tree().process_frame
 		await _time("Choose a spell, until its range is drawn", battle.choose_ability.bind(id), func() -> bool: return battle.overlays.spell_range.mesh != null)
 		var data := unit.ability(id)
-		var target: Unit = null if data["kind"] == "double" or Abilities.is_at(data, Abilities.At.GROUND) else battle.units[1 if unit == battle.units[0] else 0] if data["kind"] in ["heal", "hearten"] else unit if data["kind"] == "fly" else foes[1]
+		var target: Unit = null if data["kind"] in ["double", "fylgja"] or Abilities.is_at(data, Abilities.At.GROUND) else battle.units[1 if unit == battle.units[0] else 0] if data["kind"] in ["heal", "hearten"] else unit if data["kind"] == "fly" else foes[1]
 		var at: Vector3 = target.global_position if target else house * Vector3(9, 0.8, 8.1) if data["kind"] == "break" else wall if data["kind"] == "blast" else house * Vector3(6, 0.1, 11)
 		if data["kind"] == "raise":
 			at = unit.global_position + unit.facing()

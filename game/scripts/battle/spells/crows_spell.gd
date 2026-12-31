@@ -12,7 +12,7 @@ func unfit(cast: Cast) -> String:
 ## Nobody can tell who sent them.
 func happen(cast: Cast) -> void:
 	var battle := cast.battle
-	if cast.target.double_of:
+	if cast.target.sent_by:
 		battle.hud.say("Crows fly straight through %s" % cast.target.title)
 		await battle.attack_shown()
 		return

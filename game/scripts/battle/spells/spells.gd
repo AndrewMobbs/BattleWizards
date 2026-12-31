@@ -14,7 +14,6 @@ static var _kinds: Dictionary[String, Spell] = {
 	"hearten": HeartenSpell.new(),
 	"fly": FlySpell.new(),
 	"blast": BlastSpell.new(),
-	"panic": PanicSpell.new(),
 	"break": BreakSpell.new(),
 	"blight": BlightSpell.new(),
 	"flame": FlameSpell.new(),
@@ -23,6 +22,7 @@ static var _kinds: Dictionary[String, Spell] = {
 	"scry": ScrySpell.new(),
 	"swamp": SwampSpell.new(),
 	"double": DoubleSpell.new(),
+	"fylgja": FylgjaSpell.new(),
 	"raise": RaiseSpell.new(),
 }
 

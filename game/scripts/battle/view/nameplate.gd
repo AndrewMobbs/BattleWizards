@@ -38,6 +38,11 @@ func refresh() -> void:
 		text = "%s\n%s" % [_unit.title, "asleep" if _unit.asleep else "dying, %s left" % Words.count(_unit.dying, "turn")]
 		modulate = Color("b7c4ff") if _unit.asleep else Color("ff6a50")
 		return
+	if _unit.class_id in Beings.FYLGJUR:
+		# It has no health to speak of.
+		text = _unit.title
+		modulate = Color("bfe3ff")
+		return
 	var lines := PackedStringArray(["%s %d/%d" % [_unit.title, _unit.hp, _unit.max_hp] if _unit.named else "%d/%d" % [_unit.hp, _unit.max_hp]])
 	if not _unit.alert:
 		lines.append("unaware")

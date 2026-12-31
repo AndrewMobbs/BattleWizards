@@ -12,6 +12,7 @@ func test_no_table_has_a_stray_entry() -> void:
 	faults.append_array(Shape.faults("Beings.COMMONERS", Beings.COMMONERS, Beings.BEING_SHAPE))
 	faults.append_array(Shape.faults("Beings.CREATURES", Beings.CREATURES, Beings.BEING_SHAPE))
 	faults.append_array(Shape.faults("Beings.SPIRITS", Beings.SPIRITS, Beings.BEING_SHAPE))
+	faults.append_array(Shape.faults("Beings.FYLGJUR", Beings.FYLGJUR, Beings.BEING_SHAPE))
 	faults.append_array(Shape.faults("Bands.TEMPERS", Bands.TEMPERS, Bands.TEMPER_SHAPE))
 	faults.append_array(Shape.faults("Bolts.KINDS", Bolts.KINDS, Bolts.SHAPE))
 	faults.append_array(Shape.faults("Items.KINDS", Items.KINDS, Items.SHAPE))

@@ -60,7 +60,7 @@ func look() -> void:
 		_set_spotted(foe, _found(foe, wizards))
 		if foe.alert:
 			for wizard in wizards:
-				if wizard not in exposed and (sees(foe, wizard) or battle.lingering.scried(wizard.global_position, Unit.Team.FOE)):
+				if wizard not in exposed and not wizard.unheeded and (sees(foe, wizard) or battle.lingering.scried(wizard.global_position, Unit.Team.FOE)):
 					_expose(wizard)
 	battle.commons.look()
 	_forget_the_dead()
@@ -86,10 +86,10 @@ func notice(mover: Unit) -> Array[Unit]:
 				_set_spotted(foe, true)
 			elif battle.player_turn and foe in spotted and not _found(foe, wizards):
 				_set_spotted(foe, false)
-			if sees(foe, mover):
+			if not mover.unheeded and sees(foe, mover):
 				alarm(foe, mover.global_position, true)
 				_expose(mover)
-		if battle.lingering.scried(mover.global_position, Unit.Team.FOE):
+		if not mover.unheeded and battle.lingering.scried(mover.global_position, Unit.Team.FOE):
 			_expose(mover)
 		battle.commons.look(mover)
 	else:
@@ -98,7 +98,7 @@ func notice(mover: Unit) -> Array[Unit]:
 		if mover in spotted and not was_spotted:
 			fresh.append(mover)
 		for wizard in wizards:
-			if wizard not in exposed and sees(mover, wizard):
+			if wizard not in exposed and not wizard.unheeded and sees(mover, wizard):
 				alarm(mover, wizard.global_position, true)
 				_expose(wizard)
 		_forget_empty_places(mover)
@@ -183,7 +183,7 @@ func noise(at: Vector3, reach: float, place: Vector3) -> void:
 
 ## Wizards that the bandits can aim at now.
 func targets() -> Array[Unit]:
-	return battle.living(Unit.Team.WIZARDS).filter(func(wizard: Unit) -> bool: return not battle.setup.hiding or wizard in exposed)
+	return battle.heeded().filter(func(wizard: Unit) -> bool: return not battle.setup.hiding or wizard in exposed)
 
 
 ## Places worth searching.
@@ -193,7 +193,7 @@ func leads(foe: Unit) -> Array[Vector3]:
 		if wizard.alive:
 			places.append(known[wizard])
 	if not battle.setup.hiding:
-		for wizard in battle.living(Unit.Team.WIZARDS):
+		for wizard in battle.heeded():
 			places.append(wizard.global_position)
 	if places.is_empty() and foe.suspicion != Vector3.INF:
 		places.append(foe.suspicion)
@@ -206,7 +206,7 @@ func leads(foe: Unit) -> Array[Vector3]:
 func reaction(watcher: Unit, mover: Unit) -> String:
 	var best := ""
 	var best_value := 0.0
-	if not watcher.alert or watcher.nerve.broken or watcher.nerve.is_shaken() or watcher.mobbed or not sees(watcher, mover):
+	if mover.unheeded or not watcher.alert or watcher.nerve.broken or watcher.nerve.is_shaken() or watcher.mobbed or not sees(watcher, mover):
 		return best
 	for id: String in watcher.abilities:
 		if not Abilities.is_kind(watcher.ability(id), "quick") or watcher.why_not(id):
@@ -221,7 +221,7 @@ func reaction(watcher: Unit, mover: Unit) -> String:
 
 ## Whether an enemy stands close enough to strike a unit at this spot.
 func holds(watcher: Unit, mover: Unit, at: Vector3) -> bool:
-	return watcher.alert and not watcher.nerve.broken and not watcher.mobbed and watcher.dragging == null and watcher.melee() != "" \
+	return watcher.alert and not mover.unheeded and not watcher.nerve.broken and not watcher.mobbed and watcher.dragging == null and watcher.melee() != "" \
 			and watcher.global_position.distance_to(at) <= watcher.ability(watcher.melee())["range"] \
 			and mover.harm_from(watcher.ability(watcher.melee())) > 0 and battle.aim.exposure_of(watcher.eye(), mover) > 0.0
 

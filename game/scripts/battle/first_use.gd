@@ -13,18 +13,27 @@ static func prepare(battle: Battle) -> void:
 	var rehearsal := Effects.new()
 	battle.add_child(rehearsal)
 	battle.fx.kept_ready = rehearsal.rehearse(at + Vector3.UP)
-	_show_doubles(battle, rehearsal, at)
+	_show_semblances(battle, rehearsal, at)
 	_show_spirits(battle, rehearsal, at)
 	await battle.get_tree().create_timer(0.3).timeout
 	rehearsal.queue_free()
 	battle.hud.set_loading(false)
 
 
-## Shows the double of everyone who could make one, with whatever they carry.
-static func _show_doubles(battle: Battle, under: Node3D, at: Vector3) -> void:
+## Shows the double and the fylgja of everyone who could send one out, with whatever
+## they carry.
+static func _show_semblances(battle: Battle, under: Node3D, at: Vector3) -> void:
 	for who in battle.units:
-		if who.abilities.any(func(id: String) -> bool: return who.ability(id)["kind"] == "double"):
-			var figure := Likeness.of(who, 0)
+		for id: String in who.abilities:
+			var kind: String = who.ability(id)["kind"]
+			if kind not in ["double", "fylgja"]:
+				continue
+			var shown := who
+			if kind == "fylgja":
+				shown = Unit.new()
+				shown.setup(Fylgja.beast_of(who), who.team)
+				under.add_child(shown)
+			var figure := Likeness.of(shown, 0)
 			figure.reparent(under)
 			figure.turn_to_mist()
 			figure.global_position = at

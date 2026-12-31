@@ -14,7 +14,7 @@ const PALACE_ENEMIES := 15
 ## of `abilities`. `spirit` is the one of SPIRITS that they can raise.
 const CLASSES := {
 	"magus": {"title": "Magus", "look": "mercenary", "weapon": "staff", "hp": 120, "colour": Color("b5402e"), "melee": "strike", "ranged": "firebolt", "abilities": ["strike", "firebolt", "fireball", "wall_of_flame", "raise_spirit"], "spirit": "logi"},
-	"druid": {"title": "Druid", "look": "herdsman", "weapon": "staff", "hp": 140, "colour": Color("5c7a3a"), "melee": "strike", "ranged": "staff_bolt", "ranged_as": {"name": "Elf-shot", "bolt": "flint"}, "abilities": ["strike", "staff_bolt", "break_stone", "swamp", "crows", "panic_beasts", "raise_spirit"], "spirit": "woodwose"},
+	"druid": {"title": "Druid", "look": "herdsman", "weapon": "staff", "hp": 140, "colour": Color("5c7a3a"), "melee": "strike", "ranged": "staff_bolt", "ranged_as": {"name": "Elf-shot", "bolt": "flint"}, "abilities": ["strike", "staff_bolt", "break_stone", "swamp", "crows", "fylgja", "raise_spirit"], "spirit": "woodwose"},
 	"sea_witch": {"title": "Sea Witch", "look": "fishwife", "weapon": "staff", "hp": 120, "colour": Color("2f6f82"), "melee": "strike", "ranged": "staff_bolt", "ranged_as": {"name": "Brine lash", "kind": "lash", "bolt": "water", "douses": 2.2}, "abilities": ["strike", "staff_bolt", "mend", "fog", "raise_storm", "raise_spirit"], "spirit": "morgen"},
 	"augur": {"title": "Augur", "look": "falconer", "weapon": "staff", "hp": 100, "colour": Color("b9b48f"), "melee": "strike", "ranged": "staff_bolt", "ranged_as": {"name": "Stoop", "bolt": "falcon", "guided": true}, "abilities": ["strike", "staff_bolt", "gust", "scry", "fly", "raise_spirit"], "spirit": "kari"},
 	"warlock": {"title": "Warlock", "look": "scholar", "weapon": "staff", "hp": 120, "colour": Color("5b3a73"), "melee": "strike", "ranged": "staff_bolt", "ranged_as": {"name": "Long shadow", "bolt": "shadow"}, "abilities": ["strike", "staff_bolt", "drain", "unsettle", "hearten", "doppelganger", "raise_spirit"], "spirit": "sending"},
@@ -62,7 +62,7 @@ const COMMON_KINDS := {Villager.MAN: "man", Villager.WOMAN: "woman", Villager.CH
 ## `girth` is half their width, and `stature` their height as a share of a
 ## person's, and `pack` how many there are for each man who would have held the
 ## place. Those that are `fearless` lose no nerve, whatever happens, unless they
-## are an `animal` and a Druid sets out to panic them. `courage` is how much more
+## are an `animal` and a fylgja goes for them. `courage` is how much more
 ## nerve they have than a bandit. Those that are `heavy` can't be blown about.
 ## `skill` is as in Growth.ATTRIBUTES, and `armour` is taken off every blow and arrow.
 ## People can have those too. `many` is what several are called, if it isn't the title with an "s".
@@ -91,6 +91,17 @@ const SPIRITS := {
 	"morgen": {"title": "Morgen", "look": "spirit", "weapon": "", "hp": 140, "skill": 7, "mp": 13.0, "turns": 2, "colour": Color("2f8fa8"), "abilities": ["spirit_blow"], "fearless": true, "source": "water", "alarm": 5.0},
 	"kari": {"title": "Kári", "look": "spirit", "weapon": "", "hp": 90, "skill": 7, "mp": 19.0, "turns": 2, "colour": Color("d5e4f2"), "abilities": ["spirit_blow"], "fearless": true, "source": "sky", "alarm": 5.0, "needs_sky": true},
 	"sending": {"title": "Sending", "look": "spirit", "weapon": "", "hp": 140, "skill": 7, "mp": 13.0, "turns": 2, "colour": Color("7d6aa0"), "abilities": ["spirit_blow"], "fearless": true, "source": "corpse", "alarm": 15.0},
+}
+
+## The beasts that go before the druids, one for each. See Fylgja. They differ in shape
+## alone: nothing can hurt them, and they go as far in a turn as their druid does.
+const FYLGJUR := {
+	"stag": {"title": "Stag", "look": "stag", "weapon": "", "hp": 100, "colour": Color("b3d9ff"), "abilities": ["daunt"], "fearless": true, "stature": 1.0},
+	"wolf": {"title": "Wolf", "look": "wolf", "weapon": "", "hp": 100, "colour": Color("b3d9ff"), "abilities": ["daunt"], "fearless": true, "stature": 0.65},
+	"bear": {"title": "Bear", "look": "bear", "weapon": "", "hp": 100, "colour": Color("b3d9ff"), "abilities": ["daunt"], "fearless": true, "stature": 0.7},
+	"fox": {"title": "Fox", "look": "fox", "weapon": "", "hp": 100, "colour": Color("b3d9ff"), "abilities": ["daunt"], "fearless": true, "stature": 0.55},
+	"boar": {"title": "Boar", "look": "boar", "weapon": "", "hp": 100, "colour": Color("b3d9ff"), "abilities": ["daunt"], "fearless": true, "stature": 0.6},
+	"eagle": {"title": "Eagle", "look": "eagle", "weapon": "", "hp": 100, "colour": Color("b3d9ff"), "abilities": ["daunt"], "fearless": true, "stature": 1.0},
 }
 
 ## Bandits do the Foe's work abroad, because it pays them. On its own land it has
@@ -138,7 +149,7 @@ static func spells_of(class_id: String) -> Array:
 
 ## A class of person or a kind of creature.
 static func of(id: String) -> Dictionary:
-	return CREATURES[id] if id in CREATURES else SPIRITS[id] if id in SPIRITS else FOLK[id] if id in FOLK else COMMONERS[id] if id in COMMONERS else CLASSES[id]
+	return CREATURES[id] if id in CREATURES else SPIRITS[id] if id in SPIRITS else FYLGJUR[id] if id in FYLGJUR else FOLK[id] if id in FOLK else COMMONERS[id] if id in COMMONERS else CLASSES[id]
 
 
 ## What those who fight for a side are called. The head of a county sends others to

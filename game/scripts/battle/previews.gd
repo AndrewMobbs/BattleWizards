@@ -46,8 +46,8 @@ func at(point: Vector3, target: Unit) -> String:
 		return "%s is in a coma. Drag them to the edge of the map, or win" % target.title if target.asleep else "%s is dying. Bring another wizard to use the sleep-thorn" % target.title
 	if target and target.team == Unit.Team.COMMONS:
 		return "%s\nLives here, and takes no side" % target.title
-	if target and target.double_of:
-		return "%s\nOnly a likeness, %s" % [target.title, Doppelganger.of(battle, target).left()]
+	if target and target.sent_by:
+		return "%s\n%s" % [target.title, Semblance.of(battle, target).about()]
 	if target and target.bound_to:
 		return "%s  %d/%d\n%s" % [target.title, target.hp, target.max_hp, RaisedSpirit.of(battle, target).terms()]
 	if target:
@@ -100,6 +100,8 @@ func cover(there: Vector3) -> String:
 			worst = maxf(worst, seen)
 	if watchers == 0:
 		return "Out of sight of known enemies"
+	if battle.selected.unheeded:
+		return "In view of %d, who won't strike at it" % watchers
 	return "In view of %d, at most %d%% exposed\n%d could react" % [watchers, roundi(worst * 100), ready]
 
 

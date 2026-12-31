@@ -21,7 +21,7 @@ extends RefCounted
 ## a new file, because they refuse it.
 const VERSION := 2
 ## How many of the steps in _make_modern a game that is written now has had.
-const WRITTEN := 6
+const WRITTEN := 7
 ## What has been in every game since the first, and its type.
 const ALWAYS := {"rng": TYPE_ARRAY, "week": TYPE_INT, "riches": TYPE_INT, "hundreds": TYPE_ARRAY, "counties": TYPE_ARRAY, "wizards": TYPE_ARRAY, "bands": TYPE_ARRAY}
 ## Where a hundred has the plan that its damage was done to.
@@ -45,7 +45,7 @@ const RENAMED := {
 
 ## Spells that came after wizards began to be saved with those they know. Nobody
 ## in an older game has learned them.
-const SPELLS_SINCE := ["panic_beasts", "doppelganger", "raise_spirit"]
+const SPELLS_SINCE := ["fylgja", "doppelganger", "raise_spirit"]
 
 ## Why the last game couldn't be read, to tell the player, or empty.
 static var trouble := ""
@@ -130,7 +130,7 @@ static func _read_data(path: String) -> Dictionary:
 ## ones at the end and raise WRITTEN. From there on `written` says which a game has
 ## had. Before that, only what is missing from it does.
 static func _make_modern(data: Dictionary) -> void:
-	var steps: Array[Callable] = [_since_several_bands, _since_the_college_is_a_castle, _since_rafe, _since_gunnar, _since_the_cards, _since_spells_are_spread_out]
+	var steps: Array[Callable] = [_since_several_bands, _since_the_college_is_a_castle, _since_rafe, _since_gunnar, _since_the_cards, _since_spells_are_spread_out, _since_the_fylgjur]
 	for i in range(clampi(data.get("written", 0), 0, steps.size()), steps.size()):
 		steps[i].call(data)
 
@@ -215,6 +215,21 @@ static func _since_spells_are_spread_out(data: Dictionary) -> void:
 			packed["least_room"] = clampi(packed.get("level", 1), 1, 5) - 1
 		if packed.get("level", 1) in [3, 5, 7, 9]:
 			packed["picks"] = packed.get("picks", 0) + 1
+
+
+## Druids used to panic animals. Whoever had learned that, or was learning it, has a
+## fylgja for it.
+static func _since_the_fylgjur(data: Dictionary) -> void:
+	for list: String in ["wizards", "chosen"]:
+		# What is missing or damaged is for _missing to find.
+		for packed: Variant in data[list] if data.get(list) is Array else []:
+			if not packed is Dictionary:
+				continue
+			_reword(packed, {"panic_beasts": "fylgja"})
+			for by_spell: String in ["learned_at", "studied"]:
+				if packed.get(by_spell) is Dictionary and "panic_beasts" in packed[by_spell]:
+					packed[by_spell]["fylgja"] = packed[by_spell]["panic_beasts"]
+					packed[by_spell].erase("panic_beasts")
 
 
 ## Changes some words wherever they are in what was saved: {"old": "new"}.
