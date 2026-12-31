@@ -102,9 +102,9 @@ func test_hostile_numbers() -> void:
 	set_consent(Atlas.county_of(lair), 5.0)
 	check(realm.garrison(lair) == pack, "creatures don't care who is welcome")
 	var lairs := range(72).filter(func(i: int) -> bool: return realm.creature_at(i) != "")
-	check(lairs.all(func(i: int) -> bool: return realm.garrison(i) >= Realm.LEAST_IN_LAIR), "or how few people live nearby")
+	check(lairs.all(func(i: int) -> bool: return realm.garrison(i) >= Monsters.LEAST_IN_LAIR), "or how few people live nearby")
 	realm.week = 100
-	check(lairs.all(func(i: int) -> bool: return realm.garrison(i) == Realm.MOST_IN_LAIR), "and they breed, up to a point")
+	check(lairs.all(func(i: int) -> bool: return realm.garrison(i) == Monsters.MOST_IN_LAIR), "and they breed, up to a point")
 
 
 func test_last_stand() -> void:

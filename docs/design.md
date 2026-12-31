@@ -189,6 +189,13 @@ How they fight in the prototype. The numbers were set by simulated battles, so t
 - A lair has as many creatures as would match eight people, and one more for every eight weeks up to ten, however few people live in the county.
 - Each creature lives in the country its stories come from, beside the right kind of water. The geography comes first, and creatures are moved to suit it. The reasons are in [art/beasts](../art/beasts/README.md).
 - Fifteen named hundreds are lairs. People hold the rest of the north and west. Clearing a lair pleases the county, but a lair doesn't take a side.
+- **Monsters come out of their lairs.** Now and then one overruns a hundred nearby, or takes its own lair back from whoever holds it. The hundred belongs to nobody then: there is no law there, less of it in the rest of the county, and the monster is who the squad has to fight.
+  - They keep to the wild country of the north and west, and never take a castle. Those that live in water keep to the sea, or to hundreds with a lake or river. No more than three are away from home at once. The Foe's land is left alone.
+  - The college always hears of it a week before. A group that is there when the monster comes keeps it away.
+  - When a hundred is freed, it goes back to the college if it was the college's. If not, the player keeps it or hands it back, as with bandits.
+  - **Decided:** beaten monsters come back, but not very quickly. It takes 18 to 26 weeks (the numbers are being tried). Each lair's hoard can only be found once.
+  - The four lairs in Inishgarve and Caer Luan are quiet when the war begins, because the college rules there. They wake between the third and the fourteenth week.
+  - A hundred with a monster in it can't declare for the college, and ruling its county doesn't clear it. But it doesn't count against whoever rules the county either, or a few monsters would bring down the college.
 - The special ideas in the first table, such as sunlight on trolls and fresh water against the nuckelavee, are still to be built.
 
 These creatures are older than the Foe and owe it nothing. Some could become allies of the college, and some could be driven or enslaved by the Foe. Witchfinders would hunt them all.
@@ -315,7 +322,7 @@ These creatures are older than the Foe and owe it nothing. Some could become all
 
 - Each county has a page in the college's gazetteer, a book like the register of wizards. It has the county's map, its story and a line about each hundred, how it stands, and a record of what every side has done there since the war began. Governing a county is done from its page, so that the side panel only has what is needed to give orders. The panel still warns of a rising against the player.
 - The stories never say which creature lives where, so that lairs can be moved.
-- Five levels: lawless, unruly, uneasy, orderly and at peace. The highest is called firmly held under the Foe or the witchfinders, who keep it by fear, and well kept where the college rules people who would sooner have somebody else. Only an independent hundred can be lawless, and never one with a castle. Creatures' lairs have no order.
+- Five levels: lawless, unruly, uneasy, orderly and at peace. The highest is called firmly held under the Foe or the witchfinders, who keep it by fear, and well kept where the college rules people who would sooner have somebody else. Only an independent hundred can be lawless, and never one with a castle. Creatures' lairs have no order, and a hundred that one has overrun has next to none.
 - A lost battle costs most in the hundred where it was fought. Neighbours held by the same side lose less, and never become lawless from that alone, so that conquest doesn't make itself easier and easier.
 - An independent county's castle has a small chance each week of driving bandits out by itself, so that lawlessness doesn't only ever spread.
 - The Foe takes a lawless hundred more easily, and its wizards would sooner work in one.

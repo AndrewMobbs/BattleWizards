@@ -22,7 +22,7 @@ func test_weeks_go_by() -> void:
 				break
 			for i in 12:
 				var ruler := realm.counties[i].ruler
-				if ruler != NOBODY and not realm.is_enough(ruler, i):
+				if ruler != NOBODY and not Monsters.keeps_county(realm, ruler, i):
 					check(false, "%d rules %d without holding it" % [ruler, i])
 		check(realm.riches >= 0, "nobody runs into debt")
 

@@ -116,8 +116,8 @@ static func _pick_target(realm: Realm, side: Faction.Side) -> int:
 
 
 ## Whether a side would attack there. The Foe spreads from what it holds, and the
-## witchfinders come for magic from anywhere that is free of it.
+## witchfinders come for magic from anywhere that is free of it, and of monsters.
 static func wants(realm: Realm, side: Faction.Side, at: int) -> bool:
 	if side == Faction.FOE:
 		return realm.holder(at) != Faction.FOE and Array(Atlas.borders[at]).any(func(near: int) -> bool: return realm.holder(near) == Faction.FOE)
-	return Faction.is_magical(realm.holder(at)) and Array(Atlas.borders[at]).any(func(near: int) -> bool: return not Faction.is_magical(realm.holder(near)))
+	return Faction.is_magical(realm.holder(at)) and Array(Atlas.borders[at]).any(func(near: int) -> bool: return not Faction.is_magical(realm.holder(near)) and realm.creature_at(near) == "")

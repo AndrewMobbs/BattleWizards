@@ -28,6 +28,10 @@ const SIGNS := {
 const PASSING := ["A stranger went by on foot %s, and every dog lay down until they had gone.", "Somebody asked for a bed at the inn %s, and the fire went out when they came in. They were gone by morning.", "A traveller was seen on the road %s at dusk. They cast no shadow, and seemed to be in a hurry."]
 ## One of the witchfinders' preachers has found people who would listen.
 const SERMONS := ["A man in a tall hat has been preaching against magic %s. More people stayed to the end than he had expected.", "Printed sermons are being passed from hand to hand %s. Nobody will say who left them.", "A witchfinder stood on a barrel and preached for three hours %s. Some have hung iron over their doors since."]
+## A creature that means to leave its lair, which its neighbours always hear of, and one
+## that wants its lair back. The first gap is for the creature.
+const STALKING := ["The dogs won't go out at night, and there are tracks round every house %s. Everyone says it's {who}, and that the tracks come closer each time.", "Half the people have packed their carts %s. They have seen {who} on the hill, and don't mean to wait."]
+const HOMECOMING := ["The old people always said that the college had only driven {who} into hiding. Now nobody goes out after dark %s.", "They have stopped laughing at the old stories %s. Three people in one night have seen {who}."]
 const SIGHTINGS := {
 	"nuckelavee": ["Something with no skin came out of the sea %s. The barley died where it breathed.", "The fishing boats %s haven't put out for a week. The men say something is standing in the shallows, and that it's too tall."],
 	"redcap": ["A pedlar was found %s, without his head. The redcaps are dyeing their caps again.", "Lights have been seen in the ruined tower %s. Nobody who lives nearby will say who is home."],
@@ -56,8 +60,16 @@ const RISEN := {
 static func gather(realm: Realm) -> void:
 	var dice := RandomNumberGenerator.new()
 	dice.seed = hash([realm.rng.seed, realm.week])
+	var most := MOST if dice.randf() < CHANCE_OF_SECOND else 1
+	for at in realm.hundreds.size():
+		var lair := realm.hundreds[at].stalked
+		if lair >= 0:
+			var who := Monsters.called(realm.hundreds[at].lair) if lair == at else Monsters.named(realm, lair)
+			var texts := (HOMECOMING if lair == at else STALKING).map(func(text: String) -> String: return text.format({"who": who}))
+			_tell(realm, {"about": "stalking", "texts": texts, "at": at}, dice)
+			most -= 1
 	var heard := _all(realm)
-	for i in MOST if dice.randf() < CHANCE_OF_SECOND else 1:
+	for i in most:
 		heard = heard.filter(func(tale: Dictionary) -> bool: return not _is_stale(realm, tale))
 		if heard.is_empty():
 			break
@@ -134,7 +146,7 @@ static func _tell(realm: Realm, tale: Dictionary, dice: RandomNumberGenerator) -
 	if at >= 0:
 		var county: String = Atlas.COUNTIES[Atlas.county_of(at)]["name"]
 		# Everyone knows where the monsters live.
-		exact = exact or tale["about"] == "monster"
+		exact = exact or tale["about"] in ["monster", "stalking"]
 		text = text % ("at %s, in %s" % [Atlas.name_of(at), county] if exact else "in %s" % county)
 		if exact and "who" in tale:
 			tale["who"].sighted = at

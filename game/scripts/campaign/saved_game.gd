@@ -21,7 +21,7 @@ extends RefCounted
 ## a new file, because they refuse it.
 const VERSION := 2
 ## How many of the steps in _make_modern a game that is written now has had.
-const WRITTEN := 8
+const WRITTEN := 9
 ## What has been in every game since the first, and its type.
 const ALWAYS := {"rng": TYPE_ARRAY, "week": TYPE_INT, "riches": TYPE_INT, "hundreds": TYPE_ARRAY, "counties": TYPE_ARRAY, "wizards": TYPE_ARRAY, "bands": TYPE_ARRAY}
 ## Where a hundred has the plan that its damage was done to.
@@ -130,7 +130,7 @@ static func _read_data(path: String) -> Dictionary:
 ## ones at the end and raise WRITTEN. From there on `written` says which a game has
 ## had. Before that, only what is missing from it does.
 static func _make_modern(data: Dictionary) -> void:
-	var steps: Array[Callable] = [_since_several_bands, _since_the_college_is_a_castle, _since_rafe, _since_gunnar, _since_the_cards, _since_spells_are_spread_out, _since_the_fylgjur, _since_materials_come_back]
+	var steps: Array[Callable] = [_since_several_bands, _since_the_college_is_a_castle, _since_rafe, _since_gunnar, _since_the_cards, _since_spells_are_spread_out, _since_the_fylgjur, _since_materials_come_back, _since_monsters_come_back]
 	for i in range(clampi(data.get("written", 0), 0, steps.size()), steps.size()):
 		steps[i].call(data)
 
@@ -246,6 +246,21 @@ static func _since_materials_come_back(data: Dictionary) -> void:
 				data["riches"] += Items.of(id)["price"]
 				if packed["crafted"][id] == 0:
 					packed["crafted"].erase(id)
+
+
+## Creatures used to be gone from a lair for good while somebody held it. Those that the
+## college had beaten need as long as they would now, and those in counties that it has
+## always held stir at different times, as in a new game.
+static func _since_monsters_come_back(data: Dictionary) -> void:
+	# What is missing or damaged is for _missing to find.
+	if not data.get("hundreds") is Array or not data.get("rng") is Array or data["rng"].is_empty():
+		return
+	for i: int in data["hundreds"].size():
+		var packed: Variant = data["hundreds"][i]
+		if not packed is Dictionary or packed.get("lair", "") == "" or packed.get("holder") not in [Faction.PLAYER, Faction.WITCHFINDERS]:
+			continue
+		packed["emptied"] = data.get("annals") is Array and data["annals"].any(func(entry: Variant) -> bool: return entry is Dictionary and entry.get("what") == "monster" and entry.get("at") == i)
+		packed["quiet"] = Monsters.REST.x if packed["emptied"] else Monsters.first_rest(hash(data["rng"][0]), i)
 
 
 ## Changes some words wherever they are in what was saved: {"old": "new"}.

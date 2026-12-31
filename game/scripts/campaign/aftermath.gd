@@ -155,14 +155,18 @@ func _lose(wizard: Wizard, how: String, comes_home: bool) -> void:
 ## Foe's castles.
 func _plunder() -> void:
 	var treasure := ""
-	if about.creature:
+	var hundred := realm.hundreds[at]
+	# One that is far from home has left its hoard there, and nobody hides another.
+	var is_hoard := about.creature != "" and hundred.intruder < 0 and not hundred.emptied
+	if is_hoard:
 		treasure = Items.HOARDS[about.creature]
-	if about.creature or about.enemy == Faction.FOE and Atlas.is_castle(at):
+		hundred.emptied = true
+	if is_hoard or not about.creature and about.enemy == Faction.FOE and Atlas.is_castle(at):
 		if treasure == "" or treasure in realm.college.found:
 			treasure = realm.college.unfound()
 	if treasure:
 		realm.college.gain(treasure)
-		realm.tell(("Among the bones is an artefact: %s" if about.creature else "In the treasury is an artefact: %s") % Items.of(treasure)["name"])
+		realm.tell(("Among the bones is an artefact: %s" if is_hoard else "In the treasury is an artefact: %s") % Items.of(treasure)["name"])
 	elif realm.rng.randf() < CHANCE_OF_SPOILS:
 		var goods := Items.goods() + Items.crafts()
 		var spoil := goods[realm.rng.randi() % goods.size()]
@@ -224,12 +228,18 @@ func _after_bandits() -> void:
 	realm.ask("cleared", county, at)
 
 
-## Nobody mourns a monster.
+## Nobody mourns a monster. Those that it had overrun are more grateful than those who
+## only lived near its lair, and have a say in who keeps the law afterwards.
 func _after_a_monster() -> void:
-	realm.please(county, RID_OF_A_MONSTER)
+	var at_home := Monsters.beat(realm, at)
+	realm.please(county, RID_OF_A_MONSTER if at_home else THANKS)
 	Order.relieve(realm, at)
-	realm.record("monster", at, {}, "%s is taken" % place)
-	realm.take(at, Faction.PLAYER)
+	if at_home or realm.hundreds[at].held_before == Faction.PLAYER:
+		realm.record("monster", at, {}, "%s is taken" % place if at_home else "%s is rid of its monsters, and the college's again" % place)
+		realm.take(at, Faction.PLAYER)
+	else:
+		realm.record("monster", at, {}, "%s is rid of its monsters" % place)
+		realm.ask("rid", county, at)
 
 
 func _after_a_conquest() -> void:

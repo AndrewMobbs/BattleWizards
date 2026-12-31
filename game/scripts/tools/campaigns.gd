@@ -267,7 +267,7 @@ func _answer() -> void:
 		var question: Dictionary = realm.questions[0]
 		var county: int = question["county"]
 		match question["what"]:
-			"cleared":
+			"cleared", "rid":
 				realm.settle_hundred(question["at"], _asked["plan"] == "hold" or _is_wanted(county))
 			"rebels":
 				_answer_rebels(county)
@@ -378,7 +378,7 @@ func _next_in(county: int) -> int:
 
 
 func _trouble(at: int) -> int:
-	return (-20 if realm.is_willing(at) else 0) + realm.garrison(at) * 10 + (50 if realm.hundreds[at].kind == Hundred.Kind.TOWN else 0) + (20 if realm.hundreds[at].lair else 0) + at % 6
+	return (-20 if realm.is_willing(at) else 0) + realm.garrison(at) * 10 + (50 if realm.hundreds[at].kind == Hundred.Kind.TOWN else 0) + (20 if realm.creature_at(at) else 0) + at % 6
 
 
 # --- The group that defends ---

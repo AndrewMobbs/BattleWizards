@@ -12,7 +12,7 @@ extends RefCounted
 
 ## What the annals don't say, as whatever came of it says as much.
 const LEFT_OUT := ["won"]
-## How it reads if there is nothing to say but where it was.
+## How it reads if there is nothing to say but where it was, and perhaps who it was.
 const OF_A_PLACE := {
 	"joined": "%s declared for the college",
 	"monster": "the college's wizards drove the monsters out of %s",
@@ -21,6 +21,9 @@ const OF_A_PLACE := {
 	"restored": "the Reeve's men drove the bandits out of %s",
 	"kept": "the college took %s under its protection",
 	"preached": "a witchfinder preached in %s, and people listened",
+	"overrun": "{who} overran %s, and there was no law there",
+	"returned_home": "after some months in hiding, monsters were back in %s",
+	"wandered": "{who} left %s, and went home again",
 	"returned": "the college gave %s back to its own Reeve",
 }
 
@@ -55,7 +58,7 @@ static func _words(entry: Dictionary) -> String:
 	var by: String = Faction.cause_of(entry.get("by", Faction.OUTLAWS))
 	var from: String = Faction.cause_of(entry.get("from", Faction.OUTLAWS))
 	if entry["what"] in OF_A_PLACE:
-		return OF_A_PLACE[entry["what"]] % place
+		return (OF_A_PLACE[entry["what"]] % place).format({"who": entry.get("who", "")})
 	match entry["what"]:
 		"fell":
 			return "%s took %s%s" % [by, place, "" if entry["from"] == Faction.NOBODY else " from %s" % from]

@@ -29,6 +29,15 @@ var style := "lowland"
 var land := ""
 ## Which creature lives there, one of OutlandMap.LAIRS, or nothing.
 var lair := ""
+## Weeks until that creature is back from wherever it went to ground, and whether its
+## hoard has been found. See Monsters.
+var quiet := 0
+var emptied := false
+## The lair whose creature has overrun this place, and the one whose creature is about
+## to come here, or -1. And who held it before that.
+var intruder := -1
+var stalked := -1
+var held_before := 0
 ## Whether it touches the sea. See Atlas.is_coastal.
 var coastal := false
 ## How the rivers, lakes and roads of the county map run through it. See Lie.

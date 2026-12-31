@@ -161,7 +161,7 @@ static func hold_of(in_realm: Realm, at: int) -> String:
 	if holder == Faction.NOBODY:
 		var free := "Independent castle" if Atlas.is_castle(at) else "Independent"
 		if in_realm.creature_at(at):
-			return free
+			return free if in_realm.hundreds[at].intruder < 0 else "In the hands of monsters"
 		if Order.is_lawless(in_realm, at):
 			return free + ", but in the hands of bandits"
 		return "%s, guarded by %s" % [free, Beings.force(holder, in_realm.hundreds[at].homeland()).trim_prefix("of ")]
@@ -203,8 +203,8 @@ func _tell_places() -> void:
 		_places.add_child(name)
 		_entries[at] = name
 		var hundred := realm.hundreds[at]
-		var has_law := hundred.lair == "" or realm.holder(at) != Faction.NOBODY
-		_line(_places, "%s. %s" % [hold_of(realm, at), Order.describe(hundred) if has_law else "The %s has its lair here" % Beings.CREATURES[hundred.lair]["title"].to_lower()])
+		var has_law := realm.creature_at(at) == "" or realm.holder(at) != Faction.NOBODY
+		_line(_places, "%s. %s" % [hold_of(realm, at), Order.describe(hundred) if has_law else Monsters.describe(realm, at)])
 		_line(_places, Allegiance.describe(hundred.support))
 		_line(_places, Gazetteer.of_hundred(at), Fonts.italic)
 		for told: String in [Waters.describe(at), Roads.describe(at)]:

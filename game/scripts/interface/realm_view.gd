@@ -338,12 +338,10 @@ func _describe(at: int) -> void:
 	var lines := PackedStringArray()
 	lines.append("%s, %s" % [Atlas.name_of(at), where["name"]])
 	lines.append(CountySheet.hold_of(realm, at))
-	if realm.hundreds[at].lair == "" or realm.holder(at) != Faction.NOBODY:
+	if realm.creature_at(at) == "" or realm.holder(at) != Faction.NOBODY:
 		lines.append(Order.describe(realm.hundreds[at]))
 	lines.append(Allegiance.describe(realm.hundreds[at].support))
-	if realm.creature_at(at):
-		lines.append("The %s has its lair here" % Beings.CREATURES[realm.creature_at(at)]["title"].to_lower())
-	for told: String in [Waters.describe(at), Roads.describe(at)]:
+	for told: String in [Monsters.describe(realm, at), Waters.describe(at), Roads.describe(at)]:
 		if told:
 			lines.append(told)
 	for threat in realm.threats:

@@ -12,12 +12,6 @@ const TEST_RICHES := 1000
 const HOSTILE_STEPS := 2
 ## How many times more of them take up arms there, and the most there can be.
 const HOSTILE_NUMBERS := 1.5
-## Creatures live where few people do, so a lair is never held by fewer than
-## would be as hard to beat as this many men. They breed, and grow bolder, by one
-## more in every so many weeks, up to a limit.
-const LEAST_IN_LAIR := 8
-const WEEKS_TO_BREED := 8
-const MOST_IN_LAIR := 10
 const LARGEST_FORCE := 16
 ## Support for the college in a county below which its independent hundreds are
 ## hostile.
@@ -155,6 +149,8 @@ static func _first_hundred(i: int, from_seed: int) -> Hundred:
 	if not Atlas.is_castle(i):
 		hundred.land = Atlas.outland_of(i)
 		hundred.lair = Atlas.LAIRS.get(Atlas.name_of(i), "")
+		if hundred.lair and "ruler" in row:
+			hundred.quiet = Monsters.first_rest(from_seed, i)
 	return hundred
 
 
@@ -223,7 +219,7 @@ func garrison(hundred: int) -> int:
 		count += 3 - held_by(Faction.PLAYER, county)
 	count = clampi(count, 4, 10)
 	if creature_at(hundred):
-		count = maxi(count, mini(LEAST_IN_LAIR + week / WEEKS_TO_BREED, MOST_IN_LAIR))
+		count = maxi(count, Monsters.strength(self))
 	if toll(hundred) == HOSTILE_STEPS and creature_at(hundred) == "":
 		count = mini(roundi(count * HOSTILE_NUMBERS), LARGEST_FORCE)
 	if Order.is_lawless(self, hundred):
@@ -299,10 +295,10 @@ func doors() -> Array:
 
 # --- Taking and holding ---
 
-## Whether the hundred would declare for the college if asked.
+## Whether the hundred would declare for the college if asked. No creature would.
 func is_willing(hundred: int) -> bool:
 	var support := hundreds[hundred].support
-	return holder(hundred) == Faction.NOBODY and support[Faction.PLAYER] >= WILLING and Allegiance.likes_the_college(support)
+	return holder(hundred) == Faction.NOBODY and support[Faction.PLAYER] >= WILLING and Allegiance.likes_the_college(support) and creature_at(hundred) == ""
 
 
 func ask_allegiance() -> bool:
@@ -320,11 +316,13 @@ func take(hundred: int, side: Faction.Side, willingly := false) -> void:
 	var county := Atlas.county_of(hundred)
 	var before := holder(hundred)
 	hundreds[hundred].holder = side
+	if side != Faction.NOBODY:
+		Monsters.make_way(self, hundred)
 	Order.keep(self, hundred)
 	if before == side:
 		return
 	var ruler := counties[county].ruler
-	if ruler != Faction.NOBODY and not is_enough(ruler, county):
+	if ruler != Faction.NOBODY and not Monsters.keeps_county(self, ruler, county):
 		counties[county].ruler = Faction.NOBODY
 		record("broken", hundred, {"by": ruler}, "%s no longer %s %s" % [Faction.name_of(ruler), "rule" if ruler == Faction.WITCHFINDERS else "rules", Atlas.COUNTIES[county]["name"]])
 		if side == Faction.NOBODY:
@@ -344,11 +342,11 @@ func is_enough(side: Faction.Side, county: int) -> bool:
 	return holder(Atlas.castle_of(county)) == side and held_by(side, county) >= ENOUGH
 
 
-## Hands a whole county over.
+## Hands a whole county over, but for what its creatures hold.
 func hand_over(county: int, side: Faction.Side) -> void:
 	counties[county].ruler = side
 	for i: int in Atlas.hundreds_of(county):
-		hundreds[i].holder = side
+		hundreds[i].holder = Monsters.leave_to(self, i, side)
 		Order.keep(self, i)
 	counties[county].guard = 0
 	ChosenPlans.scatter(self)
@@ -373,7 +371,7 @@ func settle_hundred(at: int, keep: bool) -> void:
 	else:
 		if counties[Atlas.county_of(at)].blamed == 0:
 			please(Atlas.county_of(at), HANDED_BACK)
-		record("returned", at, {}, "%s has its own Reeve again, and won't forget who sent the bandits packing" % Atlas.name_of(at))
+		record("returned", at, {}, "%s has its own Reeve again, and won't forget who gave it back" % Atlas.name_of(at))
 
 
 ## Whether to rule a county that has been taken, or leave it to itself.
@@ -460,9 +458,8 @@ func _answered(county: int, at := -1) -> void:
 # --- Battles ---
 
 ## Which creature the squad would meet if it went into a hundred, or nothing.
-## Raiders and the witchfinders fight for themselves.
 func creature_at(hundred: int) -> String:
-	return hundreds[hundred].lair if holder(hundred) in [Faction.NOBODY, Faction.FOE] else ""
+	return Monsters.at(self, hundred)
 
 
 ## Everything a battle needs to know. If the hundred where a group is stands under
@@ -580,6 +577,7 @@ func end_week() -> bool:
 		change_county(i)
 	Order.pass_week(self)
 	Allegiance.pass_week(self)
+	Monsters.pass_week(self)
 	Order.notice(self)
 	ChosenPlans.work(self)
 	Attacks.plan(self)

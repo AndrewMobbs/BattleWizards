@@ -6,6 +6,7 @@ extends SceneTree
 ##   --lair=varg     the creature to fight, or `people` for a northern village,
 ##                   or `farm`, `town`, `castle` or `college` for one that is
 ##                   held against the squad
+##   --village=yes   whether the creature has overrun a village, and isn't in its lair
 ##   --side=nobody   who holds it: `nobody`, `witchfinders`, `foe` or `outlaws`
 ##   --leader=yes    whether their leader is there, `yes` or `no`
 ##   --defend=yes    whether the squad holds the place, and they attack it
@@ -27,7 +28,8 @@ const LANDS := {"varg": "waste", "draugr": "waste", "lindworm": "waste", "troll"
 const SIDES := {"nobody": Faction.NOBODY, "witchfinders": Faction.WITCHFINDERS, "foe": Faction.FOE, "outlaws": Faction.OUTLAWS}
 const KINDS := {"farm": Hundred.Kind.FARM, "town": Hundred.Kind.TOWN, "castle": Hundred.Kind.CASTLE, "college": Hundred.Kind.CASTLE}
 
-var _asked := {"lair": "varg", "side": "nobody", "leader": "yes", "defend": "no", "sea": "", "river": "no", "men": "6", "party": "6", "level": "3", "talent": "", "battles": "8", "from": "0"}
+var _asked := {"lair": "varg", "village": "no", "side": "nobody", "leader": "yes", "defend": "no", "sea": "", "river": "no", "men": "6", "party": "6", "level": "3", "talent": "", "battles": "8",
+		"from": "0"}
 
 
 func _initialize() -> void:
@@ -63,7 +65,7 @@ func _somewhere(which: int) -> Mission:
 		if lair == "college":
 			mission.hundred.style = "college"
 	else:
-		mission.hundred = Hundred.outland("Trial", LANDS[lair], 100 + which, "" if lair == "people" else lair)
+		mission.hundred = Hundred.outland("Trial", LANDS[lair], 100 + which, "" if lair == "people" or _asked["village"] == "yes" else lair)
 		mission.creature = "" if lair == "people" else lair
 	if _asked["sea"]:
 		mission.hundred.coastal = _asked["sea"] == "yes"

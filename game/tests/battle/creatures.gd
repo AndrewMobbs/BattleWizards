@@ -130,6 +130,21 @@ func test_great_beasts_fear_a_fylgja() -> void:
 		check(foe.fled and battle.over, kind + " runs off the map, which wins the battle")
 
 
+
+## Those that have overrun a village fight among its houses. See Monsters.
+func test_creatures_in_a_village() -> void:
+	for kind: String in ["cu_sith", "nuckelavee"]:
+		var mission := Mission.new()
+		mission.hundred = Hundred.outland("Village", "moor" if kind == "cu_sith" else "coast", 61)
+		mission.creature = kind
+		mission.count = Monsters.LEAST_IN_LAIR
+		mission.party = [Wizard.create("magus", 0), Wizard.create("druid", 0)]
+		await go_to_mission(mission)
+		var foes := battle.living(Unit.Team.FOE)
+		check(foes.size() == Beings.pack_size(kind, mission.count) and foes.all(func(foe: Unit) -> bool: return foe.class_id == kind), "there are only %s in the village" % kind)
+		var reach := battle.nav.flood(battle.units[0].global_position, 400.0, [] as Array[Vector3])
+		check(foes.all(func(foe: Unit) -> bool: return not battle.nav.path_to(reach, foe.global_position).is_empty()), "and they can get to the squad")
+
 func test_bogs_belong() -> void:
 	var hundred := Hundred.outland("M", "moor", 6)
 	await go_to(hundred)
