@@ -185,7 +185,7 @@ func ground_changed(at: Vector3, extent: float) -> void:
 	battle.nav.use_scan(cells, found)
 	await battle.fires.feel_ground()
 	battle.lingering.find_hot_ground()
-	battle.lingering.find_mire()
+	battle.lingering.find_slow_ground()
 	await settle()
 
 

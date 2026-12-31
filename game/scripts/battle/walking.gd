@@ -37,7 +37,7 @@ func along(unit: Unit, path: PackedVector3Array, sprinting := false) -> void:
 		if unit.spotted:
 			if unit.dragging:
 				battle.fallen.haul(unit, point)
-			await unit.step_to(point, battle.pace(unit), battle.nav.is_mired(point) and not unit.is_at_home_in_water())
+			await unit.step_to(point, battle.pace(unit), battle.nav.drag_at(point, unit.is_at_home_in_water()))
 		else:
 			unit.face(point)
 			unit.global_position = point

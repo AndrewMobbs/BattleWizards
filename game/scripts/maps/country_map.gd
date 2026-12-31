@@ -33,7 +33,6 @@ var _waves: Array[Vector4] = []
 var _bend := 0.0
 ## See Lie. It is empty for places that aren't on the county map.
 var lie := {}
-var river: Watercourse
 ## The roads to other places, from where they leave the track to the map's edge.
 var roads: Array[PackedVector2Array] = []
 ## The way in from the south, if it turns aside to cross a river.

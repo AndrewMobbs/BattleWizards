@@ -113,7 +113,7 @@ func haul(unit: Unit, point: Vector3) -> void:
 		return
 	var to := battle.nav.ground_below(point + behind.normalized() * TRAIL)
 	var tween := body.create_tween()
-	tween.tween_property(body, "global_position", to, unit.time_to(point, Rules.DRAGGING, battle.nav.is_mired(point) and not unit.is_at_home_in_water()))
+	tween.tween_property(body, "global_position", to, unit.time_to(point, Rules.DRAGGING, battle.nav.drag_at(point, unit.is_at_home_in_water())))
 	tween.tween_callback(body.lie)
 
 

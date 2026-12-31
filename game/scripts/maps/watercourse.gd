@@ -15,6 +15,8 @@ const SHALLOW := 0.32
 const DEEP := 1.7
 ## How deep people can stand.
 const WADING := 0.55
+## Anything shallower than this only wets the bank.
+const WET := 0.1
 ## How far a bank slopes, and how far the ground is levelled round a crossing.
 const BANK := 4.5
 const APPROACH := 7.0
@@ -288,6 +290,11 @@ func _free_place(from: float, is_open: Callable) -> Vector2:
 			best = absf(along - from)
 			found = at
 	return found
+
+
+## Whether somebody who stands here has their feet in the water.
+func is_waded(p: Vector3) -> bool:
+	return not frozen and p.y < level - WET and out(Vector2(p.x, p.z)) < 0.0
 
 
 ## Whether nothing should stand here, because it is wet or on the way across.

@@ -72,8 +72,11 @@ func at(point: Vector3, target: Unit) -> String:
 		if not perils.is_empty():
 			text += "\nTHROUGH THE %s" % ("STORM" if perils[0] is StormCloud else "FIRE")
 			break
-	if Array(path).any(battle.nav.is_mired) and not battle.selected.is_at_home_in_water():
+	var drags := Array(path).map(battle.nav.drag_at.bind(battle.selected.is_at_home_in_water()))
+	if Elements.MIRE_COST in drags:
 		text += "\nWading through swamp"
+	if Elements.WADE_COST in drags:
+		text += "\nWading through water"
 	if RaisedSpirit.safe_part(battle, battle.selected, path).size() < path.size():
 		text += "\nIT BLOWS APART UNDER A ROOF"
 	return text + lasting + "\n" + cover(path[path.size() - 1])

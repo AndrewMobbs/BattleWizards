@@ -17,6 +17,8 @@ var _by_kind: Dictionary[Script, Array] = {}
 var _perils: Array[Peril] = []
 ## Places to stand or walk that are on fire or in a storm, as nodes of the walkable area.
 var hot := {}
+## Places on the grid where the river runs, once they have been looked for.
+var _riverbed := PackedVector3Array()
 
 
 func _init(for_battle: Battle) -> void:
@@ -77,6 +79,8 @@ func describe(p: Vector3) -> String:
 		var line := spell.describe(p)
 		if line and line not in lines:
 			lines.append(line)
+	if battle.nav.drag_at(p) == Elements.WADE_COST:
+		lines.append(slowness("Shallow water", Elements.WADE_COST))
 	return "\n".join(lines)
 
 
@@ -275,9 +279,10 @@ func make_swamp(at: Vector3, radius: float, natural := false) -> void:
 	swamp.well_up()
 
 
-## Called when a swamp or the ground under one changes.
-func find_mire() -> void:
-	var found := {}
+## Called when a swamp or the ground changes. Bridges and their wrecks change
+## what can be waded.
+func find_slow_ground() -> void:
+	var found := _shallows()
 	for swamp: Swamp in of(Swamp):
 		var r := ceili(swamp.radius / NavField.CELL)
 		for dz in range(-r, r + 1):
@@ -288,8 +293,36 @@ func find_mire() -> void:
 				p.y = battle.map.surface_height(p)
 				var id := battle.nav.node_at(p, 1.0)
 				if id >= 0:
-					found[id] = true
-	battle.nav.mire = found
+					found[id] = Elements.MIRE_COST
+	battle.nav.slow = found
+
+
+## The nodes in a stream, a ford or the wreck of a bridge, and what they cost.
+func _shallows() -> Dictionary:
+	var found := {}
+	var river := battle.map.river
+	if river == null or river.frozen:
+		return found
+	if _riverbed.is_empty():
+		# The river never moves, so where it runs is only worked out once.
+		var cells := int(battle.map.half_size / NavField.CELL)
+		for z in range(-cells, cells + 1):
+			for x in range(-cells, cells + 1):
+				var p := Vector3(x, 0, z) * NavField.CELL
+				if river.out(Vector2(p.x, p.z)) < 0.0:
+					_riverbed.append(p)
+	for p in _riverbed:
+		for id in battle.nav.nodes_over(p):
+			if river.is_waded(battle.nav.position_of(id)):
+				found[id] = Elements.WADE_COST
+	return found
+
+
+## What the player is told about ground that takes so many times the movement.
+func slowness(what: String, times: float) -> String:
+	if battle.selected and battle.selected.is_at_home_in_water():
+		return "%s: doesn't slow %s" % [what, battle.selected.title]
+	return "%s: %d times the movement to cross" % [what, roundi(times)]
 
 
 func paint_swamps() -> void:

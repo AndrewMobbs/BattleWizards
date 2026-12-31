@@ -175,9 +175,10 @@ func _set_faded(share: float) -> void:
 
 # --- What each sort of model does in its own way ---
 
-## Loops the movement for going somewhere, on firm ground or through swamp.
-func travel(wading: bool) -> void:
-	rest("walk" if wading else "run")
+## Loops the movement for going somewhere, on firm ground or through
+## water or swamp, which take `drag` times as long.
+func travel(drag: float) -> void:
+	rest("walk" if drag > 1.0 else "run")
 
 
 ## Begins an attack or a spell, and returns the seconds until it takes effect.

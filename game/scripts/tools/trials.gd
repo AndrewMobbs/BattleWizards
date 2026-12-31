@@ -11,6 +11,8 @@ extends SceneTree
 ##   --defend=yes    whether the squad holds the place, and they attack it
 ##   --sea=yes       whether it is by the sea, `yes` or `no`, if that isn't to be
 ##                   left to the kind of land. Storms can only be raised there
+##   --river=no      `stream` for one that can be waded, or `ford` for a deep river
+##                   with a ford or a footbridge. Only for a farm or a town
 ##   --men=6         how many people would have held the place. See Realm.garrison
 ##   --party=6       how many wizards there are, and --level=3 what they have reached
 ##   --talent=hardy  a talent that they all have, if they have risen far enough for it
@@ -25,7 +27,7 @@ const LANDS := {"varg": "waste", "draugr": "waste", "lindworm": "waste", "troll"
 const SIDES := {"nobody": Faction.NOBODY, "witchfinders": Faction.WITCHFINDERS, "foe": Faction.FOE, "outlaws": Faction.OUTLAWS}
 const KINDS := {"farm": Hundred.Kind.FARM, "town": Hundred.Kind.TOWN, "castle": Hundred.Kind.CASTLE, "college": Hundred.Kind.CASTLE}
 
-var _asked := {"lair": "varg", "side": "nobody", "leader": "yes", "defend": "no", "sea": "", "men": "6", "party": "6", "level": "3", "talent": "", "battles": "8", "from": "0"}
+var _asked := {"lair": "varg", "side": "nobody", "leader": "yes", "defend": "no", "sea": "", "river": "no", "men": "6", "party": "6", "level": "3", "talent": "", "battles": "8", "from": "0"}
 
 
 func _initialize() -> void:
@@ -52,7 +54,8 @@ func _run() -> void:
 	quit()
 
 
-func _fight(which: int) -> Dictionary:
+## A place of the kind asked for.
+func _somewhere(which: int) -> Mission:
 	var lair: String = _asked["lair"]
 	var mission := Mission.new()
 	if lair in KINDS:
@@ -64,6 +67,14 @@ func _fight(which: int) -> Dictionary:
 		mission.creature = "" if lair == "people" else lair
 	if _asked["sea"]:
 		mission.hundred.coastal = _asked["sea"] == "yes"
+	if _asked["river"] != "no":
+		# Between the squad and the enemy, so that somebody has to cross it.
+		mission.hundred.lie = {"river": {"number": 0, "flow": Vector2.RIGHT, "side": Vector2.DOWN, "wide": 1.8 if _asked["river"] == "stream" else 3.5}}
+	return mission
+
+
+func _fight(which: int) -> Dictionary:
+	var mission := _somewhere(which)
 	mission.count = int(_asked["men"])
 	mission.enemy = SIDES[_asked["side"]]
 	mission.initiates = 0.5
