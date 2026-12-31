@@ -86,7 +86,7 @@ func test_saving() -> void:
 ## make these files again: they are here to stay as they were written.
 func test_games_from_older_versions() -> void:
 	var now := {}
-	for name: String in ["pr10", "pr12", "pr14", "pr16", "pr20_start", "pr20", "pr28_won", "pr55", "pr64", "pr66", "pr71", "pr88", "pr98", "pr118"]:
+	for name: String in ["pr10", "pr12", "pr14", "pr16", "pr20_start", "pr20", "pr28_won", "pr55", "pr64", "pr66", "pr71", "pr88", "pr98", "pr118", "pr123"]:
 		var game := Realm.load_from("res://tests/saves/%s.realm" % name)
 		check(game != null, "a game from %s can be loaded" % name)
 		now[name] = _digest(game)
@@ -288,3 +288,19 @@ func test_panic_beasts_became_the_fylgja() -> void:
 	DirAccess.remove_absolute(PATH)
 	check(again.spells == (["crows", "fylgja"] as Array[String]) and "fylgja" in again.abilities(), "whoever knew the one knows the other")
 	check(again.learned_at == {"fylgja": 4} and again.studied == {"fylgja": 2}, "since when they did, and with the weeks they had spent")
+
+
+## In this game two wizards had changed to making something else, when materials
+## stayed paid for. One had spent a week on the first item, and one no time at all.
+func test_materials_put_aside_are_paid_back() -> void:
+	const OLD := "res://tests/saves/pr123.realm"
+	const PATH := "user://test_materials.realm"
+	var before: int = FileAccess.open(OLD, FileAccess.READ).get_var()["riches"]
+	var game := Realm.load_from(OLD)
+	var owed: int = Items.of("silver_ring")["price"] + Items.of("cordial")["price"]
+	check(game.riches == before + owed, "the college gets back what it paid for both")
+	var called := func(name: String) -> Wizard: return game.wizards.filter(func(wizard: Wizard) -> bool: return wizard.title == name)[0]
+	check(called.call("Isolde").crafting == "silver_knife" and called.call("Isolde").weeks_to_craft("silver_ring") == 1, "the week spent still counts")
+	check(called.call("Doctor Vane").crafting == "healing_draught" and called.call("Doctor Vane").crafted.get("cordial") == null, "and they go on with what they changed to")
+	check(game.save(PATH) and Realm.load_from(PATH).riches == before + owed, "but it is only paid back once")
+	DirAccess.remove_absolute(PATH)

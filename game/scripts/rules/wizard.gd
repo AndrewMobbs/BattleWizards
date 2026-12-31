@@ -86,8 +86,9 @@ var learned_at := {}
 ## that isn't finished.
 var studying := ""
 var studied := {}
-## The item they are making, if any, and the weeks spent so far on each one that
-## isn't finished. Its materials have been paid for if it is here at all.
+## The item they are making, if any, whose materials have been paid for, and the
+## weeks spent so far on each one that isn't finished. Those they aren't making now
+## need their materials paid for again.
 var crafting := ""
 var crafted := {}
 ## The item in each slot of Items.SLOTS that isn't empty.

@@ -588,7 +588,7 @@ func _list_crafts() -> void:
 		if who.level < Items.of(id)["level"]:
 			square.tag = "level %d" % Items.of(id)["level"]
 		else:
-			square.tag = "%d wk left" % who.weeks_to_craft(id) if id in who.crafted else "%d, %d wk" % [Items.of(id)["price"], Items.of(id)["weeks"]]
+			square.tag = "%d wk left" % who.weeks_to_craft(id) if id == who.crafting else "%d, %d wk" % [Items.of(id)["price"], who.weeks_to_craft(id)]
 		if realm.college.why_not_make(who, id):
 			square.modulate.a = 0.45
 		square.pressed.connect(func() -> void:
@@ -609,9 +609,10 @@ func _describe_craft(id: String) -> void:
 	if id == "":
 		return
 	var item := Items.of(id)
-	var needs := "%s with the %s, and %d riches for materials." % [Words.count(item["weeks"], "week"), item["maker"], item["price"]]
-	if id in who.crafted:
-		needs = "%s left with the %s. The materials are paid for." % [Words.count(who.weeks_to_craft(id), "week"), item["maker"]]
+	var weeks := Words.count(who.weeks_to_craft(id), "week")
+	var needs := "%s%s with the %s, and %d riches for materials." % [weeks, " left" if id in who.crafted else "", item["maker"], item["price"]]
+	if id == who.crafting:
+		needs = "%s left with the %s. The materials are paid for." % [weeks, item["maker"]]
 	var problem := realm.college.why_not_make(who, id)
 	# It comes first, so that a long description can't push it off the page.
 	_item.text = "%s%s\n%s" % [needs, " %s." % problem if problem else "", _item.text]
@@ -621,7 +622,9 @@ func _describe_craft(id: String) -> void:
 func _describe_workshop() -> String:
 	var problem := realm.college.why_not_craft(who)
 	if realm.college.is_crafting(who):
-		return "%s is making a %s with the %s, with %s left. They can change to something else and lose nothing." % [who.title, Items.of(who.crafting)["name"].to_lower(), Items.of(who.crafting)["maker"], Words.count(who.weeks_to_craft(who.crafting), "week")]
+		var item := Items.of(who.crafting)
+		var state := "%s is making a %s with the %s, with %s left." % [who.title, item["name"].to_lower(), item["maker"], Words.count(who.weeks_to_craft(who.crafting), "week")]
+		return "%s If they change to something else, the %d riches for materials come back, and the weeks they have spent still count." % [state, item["price"]]
 	if problem:
 		var way_out := " To stop, call them into a group. Nothing learned is lost." if realm.college.is_studying(who) and who.is_fit() else ""
 		return "%s can't make anything now. %s.%s" % [who.title, problem, way_out]

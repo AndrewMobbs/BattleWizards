@@ -21,7 +21,7 @@ extends RefCounted
 ## a new file, because they refuse it.
 const VERSION := 2
 ## How many of the steps in _make_modern a game that is written now has had.
-const WRITTEN := 7
+const WRITTEN := 8
 ## What has been in every game since the first, and its type.
 const ALWAYS := {"rng": TYPE_ARRAY, "week": TYPE_INT, "riches": TYPE_INT, "hundreds": TYPE_ARRAY, "counties": TYPE_ARRAY, "wizards": TYPE_ARRAY, "bands": TYPE_ARRAY}
 ## Where a hundred has the plan that its damage was done to.
@@ -130,7 +130,7 @@ static func _read_data(path: String) -> Dictionary:
 ## ones at the end and raise WRITTEN. From there on `written` says which a game has
 ## had. Before that, only what is missing from it does.
 static func _make_modern(data: Dictionary) -> void:
-	var steps: Array[Callable] = [_since_several_bands, _since_the_college_is_a_castle, _since_rafe, _since_gunnar, _since_the_cards, _since_spells_are_spread_out, _since_the_fylgjur]
+	var steps: Array[Callable] = [_since_several_bands, _since_the_college_is_a_castle, _since_rafe, _since_gunnar, _since_the_cards, _since_spells_are_spread_out, _since_the_fylgjur, _since_materials_come_back]
 	for i in range(clampi(data.get("written", 0), 0, steps.size()), steps.size()):
 		steps[i].call(data)
 
@@ -230,6 +230,22 @@ static func _since_the_fylgjur(data: Dictionary) -> void:
 				if packed.get(by_spell) is Dictionary and "panic_beasts" in packed[by_spell]:
 					packed[by_spell]["fylgja"] = packed[by_spell]["panic_beasts"]
 					packed[by_spell].erase("panic_beasts")
+
+
+## Materials used to stay paid for when a wizard changed to making something else.
+## Now they are given back at once, so whoever had put something aside is owed them.
+static func _since_materials_come_back(data: Dictionary) -> void:
+	# What is missing or damaged is for _missing to find.
+	if not data.get("riches") is int:
+		return
+	for packed: Variant in data["wizards"] if data.get("wizards") is Array else []:
+		if not packed is Dictionary or not packed.get("crafted") is Dictionary:
+			continue
+		for id: Variant in packed["crafted"].keys():
+			if id is String and id in Items.KINDS and Items.is_crafted(id) and id != packed.get("crafting", ""):
+				data["riches"] += Items.of(id)["price"]
+				if packed["crafted"][id] == 0:
+					packed["crafted"].erase(id)
 
 
 ## Changes some words wherever they are in what was saved: {"old": "new"}.

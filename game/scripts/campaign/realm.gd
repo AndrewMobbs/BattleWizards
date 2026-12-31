@@ -657,7 +657,7 @@ func rise_up(at: int) -> void:
 	call_off(at)
 
 
-## Pays for something, if there is enough.
+## Pays for something, if there is enough. A cost below nothing is paid back.
 func spend(cost: int) -> bool:
 	if riches < cost:
 		return false
