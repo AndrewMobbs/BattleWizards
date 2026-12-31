@@ -203,6 +203,7 @@ static func _since_the_cards(data: Dictionary) -> void:
 ## There used to be room for another spell at every level from 2 to 5. Whoever has more
 ## than there is room for now keeps them, with the one that they are learning. The oldest
 ## games don't say who knew what, so everyone there keeps all the room that they had.
+## Talents came at every second level, so at an odd one they are a talent behind.
 static func _since_spells_are_spread_out(data: Dictionary) -> void:
 	# What is missing or damaged is for _missing to find.
 	for packed: Variant in data["wizards"] if data.get("wizards") is Array else []:
@@ -212,6 +213,8 @@ static func _since_spells_are_spread_out(data: Dictionary) -> void:
 			packed["least_room"] = packed["memorised"].size() + int(packed.get("studying", "") in Beings.spells_of(packed["class_id"]))
 		else:
 			packed["least_room"] = clampi(packed.get("level", 1), 1, 5) - 1
+		if packed.get("level", 1) in [3, 5, 7, 9]:
+			packed["picks"] = packed.get("picks", 0) + 1
 
 
 ## Changes some words wherever they are in what was saved: {"old": "new"}.

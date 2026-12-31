@@ -179,7 +179,8 @@ func test_nobody_loses_a_spell() -> void:
 		game.threats.clear()
 		game.end_week()
 	check(muirne.memorised == ["mend", "fog"], "and has room for it when it is done")
-	check(muirne.next_spell_level() == 7 and called.call("Faolan").room() == 0, "but no more than that")
+	check(muirne.next_spell_level() == 6 and called.call("Faolan").room() == 0, "but no more than that")
+	check(bran.picks == 3 and muirne.picks == 2 and called.call("Faolan").picks == 0, "and they have the talent that their level brings now")
 
 
 ## What someone would miss if it didn't come back.

@@ -442,7 +442,7 @@ func learn(amount: int) -> int:
 		level += 1
 		risen += 1
 		points += 1
-		if level % 2 == 0:
+		if level in Growth.TALENT_LEVELS:
 			picks += 1
 	if level == Growth.HIGHEST_LEVEL:
 		experience = 0

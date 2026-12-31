@@ -178,10 +178,10 @@ func test_some_spells_need_a_level() -> void:
 	Reports.praise(realm, wizard)
 	check("raise a spirit" not in realm.events[-1]["text"], "so nobody mentions it")
 	wizard.know_everything()
+	wizard.level = 5
+	check(wizard.unknown_spells().is_empty(), "and at level 5")
 	wizard.level = 6
-	check(wizard.unknown_spells().is_empty(), "and at level 6")
-	wizard.level = 7
-	check(wizard.unknown_spells() == ["raise_spirit"] and wizard.later_spells().is_empty(), "but not at level 7")
+	check(wizard.unknown_spells() == ["raise_spirit"] and wizard.later_spells().is_empty(), "but not at level 6")
 	Reports.praise(realm, wizard)
 	check("raise a spirit" in realm.events[-1]["text"], "and the register says so")
 
@@ -244,13 +244,13 @@ func test_news_of_learning() -> void:
 	var party := realm.groups.party.duplicate()
 	for wizard: Wizard in party.slice(0, 3):
 		wizard.experience = 59
-	party[2].level = 2
-	party[2].experience = 179
+	party[2].level = 3
+	party[2].experience = 299
 	realm.finish_battle(realm.mission(), Outcome.of(true, {party[0]: Fate.UNHURT, party[1]: Fate.DEAD, party[2]: Fate.UNHURT}, {}, 1.0))
 	var told := realm.events.filter(func(event: Dictionary) -> bool: return event["about"] == "risen")
 	check(told.map(func(event: Dictionary) -> String: return event["subject"]) == [party[0].title, party[2].title], "whoever comes home with another level is in the reports, and the dead aren't")
-	check(realm.unread == told.size() and "attribute" in told[0]["text"] and "talent" in told[0]["text"] and "spell" not in told[0]["text"], "with what they can do about it")
-	check("attribute" in told[1]["text"] and "spell" in told[1]["text"] and "talent" not in told[1]["text"], "and a spell comes when a talent doesn't")
+	check(realm.unread == told.size() and "attribute" in told[0]["text"] and "talent" in told[0]["text"] and "spell" in told[0]["text"], "with what they can do about it")
+	check("attribute" in told[1]["text"] and "spell" in told[1]["text"] and "talent" not in told[1]["text"], "and after that a spell comes when a talent doesn't")
 	var view: Node = load("res://scenes/realm.tscn").instantiate()
 	Realm.current = realm
 	tree.root.add_child(view)
@@ -268,11 +268,9 @@ func test_news_of_learning() -> void:
 func test_studying() -> void:
 	var who := realm.groups.party[0]
 	check(who.class_id == "magus" and who.abilities() == ["strike", "firebolt"], "a beginner knows only the standard attacks")
-	check(not realm.college.should_study(who) and "level 3" in realm.college.why_not_study(who), "and has no room for a spell")
+	check(not realm.college.should_study(who) and "level 2" in realm.college.why_not_study(who), "and has no room for a spell")
 	who.learn(60)
-	check(who.room() == 0 and not realm.college.should_study(who), "nor at level 2, which brings a talent")
-	who.learn(180)
-	check(who.room() == 1 and realm.college.should_study(who), "there is room for one at level 3")
+	check(who.room() == 1 and realm.college.should_study(who), "there is room for one at level 2")
 	realm.groups.squad_at = Atlas.borders[realm.home][0]
 	realm.college.study(who, "fireball")
 	check(who.studying == "", "nobody studies on the road")
@@ -296,7 +294,7 @@ func test_studying() -> void:
 	check(who.spells.is_empty(), "two weeks aren't enough")
 	week.call()
 	check(who.spells == ["fireball"] and who.abilities() == ["strike", "firebolt", "fireball"] and who.studying == "", "three are")
-	check("level 5" in realm.college.why_not_study(who), "the next has to wait for level 5")
+	check("level 4" in realm.college.why_not_study(who), "the next has to wait for level 4")
 	who.learn_spell("wall_of_flame")
 	check(who.memorised == ["fireball"], "a second spell doesn't fit yet")
 	who.memorise("wall_of_flame")
@@ -304,15 +302,15 @@ func test_studying() -> void:
 	who.memorise("fireball")
 	who.memorise("wall_of_flame")
 	check(who.abilities() == ["strike", "firebolt", "wall_of_flame"], "which it can")
+	who.learn(180)
+	check(who.memorised.size() == 1, "level 3 makes no more room")
 	who.learn(300)
-	check(who.memorised.size() == 1, "level 4 makes no more room")
-	who.learn(420)
-	check(who.level == 5 and who.memorised.size() == 2, "but level 5 does")
+	check(who.level == 4 and who.memorised.size() == 2, "but level 4 does")
 	who.learn(100000)
 	check(who.room() == 4, "nobody holds more than five, with their standard attack")
 	check(realm.chosen.all(func(foe: Chosen) -> bool: return foe.abilities().size() > 2), "the Foe's chosen know all of theirs")
 	const PATH := "user://test_study.realm"
-	realm.wizards[1].learn(60 + 180)
+	realm.wizards[1].learn(60)
 	realm.college.study(realm.wizards[1], "swamp")
 	week.call()
 	realm.save(PATH)
@@ -341,19 +339,27 @@ func test_spells_are_spread_out() -> void:
 				who.learn_spell(who.unknown_spells()[0])
 				came[level] = came.get(level, 0) + 1
 		check(came.keys().all(func(level: int) -> bool: return level in Growth.SPELL_LEVELS and came[level] == 1), "a %s learns one at a time" % id)
-		check(came.keys().slice(0, 3) == [3, 5, 7], "with no gap on the way to level 7")
+		check(came.keys().slice(0, 3) == [2, 4, 6], "with no gap on the way to raising a spirit")
+	var risen := Wizard.create("druid", 1)
+	var talents := {}
+	while risen.level < Growth.HIGHEST_LEVEL:
+		var before := risen.picks
+		risen.learn(risen.next_level())
+		if risen.picks > before:
+			talents[risen.level] = risen.picks - before
+	check(talents == {2: 1, 3: 1, 5: 1, 7: 1, 9: 1}, "a talent comes with the first, and then at each level between")
 	var druid := realm.wizards.filter(func(wizard: Wizard) -> bool: return wizard.class_id == "druid")[0] as Wizard
-	druid.level = 9
+	druid.level = 8
 	for id: String in druid.unknown_spells().slice(0, 4):
 		druid.learn_spell(id)
-	check(druid.unknown_spells().size() == 1 and realm.college.why_not_study(druid) == "" and not realm.college.should_study(druid), "at level 9 they can learn the last as well")
+	check(druid.unknown_spells().size() == 1 and realm.college.why_not_study(druid) == "" and not realm.college.should_study(druid), "at level 8 they can learn the last as well")
 	druid.learn_spell(druid.unknown_spells()[0])
 	check(druid.spells.size() == 5 and druid.memorised.size() == 4, "but can't have them all ready")
 
 
 func test_studying_in_bed() -> void:
 	var who := realm.groups.party[0]
-	who.learn(60 + 180)
+	who.learn(60)
 	who.recovery = 20.0
 	check(realm.college.should_study(who), "the wounded can study")
 	realm.college.study(who, "fireball")
@@ -450,7 +456,7 @@ func test_the_workshop_page() -> void:
 	check(squares.map(func(square: ItemSlot) -> String: return square.id) == Items.crafts(), "the workshop offers what is magical")
 	squares[Items.crafts().find("cordial")].pressed.emit()
 	check(who.crafting == "cordial" and "apothecary" in sheet._item.text, "a click sets them to work")
-	who.learn(60 + 180)
+	who.learn(60)
 	sheet.refresh()
 	var learn := sheet._spells.find_children("*", "Button", true, false).filter(func(button: Button) -> bool: return button.text == "Learn")
 	check(not learn.is_empty() and learn.all(func(button: Button) -> bool: return button.disabled), "and until it's done they can't learn a spell")

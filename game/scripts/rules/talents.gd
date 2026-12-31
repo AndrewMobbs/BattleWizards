@@ -13,7 +13,7 @@ const ALL := {
 	"steady_hand": {"name": "Steady hand", "level": 4, "about": "Aims as well in the enemy's turn as in their own", "boons": {"steady_hand": 1}},
 	"duellist": {"name": "Duellist", "about": "Trained by a fencing master", "boons": {"blow_aim": 0.08, "parry": 0.08}},
 	"deep_well": {"name": "Deep well", "level": 6, "about": "Has more power to draw on", "boons": {"energy": 1.0, "breath": 0.25}},
-	"good_terms": {"name": "Good terms", "level": 8, "about": "Keeps every promise, and is asked for less", "boons": {"spells": {"raise_spirit": {"upkeep": -1.0}}}},
+	"good_terms": {"name": "Good terms", "level": 7, "about": "Keeps every promise, and is asked for less", "boons": {"spells": {"raise_spirit": {"upkeep": -1.0}}}},
 	"white_heat": {"name": "White heat", "school": "magus", "about": "Fire that melts lead", "boons": {"spells": {"fireball": {"damage": 18}, "wall_of_flame": {"damage": 12}}}},
 	"quick_match": {"name": "Quick match", "school": "magus", "level": 6, "about": "Fire comes when it's called", "boons": {"spells": {"fireball": {"cooldown": -1}, "wall_of_flame": {"cooldown": -1}}}},
 	"murder": {"name": "A murder of crows", "school": "druid", "about": "The crows bring friends", "boons": {"spells": {"crows": {"turns": 1, "damage": 3}}}},
