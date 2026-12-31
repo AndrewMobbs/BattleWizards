@@ -420,15 +420,17 @@ func test_crafting() -> void:
 	realm.college.study(who, "fireball")
 	check(who.studying == "" and realm.college.is_crafting(who) and "runed sword" in realm.college.why_not_study(who), "nobody studies while they are making something")
 	realm.groups.swap(who)
+	var riches := realm.riches
 	realm.college.study(who, "fireball")
 	check(realm.college.is_studying(who) and not realm.college.is_crafting(who), "but once called away from it they can study instead")
+	check(realm.riches == riches + 200, "and the college gets back what the materials cost")
 	week.call()
 	check(who.weeks_to_learn("fireball") == 2 and who.weeks_to_craft("runed_sword") == 4, "but do one thing at a time")
 	var before := realm.riches
 	check(not realm.college.craft(who, "runed_sword") and not realm.college.craft(who, "cordial") and realm.riches == before and realm.college.is_studying(who), "nor makes anything while they study")
 	check("Fireball" in realm.college.why_not_craft(who), "and the player is told why")
 	realm.groups.swap(who)
-	check(realm.college.craft(who, "runed_sword") and realm.riches == before and who.studying == "", "once called away from their books they go back to it without paying twice")
+	check(realm.college.craft(who, "runed_sword") and realm.riches == before - 200 and who.studying == "", "once called away from their books they can buy the materials again and go back to it")
 	const PATH := "user://test_craft.realm"
 	realm.save(PATH)
 	var again := Realm.load_from(PATH)
@@ -444,6 +446,27 @@ func test_crafting() -> void:
 	check("runed_sword" in realm.college.store, "and then it is done")
 
 
+func test_changing_what_they_make() -> void:
+	var who := realm.groups.party[0]
+	who.learn(60 + 180)
+	realm.riches = 100
+	check(realm.college.craft(who, "silver_ring") and realm.riches == 40, "a ring is paid for")
+	check(realm.college.craft(who, "cordial") and realm.riches == 70, "and paid back when they change to a cordial")
+	check(realm.college.craft(who, "silver_knife") and realm.riches == 20, "which helps to pay for something dearer")
+	realm.riches = 0
+	who.crafting = "silver_ring"
+	check(not realm.college.craft(who, "silver_knife") and who.crafting == "silver_ring" and realm.riches == 0, "but if it isn't enough they stay at what they were making")
+	realm.college.work(who)
+	check(realm.college.craft(who, "cordial") and realm.riches == 30 and who.weeks_to_craft("silver_ring") == 1, "the weeks they have spent aren't lost")
+	realm.riches = 30
+	check(realm.college.craft(who, "silver_ring") and realm.riches == 0, "when they go back to it, they pay for the materials again")
+	realm.groups.swap(who)
+	realm.groups.swap(who)
+	check(realm.college.is_crafting(who) and realm.riches == 0 and who.weeks_to_craft("silver_ring") == 1, "but not if they were only called away")
+	realm.college.work(who)
+	check("silver_ring" in realm.college.store and who.crafting == "", "and it is finished in the week that was left")
+
+
 func test_the_workshop_page() -> void:
 	var who := realm.groups.party[0]
 	var sheet := CharacterSheet.new()
@@ -455,7 +478,9 @@ func test_the_workshop_page() -> void:
 	var squares: Array = sheet._store.get_children()
 	check(squares.map(func(square: ItemSlot) -> String: return square.id) == Items.crafts(), "the workshop offers what is magical")
 	squares[Items.crafts().find("cordial")].pressed.emit()
-	check(who.crafting == "cordial" and "apothecary" in sheet._item.text, "a click sets them to work")
+	var words: String = sheet._item.text
+	check(who.crafting == "cordial" and "apothecary" in words, "a click sets them to work")
+	check("30 riches" in words, "and the page says what comes back if they change")
 	who.learn(60)
 	sheet.refresh()
 	var learn := sheet._spells.find_children("*", "Button", true, false).filter(func(button: Button) -> bool: return button.text == "Learn")

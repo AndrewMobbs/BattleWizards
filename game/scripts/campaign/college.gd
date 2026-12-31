@@ -48,7 +48,7 @@ func study(wizard: Wizard, id: String) -> void:
 	if realm.ending or id not in wizard.unknown_spells() or why_not_study(wizard) != "":
 		return
 	wizard.studying = id
-	wizard.crafting = ""
+	_put_aside(wizard)
 	_stay_behind(wizard)
 
 
@@ -102,24 +102,37 @@ func why_not_make(wizard: Wizard, id: String) -> String:
 	var item := Items.of(id)
 	if wizard.level < item["level"]:
 		return "It takes a wizard of level %d" % item["level"]
-	if id not in wizard.crafted and realm.riches < item["price"]:
+	if id != wizard.crafting and realm.riches + _materials_of(wizard) < item["price"]:
 		return "The college can't afford the materials"
 	return why_not_craft(wizard)
 
 
 ## Sets a wizard at the college to make something, taking them out of their group
-## if they are in one. The materials are paid for at the start. Weeks already
-## spent on something else aren't lost.
+## if they are in one. The materials are paid for at the start, unless this is what
+## they were called away from. What they put aside for it costs them nothing.
 func craft(wizard: Wizard, id: String) -> bool:
 	if realm.ending or not Items.is_crafted(id) or wizard.crafting == id and is_crafting(wizard) or why_not_make(wizard, id) != "":
 		return false
-	if id not in wizard.crafted:
+	if id != wizard.crafting:
+		_put_aside(wizard)
 		realm.spend(Items.of(id)["price"])
-		wizard.crafted[id] = 0
-	wizard.crafting = id
+		wizard.crafting = id
 	wizard.studying = ""
 	_stay_behind(wizard)
 	return true
+
+
+## What the materials for the item they are making cost, or nothing if there is none.
+func _materials_of(wizard: Wizard) -> int:
+	return Items.of(wizard.crafting)["price"] if wizard.crafting else 0
+
+
+## Gives up what they are making, if anything. The craftsmen take the materials back
+## for what they cost, so that changing your mind never loses riches. The weeks spent
+## are kept for when they go back to it, and pay for the materials again.
+func _put_aside(wizard: Wizard) -> void:
+	realm.spend(-_materials_of(wizard))
+	wizard.crafting = ""
 
 
 ## Whether they are at work with a craftsman, and not laid up or in a group.
@@ -134,7 +147,7 @@ func could_craft(wizard: Wizard) -> bool:
 
 func _go_on_crafting(wizard: Wizard) -> void:
 	var id := wizard.crafting
-	wizard.crafted[id] += 1
+	wizard.crafted[id] = wizard.crafted.get(id, 0) + 1
 	if wizard.weeks_to_craft(id) <= 0:
 		wizard.crafted.erase(id)
 		wizard.crafting = ""
