@@ -47,7 +47,7 @@ var snowfall := 0.0
 var tide := -1000.0
 var deepest := BOTTOM
 ## The river or stream through it, if there is one, and the swamps that were
-## always here, each with a place and a radius.
+## always here: where, their radius and how far they reach "along" to either side.
 var river: Watercourse
 var bogs: Array[Dictionary] = []
 ## The level that shows every building whole.

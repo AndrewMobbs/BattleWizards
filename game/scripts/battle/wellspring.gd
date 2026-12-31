@@ -109,7 +109,7 @@ func _tree_near(at: Vector3, reach: float) -> bool:
 
 
 func _is_by_water(at: Vector3) -> bool:
-	if battle.lingering.of(Swamp).any(func(swamp: Swamp) -> bool: return Paths.across(swamp.at, at) < swamp.radius + WATER_REACH):
+	if battle.lingering.of(Swamp).any(func(swamp: Swamp) -> bool: return swamp.gap_to(at) < WATER_REACH):
 		return true
 	var map := battle.map
 	if map is CountryMap and (map as CountryMap).is_frozen():

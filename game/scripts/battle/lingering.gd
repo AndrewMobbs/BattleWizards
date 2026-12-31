@@ -7,6 +7,8 @@ extends Node3D
 ## Paths that avoid a peril keep this much further from it than it reaches,
 ## because path points are up to a third of a metre from the real route.
 const BERTH := 0.35
+## The most swamps that the ground's shader can show.
+const MOST_SWAMPS := 24
 
 var battle: Battle
 ## All of them, and the same by kind, because fog is looked through hundreds of times
@@ -279,8 +281,8 @@ func made_swamps() -> Array[Dictionary]:
 
 # --- Swamp ---
 
-func make_swamp(at: Vector3, radius: float, natural := false) -> void:
-	var swamp := Swamp.new(battle, at, radius, natural)
+func make_swamp(at: Vector3, radius: float, natural := false, along := Vector3.ZERO) -> void:
+	var swamp := Swamp.new(battle, at, radius, natural, along)
 	add(swamp)
 	swamp.well_up()
 
@@ -290,7 +292,7 @@ func make_swamp(at: Vector3, radius: float, natural := false) -> void:
 func find_slow_ground() -> void:
 	var found := _shallows()
 	for swamp: Swamp in of(Swamp):
-		var r := ceili(swamp.radius / NavField.CELL)
+		var r := ceili((swamp.radius + swamp.along.length()) / NavField.CELL)
 		for dz in range(-r, r + 1):
 			for dx in range(-r, r + 1):
 				var p := swamp.at + Vector3(dx, 0, dz) * NavField.CELL
@@ -332,15 +334,21 @@ func slowness(what: String, times: float) -> String:
 
 
 func paint_swamps() -> void:
-	var shapes := PackedVector3Array()
-	for swamp: Swamp in of(Swamp):
-		shapes.append(Vector3(swamp.at.x, swamp.at.z, swamp.spread))
+	# The shader has no room for more.
+	var shown := of(Swamp).slice(-MOST_SWAMPS)
+	var ends := PackedVector4Array()
+	var radii := PackedFloat32Array()
+	for swamp: Swamp in shown:
+		var from := swamp.at - swamp.along
+		var to := swamp.at + swamp.along
+		ends.append(Vector4(from.x, from.z, to.x, to.z))
+		radii.append(swamp.spread)
 	var ground := Masonry.material("ground")
-	# The shader has room for the latest twelve.
-	shapes = shapes.slice(maxi(0, shapes.size() - 12))
-	ground.set_shader_parameter("swamp_count", shapes.size())
-	shapes.resize(12)
-	ground.set_shader_parameter("swamps", shapes)
+	ground.set_shader_parameter("swamp_count", shown.size())
+	ends.resize(MOST_SWAMPS)
+	radii.resize(MOST_SWAMPS)
+	ground.set_shader_parameter("swamps", ends)
+	ground.set_shader_parameter("swamp_radii", radii)
 
 
 ## People stand knee deep in swamp.

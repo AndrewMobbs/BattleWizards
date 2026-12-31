@@ -81,7 +81,7 @@ func _ready() -> void:
 	await physics_settled()
 	nav = NavField.new(get_world_3d().direct_space_state, map.half_size, map.deepest)
 	for bog in map.bogs:
-		lingering.make_swamp(bog["at"], bog["radius"], true)
+		lingering.make_swamp(bog["at"], bog["radius"], true, bog["along"])
 	lingering.find_slow_ground()
 	add_child(overlays)
 	spawner.everyone()

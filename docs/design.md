@@ -353,6 +353,7 @@ These creatures are older than the Foe and owe it nothing. Some could become all
   - Roads leave in their real directions and cross by a bridge: stone in the tamer counties, timber in the north and west. Every bridge goes straight over, and the road bends to meet it. Where no road crosses, there is a footbridge or a ford.
   - Streams can be waded, at twice the movement, and so can fords and the wrecks of bridges. Rivers are too deep, except at a ford. A ford beside a bridge is rare, and only ever beside a footbridge, for carts when the water is low. A broken bridge leaves a wreck that can be waded, so that breaking one changes the battle but never cuts the map in two. Mountain rivers are frozen.
   - A pond lies well away from a river, or the river runs through it, because floods would soon silt up or break into one on the bank. No open river runs through a frozen pond, since moving water is the last to freeze.
+  - Narrow strips of marsh lie along slow rivers, where the bank is low, and more often on the inside of a bend, where silt settles. They take the place of the gravel there, and count as bog in every way. Steep becks and high banks have none. Neither have towns, which have quays, nor the snowy lands, where wet ground is frozen. A few steeper streams have one or two.
   - The great lakes, the bogs and the fens are there too. Castles and Market Averel keep their own maps, without the river.
 - The north and west have four kinds of land, each with its own villages, weather and lairs. (Playable in the prototype.)
 

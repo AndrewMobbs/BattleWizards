@@ -207,6 +207,47 @@ func test_marshes_are_boggy() -> void:
 		map.free()
 
 
+func test_marsh_lies_on_low_banks_of_slow_rivers() -> void:
+	var slow := 0
+	var marshy := 0
+	for hundred: Hundred in watered():
+		var map := hundred.make_map()
+		map.lay_ground()
+		var river := map.river
+		if hundred.kind != Hundred.Kind.TOWN and not map.snowfall and hundred.lie["river"]["fall"] <= RiverMarsh.SLOW:
+			slow += 1
+			marshy += int(not river.marshes.is_empty())
+		elif hundred.kind == Hundred.Kind.TOWN or map.snowfall or hundred.lie["river"]["fall"] > RiverMarsh.BRISK:
+			check(river.marshes.is_empty(), "%s has no marsh, because of its quays, frost or steep river" % hundred.title)
+		for marsh in river.marshes:
+			var bog := marsh.as_bog(river)
+			for end: float in [-1.0, 0.0, 1.0]:
+				var p: Vector3 = bog["at"] + bog["along"] * end
+				var height := map.surface_height(p) - river.level
+				check(height > 0.0 and height < 0.4, "the marsh in %s lies just above the water: %.2f m" % [hundred.title, height])
+				check(map.is_soft(p) and not map.is_post(p), "it is soft, and nobody waits in it")
+				check(river.from_crossing(Vector2(p.x, p.z)) > 1.0 and map.metres_from_track(p) > 1.0 and map.distance_to_house(p) > 1.0, "nor is it in anybody's way")
+				var behind := river.bank(marsh.along + end * RiverMarsh.REACH, marsh.side, marsh.wide + Watercourse.BANK)
+				check(map.surface_height(Vector3(behind.x, 0, behind.y)) - river.level < RiverMarsh.LOW + 0.4, "and no high bank stands behind it in %s" % hundred.title)
+		map.free()
+	check(marshy == slow and slow > 10, "slow rivers have marshy banks: %d of %d" % [marshy, slow])
+
+
+func test_river_marsh_is_a_bog() -> void:
+	await go_to(the_one("Long Ditton Moor"))
+	var marshes := battle.map.river.marshes
+	var strips := battle.lingering.of(Swamp).filter(func(swamp: Swamp) -> bool: return swamp.along != Vector3.ZERO)
+	check(strips.size() == marshes.size() and strips.size() > 1, "each stretch of marsh is a swamp")
+	for strip: Swamp in strips:
+		for end: float in [-0.9, 0.0, 0.9]:
+			var there := battle.nav.ground_below(strip.at + strip.along * end + Vector3.UP * 4.0)
+			check(strip.natural and battle.nav.is_mired(there), "that slows people down from one end to the other")
+	check_crossing("beside the marsh")
+	var first: Swamp = strips[0]
+	battle.lingering.heat(PackedVector3Array([first.at]), 0.5)
+	check(first not in battle.lingering.of(Swamp) and battle.lingering.of(Swamp).size() >= strips.size() - 2, "fire dries the part that it meets, and not the whole bank")
+
+
 func test_damage_from_before_the_rivers() -> void:
 	var realm := Realm.create(3)
 	for hundred: Hundred in realm.hundreds:

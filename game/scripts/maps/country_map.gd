@@ -59,7 +59,7 @@ func _init(from_seed: int, is_wild: bool, of_country := "lowland", of_lie := {})
 
 ## See BattleMap.layout. This one is for the farms and wild land of the tamer counties.
 static func layout() -> int:
-	return 2
+	return 3
 
 
 func heart() -> Vector3:
@@ -106,7 +106,7 @@ func is_frozen() -> bool:
 
 
 func _from_bogs(p: Vector3) -> float:
-	return bogs.reduce(func(least: float, bog: Dictionary) -> float: return minf(least, Vector2(bog["at"].x - p.x, bog["at"].z - p.z).length() - bog["radius"]), INF)
+	return bogs.reduce(func(least: float, bog: Dictionary) -> float: return minf(least, Paths.from_stretch(p, bog["at"], bog["along"]) - bog["radius"]), INF)
 
 
 # --- Layout ---
@@ -238,6 +238,14 @@ func _cottage(middle: Vector3, facing: float) -> Building:
 ## How a house looks, from where it stands, so that nothing else depends on it.
 static func _taste(home: Building) -> float:
 	return (hash(Vector2i(roundi(home.place.origin.x), roundi(home.place.origin.z))) % 1000) / 1000.0
+
+
+## The river's marshes, once it is known where the houses and roads are.
+func _lay_out_plots() -> void:
+	super()
+	# Where even still water freezes, so does wet ground.
+	if river and snowfall == 0.0:
+		RiverMarsh.lay(self, hash([_seed, "marsh"]), func(p: Vector2) -> float: return _natural_height(Vector3(p.x, 0, p.y)))
 
 
 # --- Ground ---
@@ -385,13 +393,13 @@ func _ground_cover(p: Vector3, normal: Vector3) -> Color:
 	return Color(maxf(bank, maxf(yard, path)), smoothstep(-0.4 if wild else -0.1, 1.2, _patches(p, Vector2(_waves[0].z, _waves[1].z))), 0.0)
 
 
-## Gravel along the water, and in the fords.
+## Gravel along the water, and in the fords, but none in a marsh.
 func _wild_cover(p: Vector3, normal: Vector3) -> Color:
 	return Color(0, 0, _gravel(p), 0) if river or _pool_size else super(p, normal)
 
 
 func _gravel(p: Vector3) -> float:
-	return 1.0 - smoothstep(0.2, 1.5, _shore(p) + _patches(p) * 0.3)
+	return (1.0 - smoothstep(0.2, 1.5, _shore(p) + _patches(p) * 0.3)) * smoothstep(-0.4, 0.8, _from_bogs(p))
 
 
 # --- Scenery ---
@@ -514,7 +522,7 @@ func _bogs(placed: Array[Vector3], count: int, luck: RandomNumberGenerator, most
 			var p := Vector3(luck.randf_range(-reach, reach), 0, luck.randf_range(2.0 - reach, half_size - 14.0))
 			if is_free(placed, p, radius + 1.5) and distance_to_house(p) > radius + 3.5 and metres_from_track(p) > radius + 1.0 and _shore(p) > radius + 1.0 and p.distance_to(_heart) > radius + 7.0 \
 					and (river == null or not river.is_in_the_way(Vector2(p.x, p.z), radius + 1.0)):
-				bogs.append({"at": on_ground([] as Array[Vector3], p), "radius": radius})
+				bogs.append({"at": on_ground([] as Array[Vector3], p), "along": Vector3.ZERO, "radius": radius})
 				break
 
 

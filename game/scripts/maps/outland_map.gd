@@ -61,7 +61,7 @@ func _init(from_seed: int, of_land: String, of_lair := "", by_the_sea := true, o
 
 ## See BattleMap.layout. This one is for the villages and lairs of the north and west.
 static func layout() -> int:
-	return 4
+	return 5
 
 
 func squad_start() -> Array[Vector3]:
@@ -261,7 +261,7 @@ func _stairs(p: Vector3) -> float:
 
 
 func is_soft(p: Vector3) -> bool:
-	return how_far_inland(p) > BEACH * 0.5 and (river == null or river.out(Vector2(p.x, p.z)) > 1.0) and super(p)
+	return how_far_inland(p) > BEACH * 0.5 and (river == null or river.out(Vector2(p.x, p.z)) > (1.0 if _from_bogs(p) > 0.0 else 0.0)) and super(p)
 
 
 ## Heather and snow hide most of the bare earth.
