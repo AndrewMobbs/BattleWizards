@@ -634,7 +634,7 @@ The legend of the Cueva de Salamanca is that the devil taught black magic to sev
 **Open**
 
 - Enemies don't get stronger as the squad does, apart from the numbers that already grow with time.
-- There are only two to four spells to learn in each school so far: two for the Magus, three for the Sea Witch and the Augur, and four for the Druid and the Warlock. See [Schools of magic](#schools-of-magic).
+- There are only three or four spells to learn in each school so far: three for the Magus, the Sea Witch and the Augur, and four for the Druid and the Warlock. See [Schools of magic](#schools-of-magic).
 
 ## Turns
 
@@ -846,7 +846,7 @@ The legend of the Cueva de Salamanca is that the devil taught black magic to sev
 | School | Class | Minor spells | Standard spells | Major spells | Weakness |
 |---|---|---|---|---|---|
 | Earth | Druid | Entangling roots, calm animal | Break stone, grow a thicket, command a beast | Earthquake, open a chasm | Slow; less to work with indoors |
-| Fire | Magus | Firebolt, light or douse flames | Fireball, wall of flame, ward against missiles | Firestorm | Endangers allies and buildings |
+| Fire | Magus | Firebolt, light or douse flames | Fireball, wall of flame, will-o'-the-wisp, ward against missiles | Firestorm | Endangers allies and buildings |
 | Air | Augur (leaning) | Gust that pushes, feather fall | Fly, scry | Storm that grounds flyers and blocks missiles, squad-wide illusion | Little direct damage |
 | Water | Sea Witch | Mend a wound, douse | Healing mist, ice patch, fog bank | Raise a storm by the sea, flood, bring back a fallen ally | Weak attack |
 | Spirit | Warlock (leaning) | Unsettle | Give or drain energy, dispel, a double of oneself | Raise the dead, possess an enemy | People fear it more than any other school |
@@ -863,6 +863,7 @@ The legend of the Cueva de Salamanca is that the devil taught black magic to sev
 **Proposed, and playable in the prototype**
 
 - **Wall of flame (Magus):** a line up to 8 m long that lasts three of the bandits' turns. It burns for 40 when lit, on crossing it, and on starting a turn in it. It doesn't block sight. Bandits go up to 10 m out of their way to avoid it, or much further if they are shaken or it would kill them.
+- **Will-o'-the-wisp (Magus)** supports the others and harms nobody, and goes well with the Druid's Swamp. **Decided:** a child of light gold flame, called up only over a bog or a swamp. Enemies in sight of it try to go to it, and it disappears when one reaches it. Commanders are drawn, but the Foe's wizards and the old monsters aren't, and the people of Saltmarch have an old understanding of such lights. It is a magic of the bog and not of weather, so storm and gust do nothing to it, and it shines through fog. **Being tried:** 4 movement and 4 energy, two turns, ready again after four, within 18 m and with no need to see the spot. Those who are drawn strike only at whoever is in arm's reach. Half of Saltmarch's own people know better, which leaves out witchfinders and anyone the Foe brings there. Guards who haven't noticed the squad go too, and stay unaware. It goes out if fire dries the bog. The Foe's magus doesn't use it.
 - **Fog (Sea Witch):** a dome 5 m in radius that lasts three turns. Nobody can see through more than 2 m of it, so people close together inside can still fight. It hides nobody from an explosion. It puts out any fire it covers. It takes five turns to come back, so there are two clear turns between banks. With three it never had to lift, and a careful squad could walk into a castle unseen.
   - A bank that appears from nowhere rouses every enemy who sees it, and anyone within a shout of them, though they don't know who is in it. Those who fight hand to hand wait 1.5 to 3 m outside. Archers shoot into it at random, and about one shot in eight finds a lone wizard. A hit, or having seen someone go in, narrows their aim. Enemies who last saw a wizard in the fog still go in after them.
 - **Raise storm (Sea Witch):** a storm 4.5 m in radius that lasts three turns. It strikes everyone in it for 35 when it is raised, on entering, and at the start of each of their turns there, on any floor and whatever cover they have. It costs 6 energy and takes five turns to come back. It is stronger than anything else a Sea Witch has, because it can only be raised in a hundred that touches the sea, whatever its battlefield looks like.

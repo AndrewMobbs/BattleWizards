@@ -54,6 +54,8 @@ func refresh() -> void:
 		lines.append("shaken")
 	if _unit.mobbed:
 		lines.append("mobbed")
+	if _unit.lured:
+		lines.append("drawn")
 	if _unit.flying > 0:
 		lines.append("can fly")
 	text = "\n".join(lines)

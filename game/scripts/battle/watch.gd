@@ -40,6 +40,11 @@ func sees_point(watcher: Unit, feet: Vector3, tall := 1.0, wide := Unit.RADIUS) 
 	return _could_see(watcher, feet, Senses.SIGHT if keen else Senses.UNAWARE_SIGHT) and battle.aim.shows(watcher.eye(), feet, false, tall, wide)
 
 
+## Whether somebody sees a light there that is this tall. Fog doesn't hide one.
+func sees_light(watcher: Unit, feet: Vector3, tall: float) -> bool:
+	return _could_see(watcher, feet, Senses.SIGHT if watcher.alert else Senses.UNAWARE_SIGHT) and battle.aim.shows(watcher.eye(), feet, true, tall)
+
+
 ## Whether a place is near enough, and in front of someone who isn't on guard.
 func _could_see(watcher: Unit, feet: Vector3, reach: float) -> bool:
 	var gap := feet - watcher.global_position
@@ -206,6 +211,8 @@ func leads(foe: Unit) -> Array[Vector3]:
 func reaction(watcher: Unit, mover: Unit) -> String:
 	var best := ""
 	var best_value := 0.0
+	if watcher.lured and watcher.global_position.distance_to(mover.global_position) > FoeAi.ARMS_REACH:
+		return best
 	if mover.unheeded or not watcher.alert or watcher.nerve.broken or watcher.nerve.is_shaken() or watcher.mobbed or not sees(watcher, mover):
 		return best
 	for id: String in watcher.abilities:

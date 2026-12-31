@@ -1,5 +1,5 @@
 extends TestCase
-## The model of the will-o'-the-wisp. There is no spell that calls one up yet.
+## The model of the will-o'-the-wisp. The spell is tested in lures.gd.
 
 
 func _light(wisp: Wisp) -> float:

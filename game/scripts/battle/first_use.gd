@@ -15,6 +15,7 @@ static func prepare(battle: Battle) -> void:
 	battle.fx.kept_ready = rehearsal.rehearse(at + Vector3.UP)
 	_show_semblances(battle, rehearsal, at)
 	_show_spirits(battle, rehearsal, at)
+	_show_wisp(battle, rehearsal, at)
 	await battle.get_tree().create_timer(0.3).timeout
 	rehearsal.queue_free()
 	battle.hud.set_loading(false)
@@ -48,3 +49,11 @@ static func _show_spirits(battle: Battle, under: Node3D, at: Vector3) -> void:
 			under.add_child(spirit)
 			spirit.figure = Likeness.of(spirit, 0)
 			spirit.global_position = at
+
+
+## And for the light that a Magus could call up.
+static func _show_wisp(battle: Battle, under: Node3D, at: Vector3) -> void:
+	if battle.units.any(func(who: Unit) -> bool: return "will_o_the_wisp" in who.abilities):
+		var wisp := Wisp.new()
+		under.add_child(wisp)
+		wisp.global_position = at

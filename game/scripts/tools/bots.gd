@@ -371,12 +371,20 @@ func _spells() -> void:
 		var data := unit.ability(id)
 		var target: Unit = null if data["kind"] in ["double", "fylgja"] or Abilities.is_at(data, Abilities.At.GROUND) else battle.units[1 if unit == battle.units[0] else 0] if data["kind"] in ["heal", "hearten"] else unit if data["kind"] == "fly" else foes[1]
 		var at: Vector3 = target.global_position if target else house * Vector3(9, 0.8, 8.1) if data["kind"] == "break" else wall if data["kind"] == "blast" else house * Vector3(6, 0.1, 11)
-		if data["kind"] == "raise":
-			at = unit.global_position + unit.facing()
+		if data["kind"] in ["raise", "wisp"]:
+			at = _ready_ground(unit, data["kind"])
 		var end: Vector3 = house * Vector3(10, 0.1, 12) if Abilities.is_kind(data, "line") else Vector3.INF
 		await _measure("spells: %s" % data["name"].to_lower(), _cast.bind(unit, id, at, target, end))
 	await _measure("spells: all that last", _rest.bind(3.0))
 	await _end()
+
+
+## A place beside somebody where a spell that needs something there can be cast.
+func _ready_ground(unit: Unit, kind: String) -> Vector3:
+	var at := unit.global_position + unit.facing()
+	if kind == "wisp":
+		battle.lingering.make_swamp(at, Abilities.ALL["swamp"]["radius"])
+	return at
 
 
 func _cast(unit: Unit, id: String, at: Vector3, target: Unit, end: Vector3) -> void:

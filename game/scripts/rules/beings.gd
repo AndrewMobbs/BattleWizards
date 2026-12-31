@@ -13,7 +13,7 @@ const PALACE_ENEMIES := 15
 ## different about theirs, with one of Bolts.KINDS. Keys 1 to 9 follow the order
 ## of `abilities`. `spirit` is the one of SPIRITS that they can raise.
 const CLASSES := {
-	"magus": {"title": "Magus", "look": "mercenary", "weapon": "staff", "hp": 120, "colour": Color("b5402e"), "melee": "strike", "ranged": "firebolt", "abilities": ["strike", "firebolt", "fireball", "wall_of_flame", "raise_spirit"], "spirit": "logi"},
+	"magus": {"title": "Magus", "look": "mercenary", "weapon": "staff", "hp": 120, "colour": Color("b5402e"), "melee": "strike", "ranged": "firebolt", "abilities": ["strike", "firebolt", "fireball", "wall_of_flame", "will_o_the_wisp", "raise_spirit"], "spirit": "logi"},
 	"druid": {"title": "Druid", "look": "herdsman", "weapon": "staff", "hp": 140, "colour": Color("5c7a3a"), "melee": "strike", "ranged": "staff_bolt", "ranged_as": {"name": "Elf-shot", "bolt": "flint"}, "abilities": ["strike", "staff_bolt", "break_stone", "swamp", "crows", "fylgja", "raise_spirit"], "spirit": "woodwose"},
 	"sea_witch": {"title": "Sea Witch", "look": "fishwife", "weapon": "staff", "hp": 120, "colour": Color("2f6f82"), "melee": "strike", "ranged": "staff_bolt", "ranged_as": {"name": "Brine lash", "kind": "lash", "bolt": "water", "douses": 2.2}, "abilities": ["strike", "staff_bolt", "mend", "fog", "raise_storm", "raise_spirit"], "spirit": "morgen"},
 	"augur": {"title": "Augur", "look": "falconer", "weapon": "staff", "hp": 100, "colour": Color("b9b48f"), "melee": "strike", "ranged": "staff_bolt", "ranged_as": {"name": "Stoop", "bolt": "falcon", "guided": true}, "abilities": ["strike", "staff_bolt", "gust", "scry", "fly", "raise_spirit"], "spirit": "kari"},
@@ -150,6 +150,11 @@ static func spells_of(class_id: String) -> Array:
 ## A class of person or a kind of creature.
 static func of(id: String) -> Dictionary:
 	return CREATURES[id] if id in CREATURES else SPIRITS[id] if id in SPIRITS else FYLGJUR[id] if id in FYLGJUR else FOLK[id] if id in FOLK else COMMONERS[id] if id in COMMONERS else CLASSES[id]
+
+
+## Whether somebody is one of the Foe's lesser wizards.
+static func is_initiate(id: String) -> bool:
+	return FOLK.values().any(func(about: Dictionary) -> bool: return about.get("initiate", "") == id)
 
 
 ## What those who fight for a side are called. The head of a county sends others to
