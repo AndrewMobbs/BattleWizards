@@ -528,6 +528,28 @@ func test_swamp_and_paths() -> void:
 	check(battle.nav.effort_of(walked) <= 12.01 and Paths.length_of(walked) < 5.0, "and one in the middle wades out slowly")
 
 
+func test_swamp_never_slows_a_selkie() -> void:
+	lone_foe().alive = false
+	var selkie := wizard("sea_witch")
+	selkie.look = "selkie"
+	var at := await bare_ground()
+	battle.lingering.make_swamp(at, Abilities.ALL["swamp"]["radius"])
+	await place(selkie, at)
+	selkie.start_turn()
+	battle.select(selkie)
+	await battle.walks.finished()
+	var furthest := 0.0
+	for id: int in battle.walks.reach.cost:
+		furthest = maxf(furthest, flat_gap(battle.nav.position_of(id), at))
+	check(furthest > 8.0, "from the middle of it she gets far: %.1f m" % furthest)
+	var goal := battle.nav.ground_below(at + Vector3.RIGHT * 2)
+	check("doesn't slow" in battle.lingering.describe(goal), "the player is told so")
+	await battle.order_move(goal)
+	check(absf(selkie.mp - (selkie.max_mp - 2.0)) < 0.4, "two metres of swamp cost two, leaving %.1f" % selkie.mp)
+	await battle.harm.push(selkie, selkie.global_position + Vector3.RIGHT, 1.0)
+	check(battle.nav.is_mired(selkie.global_position) and not selkie.stuck, "and she isn't stuck if she is thrown into it")
+
+
 func test_fire_boils_swamp() -> void:
 	lone_foe()
 	var at := await bare_ground()

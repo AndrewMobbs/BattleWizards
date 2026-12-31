@@ -300,7 +300,8 @@ func refresh() -> void:
 ## Everywhere someone not under orders might walk. They keep out of fire and storms unless
 ## it would take them too far round.
 func routes(unit: Unit, distance: float) -> NavField.Reach:
-	return await nav.flood_in_background(get_tree(), unit.global_position, distance, positions_except(unit, unit.team == Unit.Team.WIZARDS), lingering.hot, lingering.dread(unit))
+	var others := positions_except(unit, unit.team == Unit.Team.WIZARDS)
+	return await nav.flood_in_background(get_tree(), unit.global_position, distance, others, lingering.hot, lingering.dread(unit), false, unit.is_at_home_in_water())
 
 
 func order_move(destination: Vector3) -> bool:

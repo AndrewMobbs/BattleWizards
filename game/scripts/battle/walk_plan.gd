@@ -41,9 +41,10 @@ func forget() -> void:
 ## movement, and draws it.
 func work_out(unit: Unit, distance: float, movement: float) -> void:
 	var others := battle.positions_except(unit, true)
-	reach = battle.nav.flood(unit.global_position, distance, others)
+	var swims := unit.is_at_home_in_water()
+	reach = battle.nav.flood(unit.global_position, distance, others, {}, INF, false, swims)
 	if not battle.lingering.hot.is_empty():
-		safe = battle.nav.flood(unit.global_position, distance, others, battle.lingering.hot)
+		safe = battle.nav.flood(unit.global_position, distance, others, battle.lingering.hot, INF, false, swims)
 	if Flying.is_ready(unit):
 		landing = battle.flying.landings(unit, movement)
 	_draw(unit, distance)
@@ -87,11 +88,11 @@ func _draw(unit: Unit, distance: float) -> void:
 	# A truer measure than the quick one that orders use until this is ready. It
 	# goes a little further than they can walk, to know how the edge runs.
 	var others := battle.positions_except(unit, true)
-	var exact := await battle.nav.flood_in_background(battle.get_tree(), unit.global_position, distance + 1.0, others, {}, INF, true)
+	var exact := await battle.nav.flood_in_background(battle.get_tree(), unit.global_position, distance + 1.0, others, {}, INF, true, unit.is_at_home_in_water())
 	exact.limit = distance
 	var out_of_fire: NavField.Reach = null
 	if drawing == _latest and safe:
-		out_of_fire = await battle.nav.flood_in_background(battle.get_tree(), unit.global_position, distance, others, battle.lingering.hot.duplicate(), INF, true)
+		out_of_fire = await battle.nav.flood_in_background(battle.get_tree(), unit.global_position, distance, others, battle.lingering.hot.duplicate(), INF, true, unit.is_at_home_in_water())
 	if drawing == _latest:
 		reach = exact
 		safe = out_of_fire

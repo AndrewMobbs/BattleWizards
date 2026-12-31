@@ -318,6 +318,11 @@ func set_moving(on: bool) -> void:
 	figure.rest("idle" if not on else "soar" if aloft and figure.can("soar") else "run")
 
 
+## Whether swamp and water are no slower for it than firm ground.
+func is_at_home_in_water() -> bool:
+	return look in Elements.AT_HOME_IN_WATER
+
+
 ## Seconds that a stride takes. Through a swamp it is slow and heavy.
 func time_to(point: Vector3, slower := 1.0, wading := false) -> float:
 	return global_position.distance_to(point) * slower * (Wading.CYCLE / Wading.GROUND if wading else 1.0 / RUN_SPEED)

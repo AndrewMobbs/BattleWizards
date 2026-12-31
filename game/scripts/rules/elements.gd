@@ -46,5 +46,7 @@ const FOG_SIGHT := 2.0
 ## of a turn's movement left to someone who was thrown into it.
 const MIRE_COST := 4.0
 const STUCK := 0.5
+## The looks of those whom water never slows, whether they wade or are thrown in.
+const AT_HOME_IN_WATER := ["selkie"]
 ## A gust clears fog this far to either side of its path.
 const GUST_WIDTH := 1.6

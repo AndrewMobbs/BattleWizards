@@ -556,6 +556,7 @@ The legend of the Cueva de Salamanca is that the devil taught black magic to sev
 | Sea Witch | Ronat, a selkie who was kept ashore, and isn't now | Long hair of wet kelp with its floats, a short dress of dappled sealskin on one strap, with the hind flippers still hanging behind, a cord belt with shells, bare feet, eyes nearly all dark | Eel spear, after one of the 15th century in the London Museum: seven flat blades and a riveted band |
 
 - So that the six sea witches don't look alike, there are two of each kind, as Andrew asked: Muirne and Old Nell are fishwives, Eyvind and Gunnar fishermen, Ronat and Senara selkies. Gunnar used to be a woman called Gudrun, with the same story. Senara always came ashore in a barrel. Now there was a sealskin in it too.
+- Water never slows a selkie, as Andrew asked. Ronat and Senara cross bogs and swamp as if they were firm ground, and lose no movement after being thrown into either or into deep water. They still can't stand in deep water.
 
 - A younger druid, warlock and magus, asked for by Andrew and chosen by him from sketches. All three have run off with their work, or it has run off with them. Verderers were the officers who kept the law of a royal forest, and a hazel that is cut sprouts again from the stump. Convents chained their books, and some girls were put into them who had no wish to go. Charcoal burners lived in the woods beside their heaps and sat up with them night and day, because a heap that broke into flame was lost.
 

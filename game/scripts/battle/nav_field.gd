@@ -75,6 +75,8 @@ class Reach:
 	var limit := INF
 	## Nodes that are on fire or in a storm. Paths only go through them if they have to.
 	var hot := {}
+	## Whether swamp is no slower than firm ground for whoever this is for.
+	var swims := false
 
 
 func _init(space: PhysicsDirectSpaceState3D, map_half_size: float, deepest := BOTTOM) -> void:
@@ -358,22 +360,24 @@ func blocked_by(others: Array[Vector3]) -> Dictionary:
 
 ## Finds everything within a walking distance. Other units block the way.
 ## Stepping into any of the `hot` nodes counts as `dread` metres more. `exact`
-## allows for more directions, which takes longer but measures more truly.
-func flood(start: Vector3, max_distance: float, others: Array[Vector3], hot := {}, dread := INF, exact := false) -> Reach:
+## allows for more directions, which takes longer but measures more truly. Swamp
+## doesn't slow anyone who `swims`. What it reads is kept at hand, because this is
+## the game's busiest loop.
+func flood(start: Vector3, max_distance: float, others: Array[Vector3], hot := {}, dread := INF, exact := false, swims := false) -> Reach:
 	finish_ways()
 	var reach := Reach.new()
 	reach.start = start
 	reach.blocked = blocked_by(others)
 	reach.hot = hot
+	reach.swims = swims
 	var first := nearest_node(start)
 	if first < 0:
 		return reach
 	reach.cost[first] = 0.0
-	# Kept at hand, because this is the game's busiest loop.
 	var cost := reach.cost
 	var previous := reach.previous
 	var blocked := reach.blocked
-	var is_boggy := not mire.is_empty()
+	var is_boggy := not (swims or mire.is_empty())
 	var buckets: Array[PackedInt32Array] = []
 	buckets.resize(ceili(max_distance / BUCKET) + 2)
 	buckets[0].append(first)
@@ -432,12 +436,12 @@ func flood(start: Vector3, max_distance: float, others: Array[Vector3], hot := {
 
 ## As flood, but on another thread, so the picture keeps moving. The world must
 ## not be rebuilt until it returns.
-func flood_in_background(tree: SceneTree, start: Vector3, max_distance: float, others: Array[Vector3], hot := {}, dread := INF, exact := false) -> Reach:
+func flood_in_background(tree: SceneTree, start: Vector3, max_distance: float, others: Array[Vector3], hot := {}, dread := INF, exact := false, swims := false) -> Reach:
 	await ways_found(tree)
 	# Only the main thread may do this, before others search.
 	finish_ways()
 	var result: Array[Reach] = [null]
-	var task := WorkerThreadPool.add_task(func() -> void: result[0] = flood(start, max_distance, others, hot, dread, exact))
+	var task := WorkerThreadPool.add_task(func() -> void: result[0] = flood(start, max_distance, others, hot, dread, exact, swims))
 	_tasks.append(task)
 	while task in _tasks and not WorkerThreadPool.is_task_completed(task):
 		await tree.process_frame
@@ -501,7 +505,7 @@ func _line_is_clear(a: Vector3, b: Vector3, reach: Reach) -> bool:
 		last = column
 		var id := layer_near(column, y, 0.45)
 		# A route that goes round a swamp mustn't be straightened through it.
-		if id < 0 or reach.blocked.has(id) or reach.hot.has(id) or mire.has(id) != wading:
+		if id < 0 or reach.blocked.has(id) or reach.hot.has(id) or (mire.has(id) != wading and not reach.swims):
 			return false
 		y = _columns[id / LAYERS][id % LAYERS]
 	return absf(y - b.y) < 0.6
@@ -534,15 +538,15 @@ func _drag(id: int) -> float:
 
 
 ## What a short straight walk costs, as metres of firm ground.
-func effort(from: Vector3, to: Vector3) -> float:
+func effort(from: Vector3, to: Vector3, swims := false) -> float:
 	var length := from.distance_to(to)
-	return length if mire.is_empty() else length * (_drag(node_at(from)) + _drag(node_at(to))) / 2.0
+	return length if swims or mire.is_empty() else length * (_drag(node_at(from)) + _drag(node_at(to))) / 2.0
 
 
-func effort_of(path: PackedVector3Array) -> float:
+func effort_of(path: PackedVector3Array, swims := false) -> float:
 	var total := 0.0
 	for i in range(1, path.size()):
-		total += effort(path[i - 1], path[i])
+		total += effort(path[i - 1], path[i], swims)
 	return total
 
 

@@ -22,7 +22,11 @@ func covers(p: Vector3) -> bool:
 
 
 func describe(p: Vector3) -> String:
-	return "Swamp: %d times the movement to cross" % roundi(Elements.MIRE_COST) if battle.nav.is_mired(p) else ""
+	if not battle.nav.is_mired(p):
+		return ""
+	if battle.selected and battle.selected.is_at_home_in_water():
+		return "Swamp: doesn't slow %s" % battle.selected.title
+	return "Swamp: %d times the movement to cross" % roundi(Elements.MIRE_COST)
 
 
 func smothers_fire() -> bool:
