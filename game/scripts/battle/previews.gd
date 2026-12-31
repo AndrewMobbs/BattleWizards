@@ -51,7 +51,7 @@ func at(point: Vector3, target: Unit) -> String:
 	if target and target.bound_to:
 		return "%s  %d/%d\n%s" % [target.title, target.hp, target.max_hp, RaisedSpirit.of(battle, target).terms()]
 	if target:
-		return "%s  %d/%d%s" % [target.title, target.hp, target.max_hp, ("" if target.alert else "\nUnaware of you") + ("\nOut of sight now" if target.remembered else "")] + ("\n" + battle.lingering.crows_left(target) if target.mobbed else "")
+		return "%s  %d/%d%s" % [target.title, target.hp, target.max_hp, ("" if target.alert else "\nUnaware of you") + ("\nOut of sight now" if target.remembered else "")] + ("\n" + battle.lingering.crows_left(target) if target.mobbed else "") + ("\nDrawn by the light" if target.lured else "")
 	var path := battle.walks.route(point)
 	var lasting := battle.lingering.describe(point)
 	if lasting:
@@ -98,7 +98,8 @@ func cover(there: Vector3) -> String:
 			watchers += 1
 			var id := foe.usual_attack()
 			var shot := Abilities.hit_chance(foe.ability(id), foe.global_position.distance_to(there), seen)
-			if foe not in battle.selected.answered and foe.alert and not foe.mobbed and not foe.nerve.is_shaken() and foe.why_not(id) == "" and shot * Rules.REACTION_AIM >= Rules.REACTION_MIN_CHANCE:
+			if foe not in battle.selected.answered and foe.alert and not foe.mobbed and not foe.lured and not foe.nerve.is_shaken() \
+					and foe.why_not(id) == "" and shot * Rules.REACTION_AIM >= Rules.REACTION_MIN_CHANCE:
 				ready += 1
 			worst = maxf(worst, seen)
 	if watchers == 0:

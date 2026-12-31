@@ -49,6 +49,9 @@ const LAIRS := {
 const LAWLESS := ["Thornwick", "Abbots Lea", "Cold Hatch"]
 const ORDER_OF_LAWLESS := 8.0
 
+## The county where people are still told the old tales. See BogLight.
+const OLD_TALES := "Saltmarch"
+
 ## Hundreds that lead a movement in their county: which, and how much more of the
 ## support it has there.
 const MOVEMENTS := {
@@ -96,6 +99,14 @@ static var _coastal: Array[bool] = []
 
 static func county_of(hundred: int) -> int:
 	return hundred / HUNDREDS
+
+
+## The name of the county that a hundred is in, or nothing if it is on no map.
+static func county_around(called: String) -> String:
+	for county: Dictionary in COUNTIES:
+		if called in county["hundreds"]:
+			return county["name"]
+	return ""
 
 
 static func castle_of(county: int) -> int:

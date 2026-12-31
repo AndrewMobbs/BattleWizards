@@ -181,10 +181,11 @@ func show_path(path: PackedVector3Array) -> void:
 	_path.mesh = Ribbon.mesh(vertices)
 
 
-## Marks villagers whom the chosen spell might hit by mistake.
-func warn(units: Array[Unit]) -> void:
+## Marks whoever the chosen spell would touch at the spot under the mouse, most often
+## villagers whom it might hit by mistake.
+func warn(units: Array[Unit], colour := WARNING_COLOUR, words := "Bystander") -> void:
 	for unit in units:
-		warnings.append(_mark_on(unit, WARNING_COLOUR, "Bystander"))
+		warnings.append(_mark_on(unit, colour, words))
 
 
 ## Puts a ring round someone, and perhaps a few words over it.

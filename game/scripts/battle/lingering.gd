@@ -313,6 +313,8 @@ func find_slow_ground() -> void:
 				if id >= 0:
 					found[id] = Elements.MIRE_COST
 	battle.nav.slow = found
+	for light: BogLight in of(BogLight).duplicate():
+		light.keep_to_bog()
 
 
 ## The nodes in a stream, a ford or the wreck of a bridge, and what they cost.

@@ -2,7 +2,7 @@ class_name Wisp
 extends AnimatedModel
 ## A will-o'-the-wisp: a small child of pale gold flame that hangs over the mud and
 ## beckons. It lights the ground beneath it. The model comes from art/human/build_wisp.py.
-## Nothing in a battle calls it up yet.
+## BogLight is what puts one in a battle.
 
 const MODEL := "res://models/human/wisp_8k.glb"
 ## Its size as a share of the model's. A child of six is as short and as round as this,

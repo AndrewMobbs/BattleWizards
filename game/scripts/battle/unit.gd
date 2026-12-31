@@ -85,6 +85,11 @@ var mobbed := false:
 	set(value):
 		mobbed = value
 		refresh_label()
+## Whether it is going after a will-o'-the-wisp, and only strikes at those in its way.
+var lured := false:
+	set(value):
+		lured = value
+		refresh_label()
 ## Turns left to save it, once it has no health left, or 0.
 var dying := 0:
 	set(value):

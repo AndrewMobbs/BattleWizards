@@ -44,7 +44,8 @@ func _take_turn(foe: Unit) -> void:
 	if battle.over or not foe.alive:
 		return
 	if not foe.alert:
-		await _stand_guard(foe)
+		if not await _follow_light(foe):
+			await _stand_guard(foe)
 		return
 	if battle.siege.given_up and foe.bound_to == null:
 		await battle.morale.flee(foe)
@@ -120,6 +121,8 @@ func _cast(foe: Unit) -> void:
 
 ## Moves an enemy and lets it cast a spell and attack, once each.
 func act(foe: Unit) -> void:
+	if await _follow_light(foe):
+		return
 	if battle.siege.guns.serves(foe):
 		var mark := FoeAi.shot(battle, foe)
 		if mark:
@@ -152,6 +155,50 @@ func act(foe: Unit) -> void:
 		return
 	elif plan.target == null and not foe.nerve.is_shaken():
 		await shoot_at_large(foe)
+
+
+## Has somebody go after a will-o'-the-wisp that they see, whether or not they know of the
+## squad. They strike at whoever is in arm's reach first, and think of nobody else.
+## Returns false if there is none, or no way to it, and they act as usual.
+func _follow_light(foe: Unit) -> bool:
+	var light := BogLight.drawing(battle, foe)
+	foe.lured = light != null
+	if light == null:
+		return false
+	var is_there := func(p: Vector3) -> bool: return p.distance_to(light.at) < BogLight.REACH
+	var path := PackedVector3Array()
+	if not is_there.call(foe.global_position):
+		path = await FoeAi.go_to(battle, foe, is_there, foe.mp)
+	if path.is_empty() and not is_there.call(foe.global_position):
+		foe.lured = false
+		return false
+	light.beckon(foe)
+	if foe.spotted:
+		battle.rig.follow(foe)
+	await _strike_in_reach(foe)
+	if battle.over or not foe.alive:
+		return true
+	path = FoeAi.shorten(battle.nav, path, foe.mp)
+	if not path.is_empty():
+		await battle.walking.along(foe, path)
+		battle.check_over()
+	if not battle.over and foe.alive and is_there.call(foe.global_position):
+		if foe.spotted:
+			battle.hud.say("%s reaches the light, and there is nothing there" % foe.title)
+		battle.lingering.remove(light)
+		await battle.get_tree().create_timer(Wisp.GOES_OUT).timeout
+	return true
+
+
+func _strike_in_reach(foe: Unit) -> void:
+	var near := battle.watch.targets().filter(func(wizard: Unit) -> bool: return wizard.global_position.distance_to(foe.global_position) <= FoeAi.ARMS_REACH)
+	var blow := FoeAi.Plan.new()
+	var most := 0.0
+	for wizard: Unit in near if foe.alert else []:
+		most = FoeAi.weigh(battle, foe, wizard, foe.global_position.distance_to(wizard.global_position), battle.aim.exposure_of(foe.eye(), wizard), FoeAi.ready(foe, 0.0), most, blow)
+	if blow.target:
+		await battle.use_ability(foe, blow.ability, blow.target.global_position, blow.target)
+		await battle.get_tree().create_timer(0.25).timeout
 
 
 ## Someone with no better plan shoots into any fog that wizards may be in. But
