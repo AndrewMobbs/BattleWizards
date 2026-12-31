@@ -1,0 +1,15 @@
+BATTLE WIZARDS: BETA
+
+To play, unzip this folder somewhere and open BattleWizards.exe. Nothing needs
+to be installed. It needs 64-bit Windows 10 or 11, and a graphics card with an
+up-to-date driver that supports Vulkan.
+
+The first time, Windows may say that it "protected your PC", because the game
+isn't signed by a publisher it knows. Choose "More info", then "Run anyway".
+
+Your saved games are in %APPDATA%\Godot\app_userdata\Battle Wizards. A newer beta
+finds them there, so you can delete the old one.
+
+This is a test version. If something goes wrong, say what you were doing and which
+version it is, which is at the bottom of the opening screen. The logs folder beside
+your saved games has a record of the last few times you played.

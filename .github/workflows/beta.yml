@@ -1,0 +1,143 @@
+name: Beta
+
+# Builds the game for people who don't have Godot. Start it by hand, on GitHub's
+# Actions page, to publish the next beta. A pull request that changes how it is
+# built tries it too, and keeps the result for a few days without publishing it.
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - .github/workflows/beta.yml
+      - .github/beta.txt
+      - game/export_presets.cfg
+      - game/project.godot
+
+permissions:
+  contents: read
+
+concurrency: beta-${{ github.ref }}
+
+env:
+  GODOT: 4.8-stable
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    outputs:
+      number: ${{ steps.version.outputs.number }}
+      commit: ${{ steps.version.outputs.commit }}
+    steps:
+      # The stable branch only has versions that passed every check.
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'workflow_dispatch' && 'stable' || '' }}
+      - name: Look for the prepared game
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            ~/godot
+            game/.godot
+          key: prepared-${{ env.GODOT }}-${{ hashFiles('game/**/*.glb', 'game/**/*.webp', 'game/**/*.png', 'game/**/*.jpg', 'game/**/*.woff2', 'game/**/*.import') }}
+          restore-keys: prepared-${{ env.GODOT }}-
+      - name: Look for the Windows version of Godot
+        id: templates
+        uses: actions/cache@v4
+        with:
+          path: ~/.local/share/godot/export_templates
+          key: windows-template-${{ env.GODOT }}
+      - name: Download what is missing
+        env:
+          HAVE_TEMPLATES: ${{ steps.templates.outputs.cache-hit }}
+        run: |
+          from="https://github.com/godotengine/godot/releases/download/${GODOT}"
+          if ! test -x ~/godot/Godot_v${GODOT}_linux.x86_64; then
+            curl -sSfL -o "$RUNNER_TEMP/godot.zip" "$from/Godot_v${GODOT}_linux.x86_64.zip"
+            unzip -q "$RUNNER_TEMP/godot.zip" -d ~/godot
+          fi
+          if [ "$HAVE_TEMPLATES" != true ]; then
+            to=~/.local/share/godot/export_templates/${GODOT/-/.}
+            mkdir -p "$to"
+            curl -sSfL -o "$RUNNER_TEMP/templates.zip" "$from/Godot_v${GODOT}_export_templates.tpz"
+            unzip -jq "$RUNNER_TEMP/templates.zip" templates/version.txt templates/windows_release_x86_64.exe -d "$to"
+          fi
+      - name: Say which version this is
+        id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          last=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases" --jq '.[].tag_name | select(test("^beta-[0-9]+$")) | ltrimstr("beta-")' | sort -n | tail -1)
+          number=$((${last:-0} + 1))
+          echo "number=$number" >> "$GITHUB_OUTPUT"
+          echo "commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          echo "$(git log -1 --date=short --format='%ad, %h'), beta $number" > game/version.txt
+          cat game/version.txt
+      - name: Prepare the game
+        run: ~/godot/Godot_v${GODOT}_linux.x86_64 --headless --path game --import
+      - name: Build it
+        run: |
+          mkdir -p build/BattleWizards
+          ~/godot/Godot_v${GODOT}_linux.x86_64 --headless --path game --export-release Windows ../build/BattleWizards/BattleWizards.exe 2>&1 | tee "$RUNNER_TEMP/export.log"
+          if grep -q "ERROR" "$RUNNER_TEMP/export.log"; then exit 1; fi
+          test -s build/BattleWizards/BattleWizards.exe
+      - name: Add the notes and the licences
+        run: |
+          cd build/BattleWizards
+          sed 's/$/\r/' ../../.github/beta.txt > "Read me.txt"
+          mkdir Licences
+          cp ../../game/fonts/LICENSE.txt "Licences/IM Fell fonts.txt"
+          from="https://raw.githubusercontent.com/godotengine/godot/${GODOT}"
+          curl -sSfL -o "Licences/Godot Engine.txt" "$from/LICENSE.txt"
+          curl -sSfL -o "Licences/Godot Engine, other parts.txt" "$from/COPYRIGHT.txt"
+          ls -lR
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BattleWizards-windows
+          path: build
+          retention-days: 7
+
+  # A build that doesn't start is worse than none. There is no graphics card here,
+  # so this shows that it starts and that its scripts load, and not how it looks.
+  try:
+    needs: build
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: BattleWizards-windows
+          path: build
+      - name: Start the game
+        shell: pwsh
+        run: |
+          $log = "$env:RUNNER_TEMP\game.log"
+          $game = Start-Process build\BattleWizards\BattleWizards.exe -ArgumentList "--headless", "--quit-after", "600", "--log-file", $log -PassThru
+          if (-not $game.WaitForExit(120000)) { $game.Kill(); throw "It didn't close" }
+          Get-Content $log
+          if ($game.ExitCode -ne 0) { throw "It ended with $($game.ExitCode)" }
+          if (Select-String -Path $log -Pattern "ERROR" -CaseSensitive -Quiet) { throw "It reported an error" }
+
+  publish:
+    if: github.event_name == 'workflow_dispatch'
+    needs: [build, try]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: BattleWizards-windows
+          path: build
+      - name: Publish it
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          NUMBER: ${{ needs.build.outputs.number }}
+          COMMIT: ${{ needs.build.outputs.commit }}
+        run: |
+          file="BattleWizards-beta-$NUMBER-windows.zip"
+          (cd build && zip -qr "../$file" BattleWizards)
+          gh release create "beta-$NUMBER" "$file" --prerelease --target "$COMMIT" --title "Beta $NUMBER" --notes-file "build/BattleWizards/Read me.txt"

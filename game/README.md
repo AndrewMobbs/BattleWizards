@@ -4,6 +4,10 @@ A strategic map and the battles fought on it, which test the riskiest ideas in t
 
 ## Run it
 
+**To play without Godot,** download the newest beta for Windows from [the releases](https://github.com/AndrewMobbs/BattleWizards/releases), unzip it and open `BattleWizards.exe`. To publish the next beta, open [Beta](https://github.com/AndrewMobbs/BattleWizards/actions/workflows/beta.yml) on GitHub's Actions page and choose "Run workflow". It builds the version that `play.cmd` gives to players.
+
+With Godot:
+
 1. Install [Godot 4.8](https://godotengine.org/download) (the standard version, not .NET).
 2. In Godot's project manager, choose Import and pick `game/project.godot`.
 3. Press F5.
