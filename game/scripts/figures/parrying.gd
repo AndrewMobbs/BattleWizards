@@ -22,6 +22,8 @@ static func teach(player: AnimationPlayer, skeleton: Skeleton3D) -> void:
 	for name: String in [WITH_WEAPON, WITH_BUCKLER]:
 		if not player.has_animation(name):
 			Movement.teach(player, skeleton, name, "idle", LENGTH, TIMES, _pose.bind(name == WITH_BUCKLER), _hips_at)
+			# Standing still goes on for ever, and what is made from it would too.
+			player.get_animation(name).loop_mode = Animation.LOOP_NONE
 
 
 static func _hips_at(time: float) -> Vector3:
