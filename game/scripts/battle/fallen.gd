@@ -57,9 +57,24 @@ func tasks(unit: Unit) -> Array[Dictionary]:
 				list.append(_task(unit, "Sleep-thorn: %s" % other.title, Rules.THORN_COST, put_to_sleep.bind(unit, other)))
 			elif not battle.units.any(func(who: Unit) -> bool: return who.dragging == other):
 				list.append(_task(unit, "Drag %s" % other.title, Rules.GRAB_COST, take_hold.bind(unit, other)))
-	if battle.map.at_edge(unit.global_position):
-		list.append(_task(unit, "Really leave?" if _leaving == unit else "Leave the battle", 0.0, leave.bind(unit)))
+	if unit.dragging or battle.map.at_edge(unit.global_position):
+		var name := "Leave with %s" % unit.dragging.title if unit.dragging else "Leave the battle"
+		var way_out := _task(unit, "Really leave?" if _leaving == unit else name, 0.0, leave.bind(unit, unit.dragging))
+		# Whoever drags someone sees from the start where they have to take them.
+		if not _is_at_edge(unit):
+			way_out["reason"] = "only at the edge of the map"
+		list.append(way_out)
 	return list
+
+
+## Whether someone, or whoever they are dragging, is close enough to the edge to leave.
+func _is_at_edge(unit: Unit) -> bool:
+	return battle.map.at_edge(unit.global_position) or unit.dragging != null and battle.map.at_edge(unit.dragging.global_position)
+
+
+## What a wizard with someone in tow is told of a place that they could walk to.
+func prospect(unit: Unit, there: Vector3) -> String:
+	return "They can leave the battle there, with %s" % unit.dragging.title if unit.dragging and battle.map.at_edge(there) else ""
 
 
 ## Clicking a fallen wizard does whatever the selected one can for them.
@@ -97,11 +112,14 @@ func take_hold(unit: Unit, other: Unit) -> void:
 	unit.mp -= Rules.GRAB_COST
 	unit.face(other.global_position)
 	unit.dragging = other
+	_leaving = null
 	battle.hud.say("%s has hold of %s" % [unit.title, other.title])
 
 
+## Whoever was about to leave is asked again, as they would now go alone.
 func let_go(unit: Unit) -> void:
 	unit.dragging = null
+	_leaving = null
 
 
 ## Pulls whoever a wizard is dragging along behind them.
@@ -117,23 +135,24 @@ func haul(unit: Unit, point: Vector3) -> void:
 	tween.tween_callback(body.lie)
 
 
-## Walks off the map with anyone they are dragging. It takes two presses.
-func leave(unit: Unit) -> void:
+## Walks off the map with whoever they are dragging, if anyone. It takes two presses.
+func leave(unit: Unit, carried: Unit = null) -> void:
 	if _leaving != unit:
 		_leaving = unit
-		var left := down().filter(func(other: Unit) -> bool: return other != unit.dragging)
-		var warning := "%s can't come back to this battle. Press again to leave" % unit.title
-		if battle.real(Unit.Team.WIZARDS).size() == 1 and not left.is_empty():
+		var is_last := battle.real(Unit.Team.WIZARDS).size() == 1
+		var left := down().filter(func(other: Unit) -> bool: return other != carried and (is_last or in_reach(unit, other)))
+		var warning := "%s can't come back to this battle. Press again to leave" % (unit.title if carried == null else "%s and %s" % [unit.title, carried.title])
+		if not left.is_empty():
 			warning = "That leaves %s behind. Press again to leave" % _names(left)
 		battle.hud.say(warning)
 		return
 	_leaving = null
-	if unit.dragging:
-		unit.dragging.leave()
+	if carried:
+		carried.leave()
 	let_go(unit)
 	Semblance.dispel(battle, unit)
 	unit.leave()
-	battle.hud.say("%s has left the battle" % unit.title)
+	battle.hud.say("%s has left the battle%s" % [unit.title, " with %s" % carried.title if carried else ""])
 
 
 ## Settles what became of every wizard. Winning saves everyone who was not dead.
@@ -172,4 +191,4 @@ func report() -> String:
 
 func _names(who: Array) -> String:
 	return ", ".join(who.map(func(unit: Unit) -> String:
-		return unit.title + (" (%s)" % Words.count(weeks_of_rest(unit), "week") if unit.wizard and fates[unit] == Fate.WOUNDED else "")))
+		return unit.title + (" (%s)" % Words.count(weeks_of_rest(unit), "week") if unit.wizard and fates.get(unit) == Fate.WOUNDED else "")))

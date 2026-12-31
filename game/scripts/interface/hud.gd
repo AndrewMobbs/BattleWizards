@@ -261,6 +261,10 @@ func show_unit(unit: Unit, active_ability: String, sprinting: bool, tasks: Array
 		_take_out(_buttons.get_child(_used))
 	_bar.reset_size()
 	_bar.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT, Control.PRESET_MODE_MINSIZE, int(SPACE))
+	if _bar.position.x + _bar.size.x > _end.position.x:
+		# Somebody with much to do needs the whole width, and the last of it must not be
+		# under the button that ends the turn.
+		_bar.position.y = _end.position.y - _bar.size.y - SPACE / 2
 
 
 ## How much there is, and how much of that is being saved.
