@@ -48,6 +48,9 @@ var nerve := Nerve.new()
 var deeds := 0.0
 var kills := 0
 var cooldowns := {}
+## Enemies who have reacted to it since its turn began. Each does so only once, so
+## that several short moves are no more dangerous than one long run.
+var answered := {}
 ## The ability that the player is saving movement and energy for this turn, or "".
 var reserved := ""
 var abilities: Array
@@ -395,6 +398,7 @@ func perform(id: String) -> void:
 
 
 func start_turn() -> void:
+	answered.clear()
 	reserved = ""
 	flying = maxi(0, flying - 1)
 	mp = max_mp * (Elements.STUCK if stuck else 1.0)

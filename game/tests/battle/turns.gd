@@ -223,3 +223,65 @@ func test_fineness() -> void:
 	tell.call(2.0, Fineness.BEFORE_FINER * Fineness.STEPS.size(), fineness)
 	check(Fineness.step == 0, "the next battle tries finer again")
 	fineness.free()
+
+
+## Walks somebody a little way sideways and back, as several moves.
+func _dither(who: Unit, moves: int) -> void:
+	for i in moves:
+		var here := who.global_position
+		await battle.walking.along(who, PackedVector3Array([here, here + Vector3(0.5 if i % 2 == 0 else -0.5, 0, 0)]))
+
+
+func test_one_reaction_for_each_pair() -> void:
+	battle.setup.reactions = true
+	var foe := lone_foe()
+	var magus := wizard("magus")
+	var druid := wizard("druid")
+	for unit in battle.living(Unit.Team.WIZARDS):
+		if unit != magus and unit != druid:
+			unit.alive = false
+	var at := await bare_ground()
+	await place(magus, at + Vector3(-1.5, 0, 3))
+	await place(druid, at + Vector3(1.5, 0, 3))
+	await place(foe, at + Vector3.FORWARD * 3)
+	foe.alert = true
+	foe.abilities = Beings.FOLK["archer"]["abilities"]
+	for unit: Unit in [magus, druid, foe]:
+		unit.max_hp = 1000
+		unit.hp = 1000
+		unit.nerve.left = 1000.0
+		unit.start_turn()
+	battle.watch.look()
+	battle.selected = magus
+	check("1 could react" in battle.previews.cover(magus.global_position), "the archer is ready for the magus")
+	foe.mp = 100.0
+	await _dither(magus, 4)
+	check(foe.mp == 94.0, "one shot for four short moves, and it is paid for: %.1f left" % foe.mp)
+	check("0 could react" in battle.previews.cover(magus.global_position), "the preview knows that it is spent")
+	await _dither(druid, 3)
+	check(foe.mp == 88.0, "another wizard is shot at as well, once: %.1f left" % foe.mp)
+	magus.start_turn()
+	await _dither(magus, 2)
+	check(foe.mp == 82.0, "and the first again in the next turn: %.1f left" % foe.mp)
+	magus.mp = 100.0
+	druid.mp = 100.0
+	await _dither(foe, 4)
+	check(magus.mp == 96.0 and druid.mp == 96.0, "each wizard shoots once as well: %.1f and %.1f left" % [magus.mp, druid.mp])
+
+
+func test_parting_blow_is_the_reaction() -> void:
+	battle.setup.reactions = true
+	var pair := await duel(1.4)
+	var who := pair[0]
+	var foe := pair[1]
+	who.max_hp = 1000
+	who.hp = 1000
+	who.start_turn()
+	foe.mp = 100.0
+	var here := who.global_position
+	await battle.walking.along(who, PackedVector3Array([here, here + Vector3(0, 0, 3)]))
+	check(foe in who.answered and foe.mp == 100.0, "a blow at someone who leaves is free")
+	await place(who, here)
+	who.hp = 1000
+	await battle.walking.along(who, PackedVector3Array([here, here + Vector3(0, 0, 3)]))
+	check(who.hp == 1000 and foe.mp == 100.0, "and is all that they get that turn")

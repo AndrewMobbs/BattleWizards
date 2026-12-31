@@ -111,7 +111,7 @@ Controls are shown at the top of the screen. Shift+Tab goes to the wizard with t
   - Iron, bullets, arrows, spells, monsters and rowan hurt a spirit, and silver half as much again. Other wood and bare hands go straight through it. Logi doesn't burn. Animals flee from them all.
   - Villagers who see one and live turn to the witchfinders, and far more of them if it was a Sending. The Foe's named wizards can raise spirits too, once they are strong enough.
 - **Hidden enemies:** bandits marked "unaware" haven't noticed you. Come from behind, or use walls. An enemy who goes out of sight in your turn stays on the screen until the turn ends, grey and half see-through, and can't be aimed at. A wizard stops walking for each enemy who comes into view, but only once a turn for each. After that a question mark is where one was last seen.
-- **Reactions:** end a turn with movement points left, and your wizards attack bandits that move in view. Bandits do the same to you. Walking away from one in reach gives it a free blow.
+- **Reactions:** end a turn with movement points left, and your wizards attack bandits that move in view. Bandits do the same to you. A reaction costs the usual movement and energy. Walking away from one in reach gives it a free blow. Nobody reacts to the same person more than once a turn, blows included, so several short moves are no more dangerous than one long run.
 
 ## Measure performance
 

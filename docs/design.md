@@ -638,7 +638,7 @@ The legend of the Cueva de Salamanca is that the devil taught black magic to sev
 
 **Proposed, and playable in the prototype**
 
-- A reaction is a basic attack on an enemy who moves in view. It costs its normal points and energy, is three quarters as accurate, and each unit makes at most one for each enemy move. Fireballs and other major spells are never used as reactions.
+- A reaction is a basic attack on an enemy who moves in view. It costs its normal points and energy, is three quarters as accurate, and each unit makes at most one a turn against each enemy, however many moves that enemy makes. A free attack on someone who breaks away counts as that one. Fireballs and other major spells are never used as reactions.
 - Holding points back is a choice: walk the full distance, or stop short and cover the others.
 - Anyone who breaks away from an enemy in melee reach suffers a free attack.
 

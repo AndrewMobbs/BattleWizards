@@ -15,7 +15,6 @@ func _init(for_battle: Battle) -> void:
 ## Walks a path, paying as it goes. Enemies who see it may react, and a wizard
 ## stops when an enemy comes into view who hasn't been seen this turn.
 func along(unit: Unit, path: PackedVector3Array, sprinting := false) -> void:
-	var reacted := {}
 	var suffered := battle.lingering.perils_at(unit.global_position)
 	unit.set_moving(true)
 	# Added up exactly and paid in tenths, so that many short steps cost the
@@ -24,7 +23,7 @@ func along(unit: Unit, path: PackedVector3Array, sprinting := false) -> void:
 	var paid := Vector2.ZERO
 	var least := unit.reserve()
 	for point in _strides(path):
-		await break_away(unit, point, reacted)
+		await break_away(unit, point)
 		if not unit.alive:
 			return
 		if unit.team == Unit.Team.WIZARDS and hidden_at(point):
@@ -55,7 +54,7 @@ func along(unit: Unit, path: PackedVector3Array, sprinting := false) -> void:
 		var fresh := battle.watch.notice(unit)
 		if unit.team == Unit.Team.FOE and not fresh.is_empty():
 			battle.rig.follow(unit)
-		await draw_fire(unit, reacted)
+		await draw_fire(unit)
 		if not unit.alive:
 			return
 		if unit.team == Unit.Team.WIZARDS and not fresh.is_empty():
@@ -67,24 +66,22 @@ func along(unit: Unit, path: PackedVector3Array, sprinting := false) -> void:
 
 
 ## Whoever has somebody within arm's reach strikes at them if they go from there
-## to a point out of it. `reacted` has those who have done something already.
-func break_away(unit: Unit, point: Vector3, reacted: Dictionary) -> void:
+## to a point out of it, unless they have reacted to them already this turn.
+func break_away(unit: Unit, point: Vector3) -> void:
 	for enemy in battle.enemies_of(unit):
-		if enemy not in reacted and battle.setup.reactions and not unit.has_boon("light_feet") and battle.watch.holds(enemy, unit, unit.global_position) and not battle.watch.holds(enemy, unit, point):
-			reacted[enemy] = true
+		if enemy not in unit.answered and battle.setup.reactions and not unit.has_boon("light_feet") and battle.watch.holds(enemy, unit, unit.global_position) and not battle.watch.holds(enemy, unit, point):
 			await _react(enemy, unit, enemy.melee(), true)
 			if not unit.alive:
 				return
 
 
-## Every enemy who can attack somebody passing by does, once.
-func draw_fire(unit: Unit, reacted: Dictionary) -> void:
+## Every enemy who can attack somebody passing by does, once a turn.
+func draw_fire(unit: Unit) -> void:
 	for enemy in battle.enemies_of(unit):
-		if enemy in reacted:
+		if enemy in unit.answered:
 			continue
 		var id := battle.watch.reaction(enemy, unit)
 		if id:
-			reacted[enemy] = true
 			await _react(enemy, unit, id)
 			if not unit.alive:
 				return
@@ -100,6 +97,7 @@ func point_out(unit: Unit, fresh: Array[Unit]) -> void:
 
 ## An attack in the other side's turn. Striking someone who breaks away is free.
 func _react(watcher: Unit, mover: Unit, id: String, free := false) -> void:
+	mover.answered[watcher] = true
 	mover.set_moving(false)
 	if not free:
 		watcher.pay(id)

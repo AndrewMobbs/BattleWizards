@@ -79,7 +79,7 @@ func at(point: Vector3, target: Unit) -> String:
 	return text + lasting + "\n" + cover(path[path.size() - 1])
 
 
-## Who could see someone standing there, and who would strike at them.
+## Who could see the chosen wizard standing there, and who would strike at them.
 func cover(there: Vector3) -> String:
 	var watchers := 0
 	var worst := 0.0
@@ -92,7 +92,7 @@ func cover(there: Vector3) -> String:
 			watchers += 1
 			var id := foe.usual_attack()
 			var shot := Abilities.hit_chance(foe.ability(id), foe.global_position.distance_to(there), seen)
-			if foe.alert and not foe.mobbed and not foe.nerve.is_shaken() and foe.why_not(id) == "" and shot * Rules.REACTION_AIM >= Rules.REACTION_MIN_CHANCE:
+			if foe not in battle.selected.answered and foe.alert and not foe.mobbed and not foe.nerve.is_shaken() and foe.why_not(id) == "" and shot * Rules.REACTION_AIM >= Rules.REACTION_MIN_CHANCE:
 				ready += 1
 			worst = maxf(worst, seen)
 	if watchers == 0:
