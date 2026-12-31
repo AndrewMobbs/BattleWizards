@@ -1,36 +1,35 @@
 {
 	"game 1": [
-		"week 8, riches 168, 7 wizards, holders [36, 12, 12, 12, 0], 13 events, 0 deeds, 19 in the annals, 1b1c1ad1e585",
-		"week 16, riches 144, 5 wizards, holders [43, 5, 11, 13, 0], 26 events, 0 deeds, 50 in the annals, 558e8945a3bb",
-		"week 24, riches 48, 6 wizards, holders [42, 5, 11, 14, 0], 40 events, 0 deeds, 86 in the annals, f01a18c4b8d2",
-		"week 32, riches 202, 5 wizards, holders [40, 5, 13, 14, 0], 40 events, 0 deeds, 118 in the annals, 801ebb7b50ec",
-		"week 40, riches 53, 6 wizards, holders [36, 4, 14, 18, 0], 40 events, 0 deeds, 156 in the annals, eea576cd28eb",
-		"week 48, riches 189, 6 wizards, holders [33, 4, 18, 17, 0], 40 events, 0 deeds, 198 in the annals, 49420ec29a79",
-		"week 56, riches 29, 3 wizards, holders [38, 4, 11, 19, 0], 40 events, 0 deeds, 244 in the annals, a851cc37fd7b",
-		"week 64, riches 237, 3 wizards, holders [34, 0, 19, 19, 0], 40 events, 0 deeds, 282 in the annals, 98346e671b5c, ended"
+		"week 8, riches 168, 7 wizards, holders [35, 14, 11, 12, 0], 16 events, 0 deeds, 22 in the annals, 7a6882b46a20",
+		"week 16, riches 142, 8 wizards, holders [30, 10, 20, 12, 0], 32 events, 0 deeds, 66 in the annals, 495b75eed887",
+		"week 24, riches 66, 8 wizards, holders [36, 9, 13, 14, 0], 40 events, 0 deeds, 102 in the annals, e4a1a11700ad",
+		"week 32, riches 234, 8 wizards, holders [33, 9, 13, 17, 0], 40 events, 0 deeds, 137 in the annals, 31e648d22971",
+		"week 40, riches 90, 9 wizards, holders [32, 6, 21, 13, 0], 40 events, 0 deeds, 173 in the annals, 20c2ae556435",
+		"week 48, riches 255, 6 wizards, holders [28, 6, 23, 15, 0], 40 events, 0 deeds, 209 in the annals, d5bbcc86ade6",
+		"week 53, riches 37, 6 wizards, holders [31, 2, 23, 16, 0], 40 events, 0 deeds, 229 in the annals, fccef80a57d3, ended"
 	],
 	"game 23": [
-		"week 8, riches 171, 6 wizards, holders [39, 12, 9, 12, 0], 13 events, 0 deeds, 12 in the annals, b818a69d1a18",
-		"week 16, riches 190, 6 wizards, holders [33, 11, 18, 10, 0], 27 events, 0 deeds, 55 in the annals, 1c526d4d5c66",
-		"week 24, riches 141, 7 wizards, holders [33, 11, 15, 13, 0], 40 events, 0 deeds, 91 in the annals, be7a925953a4",
-		"week 32, riches 30, 8 wizards, holders [29, 12, 14, 17, 0], 40 events, 1 deeds, 129 in the annals, 7396e8f071d4",
-		"week 40, riches 210, 6 wizards, holders [24, 13, 13, 22, 0], 40 events, 2 deeds, 163 in the annals, c8438c26d94b",
-		"week 48, riches 70, 7 wizards, holders [25, 10, 15, 22, 0], 40 events, 2 deeds, 192 in the annals, 62299ed6ffd8",
-		"week 56, riches 265, 6 wizards, holders [25, 8, 20, 19, 0], 40 events, 2 deeds, 228 in the annals, 71f44e861bfa",
-		"week 64, riches 96, 6 wizards, holders [25, 6, 22, 19, 0], 40 events, 2 deeds, 257 in the annals, 325f533c5300",
-		"week 72, riches 312, 6 wizards, holders [19, 7, 35, 11, 0], 40 events, 2 deeds, 298 in the annals, a1c177020a32",
-		"week 80, riches 72, 7 wizards, holders [14, 6, 33, 19, 0], 40 events, 2 deeds, 340 in the annals, abdb06e408b3"
+		"week 8, riches 168, 7 wizards, holders [33, 13, 14, 12, 0], 13 events, 0 deeds, 14 in the annals, 25af43149c48",
+		"week 16, riches 142, 8 wizards, holders [32, 13, 9, 18, 0], 32 events, 1 deeds, 52 in the annals, 0d4ec1b92d1f",
+		"week 24, riches 81, 7 wizards, holders [33, 10, 9, 20, 0], 40 events, 1 deeds, 86 in the annals, 6e3fcc4c3cc9",
+		"week 32, riches 321, 5 wizards, holders [30, 11, 19, 12, 0], 40 events, 1 deeds, 129 in the annals, cc3fb6419598",
+		"week 40, riches 237, 6 wizards, holders [34, 12, 11, 15, 0], 40 events, 1 deeds, 164 in the annals, 1ccf3787e0cb",
+		"week 48, riches 109, 6 wizards, holders [35, 8, 9, 20, 0], 40 events, 1 deeds, 205 in the annals, 082692a38bc5",
+		"week 56, riches 340, 5 wizards, holders [36, 6, 7, 23, 0], 40 events, 1 deeds, 234 in the annals, 33dc3000838e",
+		"week 64, riches 165, 5 wizards, holders [32, 5, 8, 27, 0], 40 events, 1 deeds, 271 in the annals, 2374b2bf90d0",
+		"week 72, riches 411, 4 wizards, holders [33, 4, 7, 28, 0], 40 events, 1 deeds, 300 in the annals, 1c2cf1b4ec0b",
+		"week 80, riches 207, 5 wizards, holders [30, 6, 13, 23, 0], 40 events, 1 deeds, 338 in the annals, 673b5c7782d3"
 	],
 	"game 7": [
-		"week 8, riches 177, 6 wizards, holders [40, 12, 8, 12, 0], 13 events, 0 deeds, 11 in the annals, 17d76cd4768d",
-		"week 16, riches 172, 7 wizards, holders [40, 13, 6, 13, 0], 30 events, 0 deeds, 44 in the annals, 2098d029afa4",
-		"week 24, riches 52, 8 wizards, holders [39, 9, 11, 13, 0], 40 events, 0 deeds, 80 in the annals, 1084a8d2cd47",
-		"week 32, riches 164, 7 wizards, holders [37, 7, 14, 14, 0], 40 events, 0 deeds, 111 in the annals, ea83b10076f9",
-		"week 40, riches 282, 6 wizards, holders [35, 5, 18, 14, 0], 40 events, 0 deeds, 145 in the annals, dfefad450946",
-		"week 48, riches 100, 7 wizards, holders [32, 5, 21, 14, 0], 40 events, 0 deeds, 179 in the annals, e1d96ecc44a5",
-		"week 56, riches 257, 4 wizards, holders [30, 5, 19, 18, 0], 40 events, 1 deeds, 219 in the annals, dcb1fb6ed82f",
-		"week 64, riches 115, 3 wizards, holders [30, 5, 21, 16, 0], 40 events, 1 deeds, 254 in the annals, bee735aa11f3",
-		"week 72, riches 323, 3 wizards, holders [29, 4, 22, 17, 0], 40 events, 1 deeds, 285 in the annals, d9d7621f3541",
-		"week 80, riches 146, 2 wizards, holders [30, 3, 19, 20, 0], 40 events, 1 deeds, 315 in the annals, e50de1fd0424"
+		"week 8, riches 168, 7 wizards, holders [41, 11, 8, 12, 0], 13 events, 0 deeds, 11 in the annals, bfcbb74a4b72",
+		"week 16, riches 148, 7 wizards, holders [38, 9, 10, 15, 0], 25 events, 0 deeds, 46 in the annals, b8b5189dd1e3",
+		"week 24, riches 81, 8 wizards, holders [38, 8, 8, 18, 0], 38 events, 1 deeds, 83 in the annals, 00bce03eedcf",
+		"week 32, riches 264, 7 wizards, holders [37, 5, 10, 20, 0], 40 events, 2 deeds, 122 in the annals, 6a9d5127723f",
+		"week 40, riches 159, 7 wizards, holders [38, 5, 9, 20, 0], 40 events, 2 deeds, 155 in the annals, 5c544e18f88e",
+		"week 48, riches 381, 4 wizards, holders [34, 7, 11, 20, 0], 40 events, 2 deeds, 188 in the annals, 2e9839448fd7",
+		"week 56, riches 271, 5 wizards, holders [36, 6, 10, 20, 0], 40 events, 2 deeds, 223 in the annals, 22032b095709",
+		"week 64, riches 129, 3 wizards, holders [36, 5, 8, 23, 0], 40 events, 3 deeds, 259 in the annals, 1a4d15debd92",
+		"week 72, riches 438, 2 wizards, holders [36, 5, 6, 25, 0], 40 events, 3 deeds, 291 in the annals, ed9283ff824f",
+		"week 80, riches 291, 2 wizards, holders [36, 4, 7, 25, 0], 40 events, 3 deeds, 325 in the annals, 7dfc57363a6b"
 	]
 }

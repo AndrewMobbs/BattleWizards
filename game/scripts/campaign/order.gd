@@ -49,7 +49,7 @@ const TEMPTING := 1.0
 
 
 static func is_lawless(realm: Realm, at: int) -> bool:
-	return realm.holder(at) == Faction.NOBODY and realm.hundreds[at].order < LAWLESS and realm.hundreds[at].lair == ""
+	return realm.holder(at) == Faction.NOBODY and realm.hundreds[at].order < LAWLESS and realm.creature_at(at) == ""
 
 
 ## What it's like there, for the player.
@@ -105,7 +105,7 @@ static func pass_week(realm: Realm) -> void:
 	for county in Atlas.COUNTIES.size():
 		var has_lord := realm.holder(Atlas.castle_of(county)) == Faction.NOBODY
 		var places := Atlas.hundreds_of(county)
-		var troubled := places.any(func(i: int) -> bool: return is_lawless(realm, i))
+		var troubled := places.any(func(i: int) -> bool: return is_lawless(realm, i) or realm.hundreds[i].intruder >= 0)
 		for i: int in places:
 			keep(realm, i)
 			if realm.holder(i) != Faction.NOBODY:
@@ -115,7 +115,7 @@ static func pass_week(realm: Realm) -> void:
 					relieve(realm, i)
 					realm.record("restored", i, {}, "The Reeve's men have driven the bandits out of %s" % Atlas.name_of(i))
 			elif has_lord and not troubled:
-				# With bandits next door, it's all they can do to keep things as they are.
+				# With bandits or monsters next door, it's all they can do to keep things as they are.
 				_mend(realm.hundreds[i], CASTLE, MOST_BY_CASTLE)
 
 

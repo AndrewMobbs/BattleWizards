@@ -31,8 +31,8 @@ static func text(realm: Realm, question: Dictionary) -> String:
 			return "%s has risen against you.\n\nLet it go, and there will be no law there for some weeks. Then it will go over to whoever its people want.\n\nForce lets the dark in. %s." % [where, "The county is so far gone that it would go over to the Foe" if brink else "Use it too often, and the county will go over to the Foe"]
 		"joins":
 			return "%s has no ruler since the rising, and its people have sent to the college. They would have you, and nobody else.\n\nRule it, and it brings in %d riches a week and opens its castle to your wizards.%s\n\nOr leave it to its own Reeve, with your blessing." % [where, realm.taxes(county), Dominion.warning(realm)]
-		"cleared":
-			return "The bandits are gone from %s, and its people are asking who keeps the law now.\n\nKeep it, and it is the college's to defend. The Foe and the witchfinders will both have their eyes on it, and it counts towards ruling %s.\n\nOr hand it back to its own Reeve. You gain no land, but all of %s will think better of you." % [Atlas.name_of(question["at"]), where, where]
+		"cleared", "rid":
+			return "The %s are gone from %s, and its people are asking who keeps the law now.\n\nKeep it, and it is the college's to defend. The Foe and the witchfinders will both have their eyes on it, and it counts towards ruling %s.\n\nOr hand it back to its own Reeve. You gain no land, but all of %s will think better of you." % ["bandits" if question["what"] == "cleared" else "monsters", Atlas.name_of(question["at"]), where, where]
 	push_error("Nobody knows how to ask about %s" % question["what"])
 	return ""
 
@@ -56,7 +56,7 @@ static func answers(realm: Realm, question: Dictionary) -> Array[Answer]:
 				Answer.new("Buy them off for %d riches" % realm.gift_cost(county), realm.answer_rebels.bind(county, "pay"), realm.riches >= realm.gift_cost(county)),
 				Answer.new("Crush them, and let the dark in", realm.answer_rebels.bind(county, "crush")),
 			]
-		"cleared":
+		"cleared", "rid":
 			return [
 				Answer.new("Keep %s" % Atlas.name_of(question["at"]), realm.settle_hundred.bind(question["at"], true)),
 				Answer.new("Hand it back to its Reeve", realm.settle_hundred.bind(question["at"], false)),

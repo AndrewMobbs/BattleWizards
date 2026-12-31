@@ -255,7 +255,7 @@ static func _settle(realm: Realm, county: int) -> void:
 	var where: String = Atlas.COUNTIES[county]["name"]
 	var side := strongest(of_county(realm, county), _hopeless(realm, county))
 	for i: int in Atlas.hundreds_of(county):
-		if realm.holder(i) == Faction.NOBODY and realm.hundreds[i].lair == "":
+		if realm.holder(i) == Faction.NOBODY and realm.creature_at(i) == "":
 			Order.stir(realm.hundreds[i], maxf(0.0, Order.RESTORED - realm.hundreds[i].order))
 	match side:
 		Faction.NOBODY:
@@ -265,7 +265,8 @@ static func _settle(realm: Realm, county: int) -> void:
 		_:
 			realm.tell("%s goes over to %s" % [where, Faction.cause_of(side)])
 			for i: int in Atlas.hundreds_of(county):
-				if realm.holder(i) == Faction.NOBODY:
+				# Creatures put up with the Foe, and with nobody else.
+				if realm.holder(i) == Faction.NOBODY and (side == Faction.FOE or realm.creature_at(i) == ""):
 					realm.take(i, side, true)
 
 
@@ -286,7 +287,7 @@ static func deliver(realm: Realm, at: int) -> void:
 ## Each county that the witchfinders rule sends out a preacher every week. Nobody tells
 ## them where to go, so they turn up anywhere that is independent, wanted or not.
 static func _preach(realm: Realm) -> void:
-	var places := range(realm.hundreds.size()).filter(func(i: int) -> bool: return realm.holder(i) == Faction.NOBODY and realm.hundreds[i].lair == "")
+	var places := range(realm.hundreds.size()).filter(func(i: int) -> bool: return realm.holder(i) == Faction.NOBODY and realm.creature_at(i) == "")
 	if places.is_empty():
 		return
 	for preacher in realm.ruled_by(Faction.WITCHFINDERS).size():

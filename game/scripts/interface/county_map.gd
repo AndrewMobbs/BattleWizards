@@ -245,7 +245,7 @@ func _draw_washes() -> void:
 ## How far a hundred is from being orderly, from 0 to 1. A creature's lair has no
 ## law to break.
 func _disorder(at: int) -> float:
-	if realm.hundreds[at].lair and realm.holder(at) == Faction.NOBODY:
+	if realm.creature_at(at) and realm.hundreds[at].intruder < 0:
 		return 0.0
 	# Lawless places should stand out from those that are only unruly.
 	return pow(clampf(1.0 - realm.hundreds[at].order / ORDERLY, 0.0, 1.0), 1.5)
@@ -382,7 +382,7 @@ func _draw_ornaments(chart: Chart) -> void:
 
 
 func _draw_key(chart: Chart) -> void:
-	var panel := Rect2(82, -18, 194, 127)
+	var panel := Rect2(82, -18, 194, 150)
 	chart.strapwork(panel, Color("6f8f6a"), false)
 	var at := panel.position + Vector2(12, 9)
 	for side: Faction.Side in [Faction.PLAYER, Faction.FOE, Faction.WITCHFINDERS]:
@@ -398,6 +398,9 @@ func _draw_key(chart: Chart) -> void:
 		_ink.draw_rect(lawless.grow(-0.5 - i), Color(SOOT, 0.75 - i * 0.15), false, 1.4)
 	_ink.draw_rect(lawless, INK, false, 1.1, true)
 	_ink.draw_string(Fonts.roman, at + Vector2(30, 14), "Lawless", HORIZONTAL_ALIGNMENT_LEFT, -1, 19, INK)
+	at.y += 23
+	_draw_claws(_ink, at + Vector2(11, 8), true, 0.9)
+	_ink.draw_string(Fonts.roman, at + Vector2(30, 14), "Monsters", HORIZONTAL_ALIGNMENT_LEFT, -1, 19, INK)
 	at.y += 23
 	_draw_reached(_ink, at + Vector2(10, 8))
 	_ink.draw_string(Fonts.roman, at + Vector2(30, 14), "In reach this week", HORIZONTAL_ALIGNMENT_LEFT, -1, 19, INK)
@@ -498,6 +501,9 @@ func _draw_marks() -> void:
 			_marks.draw_polyline(Chart.closed(Atlas.cells[i]), Color(INK, 0.8), 7.0 if i == selected else 4.0, true)
 			_marks.draw_polyline(Chart.closed(Atlas.cells[i]), Color("fffaf0") if i == selected else Color(1, 1, 1, 0.75), 3.6 if i == selected else 2.2, true)
 	_draw_home(Atlas.middles[realm.home] + Vector2(0, -44 if Atlas.is_castle(realm.home) else -20))
+	for i in Atlas.cells.size():
+		if realm.creature_at(i) or realm.hundreds[i].stalked >= 0:
+			_draw_claws(_marks, Atlas.middles[i] + Vector2(1, -21), realm.hundreds[i].stalked < 0)
 	for i in realm.groups.in_range():
 		if i != realm.groups.squad_at:
 			_draw_reached(_marks, Atlas.middles[i] + (Vector2(27, 4) if Atlas.is_castle(i) else Vector2(21, 0)))
@@ -521,6 +527,17 @@ func _draw_reached(canvas: Control, at: Vector2) -> void:
 	canvas.draw_circle(at, 7.0, INK)
 	canvas.draw_circle(at, 5.6, REACHED)
 	canvas.draw_circle(at + Vector2(-1.5, -1.5), 1.8, Color("fff6c8"))
+
+
+## The marks of three claws: red where a creature has the run of a place, and only
+## scratched in ink where one is about to come.
+func _draw_claws(canvas: Control, at: Vector2, is_here := true, size_of := 1.3) -> void:
+	for k in 3:
+		var from := at + Vector2(k * 7.5 - 5.0, -8.0 + absf(k - 1.0) * 2.0) * size_of
+		var mark := PackedVector2Array([from, from + Vector2(-0.5, 8) * size_of, from + Vector2(-5, 16) * size_of, from + Vector2(-4, 7) * size_of])
+		if is_here:
+			canvas.draw_colored_polygon(mark, Chart.RED)
+		canvas.draw_polyline(Chart.closed(mark), INK, 1.0, true)
 
 
 ## The college is marked with a star in a ring.

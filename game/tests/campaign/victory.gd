@@ -6,7 +6,7 @@ func test_a_truce_tells_how_it_was_won() -> void:
 	realm.week = 6
 	realm.settle_county(11, true)
 	realm.week = 19
-	realm.groups.squad_at = Atlas.hundreds_of(4)[1]
+	realm.groups.squad_at = Atlas.hundreds_of(4)[4]
 	realm.groups.steps = 1
 	set_consent(4, 100.0)
 	check(realm.ask_allegiance(), "a hundred joins willingly")
@@ -27,7 +27,7 @@ func test_a_truce_tells_how_it_was_won() -> void:
 	check(treaty.peace == Treaty.Peace.SHARED and treaty.title == "The Truce of Blackwold", "the truce is named after where it ended")
 	check("thirty-first week" in treaty.preface, "and dated")
 	check("Saltmarch was the first county won, in the sixth week. Then came Skarnholt." in deeds, "counties are told of in order")
-	check("Ulfdal opened its gates" in deeds and "Blackwold was broken in the thirty-first week" in deeds, "with who joined, and when the Foe's rule broke")
+	check("Langeskar opened its gates" in deeds and "Blackwold was broken in the thirty-first week" in deeds, "with who joined, and when the Foe's rule broke")
 	check("gave his last lesson at the Black Palace" in deeds, "the Foe's chosen have their ends")
 	check("Remember %s," % lost.title in deeds, "the lost are remembered")
 	check("Inishgarve, Caer Luan, Skarnholt and Saltmarch" in treaty.terms[0] and "Oldminster" in treaty.terms[1] and "other seven counties" in treaty.terms[2], "the land is divided as it stands")
