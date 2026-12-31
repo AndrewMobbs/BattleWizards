@@ -252,7 +252,7 @@ func in_fog(p: Vector3) -> bool:
 ## Whether somebody would choke on smoke there. Those who never need energy have
 ## none to lose by it.
 func chokes(unit: Unit, p: Vector3) -> bool:
-	return unit.double_of == null and unit.needs_energy() and of(FogBank).any(func(fog: FogBank) -> bool: return fog is SmokeBank and fog.covers(p))
+	return unit.sent_by == null and unit.needs_energy() and of(FogBank).any(func(fog: FogBank) -> bool: return fog is SmokeBank and fog.covers(p))
 
 
 ## The banks of fog that an explosion there would blow away.
